@@ -11,3 +11,4 @@ decisions that concern you with `discipline decisions list --area <area>` (or `-
 | 2026-12-14 | [Working method set up with discipline 0.6.0](decisions/2026-12-14-working-method-set-up-with-discipline-0-6-0.md) | technical | together (Wille Faler) | architecture |  |
 | 2026-12-14 | [Shared Caddy for several apps on one VPS](decisions/2026-12-14-shared-caddy-for-several-apps-on-one-vps.md) | technical | together (Wille Faler) | operations |  |
 | 2026-12-14 | [Initial product decisions](decisions/2026-12-14-initial-product-decisions.md) | product | together (Wille Faler) | product, agents |  |
+| 2026-12-14 | [Foundation answers: workspace creation, email, routing, MFA, line access](decisions/2026-12-14-foundation-answers-workspace-creation-email-routing-mfa-line.md) | product | people (Wille Faler) | tenancy, auth |  |

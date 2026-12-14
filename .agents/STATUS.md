@@ -10,7 +10,7 @@ within a phase goes onto the roadmap or is dropped with a one-line reason. Budge
 ## Roadmap (in the user's order)
 
 1. **Working method set up** (discipline 0.6.0): done 2026-12-14.
-2. **v0.1.0** (docs/SPEC.md "Phases"): next. First proposal: the foundation (repo layout, gate targets,
+2. **v0.1.0** (docs/SPEC.md "Phases"): in progress on `main`; foundation proposal accepted and building. First proposal: the foundation (repo layout, gate targets,
    tenancy and auth, command layer and event log), then the pipeline board, then agents and MCP.
    Suggested by the agent, ordered by Wille on 2026-12-14 ("agree").
 

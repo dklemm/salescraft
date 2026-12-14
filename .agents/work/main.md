@@ -16,9 +16,9 @@ this file. Budget: 80 lines. -->
 
 ## Continuation point (start here)
 
-Bootstrap done and committed. Next: draft the first v0.1 proposal in docs/proposals/ (foundation: repo
-layout for server/ and web/, gate targets, tenancy and auth, command layer and event log), with Wille's
-open questions, for him to accept; then the build loop.
+Foundation proposal accepted (Wille, 2026-12-14: "accept with recommendations, just build it all and
+verify"); seven tasks in docs/tasks/foundation/ (01→07 in sequence). Next: `/discipline:build-loop`
+until nothing is ready, then the full gate and `make smoke`; report to Wille.
 
 ## In progress
 

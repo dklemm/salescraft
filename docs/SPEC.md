@@ -69,8 +69,12 @@ a test, as the proposal that builds an area writes them down; until then section
 | Override a denied outreach command, with a reason | ✓ | ✓ | ✓ | never |
 | Approve or reject Proposals, accept or dismiss Insights | ✓ | ✓ | ✓ | never |
 
-- **Access per business line** (optional) for members and agents: shared people and organisations stay
-  visible, but deals, leads and relationships in other lines are hidden.
+- **Access per business line** for members and agents: either **all business lines** (including ones
+  created later) or a **chosen set** of one or more. Shared people and organisations stay visible, but
+  deals, leads and relationships in other lines are hidden. Owners and admins always have all lines.
+- **Invites carry the access:** an invite names the role and the line access (all, or a chosen set); the
+  membership created on acceptance gets exactly that. Admins can change a member's access later; every
+  change is an event.
 - An **Agent** is created by an admin, with a role (as a member), optional line restrictions and an
   autonomy policy (§3.13). The "never" column is the agent denylist.
 
