@@ -81,6 +81,51 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "server/internal/command/layer.go", "lens": "security", "title": "A command's output goes to the append-only event log and to idempotency_keys in clear, with no way to keep secrets out", "unit": "server-core"} -->
 
+- [ ] **A19. Must business line names be unique within a workspace?** — built (task foundation/04 · server/migrations/00003_members.sql (business_lines_name index); server/internal/workspace/commands.go; docs/SPEC.md §2 (#a19))
+  The spec gives a line only a name. Two lines both called "Consulting" would be confusing in the line switcher.
+  - [x] Unique per workspace, ignoring case (409 business_line_name_taken) _(recommended, built)_
+  - [ ] Unique only with exactly the same case
+  - [ ] Not unique
+  - [ ] Other:
+
+- [ ] **A20. What does removing a member do to the membership row?** — built (task foundation/04 · server/internal/workspace/membership.go (removeMembership); docs/SPEC.md R-2.4 (#a20))
+  The spec's soft-delete rule is about user-facing CRM records. A membership is access, not CRM data.
+  - [x] Delete the membership and its chosen lines; the event records the removal; the user and their past actions stay _(recommended, built)_
+  - [ ] Soft-delete the membership, so it can be restored
+  - [ ] Other:
+
+- [ ] **A21. Who may read a workspace's member list (emails, roles, line access)?** — built (task foundation/04 · server/internal/workspace/queries.go (Reader.Members); docs/SPEC.md §2 (#a21))
+  People and agents need the team list to assign owners to deals. The list shows colleagues' email addresses.
+  - [x] Every member and agent of the workspace _(recommended, built)_
+  - [ ] Only owners and admins
+  - [ ] Members, but not agents
+  - [ ] Other:
+
+- [ ] **A22. When an owner or admin is made a member, what line access do they keep?** — built (task foundation/04 · server/internal/workspace/membership.go (setRole); docs/SPEC.md R-2.2 (#a22))
+  Owners and admins always have all lines, so there is no earlier chosen set to go back to.
+  - [x] All lines, until an admin changes their access _(recommended, built)_
+  - [ ] No lines until access is chosen
+  - [ ] The role change must also say the new access
+  - [ ] Other:
+
+- [ ] **A23. What does a command answer when it names a record in a line the actor cannot access?** — built (task foundation/04 · server/internal/workspace/queries.go (Visible); docs/SPEC.md R-2.6 (#a23))
+  The spec says records in other lines are hidden. A 404 does not reveal that the record exists. Naming a line directly in the input stays 403.
+  - [x] 404 <thing>_not_found, as if the record did not exist (workspace.Visible) _(recommended, built)_
+  - [ ] 403 business_line_forbidden
+  - [ ] Other:
+
+- [ ] **A24. Are the workspace queries exposed over REST in this task?** — built (task foundation/04 · server/internal/workspace/queries.go; docs/SPEC.md §2 (#a24))
+  No query adapter exists yet, and every request is refused as unauthenticated until task 05.
+  - [x] No: a Go query layer (workspace.Reader) now; GET routes come with sign-in and the web app (tasks 05/06) _(recommended, built)_
+  - [ ] Add resource-style GET routes under /v1 now
+  - [ ] Other:
+
+- [ ] **A25. Can create-workspace set the owner's name, and what happens when the owner is an existing user?** — built (task foundation/04 · server/cmd/crmd/main.go (createWorkspace); server/internal/workspace/create.go; docs/SPEC.md R-3.1.1 (#a25))
+  The brief lists only --slug, --name and --owner-email. The users table has a name column.
+  - [x] Optional --owner-name for new users; an existing user keeps their name, and gets no link if they already have a password _(recommended, built)_
+  - [ ] No name flag; names are set when the password is set
+  - [ ] Other:
+
 ## Settled
 
 - A1. Which configuration variables are required at start? → Other: "DB password at least. We should also allow email to be piped to stdout/logs if we don't have it configured." (Wille, 2026-12-14) CRM_DATABASE_URL is required; CRM_SMTP_URL is optional: without it, outgoing emails are written to stdout instead of sent, with a warning at start that email is not configured. CRM_SESSION_KEY stays required (sessions can't be signed without it). (changed from what was built) (Wille Faler, 2026-12-14) → docs/decisions/2026-12-14-configuration-database-required-one-of-base-domain-or-single.md (task foundation/01) (answer task foundation/08)

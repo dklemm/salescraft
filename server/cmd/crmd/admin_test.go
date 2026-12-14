@@ -1,0 +1,181 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"strings"
+	"testing"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/chaordic-io/crm/server/internal/command"
+	"github.com/chaordic-io/crm/server/internal/config"
+	"github.com/chaordic-io/crm/server/internal/testutil"
+	"github.com/chaordic-io/crm/server/internal/workspace"
+)
+
+// adminDB is a migrated database of the test's own, the environment crmd admin needs for it, and a
+// superuser pool that sees past row-level security, to check what crmd wrote.
+type adminDB struct {
+	env   map[string]string
+	super *pgxpool.Pool
+}
+
+func newAdminDB(t *testing.T) adminDB {
+	t.Helper()
+	d := testutil.NewDB(t)
+	return adminDB{env: map[string]string{config.EnvDatabaseURL: d.AppURL}, super: d.Superuser(t)}
+}
+
+// count runs a count query as the superuser.
+func (a adminDB) count(t *testing.T, query string) int {
+	t.Helper()
+	var n int
+	if err := a.super.QueryRow(t.Context(), query).Scan(&n); err != nil {
+		t.Fatalf("%s: %v", query, err)
+	}
+	return n
+}
+
+// createWorkspace runs crmd admin create-workspace with the arguments and links.
+func createWorkspaceCmd(t *testing.T, env map[string]string, links workspace.SetPasswordLinks, args ...string) (code int, stdout, stderr string) {
+	t.Helper()
+	var out, errOut bytes.Buffer
+	code = admin(t.Context(), append([]string{"create-workspace"}, args...), getenv(env), &out, &errOut, links)
+	return code, out.String(), errOut.String()
+}
+
+// fakeLinks issues a recognisable link, as the auth package will.
+type fakeLinks struct{}
+
+func (fakeLinks) SetPasswordLink(_ context.Context, _ command.Tx, w *workspace.Workspace, u *workspace.User) (string, error) {
+	return "https://" + w.Slug + ".crm.test/set-password#token-for-" + u.Email, nil
+}
+
+// failingLinks cannot issue a link, as when the token store is down.
+type failingLinks struct{}
+
+func (failingLinks) SetPasswordLink(context.Context, command.Tx, *workspace.Workspace, *workspace.User) (string, error) {
+	return "", errors.New("the token store is down")
+}
+
+// When the set-password link cannot be issued, crmd admin create-workspace exits 1 with one line on
+// stderr, prints nothing on stdout and leaves nothing written.
+func TestCreateWorkspaceLinkFails(t *testing.T) {
+	a := newAdminDB(t)
+	code, stdout, stderr := createWorkspaceCmd(t, a.env, failingLinks{}, "--slug", "acme", "--name", "Acme", "--owner-email", "olive@example.com")
+	if code != 1 || stdout != "" || strings.Count(stderr, "\n") != 1 || !strings.Contains(stderr, "the token store is down") {
+		t.Errorf("exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+	for _, table := range []string{"workspaces", "users", "memberships", "events"} {
+		if n := a.count(t, "SELECT count(*) FROM "+table); n != 0 {
+			t.Errorf("%d %s left after the failed create", n, table)
+		}
+	}
+}
+
+// R-3.1.1: crmd admin create-workspace creates the workspace, its owner's user and the owner
+// membership in one transaction with one event (actor system), and prints the owner's one-time
+// set-password link; a second run with the same slug fails and writes nothing.
+func TestCreateWorkspace(t *testing.T) {
+	a := newAdminDB(t)
+	code, stdout, stderr := createWorkspaceCmd(t, a.env, fakeLinks{},
+		"--slug", "acme", "--name", "Acme Ltd", "--owner-email", "Olive@Example.com", "--owner-name", "Olive")
+	if code != 0 {
+		t.Fatalf("exit %d; stdout %s stderr %s", code, stdout, stderr)
+	}
+	for _, want := range []string{"created workspace acme", "olive@example.com (new user)", "https://acme.crm.test/set-password#token-for-olive@example.com"} {
+		if !strings.Contains(stdout, want) {
+			t.Errorf("stdout %q lacks %q", stdout, want)
+		}
+	}
+
+	if n := a.count(t, "SELECT count(*) FROM workspaces WHERE slug = 'acme' AND name = 'Acme Ltd'"); n != 1 {
+		t.Errorf("%d workspaces", n)
+	}
+	if n := a.count(t, "SELECT count(*) FROM users WHERE email = 'olive@example.com' AND name = 'Olive' AND password_hash IS NULL"); n != 1 {
+		t.Errorf("%d users", n)
+	}
+	if n := a.count(t, `SELECT count(*) FROM memberships m JOIN workspaces w ON w.id = m.workspace_id JOIN users u ON u.id = m.user_id
+		WHERE w.slug = 'acme' AND u.email = 'olive@example.com' AND m.role = 'owner' AND m.all_lines`); n != 1 {
+		t.Errorf("%d owner memberships", n)
+	}
+	if n := a.count(t, `SELECT count(*) FROM events e JOIN workspaces w ON w.id = e.workspace_id
+		WHERE w.slug = 'acme' AND e.command = 'workspace.create' AND e.actor_kind = 'system' AND jsonb_array_length(e.entities) = 3`); n != 1 {
+		t.Errorf("%d workspace.create events", n)
+	}
+	if n := a.count(t, "SELECT count(*) FROM events"); n != 1 {
+		t.Errorf("%d events in all, want 1", n)
+	}
+	if n := a.count(t, "SELECT count(*) FROM events WHERE result::text LIKE '%set-password%'"); n != 0 {
+		t.Error("the set-password link reached the event log")
+	}
+
+	// The same slug again, with another owner: refused, and nothing written.
+	code, stdout, stderr = createWorkspaceCmd(t, a.env, fakeLinks{}, "--slug", "acme", "--name", "Copy", "--owner-email", "bob@example.com")
+	if code != 1 || !strings.Contains(stderr, "workspace_slug_taken") || strings.Contains(stdout, "created") {
+		t.Errorf("second run: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+	if strings.Contains(stderr, "store:") || strings.Contains(stderr, "SQLSTATE") {
+		t.Errorf("the refusal is not clean: %q", stderr)
+	}
+	if w, u, e := a.count(t, "SELECT count(*) FROM workspaces"), a.count(t, "SELECT count(*) FROM users"), a.count(t, "SELECT count(*) FROM events"); w != 1 || u != 1 || e != 1 {
+		t.Errorf("after the refused run: %d workspaces, %d users, %d events; want 1 each", w, u, e)
+	}
+
+	// The same owner gets a second workspace: their user is reused.
+	code, stdout, _ = createWorkspaceCmd(t, a.env, workspace.NoSetPasswordLinks{}, "--slug", "acme-labs", "--name", "Acme Labs", "--owner-email", "olive@example.com")
+	if code != 0 || !strings.Contains(stdout, "(existing user)") || !strings.Contains(stdout, "no set-password link was issued") {
+		t.Errorf("second workspace: exit %d, stdout %q", code, stdout)
+	}
+	if n := a.count(t, "SELECT count(*) FROM users"); n != 1 {
+		t.Errorf("%d users, want the one reused", n)
+	}
+}
+
+func TestCreateWorkspaceArguments(t *testing.T) {
+	a := newAdminDB(t)
+	full := []string{"--slug", "acme", "--name", "Acme", "--owner-email", "olive@example.com"}
+	tests := []struct {
+		name   string
+		env    map[string]string
+		args   []string
+		code   int
+		stderr string
+	}{
+		{"no flags", a.env, nil, 2, "--slug, --name, --owner-email required"},
+		{"missing email", a.env, full[:4], 2, "--owner-email required"},
+		{"extra argument", a.env, append(append([]string{}, full...), "extra"), 2, "nothing else"},
+		{"unknown flag", a.env, append([]string{"--colour", "red"}, full...), 2, "flag provided but not defined"},
+		{"bad slug", a.env, []string{"--slug", "Acme!", "--name", "Acme", "--owner-email", "olive@example.com"}, 1, "invalid_input"},
+		{"bad email", a.env, []string{"--slug", "acme", "--name", "Acme", "--owner-email", "olive"}, 1, "is not an email address"},
+		{"no database", nil, full, 1, "CRM_DATABASE_URL: is required"},
+		{"unreachable database", map[string]string{config.EnvDatabaseURL: "postgres://crm_app:secret-pw@127.0.0.1:1/crm?connect_timeout=1"}, full, 1, "crmd:"}, //nolint:gosec // G101: a test credential for a port nothing listens on
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			code, stdout, stderr := createWorkspaceCmd(t, tt.env, fakeLinks{}, tt.args...)
+			if code != tt.code || !strings.Contains(stderr, tt.stderr) || stdout != "" {
+				t.Errorf("exit %d, stdout %q, stderr %q; want %d and %q", code, stdout, stderr, tt.code, tt.stderr)
+			}
+			if strings.Contains(stderr, "secret-pw") {
+				t.Errorf("the database password leaked: %q", stderr)
+			}
+		})
+	}
+	if n := a.count(t, "SELECT count(*) FROM workspaces"); n != 0 {
+		t.Errorf("%d workspaces created by refused runs", n)
+	}
+}
+
+// crmd dispatches create-workspace from the command line.
+func TestCreateWorkspaceFromRun(t *testing.T) {
+	a := newAdminDB(t)
+	var stdout, stderr bytes.Buffer
+	code := run(t.Context(), []string{"admin", "create-workspace", "--slug", "solo", "--name", "Solo", "--owner-email", "solo@example.com"},
+		getenv(a.env), &stdout, &stderr)
+	if code != 0 || !strings.Contains(stdout.String(), "created workspace solo") || !strings.Contains(stdout.String(), "no set-password link") {
+		t.Errorf("exit %d, stdout %q, stderr %q", code, stdout.String(), stderr.String())
+	}
+}

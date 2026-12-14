@@ -14,7 +14,7 @@ import (
 const createWorkspace = `-- name: CreateWorkspace :one
 INSERT INTO workspaces (id, slug, name, default_locale)
 VALUES ($1, $2, $3, $4)
-RETURNING id, slug, name, default_locale, created_at
+RETURNING id, slug, name, default_locale, created_at, version
 `
 
 type CreateWorkspaceParams struct {
@@ -38,12 +38,13 @@ func (q *Queries) CreateWorkspace(ctx context.Context, arg CreateWorkspaceParams
 		&i.Name,
 		&i.DefaultLocale,
 		&i.CreatedAt,
+		&i.Version,
 	)
 	return i, err
 }
 
 const getWorkspace = `-- name: GetWorkspace :one
-SELECT id, slug, name, default_locale, created_at FROM workspaces
+SELECT id, slug, name, default_locale, created_at, version FROM workspaces
 WHERE id = $1
 `
 
@@ -56,6 +57,55 @@ func (q *Queries) GetWorkspace(ctx context.Context, id uuid.UUID) (Workspace, er
 		&i.Name,
 		&i.DefaultLocale,
 		&i.CreatedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const lockWorkspace = `-- name: LockWorkspace :one
+SELECT id, slug, name, default_locale, created_at, version FROM workspaces
+WHERE id = $1
+FOR NO KEY UPDATE
+`
+
+// The workspace, locked until the transaction ends: a command that changes it reads its version here.
+// FOR NO KEY UPDATE, not FOR UPDATE: it changes no key, so other commands' foreign-key checks on
+// workspace_id (FOR KEY SHARE) go on while it is held.
+func (q *Queries) LockWorkspace(ctx context.Context, id uuid.UUID) (Workspace, error) {
+	row := q.db.QueryRow(ctx, lockWorkspace, id)
+	var i Workspace
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.Name,
+		&i.DefaultLocale,
+		&i.CreatedAt,
+		&i.Version,
+	)
+	return i, err
+}
+
+const renameWorkspace = `-- name: RenameWorkspace :one
+UPDATE workspaces SET name = $1, version = version + 1
+WHERE id = $2
+RETURNING id, slug, name, default_locale, created_at, version
+`
+
+type RenameWorkspaceParams struct {
+	Name string
+	ID   uuid.UUID
+}
+
+func (q *Queries) RenameWorkspace(ctx context.Context, arg RenameWorkspaceParams) (Workspace, error) {
+	row := q.db.QueryRow(ctx, renameWorkspace, arg.Name, arg.ID)
+	var i Workspace
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.Name,
+		&i.DefaultLocale,
+		&i.CreatedAt,
+		&i.Version,
 	)
 	return i, err
 }

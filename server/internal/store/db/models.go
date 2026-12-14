@@ -10,6 +10,14 @@ import (
 	"github.com/google/uuid"
 )
 
+type BusinessLine struct {
+	WorkspaceID uuid.UUID
+	ID          uuid.UUID
+	Name        string
+	Version     int64
+	CreatedAt   time.Time
+}
+
 type Event struct {
 	WorkspaceID uuid.UUID
 	ID          uuid.UUID
@@ -37,10 +45,36 @@ type IdempotencyKey struct {
 	ExpiresAt   time.Time
 }
 
+type Membership struct {
+	WorkspaceID uuid.UUID
+	ID          uuid.UUID
+	UserID      uuid.UUID
+	Role        string
+	AllLines    bool
+	Version     int64
+	CreatedAt   time.Time
+}
+
+type MembershipLine struct {
+	WorkspaceID    uuid.UUID
+	MembershipID   uuid.UUID
+	BusinessLineID uuid.UUID
+}
+
+type User struct {
+	ID           uuid.UUID
+	Email        string
+	Name         string
+	PasswordHash *string
+	Locale       string
+	CreatedAt    time.Time
+}
+
 type Workspace struct {
 	ID            uuid.UUID
 	Slug          string
 	Name          string
 	DefaultLocale string
 	CreatedAt     time.Time
+	Version       int64
 }

@@ -17,6 +17,7 @@ func TestAllowedFollowsTheRoleTable(t *testing.T) {
 	all := []command.Permission{
 		command.PermBilling, command.PermMembers, command.PermAgents, command.PermSettings,
 		command.PermOutreachRules, command.PermData, command.PermOutreachOverride, command.PermReview,
+		command.PermOperator,
 	}
 	want := map[command.Permission]struct{ owner, admin, member, agent bool }{
 		command.PermBilling:          {true, false, false, false},
@@ -27,6 +28,8 @@ func TestAllowedFollowsTheRoleTable(t *testing.T) {
 		command.PermData:             {true, true, true, true},
 		command.PermOutreachOverride: {true, true, true, false},
 		command.PermReview:           {true, true, true, false},
+		// Operator commands (crmd admin) are crmd's own: no role holds them.
+		command.PermOperator: {false, false, false, false},
 	}
 	for _, p := range all {
 		w := want[p]

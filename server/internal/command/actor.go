@@ -28,6 +28,15 @@ const (
 	RoleMember Role = "member"
 )
 
+// Roles are every role, in order of rank. Adapters that list the roles (an enum in the API
+// contract) are tested against this list.
+var Roles = []Role{RoleOwner, RoleAdmin, RoleMember}
+
+// Valid reports whether r is one of the roles of docs/SPEC.md §2.
+func (r Role) Valid() bool {
+	return slices.Contains(Roles, r)
+}
+
 // LineAccess is which business lines an actor may work in: all of them (including lines created
 // later), or a chosen set.
 type LineAccess struct {
@@ -57,13 +66,15 @@ type Actor struct {
 	ApprovedBy *uuid.UUID
 }
 
-// CanAccessLine reports whether the actor may work in the business line. Owners, admins and crmd
-// itself always have every line (docs/SPEC.md §2).
+// HasAllLines reports whether the actor may work in every business line, including lines created
+// later: owners, admins and crmd itself always (docs/SPEC.md §2), others when their access is all lines.
+func (a *Actor) HasAllLines() bool {
+	return a.Kind == ActorSystem || a.Role == RoleOwner || a.Role == RoleAdmin || a.Lines.All
+}
+
+// CanAccessLine reports whether the actor may work in the business line.
 func (a *Actor) CanAccessLine(line uuid.UUID) bool {
-	if a.Kind == ActorSystem || a.Role == RoleOwner || a.Role == RoleAdmin {
-		return true
-	}
-	return a.Lines.Allows(line)
+	return a.HasAllLines() || a.Lines.Allows(line)
 }
 
 // clone is a deep copy: what the copy's holder changes reaches neither the original nor the event.
@@ -97,9 +108,7 @@ func (a *Actor) validate() error {
 	if a.ID == uuid.Nil {
 		return fmt.Errorf("%w: no id", errInvalidActor)
 	}
-	switch a.Role {
-	case RoleOwner, RoleAdmin, RoleMember:
-	default:
+	if !a.Role.Valid() {
 		return fmt.Errorf("%w: unknown role %q", errInvalidActor, a.Role)
 	}
 	if a.ApprovedBy != nil && a.Kind != ActorAgent {

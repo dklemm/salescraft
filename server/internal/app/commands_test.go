@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"slices"
 	"testing"
 
 	"github.com/chaordic-io/crm/server/internal/command"
@@ -42,5 +43,17 @@ func TestCommandsAreMountedUnderV1(t *testing.T) {
 	}
 	if !named {
 		t.Error("no span named after the command's route")
+	}
+}
+
+// The workspace commands are exposed; the operator command that creates workspaces is not.
+func TestCommandsHoldTheWorkspaceCommands(t *testing.T) {
+	var names []string
+	for _, c := range Commands().All() {
+		names = append(names, c.Info().Name)
+	}
+	want := []string{"business_line.create", "membership.change_access", "membership.change_role", "membership.remove", "workspace.rename"}
+	if !slices.Equal(names, want) {
+		t.Errorf("commands %v, want %v", names, want)
 	}
 }

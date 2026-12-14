@@ -1,13 +1,19 @@
 ---
 title: 'Workspaces, users, memberships, roles and business-line access'
 proposal: docs/proposals/foundation.md
-status: ready                # draft | ready | building | built | blocked | dropped
+status: built                # draft | ready | building | built | blocked | dropped
 owns: [server/, api/]        # the paths this task changes; nobody else edits them meanwhile
 depends-on: [foundation/03]  # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
-spec: ["2", "3.1"]  # the docs/SPEC.md section(s)
-acceptance: [server/internal/workspace/workspace_test.go, server/internal/workspace/access_test.go, server/cmd/crmd/admin_test.go]  # the tests or spec rules that show it works
+spec: [2, 3.1]               # the docs/SPEC.md section(s)
+acceptance: [server/internal/workspace/workspace_test.go, server/internal/workspace/access_test.go, server/cmd/crmd/admin_test.go] # the tests or spec rules that show it works
 tracker:                     # the issue in the team's tracker, if any (e.g. LIN-412)
+started: '2026-12-14T16:09:45.540Z'
+base: cf400a02bbcab3cc44395dc248f4aa39d3747ebe
+built: '2026-12-14T16:27:04.613Z'
+built-tree: 3bd3bf7e6f0904d25e3f03ead25b274b32a7162b
+units: [api-contract, server-core, server-tenancy-auth]
+blocked-by:
 ---
 
 ## Brief
@@ -51,3 +57,35 @@ AGPL/SSPL/BUSL) and pin it. Keep `make check` green; never weaken lint.
 
 <!-- Filled in while building: conventions taken without asking, and each assumption made where the
 spec was silent (its item in docs/assumptions/), so they can be confirmed or changed. -->
+
+Conventions taken without asking (technical, recorded in
+docs/decisions/2026-12-14-workspace-commands-crmd-only-operator-permission-per-workspa.md):
+
+- Migration 3 (`00003_members.sql`): `workspaces.version`; `users` (global, declared in the isolation
+  test's `globalTables`); `business_lines`, `memberships`, `membership_lines` as standard tenant tables
+  with composite foreign keys and isolation fixtures. A CHECK keeps owners and admins on all lines.
+- `server/internal/workspace`: commands `workspace.rename` (settings), `business_line.create`
+  (settings), `membership.change_role`, `membership.change_access`, `membership.remove` (members), all
+  in `app.Commands()` and `api/openapi.yaml`; queries in `workspace.Reader` (`Current`, `Members`,
+  `BusinessLines`); `workspace.ActorFor` builds a user's actor from their membership (for task 05);
+  `workspace.ScopeOf` and `workspace.Visible` for line-scoped reads and writes.
+- `crmd admin create-workspace` runs the operator command `workspace.create` (permission
+  `command.PermOperator`, held only by crmd, not exposed) through the command layer as actor `system`.
+  The set-password link goes through `workspace.SetPasswordLinks` (called in the creating transaction;
+  the event keeps the output without the link); crmd uses `NoSetPasswordLinks` until task 05.
+- Membership changes take a per-workspace advisory lock, so the last-owner rule holds under
+  concurrency without deadlocks.
+- `command.Actor.HasAllLines` added; `config.LoadDatabaseURL` added for the admin command.
+- Spec rules R-2.1–R-2.6 and R-3.1.1, each named by a test; §3.12, §4.4, §4.6 and §5.3 updated.
+
+Assumptions (reported to the workflow for docs/assumptions/foundation.md; the spec marks them #a19–#a25
+in the order reported):
+
+- A19: business line names are unique per workspace, case-insensitively (409 `business_line_name_taken`).
+- A20: removing a membership deletes it (no soft-delete); the event records it; the user stays.
+- A21: every member and agent of a workspace may read its member list (emails, roles, access).
+- A22: a member made from an owner or admin keeps all lines until their access is changed.
+- A23: a record in a line the actor has no access to answers as not found (404), not 403.
+- A24: the queries are a Go query layer for now; their REST `GET` routes come with sign-in (05/06).
+- A25: `create-workspace` takes an optional `--owner-name`; an existing user keeps their name and gets
+  no link when they already have a password.

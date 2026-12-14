@@ -60,6 +60,57 @@ var fixtures = map[string]fixture{
 			return err
 		},
 	},
+	"business_lines": {parents: noParents, insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, _ parents) error {
+		_, err := insertBusinessLine(ctx, q, workspace)
+		return err
+	}},
+	"memberships": {
+		parents: func(ctx context.Context, q *db.Queries, _ uuid.UUID) (parents, error) {
+			user, err := insertUser(ctx, q)
+			return parents{"users": user}, err
+		},
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			_, err := q.CreateMembership(ctx, db.CreateMembershipParams{
+				WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), UserID: p["users"], Role: "member", AllLines: false,
+			})
+			return err
+		},
+	},
+	"membership_lines": {
+		parents: func(ctx context.Context, q *db.Queries, workspace uuid.UUID) (parents, error) {
+			user, err := insertUser(ctx, q)
+			if err != nil {
+				return nil, err
+			}
+			m, err := q.CreateMembership(ctx, db.CreateMembershipParams{
+				WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), UserID: user, Role: "member", AllLines: false,
+			})
+			if err != nil {
+				return nil, err
+			}
+			line, err := insertBusinessLine(ctx, q, workspace)
+			return parents{"memberships": m.ID, "business_lines": line}, err
+		},
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			return q.InsertMembershipLines(ctx, db.InsertMembershipLinesParams{
+				WorkspaceID: workspace, MembershipID: p["memberships"], Lines: []uuid.UUID{p["business_lines"]},
+			})
+		},
+	},
+}
+
+// insertBusinessLine inserts a business line with a unique name in the workspace and returns its id.
+func insertBusinessLine(ctx context.Context, q *db.Queries, workspace uuid.UUID) (uuid.UUID, error) {
+	id := uuid.Must(uuid.NewV7())
+	_, err := q.CreateBusinessLine(ctx, db.CreateBusinessLineParams{WorkspaceID: workspace, ID: id, Name: "Line " + id.String()})
+	return id, err
+}
+
+// insertUser inserts a user (a global row) and returns its id.
+func insertUser(ctx context.Context, q *db.Queries) (uuid.UUID, error) {
+	id := uuid.Must(uuid.NewV7())
+	_, err := q.InsertUserIfNew(ctx, db.InsertUserIfNewParams{ID: id, Email: id.String() + "@example.com", Locale: "en-US"})
+	return id, err
 }
 
 // run inserts the fixture's parents and row for the workspace, in one transaction scoped to it.
@@ -92,7 +143,9 @@ func fixtureFor(t *testing.T, name string) fixture {
 
 // globalTables are the tables without workspace data (users, the session lookup); only WithGlobal
 // uses them. Each needs a reason.
-var globalTables = map[string]string{}
+var globalTables = map[string]string{
+	"users": "a person signs in once and belongs to workspaces through memberships (docs/SPEC.md §1, §4.4)",
+}
 
 // notAppTables are the tables of the migration tooling, which the app role has no access to.
 var notAppTables = map[string]bool{"goose_db_version": true}

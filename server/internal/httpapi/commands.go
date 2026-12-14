@@ -148,7 +148,7 @@ func describe(api huma.API, c command.Command) *huma.Operation {
 			"401": problem("No valid credentials."),
 			"403": problem("The actor may not run this command (role, business line)."),
 			"404": problem("A record the input names does not exist."),
-			"409": problem("The record changed since it was read, or the idempotency key was used for another request."),
+			"409": problem("A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken)."),
 			"413": problem("The input is larger than 1 MiB."),
 			"415": problem("The body is not sent as application/json."),
 			"422": {Description: "The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).", Content: map[string]*huma.MediaType{

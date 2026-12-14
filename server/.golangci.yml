@@ -77,6 +77,21 @@ linters:
       check-error-free-encoding: true # flags checks of encodings that cannot fail, and allows omitting them
     exhaustive:
       default-signifies-exhaustive: true
+    wrapcheck:
+      # wrapcheck's defaults (the constructors of new errors, which have nothing to wrap), plus the
+      # command package's constructors of expected outcomes, which build a new *command.Error the same way.
+      ignore-sigs:
+        - .Errorf(
+        - errors.New(
+        - errors.Unwrap(
+        - errors.Join(
+        - .Wrap(
+        - .Wrapf(
+        - .WithMessage(
+        - .WithMessagef(
+        - .WithStack(
+        - internal/command.Invalid(
+        - internal/command.Error).WithDetail(
   exclusions:
     generated: strict
     rules:

@@ -1,0 +1,56 @@
+# 2026/12/14 16:20:20.446265 [TestLineAccessProperty] [rapid] draw lines: 1
+# 2026/12/14 16:20:20.446782 [TestLineAccessProperty] [rapid] draw members: 4
+# 2026/12/14 16:20:20.446784 [TestLineAccessProperty] [rapid] draw role: "member"
+# 2026/12/14 16:20:20.447445 [TestLineAccessProperty] [rapid] draw all lines: false
+# 2026/12/14 16:20:20.447448 [TestLineAccessProperty] [rapid] draw chosen: []uuid.UUID{uuid.UUID{0x1, 0xa2, 0x75, 0x5a, 0xe3, 0x5e, 0x76, 0x4b, 0x91, 0xd6, 0xb1, 0x7c, 0x49, 0x8e, 0xce, 0xb2}}
+# 2026/12/14 16:20:20.448362 [TestLineAccessProperty] [rapid] draw role: "member"
+# 2026/12/14 16:20:20.449057 [TestLineAccessProperty] [rapid] draw all lines: false
+# 2026/12/14 16:20:20.449061 [TestLineAccessProperty] [rapid] draw chosen: []uuid.UUID{uuid.UUID{0x1, 0xa2, 0x75, 0x5a, 0xe3, 0x5e, 0x76, 0x4b, 0x91, 0xd6, 0xb1, 0x7c, 0x49, 0x8e, 0xce, 0xb2}}
+# 2026/12/14 16:20:20.449948 [TestLineAccessProperty] [rapid] draw role: "member"
+# 2026/12/14 16:20:20.450647 [TestLineAccessProperty] [rapid] draw all lines: false
+# 2026/12/14 16:20:20.450649 [TestLineAccessProperty] [rapid] draw chosen: []uuid.UUID{uuid.UUID{0x1, 0xa2, 0x75, 0x5a, 0xe3, 0x5e, 0x76, 0x4b, 0x91, 0xd6, 0xb1, 0x7c, 0x49, 0x8e, 0xce, 0xb2}}
+# 2026/12/14 16:20:20.451546 [TestLineAccessProperty] [rapid] draw role: "member"
+# 2026/12/14 16:20:20.452248 [TestLineAccessProperty] [rapid] draw all lines: true
+# 2026/12/14 16:20:20.452811 [TestLineAccessProperty] [rapid] draw records per line: 3
+# 2026/12/14 16:20:20.454543 [TestLineAccessProperty] [rapid] draw records per line: 1
+# 2026/12/14 16:20:20.455687 [TestLineAccessProperty] [rapid] draw as agent: true
+# 2026/12/14 16:20:20.458443 [TestLineAccessProperty] member updating a record of line 01a2755a-e364-75b2-bab7-891799108e14 (allowed false): <nil>
+# 
+v0.4.8#10215051661895653856
+0x1e0529e3519993
+0x79962d8418b4
+0x0
+0xf60508d9ae682
+0x12e27b15074071
+0x3
+0x11ee3d35a7ba
+0x1
+0x0
+0x5edf7190c4c40
+0x1b4d27e0151fb
+0x0
+0x7c78d096d8dae
+0x15d8b1937a038
+0x0
+0x0
+0x1af0337af60c7a
+0x1489e8a681857d
+0x0
+0x26556d6c3d876
+0x15b2c1879c0ffe
+0x1
+0x0
+0x49fd3f2f4ae72
+0x1999c515935d45
+0x0
+0x28844d8a419ed
+0x47c979a9835c
+0x0
+0x1
+0x35b9eb985782f
+0x8e838e7c99134
+0x3
+0x13e0e59aeba09e
+0xc7db9324973dd
+0x1
+0x1

@@ -8,6 +8,7 @@ decisions that concern you with `discipline decisions list --area <area>` (or `-
 
 | Date | Decision | Kind | Decided by | Area | |
 |---|---|---|---|---|---|
+| 2026-12-14 | [Workspace commands: crmd-only operator permission, per-workspace lock for membership changes, actor read from the membership per request](decisions/2026-12-14-workspace-commands-crmd-only-operator-permission-per-workspa.md) | technical | agent | tenancy, architecture |  |
 | 2026-12-14 | [Working method set up with discipline 0.6.0](decisions/2026-12-14-working-method-set-up-with-discipline-0-6-0.md) | technical | together (Wille Faler) | architecture |  |
 | 2026-12-14 | [Test Postgres: one container reused by name, template per migration hash, container address when published ports are unreachable](decisions/2026-12-14-test-postgres-one-container-reused-by-name-template-per-migr.md) | technical | agent | architecture |  |
 | 2026-12-14 | [sqlc pinned as a go tool in its own tools module; goose embedded; otelpgx for pgx traces](decisions/2026-12-14-sqlc-pinned-as-a-go-tool-in-its-own-tools-module-goose-embed.md) | technical | agent | architecture |  |

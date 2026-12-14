@@ -5,13 +5,18 @@ package main
 
 import (
 	"context"
+	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"log/slog"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
+
+	tracenoop "go.opentelemetry.io/otel/trace/noop"
 
 	"github.com/chaordic-io/crm/server/internal/app"
 	"github.com/chaordic-io/crm/server/internal/command"
@@ -19,6 +24,7 @@ import (
 	"github.com/chaordic-io/crm/server/internal/httpapi"
 	"github.com/chaordic-io/crm/server/internal/store"
 	"github.com/chaordic-io/crm/server/internal/telemetry"
+	"github.com/chaordic-io/crm/server/internal/workspace"
 )
 
 // version is set at build time (-ldflags "-X main.version=...").
@@ -47,6 +53,9 @@ const adminUsage = `usage: crmd admin <command>
 
 Commands:
   migrate   apply the pending database migrations (needs only CRM_DATABASE_OWNER_URL)
+  create-workspace --slug <slug> --name <name> --owner-email <email> [--owner-name <name>]
+            create a workspace and its first owner, and print the owner's one-time link to set
+            their password (needs only CRM_DATABASE_URL)
 `
 
 func main() {
@@ -73,7 +82,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 		}
 		return serve(ctx, getenv, stdout, stderr)
 	case "admin":
-		return admin(ctx, args, getenv, stdout, stderr)
+		return admin(ctx, args, getenv, stdout, stderr, workspace.NoSetPasswordLinks{})
 	case "help", "-h", "--help":
 		_, _ = fmt.Fprint(stdout, usage)
 		return 0
@@ -162,7 +171,8 @@ func startStore(ctx context.Context, cfg *config.Config, logger *slog.Logger, te
 	return st, nil
 }
 
-func admin(ctx context.Context, args []string, getenv func(string) string, stdout, stderr io.Writer) int {
+// admin runs an operator command. links issues the new owner's set-password link (create-workspace).
+func admin(ctx context.Context, args []string, getenv func(string) string, stdout, stderr io.Writer, links workspace.SetPasswordLinks) int {
 	if len(args) == 0 {
 		_, _ = fmt.Fprint(stderr, adminUsage)
 		return 2
@@ -185,8 +195,76 @@ func admin(ctx context.Context, args []string, getenv func(string) string, stdou
 		}
 		_, _ = fmt.Fprintf(stdout, "applied %d migrations %v\n", len(applied), applied)
 		return 0
+	case "create-workspace":
+		return createWorkspace(ctx, args[1:], getenv, stdout, stderr, links)
 	default:
 		_, _ = fmt.Fprintf(stderr, "crmd admin: unknown command %q\n\n%s", args[0], adminUsage)
 		return 2
+	}
+}
+
+// createWorkspace is `crmd admin create-workspace`: the workspace, the owner's user (unless one with
+// that email exists) and the owner membership, in one transaction with one event (actor system),
+// then the owner's one-time set-password link on stdout.
+func createWorkspace(ctx context.Context, args []string, getenv func(string) string, stdout, stderr io.Writer, links workspace.SetPasswordLinks) int {
+	fs := flag.NewFlagSet("crmd admin create-workspace", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	var in workspace.CreateInput
+	fs.StringVar(&in.Slug, "slug", "", "the workspace's slug, its subdomain (required)")
+	fs.StringVar(&in.Name, "name", "", "the workspace's name (required)")
+	fs.StringVar(&in.OwnerEmail, "owner-email", "", "the first owner's email (required)")
+	fs.StringVar(&in.OwnerName, "owner-name", "", "the first owner's name, if they are a new user")
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	var missing []string
+	for _, f := range []struct{ name, value string }{{"--slug", in.Slug}, {"--name", in.Name}, {"--owner-email", in.OwnerEmail}} {
+		if f.value == "" {
+			missing = append(missing, f.name)
+		}
+	}
+	if len(missing) > 0 || fs.NArg() > 0 {
+		_, _ = fmt.Fprintf(stderr, "crmd admin create-workspace: %s required, and nothing else\n\n%s", strings.Join(missing, ", "), adminUsage)
+		return 2
+	}
+	dbURL, err := config.LoadDatabaseURL(getenv)
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "crmd: %v\n", err)
+		return 1
+	}
+	st, err := store.Open(ctx, dbURL.Reveal(), tracenoop.NewTracerProvider())
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "crmd: %v\n", err)
+		return 1
+	}
+	defer st.Close()
+	out, err := workspace.Create(ctx, st, links, in)
+	if expected, ok := errors.AsType[*command.Error](err); ok {
+		_, _ = fmt.Fprintf(stderr, "crmd: %v\n", expected)
+		return 1
+	}
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "crmd: %v\n", err)
+		return 1
+	}
+	printCreated(stdout, &out)
+	return 0
+}
+
+// printCreated reports a created workspace. The set-password link is a secret for the owner alone.
+func printCreated(w io.Writer, out *workspace.CreateOutput) {
+	owner := "existing user"
+	if out.NewUser {
+		owner = "new user"
+	}
+	_, _ = fmt.Fprintf(w, "created workspace %s (%q), id %s\nowner: %s (%s), membership %s\n",
+		out.Workspace.Slug, out.Workspace.Name, out.Workspace.ID, out.Owner.Email, owner, out.Membership.ID)
+	switch {
+	case out.SetPasswordLink != "":
+		_, _ = fmt.Fprintf(w, "one-time link for the owner to set their password (give it to them only):\n%s\n", out.SetPasswordLink)
+	case out.Owner.HasPassword:
+		_, _ = fmt.Fprintln(w, "the owner signs in with the password they already have")
+	default:
+		_, _ = fmt.Fprintln(w, "no set-password link was issued: this build has no password sign-in yet")
 	}
 }

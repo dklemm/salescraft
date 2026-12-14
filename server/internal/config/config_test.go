@@ -317,3 +317,16 @@ func TestLoadDatabaseOwnerURL(t *testing.T) {
 		t.Errorf("LoadDatabaseOwnerURL without a database name: %v", err)
 	}
 }
+
+func TestLoadDatabaseURL(t *testing.T) {
+	env := map[string]string{config.EnvDatabaseURL: "postgres://crm_app:apppass@db/crm"} //nolint:gosec // G101: test credential
+	u, err := config.LoadDatabaseURL(getenv(env))
+	if err != nil || u.Reveal() != env[config.EnvDatabaseURL] {
+		t.Errorf("LoadDatabaseURL = %q, %v", u.Reveal(), err)
+	}
+	_, err = config.LoadDatabaseURL(getenv(map[string]string{config.EnvDatabaseOwner: env[config.EnvDatabaseURL]}))
+	var fe *config.FieldError
+	if !errors.As(err, &fe) || fe.Var != config.EnvDatabaseURL {
+		t.Errorf("LoadDatabaseURL without CRM_DATABASE_URL: %v", err)
+	}
+}

@@ -23,9 +23,20 @@ const (
 	PermOutreachOverride Permission = "outreach_override"
 	// PermReview: approve or reject Proposals, accept or dismiss Insights.
 	PermReview Permission = "review"
+	// PermOperator: the operator commands of `crmd admin` (create a workspace). No role and no agent
+	// holds it, only crmd itself (ActorSystem); no adapter exposes these commands.
+	PermOperator Permission = "operator"
 )
 
-// rolePermissions is the table of docs/SPEC.md §2 for people.
+// permissions is every permission a command may require.
+var permissions = map[Permission]bool{
+	PermBilling: true, PermMembers: true, PermAgents: true, PermSettings: true, PermOutreachRules: true,
+	PermData: true, PermOutreachOverride: true, PermReview: true, PermOperator: true,
+}
+
+// rolePermissions is the table of docs/SPEC.md §2 for people: the one place it lives. The command
+// layer's authorisation chain (RolePermission) and every handler that asks what a role may do read it
+// through Allowed.
 var rolePermissions = map[Role]map[Permission]bool{
 	RoleOwner: {
 		PermBilling: true, PermMembers: true, PermAgents: true, PermSettings: true, PermOutreachRules: true,
@@ -43,7 +54,7 @@ var rolePermissions = map[Role]map[Permission]bool{
 var agentPermissions = map[Permission]bool{PermData: true}
 
 // known reports whether p is one of the permissions above.
-func (p Permission) known() bool { return rolePermissions[RoleOwner][p] }
+func (p Permission) known() bool { return permissions[p] }
 
 // Allowed reports whether the actor's role (and, for agents, the denylist) grants the permission.
 // crmd itself (ActorSystem) runs operator commands and holds every permission.

@@ -21,5 +21,8 @@ sql:
               import: github.com/google/uuid
               type: UUID
               pointer: true
+          # The locale domain (migration 3) is text with a check.
+          - db_type: app_locale
+            go_type: string
           - db_type: timestamptz
             go_type: time.Time

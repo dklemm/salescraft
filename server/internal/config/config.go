@@ -123,9 +123,19 @@ func Load(getenv func(string) string) (Config, error) {
 // LoadDatabaseOwnerURL reads only CRM_DATABASE_OWNER_URL, for `crmd admin migrate`, which needs
 // nothing else.
 func LoadDatabaseOwnerURL(getenv func(string) string) (SecretURL, error) {
-	u, reason := parseDatabaseURL(getenv(EnvDatabaseOwner))
+	return loadDatabaseURL(getenv, EnvDatabaseOwner)
+}
+
+// LoadDatabaseURL reads only CRM_DATABASE_URL, for the operator commands that work as the app role
+// (`crmd admin create-workspace`).
+func LoadDatabaseURL(getenv func(string) string) (SecretURL, error) {
+	return loadDatabaseURL(getenv, EnvDatabaseURL)
+}
+
+func loadDatabaseURL(getenv func(string) string, name string) (SecretURL, error) {
+	u, reason := parseDatabaseURL(getenv(name))
 	if reason != "" {
-		return SecretURL{}, fmt.Errorf("invalid configuration: %w", &FieldError{Var: EnvDatabaseOwner, Reason: reason})
+		return SecretURL{}, fmt.Errorf("invalid configuration: %w", &FieldError{Var: name, Reason: reason})
 	}
 	return u, nil
 }

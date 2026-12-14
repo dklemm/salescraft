@@ -1,0 +1,276 @@
+package workspace
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/chaordic-io/crm/server/internal/command"
+	"github.com/chaordic-io/crm/server/internal/store/db"
+)
+
+// MaxChosenLines is the most business lines a chosen set may name.
+const MaxChosenLines = 100
+
+// ChangeRoleInput is the input of membership.change_role.
+type ChangeRoleInput struct {
+	MembershipID uuid.UUID    `json:"membershipId"`
+	Role         command.Role `json:"role" enum:"owner,admin,member"`
+}
+
+// Validate refuses an unknown role.
+func (in ChangeRoleInput) Validate() error {
+	if !in.Role.Valid() {
+		return command.Invalid(command.CodeInvalidInput, fmt.Sprintf("role %q is not owner, admin or member", in.Role))
+	}
+	return nil
+}
+
+// ChangeRole changes a member's role (members permission: owners and admins). Only an owner gives or
+// takes the owner role; the last owner keeps it. Owners and admins get every business line; a member
+// made from an owner or admin keeps every line until their access is changed.
+var ChangeRole = command.Define(command.Info{
+	Name: "membership.change_role", Permission: command.PermMembers,
+	Summary:     "Change a member's role",
+	Description: "Only an owner can give or take the owner role, and the last owner keeps it. Owners and admins always have all business lines.",
+}, changeRole)
+
+func changeRole(ctx context.Context, tx command.Tx, actor *command.Actor, in ChangeRoleInput) (Membership, []command.EntityRef, error) {
+	m, err := roleChangeTarget(ctx, tx, actor, in.MembershipID, in.Role)
+	if err != nil {
+		return Membership{}, nil, err
+	}
+	if command.Role(m.Role) != in.Role {
+		if m, err = setRole(ctx, tx, &m, in.Role); err != nil {
+			return Membership{}, nil, err
+		}
+	}
+	out, err := withLines(ctx, tx, &m)
+	return out, []command.EntityRef{{Type: "membership", ID: m.ID}}, err
+}
+
+// roleChangeTarget locks the membership whose role changes to role, refusing the change when the
+// actor may not make it: only owners give or take the owner role, and the last owner keeps it.
+func roleChangeTarget(ctx context.Context, tx command.Tx, actor *command.Actor, id uuid.UUID, role command.Role) (db.Membership, error) {
+	m, err := lockMembership(ctx, tx, actor, id)
+	if err != nil {
+		return db.Membership{}, err
+	}
+	from := command.Role(m.Role)
+	if from == role {
+		return m, nil
+	}
+	if (from == command.RoleOwner || role == command.RoleOwner) && !isOwner(actor) {
+		return db.Membership{}, ErrOwnerRoleForbidden
+	}
+	if from == command.RoleOwner {
+		return m, keepAnOwner(ctx, tx, actor)
+	}
+	return m, nil
+}
+
+// setRole gives the membership the role. Owners and admins get every line; a member made from an owner
+// or admin keeps every line until their access is changed.
+func setRole(ctx context.Context, tx command.Tx, m *db.Membership, role command.Role) (db.Membership, error) {
+	allLines := m.AllLines || role != command.RoleMember
+	if allLines && !m.AllLines {
+		if err := replaceLines(ctx, tx, m, nil); err != nil {
+			return db.Membership{}, err
+		}
+	}
+	updated, err := tx.Q.UpdateMembership(ctx, db.UpdateMembershipParams{WorkspaceID: m.WorkspaceID, ID: m.ID, Role: string(role), AllLines: allLines})
+	if err != nil {
+		return db.Membership{}, fmt.Errorf("change the role: %w", err)
+	}
+	return updated, nil
+}
+
+// replaceLines makes lines the membership's chosen lines (none: no chosen lines).
+func replaceLines(ctx context.Context, tx command.Tx, m *db.Membership, lines []uuid.UUID) error {
+	if err := tx.Q.DeleteMembershipLines(ctx, db.DeleteMembershipLinesParams{WorkspaceID: m.WorkspaceID, MembershipID: m.ID}); err != nil {
+		return fmt.Errorf("drop the chosen lines: %w", err)
+	}
+	if len(lines) == 0 {
+		return nil
+	}
+	if err := tx.Q.InsertMembershipLines(ctx, db.InsertMembershipLinesParams{WorkspaceID: m.WorkspaceID, MembershipID: m.ID, Lines: lines}); err != nil {
+		return fmt.Errorf("store the chosen lines: %w", err)
+	}
+	return nil
+}
+
+// ChangeAccessInput is the input of membership.change_access: all lines, or a chosen set of one or more.
+type ChangeAccessInput struct {
+	MembershipID uuid.UUID   `json:"membershipId"`
+	AllLines     bool        `json:"allLines" doc:"Every business line, including lines created later."`
+	Lines        []uuid.UUID `json:"businessLines,omitempty" maxItems:"100" doc:"The chosen lines, when allLines is false: one or more."`
+}
+
+// Validate refuses access that is neither all lines nor a chosen set of one or more.
+func (in ChangeAccessInput) Validate() error {
+	switch {
+	case in.AllLines && len(in.Lines) > 0:
+		return command.Invalid(command.CodeInvalidInput, "give either allLines or businessLines, not both")
+	case !in.AllLines && len(in.Lines) == 0:
+		return command.Invalid(command.CodeInvalidInput, "choose one or more business lines, or allLines")
+	case len(in.Lines) > MaxChosenLines:
+		return command.Invalid(command.CodeInvalidInput, fmt.Sprintf("choose at most %d business lines", MaxChosenLines))
+	case slices.Contains(in.Lines, uuid.Nil):
+		return command.Invalid(command.CodeInvalidInput, "a business line id is missing")
+	}
+	return nil
+}
+
+// BusinessLines are the lines the input names: the actor must have access to each (the command layer
+// checks it).
+func (in ChangeAccessInput) BusinessLines() []uuid.UUID { return in.Lines }
+
+// ChangeAccess changes which business lines a member works in (members permission: owners and
+// admins). Owners and admins always have all lines, so only a member's access can be narrowed.
+var ChangeAccess = command.Define(command.Info{
+	Name: "membership.change_access", Permission: command.PermMembers,
+	Summary:     "Change a member's business-line access",
+	Description: "All lines (including lines created later) or a chosen set of one or more. Owners and admins always have all lines.",
+}, changeAccess)
+
+func changeAccess(ctx context.Context, tx command.Tx, actor *command.Actor, in ChangeAccessInput) (Membership, []command.EntityRef, error) {
+	m, err := lockMembership(ctx, tx, actor, in.MembershipID)
+	if err != nil {
+		return Membership{}, nil, err
+	}
+	if command.Role(m.Role) != command.RoleMember && !in.AllLines {
+		return Membership{}, nil, ErrAccessFixedForRole
+	}
+	lines, err := workspaceLines(ctx, tx, m.WorkspaceID, in.Lines)
+	if err != nil {
+		return Membership{}, nil, err
+	}
+	err = replaceLines(ctx, tx, &m, lines)
+	if err != nil {
+		return Membership{}, nil, err
+	}
+	m, err = tx.Q.UpdateMembership(ctx, db.UpdateMembershipParams{WorkspaceID: m.WorkspaceID, ID: m.ID, Role: m.Role, AllLines: in.AllLines})
+	if err != nil {
+		return Membership{}, nil, fmt.Errorf("change the access: %w", err)
+	}
+	return membershipFrom(&m, lines), []command.EntityRef{{Type: "membership", ID: m.ID}}, nil
+}
+
+// workspaceLines is ids sorted without duplicates, refused with ErrBusinessLineNotFound unless each
+// is a business line of the workspace.
+func workspaceLines(ctx context.Context, tx command.Tx, ws uuid.UUID, ids []uuid.UUID) ([]uuid.UUID, error) {
+	lines := slices.Clone(ids)
+	slices.SortFunc(lines, func(a, b uuid.UUID) int { return slices.Compare(a[:], b[:]) })
+	lines = slices.Compact(lines)
+	if len(lines) == 0 {
+		return lines, nil
+	}
+	n, err := tx.Q.CountBusinessLines(ctx, db.CountBusinessLinesParams{WorkspaceID: ws, Ids: lines})
+	if err != nil {
+		return nil, fmt.Errorf("look up the business lines: %w", err)
+	}
+	if n != int64(len(lines)) {
+		return nil, ErrBusinessLineNotFound
+	}
+	return lines, nil
+}
+
+// RemoveMembershipInput is the input of membership.remove.
+type RemoveMembershipInput struct {
+	MembershipID uuid.UUID `json:"membershipId"`
+}
+
+// RemoveMembershipOutput is what membership.remove returns: the membership as it was.
+type RemoveMembershipOutput struct {
+	Removed Membership `json:"removed"`
+}
+
+// RemoveMembership takes a user out of the workspace (members permission: owners and admins). Only an
+// owner removes an owner, and never the last one. The user and what they did stay; the event records
+// the removal.
+var RemoveMembership = command.Define(command.Info{
+	Name: "membership.remove", Permission: command.PermMembers,
+	Summary:     "Remove a member from the workspace",
+	Description: "Only an owner can remove an owner, and the last owner stays.",
+}, removeMembership)
+
+func removeMembership(ctx context.Context, tx command.Tx, actor *command.Actor, in RemoveMembershipInput) (RemoveMembershipOutput, []command.EntityRef, error) {
+	m, err := lockMembership(ctx, tx, actor, in.MembershipID)
+	if err != nil {
+		return RemoveMembershipOutput{}, nil, err
+	}
+	if command.Role(m.Role) == command.RoleOwner {
+		if !isOwner(actor) {
+			return RemoveMembershipOutput{}, nil, ErrOwnerRoleForbidden
+		}
+		err = keepAnOwner(ctx, tx, actor)
+		if err != nil {
+			return RemoveMembershipOutput{}, nil, err
+		}
+	}
+	removed, err := withLines(ctx, tx, &m)
+	if err != nil {
+		return RemoveMembershipOutput{}, nil, err
+	}
+	err = replaceLines(ctx, tx, &m, nil)
+	if err != nil {
+		return RemoveMembershipOutput{}, nil, err
+	}
+	err = tx.Q.DeleteMembership(ctx, db.DeleteMembershipParams{WorkspaceID: m.WorkspaceID, ID: m.ID})
+	if err != nil {
+		return RemoveMembershipOutput{}, nil, fmt.Errorf("remove the membership: %w", err)
+	}
+	return RemoveMembershipOutput{Removed: removed}, []command.EntityRef{{Type: "membership", ID: m.ID}}, nil
+}
+
+// isOwner reports whether the actor may give or take the owner role: an owner, or crmd itself.
+func isOwner(actor *command.Actor) bool {
+	return actor.Kind == command.ActorSystem || (actor.Kind == command.ActorUser && actor.Role == command.RoleOwner)
+}
+
+// lockMembership takes the workspace's membership lock (LockMemberships), then reads and locks the
+// membership the command changes, checking the version the caller read.
+func lockMembership(ctx context.Context, tx command.Tx, actor *command.Actor, id uuid.UUID) (db.Membership, error) {
+	if err := tx.Q.LockMemberships(ctx, actor.Workspace); err != nil {
+		return db.Membership{}, fmt.Errorf("lock the memberships: %w", err)
+	}
+	m, err := tx.Q.LockMembership(ctx, db.LockMembershipParams{WorkspaceID: actor.Workspace, ID: id})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return db.Membership{}, ErrMembershipNotFound
+	}
+	if err != nil {
+		return db.Membership{}, fmt.Errorf("read the membership: %w", err)
+	}
+	err = checkVersion(tx, m.Version)
+	if err != nil {
+		return db.Membership{}, err
+	}
+	return m, nil
+}
+
+// keepAnOwner refuses to take the owner role from one of the workspace's owners when they are the
+// only one. The membership lock (lockMembership) makes concurrent commands run one after the other, so
+// the second sees the first's change.
+func keepAnOwner(ctx context.Context, tx command.Tx, actor *command.Actor) error {
+	owners, err := tx.Q.CountOwners(ctx, actor.Workspace)
+	if err != nil {
+		return fmt.Errorf("count the owners: %w", err)
+	}
+	if owners <= 1 {
+		return ErrLastOwner
+	}
+	return nil
+}
+
+// withLines is the membership with its chosen lines.
+func withLines(ctx context.Context, tx command.Tx, m *db.Membership) (Membership, error) {
+	access, err := accessOf(ctx, tx.Q, m)
+	if err != nil {
+		return Membership{}, err
+	}
+	return membershipFrom(m, access.BusinessLines), nil
+}

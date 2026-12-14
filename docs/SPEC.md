@@ -77,6 +77,41 @@ a test, as the proposal that builds an area writes them down; until then section
   change is an event.
 - An **Agent** is created by an admin, with a role (as a member), optional line restrictions and an
   autonomy policy (§3.13). The "never" column is the agent denylist.
+- The table lives in one place, `server/internal/command/permission.go`, read by the command layer's
+  authorisation chain (§3.12).
+
+**Rules** (commands `workspace.rename`, `business_line.create`, `membership.change_role`,
+`membership.change_access`, `membership.remove`; package `server/internal/workspace`):
+
+- **R-2.1** Workspace settings and business lines (permission `settings`) and users, memberships, roles
+  and line access (`members`) are for owners and admins. Members, and agents whatever their role, are
+  refused with `403 forbidden`; a refused command writes nothing.
+- **R-2.2** Only an owner gives or takes the owner role. Admins change the other roles. Owners and
+  admins always have all lines: making someone an owner or admin sets their access to all lines; a
+  member made from an owner or admin keeps all lines until their access is changed (assumed
+  2026-12-14, not confirmed; docs/assumptions/foundation.md#a22).
+- **R-2.3** A membership's access is all lines (a flag, so it includes lines created later) or a chosen
+  set of one or more of the workspace's lines (`membership.change_access`). Only a member's access can
+  be narrowed: for owners and admins it is `422 access_fixed_for_role`; a line that is not the
+  workspace's is `404 business_line_not_found`.
+- **R-2.4** `membership.remove` takes a user out of the workspace: admins remove members and admins,
+  only an owner removes an owner. The membership is deleted and the event records it; the user and what
+  they did stay (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a20).
+- **R-2.5** A workspace always keeps at least one owner: taking the role from, or removing, the last
+  owner is `409 last_owner`, also when two owners demote each other at the same moment (membership
+  changes in a workspace run one at a time).
+- **R-2.6** A member (or agent) with a chosen set of lines never sees a deal, lead or relationship of
+  another line, never changes one (a record in a hidden line answers as if it did not exist: `404
+  <thing>_not_found`; assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a23), and never
+  creates one there (`403 business_line_forbidden`). Owners, admins and members with all lines see
+  every line, including lines created after they joined. The business-line list shows each reader only
+  the lines they may work in.
+- Business line names are unique within a workspace, whatever their case (`409
+  business_line_name_taken`; assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a19).
+- Queries (Go, `workspace.Reader`): the current workspace; the members with their role and access,
+  readable by every member and agent of the workspace (assumed 2026-12-14, not confirmed;
+  docs/assumptions/foundation.md#a21); the business lines the reader may work in. Their REST routes
+  come with sign-in (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a24).
 
 ## 3. Domain rules
 
@@ -84,6 +119,13 @@ a test, as the proposal that builds an area writes them down; until then section
 
 - All data belongs to exactly one workspace (D1). A user can belong to several workspaces.
 - Hosted: one workspace per subdomain (`acme.<domain>`). Self-hosted: one or more workspaces on one instance.
+- **R-3.1.1** Workspaces are created only by the operator: `crmd admin create-workspace --slug <s>
+  --name <n> --owner-email <e> [--owner-name <name>]` creates the workspace, the owner's user (unless a
+  user with that email exists, who then keeps their name) and the owner membership (all lines) in one
+  transaction with one event (`workspace.create`, actor `system`), and prints the owner's one-time link
+  to set their password; the link is never stored in the event (assumed 2026-12-14, not confirmed;
+  docs/assumptions/foundation.md#a25 for `--owner-name`). A slug that is taken fails with
+  `workspace_slug_taken` and writes nothing.
 
 ### 3.2 Business lines, products, pipelines, stages
 
@@ -200,7 +242,8 @@ The motion type decides a deal's fields, how its value is computed, and how it i
   otherwise the handler, then exactly one event (and the key's result) → commit. A refused, invalid or
   failed command writes nothing, no event either. Handlers never write events. crmd itself (operator
   commands, actor kind `system`) holds every permission and every line (assumed 2026-12-14, not
-  confirmed; docs/assumptions/foundation.md#a13).
+  confirmed; docs/assumptions/foundation.md#a13). Operator commands (`workspace.create`) require the
+  permission `operator`, which no role and no agent holds; no adapter exposes them.
 - **Event** rows record the actor's kind (`user`, `agent`, `system`) and id, the approver, the command,
   its input (or, for an input holding secrets, what the command declares instead), the affected
   entities (type and id) and the output (or, for an output holding secrets, what the command declares
@@ -364,10 +407,22 @@ so open source, open core or closed all remain possible.
   does only that. Queries are SQL in `server/internal/store/queries/`, compiled by sqlc (`make gen`).
 - **IDs:** UUIDv7, generated in Go; `workspaces.id` is checked to be version 7.
 - **Workspaces:** `id`, `slug` (unique, the subdomain: lower-case letters, digits and hyphens, 1-63
-  characters, no leading or trailing hyphen), `name` (not blank), `default_locale` (one of the locales of
-  §5.2, default `en-US`; assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a10), `created_at`.
+  characters, no leading or trailing hyphen), `name` (trimmed, not blank, at most 100 characters),
+  `default_locale` (one of the locales of §5.2, held once as the `app_locale` domain, default `en-US`;
+  assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a10), `created_at`.
   The app role may read, create and update workspaces, not delete them (assumed 2026-12-14, not
   confirmed; docs/assumptions/foundation.md#a11).
+- **Users** (global): `id`, `email` (unique, stored lower-cased by Postgres, 3-254 characters), `name`
+  (at most 200 characters), `password_hash` (NULL until set), `locale` (one of §5.2, the `app_locale`
+  domain, default `en-US`), `created_at`. The app role may read, create and update users.
+- **Business lines** (minimal until the CRM core): `workspace_id`, `id`, `name` (trimmed, not blank, at
+  most 100 characters, unique per workspace case-insensitively), `version`, `created_at`.
+- **Memberships:** `workspace_id`, `id`, `user_id` (one per user and workspace), `role`
+  (`owner|admin|member`), `all_lines`, `version`, `created_at`; a CHECK keeps owners and admins on all
+  lines. `membership_lines` (`workspace_id`, `membership_id`, `business_line_id`) holds a member's
+  chosen set (one to 100 lines; the limits of names and chosen lines are from
+  docs/decisions/2026-12-14-workspace-commands-crmd-only-operator-permission-per-workspa.md).
+  Workspaces carry a `version` too (`workspace.rename`).
 - **Events:** `events` (`workspace_id`, `id` UUIDv7, actor kind and id, `approved_by`, `command`,
   `arguments`, `entities`, `result` as JSON, `occurred_at`) is append-only: the app role may insert and
   read rows, never update or delete them. `idempotency_keys` (`workspace_id`, actor kind and id, `key`,
@@ -401,7 +456,9 @@ with status 1, after one error log, when the database cannot be migrated or reac
 SIGINT) before then, for instance while another instance holds the migration lock, it logs the stop at
 info level, flushes telemetry and exits with status 0. `crmd admin
 <command>` holds the operator commands: `migrate` applies the pending migrations and prints how many it
-applied (it needs only `CRM_DATABASE_OWNER_URL`); `create-workspace` comes with the workspaces step.
+applied (it needs only `CRM_DATABASE_OWNER_URL`); `create-workspace` creates a workspace and its first
+owner (R-3.1.1; it needs only `CRM_DATABASE_URL` and does not migrate; missing or unknown flags exit
+with status 2, a refusal with status 1 and the refusal's code).
 `crmd help`.
 
 **Configuration** comes from environment variables only, validated at start; every problem is reported
@@ -479,11 +536,11 @@ Modelled on Pipedrive:
   | 400 | malformed request | `malformed_json`, `invalid_if_match`, `unreadable_body` |
   | 401 | no valid credentials | `unauthenticated` |
   | 403 | refused by authorisation | `forbidden` (role or agent denylist), `business_line_forbidden` |
-  | 404 | a record the input names does not exist | per command (`<thing>_not_found`) |
-  | 409 | conflict | `version_conflict`, `idempotency_key_reused` |
+  | 404 | a record the input names does not exist | per command (`<thing>_not_found`: `membership_not_found`, `business_line_not_found`, `workspace_not_found`) |
+  | 409 | conflict | `version_conflict`, `idempotency_key_reused`, `last_owner`, `business_line_name_taken`, `workspace_slug_taken` |
   | 413 | input over 1 MiB | `body_too_large` |
   | 415 | the body is not sent as JSON (`application/json` or `application/*+json`) | `unsupported_media_type` |
-  | 422 | invalid input | `invalid_input` (with `errors: [{location, message}]`, every reason), `invalid_idempotency_key`, per command |
+  | 422 | invalid input | `invalid_input` (with `errors: [{location, message}]`, every reason), `invalid_idempotency_key`, per command (`access_fixed_for_role`) |
   | 500 | the server failed | `internal` (no detail; logged once at error level with the trace id) |
 
   Only 500 is logged at error level; every other status is an expected outcome (CLAUDE.md "Observable,
