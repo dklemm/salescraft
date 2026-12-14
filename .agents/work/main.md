@@ -16,9 +16,10 @@ this file. Budget: 80 lines. -->
 
 ## Continuation point (start here)
 
-foundation/01 built, reviewed and committed (mise.lock added to its owns and to the dependencies unit
-after the loop refused to leave it out). Next: rerun `/discipline:build-loop` for 02→07, then the full
-gate and `make smoke`; report to Wille, including the 7 open assumptions in docs/assumptions/foundation.md.
+foundation/01 and 02 built, reviewed and committed (02 after the main session raised testutil coverage to
+81 % with tests for Superuser, NewRole and WithGroup, which the next review run covers). Next: process the 7
+answered assumptions (/discipline:answers: A1, A2, A7 become tasks), then rerun `/discipline:build-loop` for
+03→07, then the full gate and `make smoke`; report to Wille. Open for Wille: A8–A11 (from task 02).
 
 ## In progress
 

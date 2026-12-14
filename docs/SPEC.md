@@ -316,7 +316,36 @@ so open source, open core or closed all remain possible.
 - **Tenant isolation:** shared database, `workspace_id` on every row, Postgres row-level security enforced
   by setting the workspace per transaction. The application also filters by workspace, but isolation
   does not depend on it.
-- **IDs:** UUIDv7.
+- **Roles:** the migration owner owns the database and every table; the app connects as `crm_app`, which
+  is no superuser, has no BYPASSRLS, owns nothing, is no member of a superuser, a BYPASSRLS role or a
+  table's owner (it could `SET ROLE` to one), and gets only the privileges each table grants it.
+  The deployment creates `crm_app` (LOGIN, with its password) before the first migration; migration 1
+  fails when it is missing or exempt from row-level security, and crmd refuses to start when its
+  connection is not such a role (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a9).
+- **Tenant tables:** `workspace_id uuid not null`; `ENABLE` and `FORCE ROW LEVEL SECURITY` (so the owner
+  is held to it too) and the one policy `tenant_isolation` with `USING` and `WITH CHECK` `(workspace_id =
+  app_current_workspace())`, all applied by `CALL app_enable_tenant_rls('<table>')`. `app_current_workspace()`
+  is the transaction's `app.workspace_id`, or NULL when unset or empty, so without a workspace a tenant
+  table shows no rows and takes no writes. `workspaces` itself is keyed by `id`. A tenant table that
+  others reference has `UNIQUE (workspace_id, id)`, and foreign keys between tenant tables are composite
+  `(workspace_id, <x>_id)`, so a row can never point into another workspace. Every other table is
+  declared global (users, the session lookup).
+- **One way in:** `store.WithTenant(ctx, workspaceID, fn)` runs `fn` in one transaction with
+  `app.workspace_id` set for that transaction only (`SET LOCAL`), committing when `fn` succeeds and
+  rolling back otherwise; `store.WithGlobal` runs one without a workspace, for global tables only, and
+  sees nothing of tenant tables. A test generated from the catalog checks every tenant table: the standard
+  policy, a registered fixture, and that workspace A sees and changes only A's rows and can neither insert
+  B's nor move its rows to B.
+- **Migrations:** goose SQL files in `server/migrations/`, numbered 1..n without gaps, forward only (no
+  Down sections), embedded in crmd. `crmd serve` applies the pending ones as the owner before it
+  connects as `crm_app` (several starting at once migrate once: a session lock); `crmd admin migrate`
+  does only that. Queries are SQL in `server/internal/store/queries/`, compiled by sqlc (`make gen`).
+- **IDs:** UUIDv7, generated in Go; `workspaces.id` is checked to be version 7.
+- **Workspaces:** `id`, `slug` (unique, the subdomain: lower-case letters, digits and hyphens, 1-63
+  characters, no leading or trailing hyphen), `name` (not blank), `default_locale` (one of the locales of
+  §5.2, default `en-US`; assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a10), `created_at`.
+  The app role may read, create and update workspaces, not delete them (assumed 2026-12-14, not
+  confirmed; docs/assumptions/foundation.md#a11).
 - **Money:** integer minor units plus an ISO 4217 code; rates as decimals.
 
 ### 4.5 Security
@@ -338,10 +367,15 @@ so open source, open core or closed all remain possible.
 - Image published to GHCR; CI (GitHub Actions) runs the same `make check` as developers.
 - Nightly `pg_dump` backups, with a documented restore.
 - JSON logs (`slog`) and OpenTelemetry traces and metrics to a configurable OTLP endpoint; `/healthz`.
-- Migrations run on start, forward only.
+- Migrations run on start, forward only (§4.4).
 
-**The `crmd` binary.** `crmd serve` (the default) runs the server; `crmd admin <command>` holds the
-operator commands (the first, `create-workspace`, comes with the workspaces step); `crmd help`.
+**The `crmd` binary.** `crmd serve` (the default) migrates the database, then runs the server; it exits
+with status 1, after one error log, when the database cannot be migrated or reached; stopped (SIGTERM or
+SIGINT) before then, for instance while another instance holds the migration lock, it logs the stop at
+info level, flushes telemetry and exits with status 0. `crmd admin
+<command>` holds the operator commands: `migrate` applies the pending migrations and prints how many it
+applied (it needs only `CRM_DATABASE_OWNER_URL`); `create-workspace` comes with the workspaces step.
+`crmd help`.
 
 **Configuration** comes from environment variables only, validated at start; every problem is reported
 at once, naming the variable, and the process exits with status 1. Values that hold secrets (passwords
@@ -350,7 +384,8 @@ in URLs, the session key) never appear in logs, error messages or the configurat
 | Variable | Required | Meaning |
 |---|---|---|
 | `CRM_HTTP_ADDR` | no, `:8080` | listen address (`host:port`) |
-| `CRM_DATABASE_URL` | yes | `postgres://` or `postgresql://` URL naming a database |
+| `CRM_DATABASE_URL` | yes | `postgres://` or `postgresql://` URL naming a database, as the app role `crm_app` (§4.4) |
+| `CRM_DATABASE_OWNER_URL` | yes | the same database as the migration owner, used only to migrate (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a8) |
 | `CRM_BASE_DOMAIN` | yes | domain the workspaces are served under, lower case, optional `:port` |
 | `CRM_SINGLE_WORKSPACE` | no | slug of the only workspace: self-hosting mode (decision "Foundation answers", 3) |
 | `CRM_SMTP_URL` | yes | `smtp://` or `smtps://` URL of the mail server |
@@ -361,8 +396,7 @@ Which variables are required, and the session key's form, are assumed (2026-12-1
 docs/assumptions/foundation.md#a1, #a3).
 
 **Health.** `GET /healthz`: liveness, `200 ok` while the process serves. `GET /readyz`: `200 ok` when
-every dependency is ready, otherwise `503` with a problem body naming it (no dependencies are checked
-yet). On SIGTERM or SIGINT the server stops accepting connections and lets requests in flight finish,
+every dependency is ready, otherwise `503` with a problem body naming it (the database, by a ping). On SIGTERM or SIGINT the server stops accepting connections and lets requests in flight finish,
 up to 8 s (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a5), then flushes telemetry and exits.
 
 **Observability.** Every request gets a span named after its route (`GET /healthz`), continuing a W3C

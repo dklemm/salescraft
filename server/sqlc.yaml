@@ -1,0 +1,19 @@
+# sqlc (pinned in tools/go.mod): `make gen` writes internal/store/db from the migrations' schema and the
+# queries in internal/store/queries; `make lint-server` fails when the generated code is not current.
+version: "2"
+sql:
+  - engine: postgresql
+    schema: migrations
+    queries: internal/store/queries
+    strict_function_checks: true
+    gen:
+      go:
+        package: db
+        out: internal/store/db
+        sql_package: pgx/v5
+        emit_pointers_for_null_types: true
+        overrides:
+          - db_type: uuid
+            go_type: github.com/google/uuid.UUID
+          - db_type: timestamptz
+            go_type: time.Time

@@ -15,6 +15,7 @@ import (
 
 	"github.com/chaordic-io/crm/server/internal/app"
 	"github.com/chaordic-io/crm/server/internal/config"
+	"github.com/chaordic-io/crm/server/internal/store"
 	"github.com/chaordic-io/crm/server/internal/telemetry"
 )
 
@@ -37,12 +38,13 @@ Commands:
   help    show this help
 
 Configuration comes from environment variables only: CRM_HTTP_ADDR, CRM_DATABASE_URL,
-CRM_BASE_DOMAIN, CRM_SINGLE_WORKSPACE, CRM_SMTP_URL, CRM_SESSION_KEY, OTEL_EXPORTER_OTLP_ENDPOINT.
+CRM_DATABASE_OWNER_URL, CRM_BASE_DOMAIN, CRM_SINGLE_WORKSPACE, CRM_SMTP_URL, CRM_SESSION_KEY, OTEL_EXPORTER_OTLP_ENDPOINT.
 `
 
 const adminUsage = `usage: crmd admin <command>
 
-No admin commands yet.
+Commands:
+  migrate   apply the pending database migrations (needs only CRM_DATABASE_OWNER_URL)
 `
 
 func main() {
@@ -69,8 +71,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 		}
 		return serve(ctx, getenv, stdout, stderr)
 	case "admin":
-		_, _ = fmt.Fprint(stderr, adminUsage)
-		return 2
+		return admin(ctx, args, getenv, stdout, stderr)
 	case "help", "-h", "--help":
 		_, _ = fmt.Fprint(stdout, usage)
 		return 0
@@ -94,11 +95,28 @@ func serve(ctx context.Context, getenv func(string) string, stdout, stderr io.Wr
 	logger := slog.New(telemetry.NewHandler(stdout, slog.LevelInfo, tel.LoggerProvider))
 	logger.InfoContext(ctx, "starting crmd", "version", version, "config", cfg)
 
+	st, err := startStore(ctx, &cfg, logger, tel)
+	if err != nil && ctx.Err() != nil {
+		// A stop asked for while migrating or waiting for another start's migration lock: no failure.
+		logger.InfoContext(ctx, "stopped before the database was ready")
+		if !flush(ctx, logger, tel, time.Now()) {
+			return 1
+		}
+		return 0
+	}
+	if err != nil {
+		logger.ErrorContext(ctx, "database not ready", "error", err.Error())
+		flush(ctx, logger, tel, time.Now())
+		return 1
+	}
+	defer st.Close()
+
 	stoppedAt := make(chan time.Time, 1)
 	notStopped := context.AfterFunc(ctx, func() { stoppedAt <- time.Now() })
 
 	code := 0
-	if err := app.New(&cfg, logger, tel).Run(ctx); err != nil {
+	ready := app.ReadinessCheck{Name: "database", Check: st.Ping}
+	if err := app.New(&cfg, logger, tel, ready).Run(ctx); err != nil {
 		logger.ErrorContext(ctx, "server failed", "error", err.Error())
 		code = 1
 	}
@@ -107,12 +125,63 @@ func serve(ctx context.Context, getenv func(string) string, stdout, stderr io.Wr
 	if !notStopped() {
 		stopped = <-stoppedAt
 	}
+	if !flush(ctx, logger, tel, stopped) {
+		code = 1
+	}
+	return code
+}
+
+// flush exports what telemetry holds, within what is left of the stop budget; false when that fails.
+func flush(ctx context.Context, logger *slog.Logger, tel *telemetry.Telemetry, stopped time.Time) bool {
 	flushCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), flushTimeout(stopped, time.Now()))
 	defer cancel()
 	if err := tel.Shutdown(flushCtx); err != nil {
 		// The exporters are gone, so this line goes to stdout only.
 		logger.ErrorContext(ctx, "telemetry flush failed", "error", err.Error())
-		code = 1
+		return false
 	}
-	return code
+	return true
+}
+
+// startStore migrates the database as its owner (forward only) and connects as the app role.
+func startStore(ctx context.Context, cfg *config.Config, logger *slog.Logger, tel *telemetry.Telemetry) (*store.Store, error) {
+	applied, err := store.Migrate(ctx, cfg.DatabaseOwnerURL.Reveal())
+	if err != nil {
+		return nil, fmt.Errorf("migrate: %w", err)
+	}
+	logger.InfoContext(ctx, "database migrated", "applied", applied)
+	st, err := store.Open(ctx, cfg.DatabaseURL.Reveal(), tel.TracerProvider)
+	if err != nil {
+		return nil, fmt.Errorf("connect: %w", err)
+	}
+	return st, nil
+}
+
+func admin(ctx context.Context, args []string, getenv func(string) string, stdout, stderr io.Writer) int {
+	if len(args) == 0 {
+		_, _ = fmt.Fprint(stderr, adminUsage)
+		return 2
+	}
+	switch args[0] {
+	case "migrate":
+		if len(args) > 1 {
+			_, _ = fmt.Fprintf(stderr, "crmd admin migrate takes no arguments\n\n%s", adminUsage)
+			return 2
+		}
+		ownerURL, err := config.LoadDatabaseOwnerURL(getenv)
+		if err != nil {
+			_, _ = fmt.Fprintf(stderr, "crmd: %v\n", err)
+			return 1
+		}
+		applied, err := store.Migrate(ctx, ownerURL.Reveal())
+		if err != nil {
+			_, _ = fmt.Fprintf(stderr, "crmd: %v\n", err)
+			return 1
+		}
+		_, _ = fmt.Fprintf(stdout, "applied %d migrations %v\n", len(applied), applied)
+		return 0
+	default:
+		_, _ = fmt.Fprintf(stderr, "crmd admin: unknown command %q\n\n%s", args[0], adminUsage)
+		return 2
+	}
 }

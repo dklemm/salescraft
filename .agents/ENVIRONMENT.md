@@ -5,8 +5,9 @@
 - **The container or VM:** a rig sandbox (Docker container, see `.rig.yml`); the repo is `/workspace`,
   mounted from the host's `/home/wfaler/dev/crm` (`$RIG_HOST_WORKDIR`).
 - **Docker:** the host's rootless Docker daemon (engine 29). Bind mounts resolve against host paths
-  (`/home/wfaler/dev/crm`, not `/workspace`); whether published ports of test containers are reachable
-  from the sandbox is not yet verified (check with the first testcontainers test).
+  (`/home/wfaler/dev/crm`, not `/workspace`). The sandbox itself is a Podman container: ports published
+  by test containers are unreachable on localhost, but reachable on the container network and through the
+  gateway 10.88.0.1 (see Gotchas).
 - **Command sandbox:** outbound network to GitHub works (git ls-remote, uvx from git).
 - **Tool versions:** pinned in `mise.toml` (Go 1.27.5, Node 26.15.0, Python 3.12, uv 0.13.15); `mise install`
   after a fresh container. CI uses the same file.
@@ -34,4 +35,9 @@ provider's module). Image from GHCR. Secrets (names only): `DATABASE_URL`, `SMTP
 
 ## Gotchas
 
-<!-- One bullet per lesson: symptom, cause, fix. -->
+- **Test containers' published ports unreachable from the sandbox.** Cause: the sandbox is a Podman
+  container (`/run/.containerenv`, no `/.dockerenv`); the environment sets
+  `TESTCONTAINERS_RYUK_DISABLED=true` and `TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal`. Fix (built
+  into `server/internal/testutil`): the harness dials the container's own address when the published
+  port is unreachable, and with Ryuk off reuses one container per image (`crm-test-postgres-<digest>`).
+  No separate Docker test runner is needed. CI (GitHub runners) runs with Ryuk on.

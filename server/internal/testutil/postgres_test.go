@@ -1,0 +1,278 @@
+package testutil_test
+
+import (
+	"context"
+	"crypto/rand"
+	"net"
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/testcontainers/testcontainers-go"
+
+	"github.com/chaordic-io/crm/server/internal/store"
+	"github.com/chaordic-io/crm/server/internal/testutil"
+)
+
+func TestNewDBConnectsAsBothRoles(t *testing.T) {
+	d := testutil.NewDB(t)
+	for pool, want := range map[string]string{"app": store.AppRole, "owner": testutil.OwnerRole} {
+		p := d.App
+		if pool == "owner" {
+			p = d.Owner
+		}
+		var user, dbname string
+		var tables int
+		err := p.QueryRow(t.Context(),
+			"SELECT current_user, current_database(), (SELECT count(*) FROM pg_tables WHERE tablename = 'workspaces')",
+		).Scan(&user, &dbname, &tables)
+		if err != nil {
+			t.Fatalf("%s pool: %v", pool, err)
+		}
+		if user != want || dbname != d.Name || tables != 1 {
+			t.Errorf("%s pool: user %s, database %s, workspaces tables %d; want %s, %s, 1", pool, user, dbname, tables, want, d.Name)
+		}
+	}
+}
+
+// Each test gets a database of its own: what one writes, another never sees.
+func TestNewDBIsFreshEachTime(t *testing.T) {
+	a, b := testutil.NewDB(t), testutil.NewDB(t)
+	if a.Name == b.Name {
+		t.Fatalf("two tests share database %s", a.Name)
+	}
+	if _, err := a.Owner.Exec(t.Context(), "CREATE TABLE only_in_a (id int)"); err != nil {
+		t.Fatal(err)
+	}
+	var n int
+	if err := b.Owner.QueryRow(t.Context(), "SELECT count(*) FROM pg_tables WHERE tablename = 'only_in_a'").Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	if n != 0 {
+		t.Error("a table created in one test database shows in another")
+	}
+}
+
+func TestNewEmptyDBHasNoTables(t *testing.T) {
+	d := testutil.NewEmptyDB(t)
+	var n int
+	if err := d.Owner.QueryRow(t.Context(), "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'").Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	if n != 0 {
+		t.Errorf("empty database has %d tables", n)
+	}
+}
+
+func TestMigrationHashIsStable(t *testing.T) {
+	h1, err := testutil.MigrationHash()
+	if err != nil {
+		t.Fatal(err)
+	}
+	h2, err := testutil.MigrationHash()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if h1 != h2 || !regexp.MustCompile(`^[0-9a-f]{64}$`).MatchString(h1) {
+		t.Errorf("MigrationHash = %q then %q", h1, h2)
+	}
+}
+
+func TestContainerName(t *testing.T) {
+	withRyuk := testutil.ContainerName(func(string) string { return "" })
+	withoutRyuk := testutil.ContainerName(func(k string) string {
+		if k == "TESTCONTAINERS_RYUK_DISABLED" {
+			return "true"
+		}
+		return ""
+	})
+	if !regexp.MustCompile(`^crm-test-postgres-[0-9a-f]{12}$`).MatchString(withoutRyuk) {
+		t.Errorf("name without Ryuk = %q, want one per image", withoutRyuk)
+	}
+	if withRyuk == withoutRyuk || len(withRyuk) <= len(withoutRyuk) {
+		t.Errorf("name with Ryuk = %q, want one per test session", withRyuk)
+	}
+}
+
+func TestFirstDialable(t *testing.T) {
+	ln, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	open := ln.Addr().String()
+	closed, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	closedAddr := closed.Addr().String()
+	_ = closed.Close()
+	t.Cleanup(func() { _ = ln.Close() })
+
+	if got, err := testutil.FirstDialable(t.Context(), closedAddr, open); got != open || err != nil {
+		t.Errorf("FirstDialable(closed, open) = %q, %v; want the open one", got, err)
+	}
+	if got, err := testutil.FirstDialable(t.Context(), closedAddr); err == nil {
+		t.Errorf("FirstDialable(closed) = %q, want an error", got)
+	}
+}
+
+// A template built from scratch is migrated and gives clones that are.
+func TestBuildTemplate(t *testing.T) {
+	d := testutil.BuildTemplate(t)
+	var n int
+	if err := d.Owner.QueryRow(t.Context(), "SELECT count(*) FROM goose_db_version WHERE version_id > 0").Scan(&n); err != nil {
+		t.Fatal(err)
+	}
+	if n == 0 {
+		t.Error("a clone of a fresh template has no migrations applied")
+	}
+}
+
+func TestEnsureRole(t *testing.T) {
+	login, super, bypass := testutil.EnsureRole(t, "crm_test_role_"+strings.ToLower(rand.Text()[:8]))
+	if !login || super || bypass {
+		t.Errorf("role: login %v, superuser %v, bypassrls %v; want a login role held to row-level security", login, super, bypass)
+	}
+}
+
+// With Ryuk enabled, the reaper image testcontainers starts by tag is the one pinned by digest.
+func TestPinReaperTagsThePinnedDigest(t *testing.T) {
+	ctx := t.Context()
+	if err := testutil.PinReaper(ctx, func(string) string { return "" }, ""); err != nil {
+		t.Fatalf("PinReaper: %v", err)
+	}
+	cli, err := testcontainers.NewDockerClientWithOpts(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = cli.Close() }()
+	tag, digest, _ := strings.Cut(testutil.RyukImage, "@")
+	repo, _, _ := strings.Cut(tag, ":")
+	tagged, err := cli.ImageInspect(ctx, tag)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pinned, err := cli.ImageInspect(ctx, repo+"@"+digest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tagged.ID != pinned.ID {
+		t.Errorf("%s is image %s, want the pinned %s", tag, tagged.ID, pinned.ID)
+	}
+}
+
+// With Ryuk disabled there is no reaper to pin, and no Docker call is made.
+func TestPinReaperDoesNothingWithoutRyuk(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel() // any Docker call would fail on this context
+	if err := testutil.PinReaper(ctx, func(k string) string {
+		if k == "TESTCONTAINERS_RYUK_DISABLED" {
+			return "true"
+		}
+		return ""
+	}, "mirror.example"); err != nil {
+		t.Errorf("PinReaper with Ryuk disabled: %v", err)
+	}
+}
+
+// With a Docker Hub image prefix set, testcontainers starts the reaper under the prefix, so that is the
+// name pinned, and the digest is pulled from the prefixed repository.
+func TestReaperRefsFollowTheHubPrefix(t *testing.T) {
+	tag, digest, _ := strings.Cut(testutil.RyukImage, "@")
+	repo, _, _ := strings.Cut(tag, ":")
+	for _, c := range []struct{ prefix, byDigest, tag string }{
+		{"", repo + "@" + digest, tag},
+		{"mirror.example", "mirror.example/" + repo + "@" + digest, "mirror.example/" + tag},
+		{"mirror.example:5000/hub/", "mirror.example:5000/hub/" + repo + "@" + digest, "mirror.example:5000/hub/" + tag},
+	} {
+		byDigest, gotTag := testutil.ReaperRefs(c.prefix)
+		if byDigest != c.byDigest || gotTag != c.tag {
+			t.Errorf("ReaperRefs(%q) = %q, %q; want %q, %q", c.prefix, byDigest, gotTag, c.byDigest, c.tag)
+		}
+	}
+}
+
+// With a prefix, the prefixed tag testcontainers starts is the pinned digest. docker.io is a prefix
+// any daemon can pull from.
+func TestPinReaperTagsThePrefixedName(t *testing.T) {
+	ctx := t.Context()
+	if err := testutil.PinReaper(ctx, func(string) string { return "" }, "docker.io"); err != nil {
+		t.Fatalf("PinReaper: %v", err)
+	}
+	cli, err := testcontainers.NewDockerClientWithOpts(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = cli.Close() }()
+	byDigest, tag := testutil.ReaperRefs("docker.io")
+	tagged, err := cli.ImageInspect(ctx, tag)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pinned, err := cli.ImageInspect(ctx, byDigest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tagged.ID != pinned.ID {
+		t.Errorf("%s is image %s, want the pinned %s", tag, tagged.ID, pinned.ID)
+	}
+}
+
+func TestSuperuserPoolIsSuperuser(t *testing.T) {
+	d := testutil.NewDB(t)
+	var super bool
+	var dbname string
+	err := d.Superuser(t).QueryRow(t.Context(),
+		"SELECT rolsuper, current_database() FROM pg_roles WHERE rolname = current_user").Scan(&super, &dbname)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !super || dbname != d.Name {
+		t.Errorf("superuser pool: rolsuper %v, database %s; want true, %s", super, dbname, d.Name)
+	}
+}
+
+// A test's role exists, with the options given, while the test runs, and is gone after it, with what it
+// owned handed back to the migration owner.
+func TestNewRoleLivesForTheTest(t *testing.T) {
+	d := testutil.NewDB(t)
+	roleExists := func(name string) (exists, canLogin bool) {
+		t.Helper()
+		err := d.Owner.QueryRow(t.Context(),
+			"SELECT count(*) > 0, coalesce(bool_or(rolcanlogin), false) FROM pg_roles WHERE rolname = $1", name).
+			Scan(&exists, &canLogin)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return exists, canLogin
+	}
+	var name, owner string
+	t.Run("in the test", func(t *testing.T) {
+		name = d.NewRole(t, "")
+		if exists, canLogin := roleExists(name); !exists || canLogin {
+			t.Errorf("role %s: exists %v, login %v; want a NOLOGIN role", name, exists, canLogin)
+		}
+		su := d.Superuser(t)
+		if _, err := su.Exec(t.Context(), "CREATE TABLE owned_by_role (id int)"); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := su.Exec(t.Context(), "ALTER TABLE owned_by_role OWNER TO "+name); err != nil {
+			t.Fatal(err)
+		}
+	})
+	if exists, _ := roleExists(name); exists {
+		t.Errorf("role %s still exists after its test", name)
+	}
+	if err := d.Owner.QueryRow(t.Context(),
+		"SELECT tableowner FROM pg_tables WHERE tablename = 'owned_by_role'").Scan(&owner); err != nil {
+		t.Fatal(err)
+	}
+	if owner != testutil.OwnerRole {
+		t.Errorf("owned_by_role belongs to %s after the role was dropped; want %s", owner, testutil.OwnerRole)
+	}
+
+	login := d.NewRole(t, "LOGIN")
+	if exists, canLogin := roleExists(login); !exists || !canLogin {
+		t.Errorf("role %s with LOGIN: exists %v, login %v", login, exists, canLogin)
+	}
+}

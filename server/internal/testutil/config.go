@@ -9,11 +9,12 @@ import (
 // TestEnv is a valid environment for config.Load. The secrets in it are test values.
 func TestEnv() map[string]string {
 	return map[string]string{ //nolint:gosec // G101: test credentials, used only against test services
-		config.EnvHTTPAddr:    "127.0.0.1:0",
-		config.EnvDatabaseURL: "postgres://crm:test-password@localhost:5432/crm",
-		config.EnvBaseDomain:  "crm.test",
-		config.EnvSMTPURL:     "smtp://localhost:1025",
-		config.EnvSessionKey:  "dGVzdC1zZXNzaW9uLWtleS10ZXN0LXNlc3Npb24ta2V5LTAx", // 36 bytes
+		config.EnvHTTPAddr:      "127.0.0.1:0",
+		config.EnvDatabaseURL:   "postgres://crm_app:test-password@localhost:5432/crm",
+		config.EnvDatabaseOwner: "postgres://crm_owner:test-password@localhost:5432/crm",
+		config.EnvBaseDomain:    "crm.test",
+		config.EnvSMTPURL:       "smtp://localhost:1025",
+		config.EnvSessionKey:    "dGVzdC1zZXNzaW9uLWtleS10ZXN0LXNlc3Npb24ta2V5LTAx", // 36 bytes
 	}
 }
 

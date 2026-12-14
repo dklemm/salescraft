@@ -18,6 +18,7 @@ import (
 const (
 	EnvHTTPAddr        = "CRM_HTTP_ADDR"
 	EnvDatabaseURL     = "CRM_DATABASE_URL"
+	EnvDatabaseOwner   = "CRM_DATABASE_OWNER_URL"
 	EnvBaseDomain      = "CRM_BASE_DOMAIN"
 	EnvSingleWorkspace = "CRM_SINGLE_WORKSPACE"
 	EnvSMTPURL         = "CRM_SMTP_URL"
@@ -38,8 +39,11 @@ const redacted = "[REDACTED]"
 type Config struct {
 	// HTTPAddr is the address the HTTP server listens on (host:port).
 	HTTPAddr string
-	// DatabaseURL is the Postgres connection URL; it may hold a password.
+	// DatabaseURL is the Postgres connection URL of the app role (crm_app); it may hold a password.
 	DatabaseURL SecretURL
+	// DatabaseOwnerURL is the Postgres connection URL of the migration owner, which owns the tables; it
+	// may hold a password.
+	DatabaseOwnerURL SecretURL
 	// BaseDomain is the domain workspaces are served under (<slug>.<BaseDomain>), optionally with a port.
 	BaseDomain string
 	// SingleWorkspace, when set, is the slug of the only workspace (self-hosting mode).
@@ -78,10 +82,11 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 
 	var reason string
-	if cfg.DatabaseURL, reason = parseURL(getenv(EnvDatabaseURL), true, "postgres", "postgresql"); reason != "" {
+	if cfg.DatabaseURL, reason = parseDatabaseURL(getenv(EnvDatabaseURL)); reason != "" {
 		fail(EnvDatabaseURL, reason)
-	} else if strings.Trim(cfg.DatabaseURL.u.Path, "/") == "" {
-		fail(EnvDatabaseURL, "must name a database (postgres://user:password@host:5432/dbname)")
+	}
+	if cfg.DatabaseOwnerURL, reason = parseDatabaseURL(getenv(EnvDatabaseOwner)); reason != "" {
+		fail(EnvDatabaseOwner, reason)
 	}
 
 	cfg.BaseDomain = getenv(EnvBaseDomain)
@@ -115,6 +120,16 @@ func Load(getenv func(string) string) (Config, error) {
 	return cfg, nil
 }
 
+// LoadDatabaseOwnerURL reads only CRM_DATABASE_OWNER_URL, for `crmd admin migrate`, which needs
+// nothing else.
+func LoadDatabaseOwnerURL(getenv func(string) string) (SecretURL, error) {
+	u, reason := parseDatabaseURL(getenv(EnvDatabaseOwner))
+	if reason != "" {
+		return SecretURL{}, fmt.Errorf("invalid configuration: %w", &FieldError{Var: EnvDatabaseOwner, Reason: reason})
+	}
+	return u, nil
+}
+
 // String is the configuration with every secret redacted.
 func (c Config) String() string {
 	var b strings.Builder
@@ -145,6 +160,7 @@ func (c *Config) fields() []slog.Attr {
 	return []slog.Attr{
 		slog.String("http_addr", c.HTTPAddr),
 		slog.String("database_url", c.DatabaseURL.String()),
+		slog.String("database_owner_url", c.DatabaseOwnerURL.String()),
 		slog.String("base_domain", c.BaseDomain),
 		slog.String("single_workspace", c.SingleWorkspace),
 		slog.String("smtp_url", c.SMTPURL.String()),
@@ -247,6 +263,14 @@ func parseURL(raw string, required bool, schemes ...string) (_ SecretURL, reason
 		}
 	}
 	return SecretURL{u: u}, ""
+}
+
+func parseDatabaseURL(raw string) (_ SecretURL, reason string) {
+	u, reason := parseURL(raw, true, "postgres", "postgresql")
+	if reason == "" && strings.Trim(u.u.Path, "/") == "" {
+		return SecretURL{}, "must name a database (postgres://user:password@host:5432/dbname)"
+	}
+	return u, reason
 }
 
 func parseSessionKey(raw string) (_ SessionKey, reason string) {

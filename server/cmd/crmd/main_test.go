@@ -5,6 +5,8 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
+	"io/fs"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -13,9 +15,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/pressly/goose/v3/lock"
+
 	"github.com/chaordic-io/crm/server/internal/app"
 	"github.com/chaordic-io/crm/server/internal/config"
 	"github.com/chaordic-io/crm/server/internal/testutil"
+	"github.com/chaordic-io/crm/server/migrations"
 )
 
 // syncBuffer is a bytes.Buffer safe to write from the server while the test reads it.
@@ -60,6 +65,16 @@ func getenv(env map[string]string) func(string) string {
 	return func(k string) string { return env[k] }
 }
 
+// dbEnv is a valid environment whose database is a fresh one of the test's own, already migrated.
+func dbEnv(t *testing.T) map[string]string {
+	t.Helper()
+	d := testutil.NewDB(t)
+	env := testutil.TestEnv()
+	env[config.EnvDatabaseURL] = d.AppURL
+	env[config.EnvDatabaseOwner] = d.OwnerURL
+	return env
+}
+
 func TestCommands(t *testing.T) {
 	tests := []struct {
 		args   []string
@@ -69,7 +84,10 @@ func TestCommands(t *testing.T) {
 	}{
 		{[]string{"help"}, 0, "usage: crmd", ""},
 		{[]string{"--help"}, 0, "usage: crmd", ""},
-		{[]string{"admin"}, 2, "", "No admin commands yet."},
+		{[]string{"admin"}, 2, "", "migrate   apply the pending database migrations"},
+		{[]string{"admin", "frobnicate"}, 2, "", `crmd admin: unknown command "frobnicate"`},
+		{[]string{"admin", "migrate", "extra"}, 2, "", "takes no arguments"},
+		{[]string{"admin", "migrate"}, 1, "", "CRM_DATABASE_OWNER_URL: is required"},
 		{[]string{"frobnicate"}, 2, "", `unknown command "frobnicate"`},
 		{[]string{"serve", "extra"}, 2, "", "takes no arguments"},
 		{nil, 1, "", "CRM_DATABASE_URL: is required"},
@@ -119,10 +137,10 @@ func startServe(t *testing.T, env map[string]string) started {
 	return s
 }
 
-// healthz returns the status and the Traceparent header of GET /healthz.
-func healthz(t *testing.T, addr string) (status int, traceparent string) {
+// get returns the status and the Traceparent header of GET path.
+func get(t *testing.T, addr, path string) (status int, traceparent string) {
 	t.Helper()
-	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://"+addr+"/healthz", http.NoBody)
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://"+addr+path, http.NoBody)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -144,12 +162,15 @@ func TestServeRunsUntilStopped(t *testing.T) {
 		w.WriteHeader(http.StatusOK)
 	}))
 	t.Cleanup(collector.Close)
-	env := testutil.TestEnv()
+	env := dbEnv(t)
 	env[config.EnvOTLPEndpoint] = collector.URL
 
 	s := startServe(t, env)
-	if status, traceparent := healthz(t, s.addr); status != http.StatusOK || traceparent == "" {
+	if status, traceparent := get(t, s.addr, "/healthz"); status != http.StatusOK || traceparent == "" {
 		t.Errorf("GET /healthz = %d, Traceparent %q", status, traceparent)
+	}
+	if status, _ := get(t, s.addr, "/readyz"); status != http.StatusOK {
+		t.Errorf("GET /readyz = %d, want 200 with the database up", status)
 	}
 	s.stop()
 	if code := <-s.done; code != 0 {
@@ -193,7 +214,7 @@ func TestServeFailsOnBadAddress(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = taken.Close() })
-	env := testutil.TestEnv()
+	env := dbEnv(t)
 	env[config.EnvHTTPAddr] = taken.Addr().String() // in use, so listening fails without any DNS lookup
 	var stdout, stderr bytes.Buffer
 	if code := run(t.Context(), nil, getenv(env), &stdout, &stderr); code != 1 {
@@ -207,11 +228,11 @@ func TestServeReportsLostTelemetry(t *testing.T) {
 		w.WriteHeader(http.StatusBadRequest) // rejected: the export fails without retries
 	}))
 	t.Cleanup(collector.Close)
-	env := testutil.TestEnv()
+	env := dbEnv(t)
 	env[config.EnvOTLPEndpoint] = collector.URL
 
 	s := startServe(t, env)
-	healthz(t, s.addr)
+	get(t, s.addr, "/healthz")
 	s.stop()
 	if code := <-s.done; code != 1 {
 		t.Errorf("exit code %d, want 1; stdout %s", code, s.stdout.String())
@@ -230,6 +251,100 @@ func TestServeStoppedBeforeTelemetryStarts(t *testing.T) {
 	}
 	if !strings.Contains(stderr.String(), "crmd: OTLP trace exporter") {
 		t.Errorf("stderr %q", stderr.String())
+	}
+}
+
+// A database that cannot be migrated or reached stops the start: one error log, exit status 1.
+func TestServeFailsWithoutDatabase(t *testing.T) {
+	d := testutil.NewDB(t)
+	tests := map[string]map[string]string{
+		"owner unreachable": {config.EnvDatabaseOwner: "postgres://crm_owner@127.0.0.1:1/crm?connect_timeout=2"},
+		"app role wrong":    {config.EnvDatabaseURL: d.OwnerURL, config.EnvDatabaseOwner: d.OwnerURL},
+	}
+	for name, overrides := range tests {
+		t.Run(name, func(t *testing.T) {
+			env := testutil.TestEnv()
+			for k, v := range overrides {
+				env[k] = v
+			}
+			var stdout, stderr bytes.Buffer
+			if code := run(t.Context(), nil, getenv(env), &stdout, &stderr); code != 1 {
+				t.Errorf("exit code %d, want 1", code)
+			}
+			lastLine(t, stdout.String(), "database not ready")
+		})
+	}
+}
+
+// A stop while the start waits for the migration lock (another instance migrating) is a stop, not a
+// database failure: no error log, exit status 0.
+func TestServeStoppedWhileWaitingToMigrate(t *testing.T) {
+	d := testutil.NewEmptyDB(t)
+	holder, err := d.Owner.Acquire(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer holder.Release()
+	if _, err := holder.Exec(t.Context(), "SELECT pg_advisory_lock($1)", lock.DefaultLockID); err != nil {
+		t.Fatal(err)
+	}
+	env := testutil.TestEnv()
+	env[config.EnvDatabaseURL] = d.AppURL
+	env[config.EnvDatabaseOwner] = d.OwnerURL
+
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	var stdout, stderr bytes.Buffer
+	done := make(chan int, 1)
+	go func() { done <- run(ctx, nil, getenv(env), &stdout, &stderr) }()
+	select {
+	case code := <-done:
+		t.Fatalf("serve returned %d while the migration lock was held; stdout %s", code, stdout.String())
+	case <-time.After(time.Second):
+	}
+	cancel()
+	if code := <-done; code != 0 {
+		t.Errorf("exit code %d, want 0; stdout %s stderr %s", code, stdout.String(), stderr.String())
+	}
+	ls := lines(t, stdout.String())
+	if len(ls) == 0 || ls[len(ls)-1].Msg != "stopped before the database was ready" || ls[len(ls)-1].Level != "INFO" {
+		t.Errorf("want the stop as the last log line; got %s", stdout.String())
+	}
+	for _, l := range ls {
+		if l.Level == "ERROR" {
+			t.Errorf("unexpected error log: %+v", l)
+		}
+	}
+}
+
+func TestAdminMigrate(t *testing.T) {
+	d := testutil.NewEmptyDB(t)
+	env := map[string]string{config.EnvDatabaseOwner: d.OwnerURL}
+	var stdout, stderr bytes.Buffer
+	if code := run(t.Context(), []string{"admin", "migrate"}, getenv(env), &stdout, &stderr); code != 0 {
+		t.Fatalf("exit code %d; stderr %s", code, stderr.String())
+	}
+	// Every embedded migration, numbered 1..n (store's TestMigrationNumbersHaveNoGaps).
+	names, err := fs.Glob(migrations.FS, "*.sql")
+	if err != nil || len(names) == 0 {
+		t.Fatalf("embedded migrations %v: %v", names, err)
+	}
+	versions := make([]int64, len(names))
+	for i := range versions {
+		versions[i] = int64(i + 1)
+	}
+	if want := fmt.Sprintf("applied %d migrations %v\n", len(versions), versions); stdout.String() != want {
+		t.Errorf("first run: stdout %q, want %q", stdout.String(), want)
+	}
+	stdout.Reset()
+	if code := run(t.Context(), []string{"admin", "migrate"}, getenv(env), &stdout, &stderr); code != 0 || stdout.String() != "applied 0 migrations []\n" {
+		t.Errorf("second run: exit code %d, stdout %q", code, stdout.String())
+	}
+
+	env[config.EnvDatabaseOwner] = "postgres://crm_owner:hidden-pw@127.0.0.1:1/crm?connect_timeout=2"
+	stderr.Reset()
+	if code := run(t.Context(), []string{"admin", "migrate"}, getenv(env), &stdout, &stderr); code != 1 || strings.Contains(stderr.String(), "hidden-pw") {
+		t.Errorf("unreachable database: exit code %d, stderr %q", code, stderr.String())
 	}
 }
 

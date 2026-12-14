@@ -1,0 +1,292 @@
+package store_test
+
+// The cross-tenant isolation test, generated from the catalog: every table in the database is either
+// a tenant table (it has workspace_id, or is workspaces itself, keyed by id) or listed in globalTables.
+// Every tenant table must have a fixture below, the standard row-level security, and pass the same
+// checks: a transaction for workspace A sees only A's rows, changes only A's rows, and can neither
+// insert a row of B nor move a row to B. A new tenant table without a fixture fails this test
+// (CLAUDE.md "Tenancy": every tenant table has a cross-tenant isolation test).
+
+import (
+	"context"
+	"testing"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/chaordic-io/crm/server/internal/store"
+	"github.com/chaordic-io/crm/server/internal/store/db"
+	"github.com/chaordic-io/crm/server/internal/testutil"
+)
+
+// fixture inserts one row of its table for the workspace, and whatever rows of other tenant tables
+// that row needs, through a transaction scoped to that workspace. For workspaces itself it creates the
+// workspace with that id.
+type fixture func(ctx context.Context, q *db.Queries, tx pgx.Tx, workspace uuid.UUID) error
+
+// fixtures has one entry per tenant table. Add one with each migration that adds a tenant table.
+var fixtures = map[string]fixture{
+	"workspaces": func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID) error {
+		return createWorkspace(ctx, q, workspace)
+	},
+}
+
+// fixtureFor returns the table's fixture, failing the test when it has none.
+func fixtureFor(t *testing.T, name string) fixture {
+	t.Helper()
+	f := fixtures[name]
+	if f == nil {
+		t.Fatalf("tenant table %s has no fixture: register one in isolation_test.go", name)
+	}
+	return f
+}
+
+// globalTables are the tables without workspace data (users, the session lookup); only WithGlobal
+// uses them. Each needs a reason.
+var globalTables = map[string]string{}
+
+// notAppTables are the tables of the migration tooling, which the app role has no access to.
+var notAppTables = map[string]bool{"goose_db_version": true}
+
+// table is a tenant table and the column that names its workspace.
+type table struct {
+	name string
+	key  string // workspace_id, or id for workspaces
+}
+
+func (t table) ident() string    { return pgx.Identifier{t.name}.Sanitize() }
+func (t table) keyIdent() string { return pgx.Identifier{t.key}.Sanitize() }
+
+// tenantTables lists the tenant tables from the catalog, failing the test on a table that is neither a
+// tenant table nor a known global one.
+func tenantTables(t *testing.T, d *testutil.DB) []table {
+	t.Helper()
+	rows, err := d.Owner.Query(t.Context(), `
+		SELECT c.relname,
+		       CASE WHEN EXISTS (SELECT FROM pg_attribute a
+		                         WHERE a.attrelid = c.oid AND a.attname = 'workspace_id' AND NOT a.attisdropped)
+		            THEN 'workspace_id'
+		            WHEN c.relname = 'workspaces' THEN 'id'
+		            ELSE '' END
+		FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+		WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') AND NOT c.relispartition
+		ORDER BY c.relname`)
+	if err != nil {
+		t.Fatalf("list tables: %v", err)
+	}
+	var all []table
+	for rows.Next() {
+		var tbl table
+		if err := rows.Scan(&tbl.name, &tbl.key); err != nil {
+			t.Fatal(err)
+		}
+		all = append(all, tbl)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	var tenant []table
+	for _, tbl := range all {
+		switch _, global := globalTables[tbl.name]; {
+		case tbl.key != "":
+			tenant = append(tenant, tbl)
+		case !global && !notAppTables[tbl.name]:
+			t.Errorf("table %s has no workspace_id and is not in globalTables: every table is tenant data or declared global", tbl.name)
+		}
+	}
+	if len(tenant) == 0 {
+		t.Fatal("no tenant tables found")
+	}
+	return tenant
+}
+
+func TestEveryTenantTableHasAFixture(t *testing.T) {
+	_, d := newStore(t)
+	listed := map[string]bool{}
+	for _, tbl := range tenantTables(t, d) {
+		listed[tbl.name] = true
+		if fixtures[tbl.name] == nil {
+			t.Errorf("tenant table %s has no fixture: register one in isolation_test.go", tbl.name)
+		}
+	}
+	for name := range fixtures {
+		if !listed[name] {
+			t.Errorf("fixture %s names no tenant table", name)
+		}
+	}
+	for name := range globalTables {
+		if listed[name] {
+			t.Errorf("table %s is listed as global but has workspace_id", name)
+		}
+	}
+}
+
+// Every tenant table has the standard row-level security, and no other policy that could widen it.
+func TestEveryTenantTableHasTheStandardPolicy(t *testing.T) {
+	_, d := newStore(t)
+	for _, tbl := range tenantTables(t, d) {
+		var enabled, forced bool
+		if err := d.Owner.QueryRow(t.Context(),
+			"SELECT relrowsecurity, relforcerowsecurity FROM pg_class WHERE oid = $1::regclass", tbl.name,
+		).Scan(&enabled, &forced); err != nil {
+			t.Fatal(err)
+		}
+		if !enabled || !forced {
+			t.Errorf("%s: row level security enabled %v, forced %v; want both", tbl.name, enabled, forced)
+		}
+
+		rows, err := d.Owner.Query(t.Context(), `
+			SELECT policyname, permissive, roles::text[], cmd, coalesce(qual, ''), coalesce(with_check, '')
+			FROM pg_policies WHERE schemaname = 'public' AND tablename = $1`, tbl.name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		type policy struct {
+			name, permissive string
+			roles            []string
+			cmd, qual, check string
+		}
+		var policies []policy
+		for rows.Next() {
+			var p policy
+			if err := rows.Scan(&p.name, &p.permissive, &p.roles, &p.cmd, &p.qual, &p.check); err != nil {
+				t.Fatal(err)
+			}
+			policies = append(policies, p)
+		}
+		if err := rows.Err(); err != nil {
+			t.Fatal(err)
+		}
+		want := "(" + tbl.key + " = app_current_workspace())"
+		if len(policies) != 1 {
+			t.Errorf("%s has %d policies, want exactly tenant_isolation: %+v", tbl.name, len(policies), policies)
+			continue
+		}
+		p := policies[0]
+		if p.name != "tenant_isolation" || p.permissive != "PERMISSIVE" || p.cmd != "ALL" ||
+			len(p.roles) != 1 || p.roles[0] != "public" || p.qual != want || p.check != want {
+			t.Errorf("%s: policy %+v, want tenant_isolation for ALL to public with USING and WITH CHECK %s", tbl.name, p, want)
+		}
+	}
+}
+
+// seedTenantRows gives workspaces a and b (already created) a row in every other tenant table.
+func seedTenantRows(t *testing.T, s *store.Store, tables []table, a, b uuid.UUID) {
+	t.Helper()
+	for _, tbl := range tables {
+		if tbl.key == "id" {
+			continue // the workspaces themselves
+		}
+		insert := fixtureFor(t, tbl.name)
+		for _, w := range []uuid.UUID{a, b} {
+			err := s.WithTenant(t.Context(), w, func(q *db.Queries, tx pgx.Tx) error {
+				return insert(t.Context(), q, tx, w)
+			})
+			if err != nil {
+				t.Fatalf("fixture %s: %v", tbl.name, err)
+			}
+		}
+	}
+}
+
+// assertRowsPerWorkspace checks that each workspace sees rows of its own in every tenant table, and
+// no others.
+func assertRowsPerWorkspace(t *testing.T, s *store.Store, tables []table, workspaces ...uuid.UUID) {
+	t.Helper()
+	for _, w := range workspaces {
+		err := s.WithTenant(t.Context(), w, func(_ *db.Queries, tx pgx.Tx) error {
+			for _, tbl := range tables {
+				var all, own int
+				err := tx.QueryRow(t.Context(),
+					"SELECT count(*), count(*) FILTER (WHERE "+tbl.keyIdent()+" = $1) FROM "+tbl.ident(), w,
+				).Scan(&all, &own)
+				if err != nil {
+					return err
+				}
+				if own == 0 || all != own {
+					t.Errorf("workspace %s sees %d rows of %s, %d of them its own; want only its own, at least one", w, all, tbl.name, own)
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatalf("count rows: %v", err)
+		}
+	}
+}
+
+func TestTenantIsolation(t *testing.T) {
+	s, d := newStore(t)
+	tables := tenantTables(t, d)
+	a, b := newWorkspace(t, s), newWorkspace(t, s)
+	seedTenantRows(t, s, tables, a, b)
+	assertRowsPerWorkspace(t, s, tables, a, b)
+
+	for _, tbl := range tables {
+		t.Run(tbl.name, func(t *testing.T) {
+			insert := fixtureFor(t, tbl.name)
+			assertWritesStayInWorkspace(t, s, d, tbl, a, b)
+
+			err := s.WithTenant(t.Context(), a, func(q *db.Queries, tx pgx.Tx) error {
+				return insert(t.Context(), q, tx, b)
+			})
+			wantCode(t, err, insufficientPrivilege, "workspace A inserting a row of B into "+tbl.name)
+
+			if privileged(t, d, tbl, "UPDATE") {
+				err = execIn(t, s, a, "UPDATE "+tbl.ident()+" SET "+tbl.keyIdent()+" = $1 WHERE "+tbl.keyIdent()+" = $2", b, a)
+				wantCode(t, err, insufficientPrivilege, "workspace A moving its rows of "+tbl.name+" to B")
+			}
+		})
+	}
+	// B's rows came through all of A's attempts.
+	assertRowsPerWorkspace(t, s, tables, a, b)
+}
+
+// assertWritesStayInWorkspace checks, for the writes the app role is granted, that workspace a changes
+// its own rows and none of b's.
+func assertWritesStayInWorkspace(t *testing.T, s *store.Store, d *testutil.DB, tbl table, a, b uuid.UUID) {
+	t.Helper()
+	type write struct {
+		privilege, sql string
+	}
+	writes := []write{
+		{"UPDATE", "UPDATE " + tbl.ident() + " SET " + tbl.keyIdent() + " = " + tbl.keyIdent() + " WHERE " + tbl.keyIdent() + " = $1"},
+		{"DELETE", "DELETE FROM " + tbl.ident() + " WHERE " + tbl.keyIdent() + " = $1"},
+	}
+	for _, w := range writes {
+		if !privileged(t, d, tbl, w.privilege) {
+			continue
+		}
+		err := s.WithTenant(t.Context(), a, func(_ *db.Queries, tx pgx.Tx) error {
+			tag, err := tx.Exec(t.Context(), w.sql, b)
+			if err != nil {
+				return err
+			}
+			if tag.RowsAffected() != 0 {
+				t.Errorf("workspace A changed %d rows of B in %s: %s", tag.RowsAffected(), tbl.name, w.sql)
+			}
+			if w.privilege == "UPDATE" { // A's own rows are writable (deleting them would spoil later checks)
+				if tag, err = tx.Exec(t.Context(), w.sql, a); err != nil {
+					return err
+				}
+				if tag.RowsAffected() == 0 {
+					t.Errorf("workspace A could not update its own rows of %s", tbl.name)
+				}
+			}
+			return nil
+		})
+		if err != nil {
+			t.Errorf("%s in %s: %v", w.privilege, tbl.name, err)
+		}
+	}
+}
+
+// privileged reports whether the app role holds privilege on the table.
+func privileged(t *testing.T, d *testutil.DB, tbl table, privilege string) bool {
+	t.Helper()
+	var ok bool
+	if err := d.App.QueryRow(t.Context(), "SELECT has_table_privilege($1::regclass, $2::text)", tbl.name, privilege).Scan(&ok); err != nil {
+		t.Fatal(err)
+	}
+	return ok
+}

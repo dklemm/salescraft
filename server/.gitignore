@@ -1,3 +1,4 @@
 # test output written by `make test-server`
 /coverage.out
 /test-output.txt
+/test-packages.txt

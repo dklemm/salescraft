@@ -114,3 +114,18 @@ func TestConfigAppliesOverrides(t *testing.T) {
 		t.Errorf("config = %v", cfg)
 	}
 }
+
+// A group with an empty name adds no prefix (slog's rule); a named group prefixes the keys after it.
+func TestWithGroupPrefixesKeys(t *testing.T) {
+	logger, logs := testutil.CaptureLogs(t)
+	logger.WithGroup("").Info("plain", "k", 1)
+	logger.WithGroup("req").Info("grouped", "k", 2)
+	plain, ok := logs.Find("plain")
+	if !ok || plain.Attrs["k"] != int64(1) {
+		t.Errorf("empty group: record %v, found %v; want k=1 without prefix", plain.Attrs, ok)
+	}
+	grouped, ok := logs.Find("grouped")
+	if !ok || grouped.Attrs["req.k"] != int64(2) {
+		t.Errorf("named group: record %v, found %v; want req.k=2", grouped.Attrs, ok)
+	}
+}

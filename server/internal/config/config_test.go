@@ -19,10 +19,11 @@ const testKey = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=" // 32 bytes
 
 func validEnv() map[string]string {
 	return map[string]string{ //nolint:gosec // G101: test credentials
-		config.EnvDatabaseURL: "postgres://crm:dbpass@db:5432/crm?sslmode=disable",
-		config.EnvBaseDomain:  "crm.example.com",
-		config.EnvSMTPURL:     "smtp://mailer:smtppass@mail.example.com:587",
-		config.EnvSessionKey:  testKey,
+		config.EnvDatabaseURL:   "postgres://crm_app:dbpass@db:5432/crm?sslmode=disable",
+		config.EnvDatabaseOwner: "postgres://crm_owner:ownerpass@db:5432/crm",
+		config.EnvBaseDomain:    "crm.example.com",
+		config.EnvSMTPURL:       "smtp://mailer:smtppass@mail.example.com:587",
+		config.EnvSessionKey:    testKey,
 	}
 }
 
@@ -44,6 +45,9 @@ func TestLoadValid(t *testing.T) {
 	}
 	if got := cfg.DatabaseURL.Reveal(); got != env[config.EnvDatabaseURL] {
 		t.Errorf("DatabaseURL = %q", got)
+	}
+	if got := cfg.DatabaseOwnerURL.Reveal(); got != env[config.EnvDatabaseOwner] {
+		t.Errorf("DatabaseOwnerURL = %q", got)
 	}
 	if got := cfg.SMTPURL.Reveal(); got != env[config.EnvSMTPURL] {
 		t.Errorf("SMTPURL = %q", got)
@@ -95,6 +99,9 @@ func TestLoadErrors(t *testing.T) {
 		{"database no host", config.EnvDatabaseURL, "postgres:///crm", "must name a host"},
 		{"database no name", config.EnvDatabaseURL, "postgres://u:p@db:5432/", "must name a database"},
 		{"database bad port", config.EnvDatabaseURL, "postgres://u:p@db:0/crm", "invalid port"},
+		{"database owner missing", config.EnvDatabaseOwner, "", "is required"},
+		{"database owner wrong scheme", config.EnvDatabaseOwner, "mysql://u:p@db/crm", "postgres or postgresql URL"},
+		{"database owner no name", config.EnvDatabaseOwner, "postgres://u:p@db:5432/", "must name a database"},
 		{"base domain missing", config.EnvBaseDomain, "", "is required"},
 		{"base domain with scheme", config.EnvBaseDomain, "https://crm.example.com", "not a lower-case domain"},
 		{"base domain upper case", config.EnvBaseDomain, "CRM.example.com", "not a lower-case domain"},
@@ -141,7 +148,7 @@ func TestLoadReportsAllErrors(t *testing.T) {
 	if err == nil {
 		t.Fatal("Load succeeded on an empty environment")
 	}
-	for _, name := range []string{config.EnvDatabaseURL, config.EnvBaseDomain, config.EnvSMTPURL, config.EnvSessionKey} {
+	for _, name := range []string{config.EnvDatabaseURL, config.EnvDatabaseOwner, config.EnvBaseDomain, config.EnvSMTPURL, config.EnvSessionKey} {
 		if !strings.Contains(err.Error(), name+": is required") {
 			t.Errorf("error %q does not report %s as required", err, name)
 		}
@@ -153,7 +160,8 @@ func TestRedactedForms(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
-	want := "config{http_addr=:8080 database_url=postgres://crm:xxxxx@db:5432/crm?[REDACTED] " +
+	want := "config{http_addr=:8080 database_url=postgres://crm_app:xxxxx@db:5432/crm?[REDACTED] " +
+		"database_owner_url=postgres://crm_owner:xxxxx@db:5432/crm " +
 		"base_domain=crm.example.com single_workspace= smtp_url=smtp://mailer:xxxxx@mail.example.com:587 " +
 		"session_key=[REDACTED] otlp_endpoint=}"
 	if got := cfg.String(); got != want {
@@ -194,12 +202,12 @@ func leakForms(t *rapid.T, env map[string]string) []string {
 	}
 	var js, text bytes.Buffer
 	slog.New(slog.NewJSONHandler(&js, nil)).Info("config", "config", cfg,
-		"db", cfg.DatabaseURL, "smtp", cfg.SMTPURL, "key", cfg.SessionKey)
+		"db", cfg.DatabaseURL, "owner", cfg.DatabaseOwnerURL, "smtp", cfg.SMTPURL, "key", cfg.SessionKey)
 	slog.New(slog.NewTextHandler(&text, nil)).Info("config", "config", cfg)
 	forms := []string{
 		cfg.String(), js.String(), text.String(),
 		fmt.Sprintf("%v %+v %#v %s", cfg, cfg, cfg, cfg),
-		fmt.Sprintf("%v %v %v %v", cfg.DatabaseURL, cfg.SMTPURL, cfg.SessionKey, cfg.OTLPEndpoint),
+		fmt.Sprintf("%v %v %v %v %v", cfg.DatabaseURL, cfg.DatabaseOwnerURL, cfg.SMTPURL, cfg.SessionKey, cfg.OTLPEndpoint),
 	}
 
 	// The same secrets in a configuration that fails on another variable.
@@ -246,6 +254,7 @@ func TestSecretsNeverInPrintedForms(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		dbPass := secretGen().Draw(t, "dbPass")
 		dbQueryPass := secretGen().Draw(t, "dbQueryPass")
+		ownerPass := secretGen().Draw(t, "ownerPass")
 		smtpPass := secretGen().Draw(t, "smtpPass")
 		otlpPass := secretGen().Draw(t, "otlpPass")
 		key := rapid.SliceOfN(rapid.Byte(), 32, 96).Draw(t, "key")
@@ -259,12 +268,13 @@ func TestSecretsNeverInPrintedForms(t *testing.T) {
 		otlp := url.URL{Scheme: "https", User: url.UserPassword("otel", otlpPass), Host: "collector:4318"}
 		env := validEnv()
 		env[config.EnvDatabaseURL] = db.String()
+		env[config.EnvDatabaseOwner] = (&url.URL{Scheme: "postgresql", User: url.UserPassword("crm_owner", ownerPass), Host: "db", Path: "/crm"}).String()
 		env[config.EnvSMTPURL] = smtp.String()
 		env[config.EnvOTLPEndpoint] = otlp.String()
 		env[config.EnvSessionKey] = encodedKey
 
 		forms := leakForms(t, env)
-		for _, secret := range []string{dbPass, dbQueryPass, smtpPass, otlpPass, encodedKey} {
+		for _, secret := range []string{dbPass, dbQueryPass, ownerPass, smtpPass, otlpPass, encodedKey} {
 			assertNoLeak(t, forms, secret)
 		}
 	})
@@ -274,7 +284,7 @@ func TestSecretsNeverInPrintedForms(t *testing.T) {
 func TestSecretsNeverInErrors(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		secret := secretGen().Draw(t, "secret")
-		name := rapid.SampledFrom([]string{config.EnvDatabaseURL, config.EnvSMTPURL, config.EnvSessionKey, config.EnvOTLPEndpoint}).Draw(t, "var")
+		name := rapid.SampledFrom([]string{config.EnvDatabaseURL, config.EnvDatabaseOwner, config.EnvSMTPURL, config.EnvSessionKey, config.EnvOTLPEndpoint}).Draw(t, "var")
 		value := rapid.SampledFrom([]string{
 			"ftp://u:" + url.QueryEscape(secret) + "@host/db",       // wrong scheme
 			"postgres://u:" + url.QueryEscape(secret) + "@:5432/db", // no host
@@ -292,4 +302,18 @@ func TestSecretsNeverInErrors(t *testing.T) {
 			t.Fatalf("value of %s leaked into %q", name, err)
 		}
 	})
+}
+
+func TestLoadDatabaseOwnerURL(t *testing.T) {
+	env := map[string]string{config.EnvDatabaseOwner: "postgres://crm_owner:ownerpass@db/crm"} //nolint:gosec // G101: test credential
+	u, err := config.LoadDatabaseOwnerURL(getenv(env))
+	if err != nil || u.Reveal() != env[config.EnvDatabaseOwner] {
+		t.Errorf("LoadDatabaseOwnerURL = %q, %v", u.Reveal(), err)
+	}
+	noName := map[string]string{config.EnvDatabaseOwner: "postgres://crm_owner:ownerpass@db/"} //nolint:gosec // G101: test credential
+	_, err = config.LoadDatabaseOwnerURL(getenv(noName))
+	var fe *config.FieldError
+	if !errors.As(err, &fe) || fe.Var != config.EnvDatabaseOwner || strings.Contains(err.Error(), "ownerpass") {
+		t.Errorf("LoadDatabaseOwnerURL without a database name: %v", err)
+	}
 }

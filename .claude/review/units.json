@@ -124,7 +124,9 @@
         "server/internal/ingest/**",
         "server/internal/capture/**",
         "server/go.mod",
-        "server/go.sum"
+        "server/go.sum",
+        "server/tools/go.mod",
+        "server/tools/go.sum"
       ],
       "lenses": [
         "security",
@@ -216,7 +218,9 @@
         "Dockerfile",
         ".github/**",
         "mise.toml",
-        "mise.lock"
+        "mise.lock",
+        "server/tools/go.mod",
+        "server/tools/go.sum"
       ],
       "lenses": [
         "supply-chain",
