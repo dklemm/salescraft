@@ -340,6 +340,39 @@ so open source, open core or closed all remain possible.
 - JSON logs (`slog`) and OpenTelemetry traces and metrics to a configurable OTLP endpoint; `/healthz`.
 - Migrations run on start, forward only.
 
+**The `crmd` binary.** `crmd serve` (the default) runs the server; `crmd admin <command>` holds the
+operator commands (the first, `create-workspace`, comes with the workspaces step); `crmd help`.
+
+**Configuration** comes from environment variables only, validated at start; every problem is reported
+at once, naming the variable, and the process exits with status 1. Values that hold secrets (passwords
+in URLs, the session key) never appear in logs, error messages or the configuration's printed form.
+
+| Variable | Required | Meaning |
+|---|---|---|
+| `CRM_HTTP_ADDR` | no, `:8080` | listen address (`host:port`) |
+| `CRM_DATABASE_URL` | yes | `postgres://` or `postgresql://` URL naming a database |
+| `CRM_BASE_DOMAIN` | yes | domain the workspaces are served under, lower case, optional `:port` |
+| `CRM_SINGLE_WORKSPACE` | no | slug of the only workspace: self-hosting mode (decision "Foundation answers", 3) |
+| `CRM_SMTP_URL` | yes | `smtp://` or `smtps://` URL of the mail server |
+| `CRM_SESSION_KEY` | yes | at least 32 random bytes, base64 (standard or URL alphabet) |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | no | base URL of an OTLP/HTTP collector; unset: nothing is exported |
+
+Which variables are required, and the session key's form, are assumed (2026-12-14, not confirmed;
+docs/assumptions/foundation.md#a1, #a3).
+
+**Health.** `GET /healthz`: liveness, `200 ok` while the process serves. `GET /readyz`: `200 ok` when
+every dependency is ready, otherwise `503` with a problem body naming it (no dependencies are checked
+yet). On SIGTERM or SIGINT the server stops accepting connections and lets requests in flight finish,
+up to 8 s (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a5), then flushes telemetry and exits.
+
+**Observability.** Every request gets a span named after its route (`GET /healthz`), continuing a W3C
+`traceparent` sent by the caller; the response carries the trace context in a `Traceparent` header, and
+every error body (`application/problem+json`) carries `traceId`. Log lines are JSON on stdout; a line
+logged within a request carries `trace_id` and `span_id`. Trace ids exist even with no collector
+configured (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a4). With `OTEL_EXPORTER_OTLP_ENDPOINT`
+set, traces, metrics (otelhttp's HTTP server metrics, labelled by route) and logs are exported over
+OTLP/HTTP. A panic in a request is logged once at error level and answered `500` with code `internal`.
+
 ## 5. Conventions
 
 ### 5.1 UX (web)

@@ -1,0 +1,301 @@
+// Package config loads crmd's configuration from environment variables, validates it at start and
+// keeps secrets out of its printed and logged forms (CLAUDE.md "Observable, with quiet logs").
+package config
+
+import (
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net"
+	"net/url"
+	"regexp"
+	"strconv"
+	"strings"
+)
+
+// Environment variable names. The deployment sets exactly these (docs/SPEC.md §4.6).
+const (
+	EnvHTTPAddr        = "CRM_HTTP_ADDR"
+	EnvDatabaseURL     = "CRM_DATABASE_URL"
+	EnvBaseDomain      = "CRM_BASE_DOMAIN"
+	EnvSingleWorkspace = "CRM_SINGLE_WORKSPACE"
+	EnvSMTPURL         = "CRM_SMTP_URL"
+	EnvSessionKey      = "CRM_SESSION_KEY"
+	EnvOTLPEndpoint    = "OTEL_EXPORTER_OTLP_ENDPOINT"
+)
+
+// DefaultHTTPAddr is the listen address when CRM_HTTP_ADDR is unset.
+const DefaultHTTPAddr = ":8080"
+
+// MinSessionKeyBytes is the shortest session key accepted, after base64 decoding.
+const MinSessionKeyBytes = 32
+
+const redacted = "[REDACTED]"
+
+// Config is crmd's validated configuration. Its String, GoString and LogValue forms never contain a
+// secret; the secrets are reachable only through SecretURL.Reveal and SessionKey.Bytes.
+type Config struct {
+	// HTTPAddr is the address the HTTP server listens on (host:port).
+	HTTPAddr string
+	// DatabaseURL is the Postgres connection URL; it may hold a password.
+	DatabaseURL SecretURL
+	// BaseDomain is the domain workspaces are served under (<slug>.<BaseDomain>), optionally with a port.
+	BaseDomain string
+	// SingleWorkspace, when set, is the slug of the only workspace (self-hosting mode).
+	SingleWorkspace string
+	// SMTPURL is the mail server for invites and password resets; it may hold a password.
+	SMTPURL SecretURL
+	// SessionKey signs session and CSRF tokens.
+	SessionKey SessionKey
+	// OTLPEndpoint is the OpenTelemetry collector's base URL; unset means telemetry is not exported.
+	OTLPEndpoint SecretURL
+}
+
+// FieldError is a missing or invalid environment variable. It never carries a secret value.
+type FieldError struct {
+	Var    string
+	Reason string
+}
+
+func (e *FieldError) Error() string { return e.Var + ": " + e.Reason }
+
+// Load reads and validates the configuration through getenv (os.Getenv in production). An empty value
+// counts as unset. All problems are reported together, joined, each as a *FieldError.
+func Load(getenv func(string) string) (Config, error) {
+	var (
+		cfg  Config
+		errs []error
+	)
+	fail := func(name, reason string) { errs = append(errs, &FieldError{Var: name, Reason: reason}) }
+
+	cfg.HTTPAddr = getenv(EnvHTTPAddr)
+	if cfg.HTTPAddr == "" {
+		cfg.HTTPAddr = DefaultHTTPAddr
+	}
+	if reason := checkListenAddr(cfg.HTTPAddr); reason != "" {
+		fail(EnvHTTPAddr, reason)
+	}
+
+	var reason string
+	if cfg.DatabaseURL, reason = parseURL(getenv(EnvDatabaseURL), true, "postgres", "postgresql"); reason != "" {
+		fail(EnvDatabaseURL, reason)
+	} else if strings.Trim(cfg.DatabaseURL.u.Path, "/") == "" {
+		fail(EnvDatabaseURL, "must name a database (postgres://user:password@host:5432/dbname)")
+	}
+
+	cfg.BaseDomain = getenv(EnvBaseDomain)
+	switch {
+	case cfg.BaseDomain == "":
+		fail(EnvBaseDomain, "is required (the domain workspaces are served under, e.g. crm.example.com)")
+	case !validHostPort(cfg.BaseDomain):
+		fail(EnvBaseDomain, fmt.Sprintf("%q is not a lower-case domain name with an optional :port", cfg.BaseDomain))
+	}
+
+	cfg.SingleWorkspace = getenv(EnvSingleWorkspace)
+	if cfg.SingleWorkspace != "" && !slugPattern.MatchString(cfg.SingleWorkspace) {
+		fail(EnvSingleWorkspace, fmt.Sprintf("%q is not a workspace slug (lower-case letters, digits and hyphens, 1-63 characters, no leading or trailing hyphen)", cfg.SingleWorkspace))
+	}
+
+	if cfg.SMTPURL, reason = parseURL(getenv(EnvSMTPURL), true, "smtp", "smtps"); reason != "" {
+		fail(EnvSMTPURL, reason)
+	}
+
+	if cfg.SessionKey, reason = parseSessionKey(getenv(EnvSessionKey)); reason != "" {
+		fail(EnvSessionKey, reason)
+	}
+
+	if cfg.OTLPEndpoint, reason = parseURL(getenv(EnvOTLPEndpoint), false, "http", "https"); reason != "" {
+		fail(EnvOTLPEndpoint, reason)
+	}
+
+	if len(errs) > 0 {
+		return Config{}, fmt.Errorf("invalid configuration: %w", errors.Join(errs...))
+	}
+	return cfg, nil
+}
+
+// String is the configuration with every secret redacted.
+func (c Config) String() string {
+	var b strings.Builder
+	b.WriteString("config{")
+	for i, f := range c.fields() {
+		if i > 0 {
+			b.WriteByte(' ')
+		}
+		b.WriteString(f.Key)
+		b.WriteByte('=')
+		b.WriteString(f.Value.String())
+	}
+	b.WriteByte('}')
+	return b.String()
+}
+
+// GoString keeps %#v from printing the secrets.
+//
+//nolint:gocritic // hugeParam: a value receiver, so a Config value is a fmt.GoStringer too
+func (c Config) GoString() string { return c.String() }
+
+// LogValue is the configuration's log form, with every secret redacted.
+//
+//nolint:gocritic // hugeParam: a value receiver, so a Config value logged with slog is redacted too
+func (c Config) LogValue() slog.Value { return slog.GroupValue(c.fields()...) }
+
+func (c *Config) fields() []slog.Attr {
+	return []slog.Attr{
+		slog.String("http_addr", c.HTTPAddr),
+		slog.String("database_url", c.DatabaseURL.String()),
+		slog.String("base_domain", c.BaseDomain),
+		slog.String("single_workspace", c.SingleWorkspace),
+		slog.String("smtp_url", c.SMTPURL.String()),
+		slog.String("session_key", c.SessionKey.String()),
+		slog.String("otlp_endpoint", c.OTLPEndpoint.String()),
+	}
+}
+
+// SecretURL is a URL that may carry credentials (a password in the user info or in the query). Its
+// printed and logged forms show only scheme, user name, host and path.
+type SecretURL struct {
+	u *url.URL
+}
+
+// IsSet reports whether the URL was configured.
+func (s SecretURL) IsSet() bool { return s.u != nil }
+
+// Reveal returns the full URL, credentials included. Never log it.
+func (s SecretURL) Reveal() string {
+	if s.u == nil {
+		return ""
+	}
+	return s.u.String()
+}
+
+// String is the URL without its password, query and fragment.
+func (s SecretURL) String() string {
+	if s.u == nil {
+		return ""
+	}
+	safe := url.URL{Scheme: s.u.Scheme, Host: s.u.Host, Path: s.u.Path}
+	if s.u.User != nil {
+		if _, hasPassword := s.u.User.Password(); hasPassword {
+			safe.User = url.UserPassword(s.u.User.Username(), "xxxxx")
+		} else {
+			safe.User = url.User(s.u.User.Username())
+		}
+	}
+	out := safe.String()
+	if s.u.RawQuery != "" {
+		out += "?" + redacted
+	}
+	return out
+}
+
+// GoString keeps %#v from printing the credentials.
+func (s SecretURL) GoString() string { return s.String() }
+
+// LogValue is the redacted form.
+func (s SecretURL) LogValue() slog.Value { return slog.StringValue(s.String()) }
+
+// SessionKey is the secret key for sessions and CSRF tokens.
+type SessionKey struct {
+	b []byte
+}
+
+// Bytes returns the key. Never log it.
+func (k SessionKey) Bytes() []byte { return k.b }
+
+// String never shows the key.
+func (k SessionKey) String() string {
+	if len(k.b) == 0 {
+		return ""
+	}
+	return redacted
+}
+
+// GoString keeps %#v from printing the key.
+func (k SessionKey) GoString() string { return k.String() }
+
+// LogValue is the redacted form.
+func (k SessionKey) LogValue() slog.Value { return slog.StringValue(k.String()) }
+
+// The reasons below never include the value: these variables can hold secrets.
+func parseURL(raw string, required bool, schemes ...string) (_ SecretURL, reason string) {
+	if raw == "" {
+		if required {
+			return SecretURL{}, "is required (a " + strings.Join(schemes, " or ") + " URL)"
+		}
+		return SecretURL{}, ""
+	}
+	u, err := url.Parse(raw)
+	if err != nil {
+		return SecretURL{}, "is not a valid URL"
+	}
+	scheme := strings.ToLower(u.Scheme)
+	ok := false
+	for _, s := range schemes {
+		ok = ok || scheme == s
+	}
+	if !ok {
+		return SecretURL{}, "must be a " + strings.Join(schemes, " or ") + " URL"
+	}
+	if u.Hostname() == "" {
+		return SecretURL{}, "must name a host"
+	}
+	if p := u.Port(); p != "" {
+		if n, err := strconv.Atoi(p); err != nil || n < 1 || n > 65535 {
+			return SecretURL{}, "has an invalid port"
+		}
+	}
+	return SecretURL{u: u}, ""
+}
+
+func parseSessionKey(raw string) (_ SessionKey, reason string) {
+	if raw == "" {
+		return SessionKey{}, fmt.Sprintf("is required (at least %d random bytes, base64-encoded; e.g. `openssl rand -base64 32`)", MinSessionKeyBytes)
+	}
+	for _, enc := range []*base64.Encoding{base64.StdEncoding, base64.RawStdEncoding, base64.URLEncoding, base64.RawURLEncoding} {
+		if b, err := enc.DecodeString(raw); err == nil {
+			if len(b) < MinSessionKeyBytes {
+				return SessionKey{}, fmt.Sprintf("is too short: needs at least %d bytes after base64 decoding", MinSessionKeyBytes)
+			}
+			return SessionKey{b: b}, ""
+		}
+	}
+	return SessionKey{}, "is not base64"
+}
+
+func checkListenAddr(addr string) string {
+	_, port, err := net.SplitHostPort(addr)
+	if err != nil {
+		return fmt.Sprintf("%q is not host:port (e.g. :8080)", addr)
+	}
+	if n, err := strconv.Atoi(port); err != nil || n < 0 || n > 65535 {
+		return fmt.Sprintf("%q has an invalid port", addr)
+	}
+	return ""
+}
+
+var (
+	slugPattern  = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$`)
+	labelPattern = slugPattern
+)
+
+func validHostPort(s string) bool {
+	host := s
+	if h, port, err := net.SplitHostPort(s); err == nil {
+		n, err := strconv.Atoi(port)
+		if err != nil || n < 1 || n > 65535 {
+			return false
+		}
+		host = h
+	}
+	if host == "" || len(host) > 253 {
+		return false
+	}
+	for label := range strings.SplitSeq(host, ".") {
+		if !labelPattern.MatchString(label) {
+			return false
+		}
+	}
+	return true
+}

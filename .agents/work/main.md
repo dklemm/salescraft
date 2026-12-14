@@ -16,9 +16,9 @@ this file. Budget: 80 lines. -->
 
 ## Continuation point (start here)
 
-Foundation proposal accepted (Wille, 2026-12-14: "accept with recommendations, just build it all and
-verify"); seven tasks in docs/tasks/foundation/ (01→07 in sequence). Next: `/discipline:build-loop`
-until nothing is ready, then the full gate and `make smoke`; report to Wille.
+foundation/01 built, reviewed and committed (mise.lock added to its owns and to the dependencies unit
+after the loop refused to leave it out). Next: rerun `/discipline:build-loop` for 02→07, then the full
+gate and `make smoke`; report to Wille, including the 7 open assumptions in docs/assumptions/foundation.md.
 
 ## In progress
 

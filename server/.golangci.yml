@@ -1,0 +1,102 @@
+# golangci-lint v2 (version pinned in mise.toml). Strict: zero issues allowed (CLAUDE.md "Strict lint").
+# Never weaken this file to make code pass; a suppression needs `//nolint:<linter> // <reason>`.
+version: "2"
+
+run:
+  modules-download-mode: readonly
+  tests: true
+
+linters:
+  default: standard # errcheck, govet, ineffassign, staticcheck, unused
+  enable:
+    - bodyclose
+    - contextcheck
+    - copyloopvar
+    - durationcheck
+    - errchkjson
+    - errname
+    - errorlint
+    - exhaustive
+    - forcetypeassert
+    - gocritic
+    - gosec
+    - intrange
+    - misspell
+    - musttag
+    - nilerr
+    - nilnil
+    - noctx
+    - nolintlint
+    - perfsprint
+    - predeclared
+    - revive
+    - rowserrcheck
+    - sloglint
+    - sqlclosecheck
+    - thelper
+    - unconvert
+    - unparam
+    - usestdlibvars
+    - wastedassign
+    - wrapcheck
+  settings:
+    errcheck:
+      check-type-assertions: true
+    govet:
+      enable-all: true
+      disable:
+        - fieldalignment # readability of structs over a few bytes
+    gocritic:
+      enabled-tags: [diagnostic, style, performance]
+    revive:
+      rules:
+        - name: exported
+        - name: package-comments
+        - name: var-naming
+        - name: error-return
+        - name: error-strings
+        - name: error-naming
+        - name: receiver-naming
+        - name: increment-decrement
+        - name: indent-error-flow
+        - name: superfluous-else
+        - name: unreachable-code
+        - name: unused-parameter
+        - name: context-as-argument
+        - name: context-keys-type
+        - name: early-return
+        - name: defer
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    sloglint:
+      attr-only: false
+      no-global: all
+      context: scope
+    errchkjson:
+      check-error-free-encoding: true # flags checks of encodings that cannot fail, and allows omitting them
+    exhaustive:
+      default-signifies-exhaustive: true
+  exclusions:
+    generated: strict
+    rules:
+      # Tests may wrap nothing: they report errors, they do not return them.
+      - path: _test\.go
+        linters: [wrapcheck]
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports
+  settings:
+    gofumpt:
+      extra:
+        group-params: true
+        clothe-returns: true
+    goimports:
+      local-prefixes:
+        - github.com/chaordic-io/crm
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

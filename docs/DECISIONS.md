@@ -10,5 +10,8 @@ decisions that concern you with `discipline decisions list --area <area>` (or `-
 |---|---|---|---|---|---|
 | 2026-12-14 | [Working method set up with discipline 0.6.0](decisions/2026-12-14-working-method-set-up-with-discipline-0-6-0.md) | technical | together (Wille Faler) | architecture |  |
 | 2026-12-14 | [Shared Caddy for several apps on one VPS](decisions/2026-12-14-shared-caddy-for-several-apps-on-one-vps.md) | technical | together (Wille Faler) | operations |  |
+| 2026-12-14 | [Server observability: explicit OTel providers, slog JSON plus OTel bridge, trace ids without an exporter](decisions/2026-12-14-server-observability-explicit-otel-providers-slog-json-plus-.md) | technical | agent | architecture |  |
 | 2026-12-14 | [Initial product decisions](decisions/2026-12-14-initial-product-decisions.md) | product | together (Wille Faler) | product, agents |  |
+| 2026-12-14 | [Go lint and vulnerability tools pinned in mise, golangci-lint strict set](decisions/2026-12-14-go-lint-and-vulnerability-tools-pinned-in-mise-golangci-lint.md) | technical | agent | architecture |  |
 | 2026-12-14 | [Foundation answers: workspace creation, email, routing, MFA, line access](decisions/2026-12-14-foundation-answers-workspace-creation-email-routing-mfa-line.md) | product | people (Wille Faler) | tenancy, auth |  |
+| 2026-12-14 | [crmd subcommands with the standard library, no CLI framework](decisions/2026-12-14-crmd-subcommands-with-the-standard-library-no-cli-framework.md) | technical | agent | architecture |  |

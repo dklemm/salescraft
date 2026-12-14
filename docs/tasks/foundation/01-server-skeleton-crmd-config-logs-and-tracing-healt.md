@@ -1,13 +1,19 @@
 ---
 title: 'Server skeleton: crmd, config, logs and tracing, healthz, lint and tests in the gate'
 proposal: docs/proposals/foundation.md
-status: ready                # draft | ready | building | built | blocked | dropped
-owns: [server/, Makefile, .github/, mise.toml] # the paths this task changes; nobody else edits them meanwhile
+status: built                # draft | ready | building | built | blocked | dropped
+owns: [server/, Makefile, .github/, mise.toml, mise.lock] # the paths this task changes; nobody else edits them meanwhile
 depends-on: []               # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
-spec: ["4.1", "4.2", "4.3", "4.6"]  # the docs/SPEC.md section(s)
-acceptance: [server/internal/config/config_test.go, server/internal/app/app_test.go]  # the tests or spec rules that show it works
+spec: [4.1, 4.2, 4.3, 4.6]   # the docs/SPEC.md section(s)
+acceptance: [server/internal/config/config_test.go, server/internal/app/app_test.go] # the tests or spec rules that show it works
 tracker:                     # the issue in the team's tracker, if any (e.g. LIN-412)
+started: '2026-12-14T13:01:21.915Z'
+base: bda64d6afae4bde55b564eb50c3d5a21b37ad09a
+built: '2026-12-14T13:14:48.603Z'
+built-tree: 6970d0cf9baae0da2f019a5bb1ad7c56a6b587bd
+units: [dependencies, infra, server-core]
+blocked-by:
 ---
 
 ## Brief
@@ -55,3 +61,21 @@ AGPL/SSPL/BUSL) and pin it. Keep `make check` green; never weaken lint.
 
 <!-- Filled in while building: conventions taken without asking, and each assumption made where the
 spec was silent (its item in docs/assumptions/), so they can be confirmed or changed. -->
+
+- Module path `github.com/chaordic-io/crm/server` (the brief's convention); Go 1.27.5 from mise.toml.
+- Packages: `cmd/crmd`, `internal/config`, `internal/app`, `internal/telemetry` (providers and the log
+  handler), `internal/httpapi` (the problem+json writer, for now), `internal/testutil` (log capture and
+  a test configuration). `server/scripts/coverage-gate.sh` with a Go test beside it.
+- Decisions recorded: observability wiring
+  (docs/decisions/2026-12-14-server-observability-explicit-otel-providers-slog-json-plus-.md), stdlib
+  subcommands (docs/decisions/2026-12-14-crmd-subcommands-with-the-standard-library-no-cli-framework.md),
+  tools in mise and the lint set (docs/decisions/2026-12-14-go-lint-and-vulnerability-tools-pinned-in-mise-golangci-lint.md).
+- `golang.org/x/net` raised to v0.64.0 (indirect) for GO-2026-7051, which govulncheck found reachable
+  through the OTLP metric exporter.
+- Assumptions (reported to the build loop for docs/assumptions/foundation.md): which variables are
+  required (database, base domain, SMTP, session key) and that `CRM_BASE_DOMAIN` is required even with
+  `CRM_SINGLE_WORKSPACE`; the session key's form (≥ 32 bytes, base64); trace ids generated with no
+  collector configured; an 8 s shutdown grace; no per-request access log (traces and metrics cover
+  requests); `/readyz` failures logged at warn, not error.
+- No test containers in this task, so the Docker reachability question in .agents/ENVIRONMENT.md stays
+  open for task foundation/02.

@@ -1,0 +1,249 @@
+package main
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"encoding/json"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/chaordic-io/crm/server/internal/app"
+	"github.com/chaordic-io/crm/server/internal/config"
+	"github.com/chaordic-io/crm/server/internal/testutil"
+)
+
+// syncBuffer is a bytes.Buffer safe to write from the server while the test reads it.
+type syncBuffer struct {
+	mu  sync.Mutex
+	buf bytes.Buffer
+}
+
+func (b *syncBuffer) Write(p []byte) (int, error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.Write(p)
+}
+
+func (b *syncBuffer) String() string {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	return b.buf.String()
+}
+
+type logLine struct {
+	Level string `json:"level"`
+	Msg   string `json:"msg"`
+	Addr  string `json:"addr"`
+}
+
+func lines(t *testing.T, out string) []logLine {
+	t.Helper()
+	var ls []logLine
+	sc := bufio.NewScanner(strings.NewReader(out))
+	for sc.Scan() {
+		var l logLine
+		if err := json.Unmarshal(sc.Bytes(), &l); err != nil {
+			t.Fatalf("log line %q is not JSON: %v", sc.Text(), err)
+		}
+		ls = append(ls, l)
+	}
+	return ls
+}
+
+func getenv(env map[string]string) func(string) string {
+	return func(k string) string { return env[k] }
+}
+
+func TestCommands(t *testing.T) {
+	tests := []struct {
+		args   []string
+		code   int
+		stdout string
+		stderr string
+	}{
+		{[]string{"help"}, 0, "usage: crmd", ""},
+		{[]string{"--help"}, 0, "usage: crmd", ""},
+		{[]string{"admin"}, 2, "", "No admin commands yet."},
+		{[]string{"frobnicate"}, 2, "", `unknown command "frobnicate"`},
+		{[]string{"serve", "extra"}, 2, "", "takes no arguments"},
+		{nil, 1, "", "CRM_DATABASE_URL: is required"},
+		{[]string{"serve"}, 1, "", "CRM_SESSION_KEY: is required"},
+	}
+	for _, tt := range tests {
+		t.Run(strings.Join(tt.args, " "), func(t *testing.T) {
+			var stdout, stderr bytes.Buffer
+			code := run(t.Context(), tt.args, getenv(nil), &stdout, &stderr)
+			if code != tt.code {
+				t.Errorf("exit code %d, want %d", code, tt.code)
+			}
+			if !strings.Contains(stdout.String(), tt.stdout) || !strings.Contains(stderr.String(), tt.stderr) {
+				t.Errorf("stdout %q, stderr %q; want them to contain %q, %q", stdout.String(), stderr.String(), tt.stdout, tt.stderr)
+			}
+		})
+	}
+}
+
+// started is a crmd serve running in the background.
+type started struct {
+	addr   string
+	stop   context.CancelFunc
+	done   chan int
+	stdout *syncBuffer
+	stderr *syncBuffer
+}
+
+func startServe(t *testing.T, env map[string]string) started {
+	t.Helper()
+	ctx, cancel := context.WithCancel(t.Context())
+	t.Cleanup(cancel)
+	s := started{stop: cancel, done: make(chan int, 1), stdout: &syncBuffer{}, stderr: &syncBuffer{}}
+	go func() { s.done <- run(ctx, []string{"serve"}, getenv(env), s.stdout, s.stderr) }()
+
+	for deadline := time.Now().Add(5 * time.Second); s.addr == "" && time.Now().Before(deadline); {
+		for _, l := range lines(t, s.stdout.String()) {
+			if l.Msg == "listening" {
+				s.addr = l.Addr
+			}
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if s.addr == "" {
+		t.Fatalf("server did not log \"listening\"; stdout %s stderr %s", s.stdout.String(), s.stderr.String())
+	}
+	return s
+}
+
+// healthz returns the status and the Traceparent header of GET /healthz.
+func healthz(t *testing.T, addr string) (status int, traceparent string) {
+	t.Helper()
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://"+addr+"/healthz", http.NoBody)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	return resp.StatusCode, resp.Header.Get("Traceparent")
+}
+
+func TestServeRunsUntilStopped(t *testing.T) {
+	exported := make(chan struct{})
+	var once sync.Once
+	collector := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/v1/traces" {
+			once.Do(func() { close(exported) })
+		}
+		w.WriteHeader(http.StatusOK)
+	}))
+	t.Cleanup(collector.Close)
+	env := testutil.TestEnv()
+	env[config.EnvOTLPEndpoint] = collector.URL
+
+	s := startServe(t, env)
+	if status, traceparent := healthz(t, s.addr); status != http.StatusOK || traceparent == "" {
+		t.Errorf("GET /healthz = %d, Traceparent %q", status, traceparent)
+	}
+	s.stop()
+	if code := <-s.done; code != 0 {
+		t.Errorf("exit code %d; stdout %s stderr %s", code, s.stdout.String(), s.stderr.String())
+	}
+	select { // the request's span reached the collector on shutdown
+	case <-exported:
+	case <-time.After(5 * time.Second):
+		t.Fatalf("no span reached the collector; stdout %s", s.stdout.String())
+	}
+
+	out := s.stdout.String()
+	if strings.Contains(out, "test-password") || strings.Contains(out, env[config.EnvSessionKey]) {
+		t.Errorf("a secret reached the logs: %s", out)
+	}
+	for _, l := range lines(t, out) {
+		if l.Level == "ERROR" {
+			t.Errorf("unexpected error log: %+v", l)
+		}
+	}
+}
+
+// lastLine asserts that out ends with the one error log expected, and has no other error logs.
+func lastLine(t *testing.T, out, msg string) {
+	t.Helper()
+	ls := lines(t, out)
+	if len(ls) == 0 || ls[len(ls)-1].Msg != msg || ls[len(ls)-1].Level != "ERROR" {
+		t.Errorf("want %q as the last log line; got %s", msg, out)
+		return
+	}
+	for _, l := range ls[:len(ls)-1] {
+		if l.Level == "ERROR" {
+			t.Errorf("unexpected error log: %+v", l)
+		}
+	}
+}
+
+func TestServeFailsOnBadAddress(t *testing.T) {
+	taken, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = taken.Close() })
+	env := testutil.TestEnv()
+	env[config.EnvHTTPAddr] = taken.Addr().String() // in use, so listening fails without any DNS lookup
+	var stdout, stderr bytes.Buffer
+	if code := run(t.Context(), nil, getenv(env), &stdout, &stderr); code != 1 {
+		t.Errorf("exit code %d, want 1", code)
+	}
+	lastLine(t, stdout.String(), "server failed")
+}
+
+func TestServeReportsLostTelemetry(t *testing.T) {
+	collector := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusBadRequest) // rejected: the export fails without retries
+	}))
+	t.Cleanup(collector.Close)
+	env := testutil.TestEnv()
+	env[config.EnvOTLPEndpoint] = collector.URL
+
+	s := startServe(t, env)
+	healthz(t, s.addr)
+	s.stop()
+	if code := <-s.done; code != 1 {
+		t.Errorf("exit code %d, want 1; stdout %s", code, s.stdout.String())
+	}
+	lastLine(t, s.stdout.String(), "telemetry flush failed")
+}
+
+func TestServeStoppedBeforeTelemetryStarts(t *testing.T) {
+	env := testutil.TestEnv()
+	env[config.EnvOTLPEndpoint] = "http://127.0.0.1:4318"
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	var stdout, stderr bytes.Buffer
+	if code := run(ctx, nil, getenv(env), &stdout, &stderr); code != 1 {
+		t.Errorf("exit code %d, want 1", code)
+	}
+	if !strings.Contains(stderr.String(), "crmd: OTLP trace exporter") {
+		t.Errorf("stderr %q", stderr.String())
+	}
+}
+
+// Shutdown and the telemetry flush fit in Docker's 10 s before SIGKILL, with time left to flush.
+func TestStopFitsDockersGracePeriod(t *testing.T) {
+	const dockerGrace = 10 * time.Second
+	if stopBudget >= dockerGrace {
+		t.Errorf("stop budget %s is not under Docker's %s", stopBudget, dockerGrace)
+	}
+	stopped := time.Now()
+	if left := flushTimeout(stopped, stopped.Add(app.DefaultShutdownTimeout)); left < time.Second {
+		t.Errorf("a shutdown that takes the full %s leaves %s to flush telemetry", app.DefaultShutdownTimeout, left)
+	}
+	if got := flushTimeout(stopped, stopped.Add(time.Second)); got != stopBudget-time.Second {
+		t.Errorf("flushTimeout 1 s after the stop = %s, want %s", got, stopBudget-time.Second)
+	}
+}

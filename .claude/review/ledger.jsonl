@@ -1,0 +1,15 @@
+{"at": 1797254593235, "hash": "c52f718601ad654f", "lens": "security", "unit": "server-core"}
+{"at": 1797254593235, "hash": "c52f718601ad654f", "lens": "behaviour", "unit": "server-core"}
+{"at": 1797254593235, "hash": "c52f718601ad654f", "lens": "tests", "unit": "server-core"}
+{"at": 1797254593235, "hash": "c52f718601ad654f", "lens": "architecture", "unit": "server-core"}
+{"at": 1797254593235, "hash": "c52f718601ad654f", "lens": "duplication", "unit": "server-core"}
+{"at": 1797254593235, "hash": "c52f718601ad654f", "lens": "simplicity", "unit": "server-core"}
+{"at": 1797254593235, "hash": "c52f718601ad654f", "lens": "performance", "unit": "server-core"}
+{"at": 1797254593235, "hash": "c52f718601ad654f", "lens": "contracts", "unit": "server-core"}
+{"at": 1797254593235, "hash": "c52f718601ad654f", "lens": "localisation", "unit": "server-core"}
+{"at": 1797254593235, "hash": "db955a743f16db7c", "lens": "supply-chain", "unit": "dependencies"}
+{"at": 1797254593235, "hash": "db955a743f16db7c", "lens": "security", "unit": "dependencies"}
+{"at": 1797254593235, "hash": "32014aaee2f30855", "lens": "security", "unit": "infra"}
+{"at": 1797254593235, "hash": "32014aaee2f30855", "lens": "architecture", "unit": "infra"}
+{"at": 1797254593235, "hash": "32014aaee2f30855", "lens": "duplication", "unit": "infra"}
+{"at": 1797254593235, "hash": "32014aaee2f30855", "lens": "supply-chain", "unit": "infra"}
