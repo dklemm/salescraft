@@ -1,6 +1,6 @@
 ---
 title: Foundation (server, web, tenancy, auth, command layer)
-status: building             # proposal | accepted | building | built | dropped
+status: built                # proposal | accepted | building | built | dropped
 date: 2026-12-14
 area: [architecture, tenancy]
 decisions: [docs/decisions/2026-12-14-foundation-answers-workspace-creation-email-routing-mfa-line.md]  # the docs/decisions/ files this proposal led to

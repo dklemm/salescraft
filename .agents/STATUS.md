@@ -10,7 +10,7 @@ within a phase goes onto the roadmap or is dropped with a one-line reason. Budge
 ## Roadmap (in the user's order)
 
 1. **Working method set up** (discipline 0.6.0): done 2026-12-14.
-2. **v0.1.0** (docs/SPEC.md "Phases"): in progress on `main`; foundation built and verified 2026-12-14 (10 tasks). First proposal: the foundation (repo layout, gate targets,
+2. **v0.1.0** (docs/SPEC.md "Phases"): in progress on `main`; foundation built and verified 2026-12-14 (10 tasks); proposals design-system, crm-core, inbound, agents, reports accepted 2026-12-14 (55 tasks, building). First proposal: the foundation (repo layout, gate targets,
    tenancy and auth, command layer and event log), then the pipeline board, then agents and MCP.
    Suggested by the agent, ordered by Wille on 2026-12-14 ("agree").
 
@@ -31,7 +31,6 @@ Not kept here: each branch's work file says who works on it, its roadmap item an
 
 - Licence: open source, open core or closed (Wille; undecided, the layout keeps all three open).
 - Product name (Wille).
-- Add a Playwright browser e2e suite as a task (recommended; asked 2026-12-14).
 - 55 assumptions in docs/assumptions/ (A17/A18: secrets in the event log and idempotency store, first).
 
 ## Follow-ups and known issues

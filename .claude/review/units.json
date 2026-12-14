@@ -84,9 +84,14 @@
       "id": "server-agents",
       "include": [
         "server/internal/agents/**",
+        "server/internal/agent/**",
         "server/internal/policy/**",
         "server/internal/outreach/**",
-        "server/internal/mcp/**"
+        "server/internal/mcp/**",
+        "server/internal/proposal/**",
+        "server/internal/insight/**",
+        "server/internal/analysis/**",
+        "server/internal/oauth/**"
       ],
       "lenses": [
         "ai",
@@ -106,10 +111,14 @@
       }
     },
     {
-      "id": "server-ingest",
+      "id": "server-inbound",
       "include": [
+        "server/internal/lead/**",
+        "server/internal/capture/**",
         "server/internal/ingest/**",
-        "server/internal/capture/**"
+        "server/internal/pql/**",
+        "server/internal/csvimport/**",
+        "server/internal/prospect/**"
       ],
       "lenses": [
         "ai",
@@ -134,17 +143,36 @@
         "server/**"
       ],
       "exclude": [
-        "server/internal/auth/**",
-        "server/internal/store/**",
-        "server/migrations/**",
-        "server/internal/agents/**",
-        "server/internal/policy/**",
-        "server/internal/outreach/**",
-        "server/internal/mcp/**",
-        "server/internal/ingest/**",
-        "server/internal/capture/**",
         "server/go.mod",
         "server/go.sum",
+        "server/internal/activity/**",
+        "server/internal/agent/**",
+        "server/internal/agents/**",
+        "server/internal/analysis/**",
+        "server/internal/auth/**",
+        "server/internal/capture/**",
+        "server/internal/contact/**",
+        "server/internal/csvimport/**",
+        "server/internal/customfield/**",
+        "server/internal/deal/**",
+        "server/internal/demo/**",
+        "server/internal/ingest/**",
+        "server/internal/insight/**",
+        "server/internal/lead/**",
+        "server/internal/mcp/**",
+        "server/internal/money/**",
+        "server/internal/oauth/**",
+        "server/internal/outreach/**",
+        "server/internal/pipeline/**",
+        "server/internal/policy/**",
+        "server/internal/pql/**",
+        "server/internal/proposal/**",
+        "server/internal/prospect/**",
+        "server/internal/report/**",
+        "server/internal/search/**",
+        "server/internal/store/**",
+        "server/internal/timeline/**",
+        "server/migrations/**",
         "server/tools/go.mod",
         "server/tools/go.sum"
       ],
@@ -166,13 +194,64 @@
       }
     },
     {
+      "lenses": [
+        "security",
+        "behaviour",
+        "tests",
+        "architecture",
+        "duplication",
+        "simplicity",
+        "performance",
+        "contracts",
+        "localisation"
+      ],
+      "context": {
+        "contracts": [
+          "api/**"
+        ]
+      },
+      "id": "server-crm",
+      "include": [
+        "server/internal/money/**",
+        "server/internal/pipeline/**",
+        "server/internal/customfield/**",
+        "server/internal/contact/**",
+        "server/internal/deal/**",
+        "server/internal/activity/**",
+        "server/internal/search/**",
+        "server/internal/demo/**",
+        "server/internal/report/**",
+        "server/internal/timeline/**"
+      ]
+    },
+    {
       "id": "web",
       "include": [
         "web/**"
       ],
       "exclude": [
+        "web/e2e/**",
+        "web/package-lock.json",
         "web/package.json",
-        "web/package-lock.json"
+        "web/src/features/agents/**",
+        "web/src/features/approvals/**",
+        "web/src/features/connect/**",
+        "web/src/features/contacts/**",
+        "web/src/features/deals/**",
+        "web/src/features/import/**",
+        "web/src/features/insights/**",
+        "web/src/features/integrations/**",
+        "web/src/features/leads/**",
+        "web/src/features/lists/**",
+        "web/src/features/outreach/**",
+        "web/src/features/records/**",
+        "web/src/features/reports/**",
+        "web/src/features/search/**",
+        "web/src/features/settings/**",
+        "web/src/features/timeline/**",
+        "web/src/features/today/**",
+        "web/src/i18n/**",
+        "web/src/ui/**"
       ],
       "lenses": [
         "security",
@@ -190,6 +269,153 @@
           "api/**"
         ]
       }
+    },
+    {
+      "lenses": [
+        "security",
+        "behaviour",
+        "tests",
+        "architecture",
+        "duplication",
+        "simplicity",
+        "performance",
+        "contracts",
+        "localisation"
+      ],
+      "context": {
+        "contracts": [
+          "api/**"
+        ]
+      },
+      "id": "web-ui",
+      "include": [
+        "web/src/ui/**"
+      ]
+    },
+    {
+      "lenses": [
+        "localisation",
+        "behaviour",
+        "tests",
+        "duplication"
+      ],
+      "id": "web-i18n",
+      "include": [
+        "web/src/i18n/**"
+      ]
+    },
+    {
+      "lenses": [
+        "security",
+        "behaviour",
+        "tests",
+        "architecture",
+        "duplication",
+        "simplicity",
+        "performance",
+        "contracts",
+        "localisation"
+      ],
+      "context": {
+        "contracts": [
+          "api/**"
+        ]
+      },
+      "id": "web-crm",
+      "include": [
+        "web/src/features/contacts/**",
+        "web/src/features/deals/**",
+        "web/src/features/timeline/**",
+        "web/src/features/records/**",
+        "web/src/features/settings/**",
+        "web/src/features/today/**",
+        "web/src/features/search/**"
+      ]
+    },
+    {
+      "lenses": [
+        "security",
+        "behaviour",
+        "tests",
+        "architecture",
+        "duplication",
+        "simplicity",
+        "performance",
+        "contracts",
+        "localisation"
+      ],
+      "context": {
+        "contracts": [
+          "api/**"
+        ]
+      },
+      "id": "web-inbound",
+      "include": [
+        "web/src/features/leads/**",
+        "web/src/features/integrations/**",
+        "web/src/features/import/**",
+        "web/src/features/lists/**"
+      ]
+    },
+    {
+      "lenses": [
+        "security",
+        "behaviour",
+        "tests",
+        "architecture",
+        "duplication",
+        "simplicity",
+        "performance",
+        "contracts",
+        "localisation"
+      ],
+      "context": {
+        "contracts": [
+          "api/**"
+        ]
+      },
+      "id": "web-agents",
+      "include": [
+        "web/src/features/agents/**",
+        "web/src/features/approvals/**",
+        "web/src/features/insights/**",
+        "web/src/features/outreach/**",
+        "web/src/features/connect/**"
+      ]
+    },
+    {
+      "lenses": [
+        "security",
+        "behaviour",
+        "tests",
+        "architecture",
+        "duplication",
+        "simplicity",
+        "performance",
+        "contracts",
+        "localisation"
+      ],
+      "context": {
+        "contracts": [
+          "api/**"
+        ]
+      },
+      "id": "web-reports",
+      "include": [
+        "web/src/features/reports/**"
+      ]
+    },
+    {
+      "lenses": [
+        "tests",
+        "behaviour",
+        "duplication",
+        "security"
+      ],
+      "id": "web-e2e",
+      "include": [
+        "web/e2e/**"
+      ]
     },
     {
       "id": "cli",

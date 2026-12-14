@@ -16,20 +16,18 @@ this file. Budget: 80 lines. -->
 
 ## Continuation point (start here)
 
-Foundation done and verified. Wille saw the app ("literally empty") and asked to build all of v0.1.0
-with discipline, in a crisp & modern design, proposals accepted with recommendations (decisions
-2026-12-14 "Build all of v0.1.0 now…" and "Visual direction: crisp and modern…"). Local preview stopped.
-Five proposals in order: design-system (incl. Playwright `make e2e`), crm-core, inbound, agents, reports.
-Next: when the five writers finish, review each proposal, accept (Q answered with recommendations, open
-points as assumptions), create tasks with `discipline tasks new`, commit, run the build loop repeatedly
-(8 tasks per run) until all are done; then gate, smoke, e2e, local preview on 8081 (recipe in
-ENVIRONMENT.md) with demo data; report.
+v0.1.0 proposals accepted 2026-12-14 with recommendations (decision "Build all of v0.1.0 now…"): 55 tasks
+in docs/tasks/{design-system,crm-core,inbound,agents,reports}/, 51 assumptions listed for Wille. Review units
+split by area (server-crm, server-inbound, server-agents; web-ui, web-i18n, web-crm, web-inbound, web-agents,
+web-reports, web-e2e) so no unit gets too big to review. Next: run `/discipline:build-loop` repeatedly (8
+tasks per run) until nothing is ready; after each run fix failures (widen owns, add tests), commit, relaunch.
+At the end: `make check`, `make smoke`, `make e2e`, local preview on 8081 with `crmd admin seed-demo`
+(recipe in ENVIRONMENT.md), report to Wille.
 
 ## In progress
 
-- Five background agents writing docs/proposals/{design-system,crm-core,inbound,agents,reports}.md from
-  the brief in the session scratchpad (proposal-brief.md). If the session died: check which files exist and
-  are complete; rewrite missing ones.
+- Build loop run over the v0.1.0 tasks. If the session died: `discipline tasks list`, inspect uncommitted
+  changes, resume the run (id in the session output) or relaunch `/discipline:build-loop`.
 
 ## Goal of this branch
 
