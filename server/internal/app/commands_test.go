@@ -11,6 +11,7 @@ import (
 
 	"github.com/chaordic-io/crm/server/internal/auth"
 	"github.com/chaordic-io/crm/server/internal/command"
+	"github.com/chaordic-io/crm/server/internal/customfield"
 	"github.com/chaordic-io/crm/server/internal/httpapi"
 	"github.com/chaordic-io/crm/server/internal/money"
 	"github.com/chaordic-io/crm/server/internal/pipeline"
@@ -54,7 +55,7 @@ func TestCommandsAreMountedUnderV1(t *testing.T) {
 	}
 }
 
-// The workspace, invite and catalogue commands are exposed; the operator command that creates
+// The workspace, invite, catalogue and custom field commands are exposed; the operator command that creates
 // workspaces and the sign-in commands (run by the auth service as the person signing in) are not.
 func TestCommandsHoldTheWorkspaceCommands(t *testing.T) {
 	var names []string
@@ -63,6 +64,7 @@ func TestCommandsHoldTheWorkspaceCommands(t *testing.T) {
 	}
 	want := []string{
 		"business_line.archive", "business_line.create", "business_line.restore", "business_line.update",
+		"custom_field.archive", "custom_field.create", "custom_field.reorder", "custom_field.update",
 		"invite.create", "invite.revoke",
 		"lost_reason.archive", "lost_reason.create", "lost_reason.reorder", "lost_reason.update",
 		"membership.change", "membership.change_access", "membership.change_role", "membership.remove",
@@ -226,6 +228,29 @@ func TestQueriesOverREST(t *testing.T) {
 	}
 	if status, body = query("/v1/pipelines?businessLine=abc"); status != http.StatusUnprocessableEntity || body["code"] != "invalid_input" {
 		t.Errorf("a malformed line id: %d %v", status, body)
+	}
+
+	// Custom fields (docs/SPEC.md §3.8): a deal field of the line, read back over REST.
+	_, rerr = command.NewLayer(st, Commands(svc)).Run(t.Context(), owner, "custom_field.create", customfield.CreateCustomFieldInput{
+		EntityType: customfield.EntityDeal, BusinessLineID: &line.ID, Key: "fee_basis", Label: "Fee basis", Type: customfield.TypeSingleSelect,
+		Options: []customfield.Option{{Key: "fixed", Label: "Fixed"}},
+	}, command.Options{})
+	if rerr != nil {
+		t.Fatal(rerr)
+	}
+	status, body = query("/v1/custom-fields?entityType=deal&businessLine=" + line.ID.String())
+	fields := list(body, "customFields")
+	if status != http.StatusOK || len(fields) != 1 {
+		t.Fatalf("custom fields: %d %v", status, body)
+	}
+	if f, _ := fields[0].(map[string]any); f["key"] != "fee_basis" || f["businessLineId"] != line.ID.String() || len(list(f, "options")) != 1 {
+		t.Errorf("custom field %v", f)
+	}
+	if status, body = query("/v1/custom-fields?entityType=person"); status != http.StatusOK || len(list(body, "customFields")) != 0 {
+		t.Errorf("person fields: %d %v", status, body)
+	}
+	if status, body = query("/v1/custom-fields?entityType=invoice"); status != http.StatusUnprocessableEntity || body["code"] != "invalid_input" {
+		t.Errorf("an unknown entity type: %d %v", status, body)
 	}
 }
 

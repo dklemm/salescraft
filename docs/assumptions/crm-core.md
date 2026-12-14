@@ -255,4 +255,49 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "web/src/api/queries.ts", "lens": "behaviour", "title": "With archived lines now left out of GET /v1/business-lines, the members page cannot name or show archived lines in a member's access", "unit": "web"} -->
 
+- [ ] **A39. How are several refused custom values reported?** — built (task crm-core/03 · server/internal/customfield/validate.go (InvalidValuesError); docs/SPEC.md R-3.8.6)
+  The proposal says 'every reason', but command.Error carries one reason and httpapi is outside this task's paths.
+  - [x] One 422 invalid_input whose single reason lists every refusal by key ('custom.<key>: message; ...', at most 20, then a count) _(recommended, built)_
+  - [ ] One errors[] entry per value at body.custom.<key>, which needs a location field on command.Error (in server/internal/command, which this task does not own)
+  - [ ] Other:
+
+- [ ] **A40. What clears a custom value, and can a required field be cleared?** — built (task crm-core/03 · server/internal/customfield/validate.go (Normalise, Validate); docs/SPEC.md R-3.8.6)
+  The proposal says 'required fields are required on create' and nothing about clearing a value.
+  - [x] null, a blank text or URL, or an empty multi_select clears a field on update; clearing a required field is 422; on create a cleared optional field is left out _(recommended, built)_
+  - [ ] Only null clears; a blank string is refused
+  - [ ] A required field can be cleared on update; only create checks it
+  - [ ] Other:
+
+- [ ] **A41. Where must a field's label be unique?** — built (task crm-core/03 · server/migrations/00006_custom_fields.sql (custom_field_defs_label); docs/SPEC.md R-3.8.2)
+  The spec says nothing. Two lines may each want a 'Contract type' field.
+  - [x] Among fields in use of the same entity type and scope (the workspace, or one line), whatever its case: 409 custom_field_label_taken _(recommended, built)_
+  - [ ] Among all fields in use of the entity type, across scopes
+  - [ ] No label uniqueness
+  - [ ] Other:
+
+- [ ] **A42. How are custom fields ordered and reordered?** — built (task crm-core/03 · server/internal/customfield/commands.go (ReorderCustomFields); docs/SPEC.md R-3.8.5)
+  The proposal has a position and a reorder command but no scope for them.
+  - [x] Per entity type and scope; custom_field.reorder names every field in use of one scope; a record shows the workspace's fields before its line's _(recommended, built)_
+  - [ ] One order per entity type across the workspace and every line
+  - [ ] Other:
+
+- [ ] **A43. How does custom_field.update change a select field's options?** — built (task crm-core/03 · server/internal/customfield/commands.go (checkOptionsUpdate, checkOptions); docs/SPEC.md R-3.8.3)
+  The proposal says options have stable keys, and records may hold them.
+  - [x] The whole new list in order: new keys add options, an option is archived rather than dropped, and leaving one out is 422; at least one option stays in use _(recommended, built)_
+  - [ ] Separate commands to add, rename and archive options
+  - [ ] Options may be removed freely
+  - [ ] Other:
+
+- [ ] **A44. Can the key of an archived field be used again?** — built (task crm-core/03 · server/migrations/00006_custom_fields.sql (custom_field_defs_key); docs/SPEC.md R-3.8.2, R-3.8.4)
+  Archived fields' values stay in the records' custom JSON. Reusing a key would mix the old and new meanings.
+  - [x] No: keys are unique per entity type including archived fields (409 custom_field_key_taken), and an archived field's values cannot be written _(recommended, built)_
+  - [ ] Yes, once the field is archived
+  - [ ] Other:
+
+- [ ] **A45. What does businessLine on GET /v1/custom-fields filter to?** — built (task crm-core/03 · server/internal/store/queries/custom_fields.sql (ListCustomFields); docs/SPEC.md §3.8 Query)
+  A deal form needs both sets. The settings screen can still filter by businessLineId on the client.
+  - [x] The fields a record of that line has: the workspace-wide fields and the line's own _(recommended, built)_
+  - [ ] Only the fields defined for that line
+  - [ ] Other:
+
 ## Settled

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 	"strings"
 
 	"github.com/google/uuid"
@@ -185,7 +184,10 @@ func (in ReorderStagesInput) Validate() error {
 	if len(in.StageIDs) == 0 || len(in.StageIDs) > MaxReorder {
 		return command.Invalid(command.CodeInvalidInput, fmt.Sprintf("name 1 to %d stages", MaxReorder))
 	}
-	return checkIDList("stageIds", in.StageIDs)
+	if err := command.CheckIDList("stageIds", in.StageIDs); err != nil {
+		return fmt.Errorf("check stageIds: %w", err)
+	}
+	return nil
 }
 
 // ReorderStages puts a pipeline's stages in a new order (If-Match: the pipeline's version).
@@ -207,7 +209,7 @@ func reorderStages(ctx context.Context, tx command.Tx, actor *command.Actor, in 
 	for i := range stages {
 		ids[i] = stages[i].ID
 	}
-	if !sameSet(ids, in.StageIDs) {
+	if !command.SameIDs(ids, in.StageIDs) {
 		return Pipeline{}, nil, command.Invalid(command.CodeInvalidInput, "stageIds must name every stage of the pipeline, and only those")
 	}
 	err = tx.Q.ReorderStages(ctx, db.ReorderStagesParams{WorkspaceID: actor.Workspace, PipelineID: p.ID, Ids: in.StageIDs})
@@ -215,19 +217,6 @@ func reorderStages(ctx context.Context, tx command.Tx, actor *command.Actor, in 
 		return Pipeline{}, nil, fmt.Errorf("reorder the stages: %w", err)
 	}
 	return touched(ctx, tx, &p, uuid.Nil)
-}
-
-// sameSet reports whether a and b hold the same ids (neither has one twice).
-func sameSet(a, b []uuid.UUID) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for _, id := range b {
-		if !slices.Contains(a, id) {
-			return false
-		}
-	}
-	return true
 }
 
 // DeleteStageInput is the input of stage.delete.

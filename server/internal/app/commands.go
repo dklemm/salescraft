@@ -9,6 +9,7 @@ import (
 
 	"github.com/chaordic-io/crm/server/internal/auth"
 	"github.com/chaordic-io/crm/server/internal/command"
+	"github.com/chaordic-io/crm/server/internal/customfield"
 	"github.com/chaordic-io/crm/server/internal/httpapi"
 	"github.com/chaordic-io/crm/server/internal/money"
 	"github.com/chaordic-io/crm/server/internal/pipeline"
@@ -24,6 +25,7 @@ func Commands(authSvc *auth.Service) *command.Registry {
 	cmds = append(cmds, auth.Commands(authSvc)...)
 	// No stage holds deals until the deals feature exists, so stage.delete has none to move.
 	cmds = append(cmds, pipeline.Commands(nil)...)
+	cmds = append(cmds, customfield.Commands()...)
 	return command.MustRegistry(cmds...)
 }
 
@@ -70,6 +72,13 @@ type CatalogueInput struct {
 	ArchivedInput
 }
 
+// CustomFieldsInput is the input of the list of custom fields.
+type CustomFieldsInput struct {
+	EntityType   customfield.EntityType `query:"entityType" enum:"person,organisation,relationship,deal,lead" doc:"Only this entity type's fields"`
+	BusinessLine uuid.UUID              `query:"businessLine" doc:"Only the fields a record of this business line has: the workspace's and the line's"`
+	ArchivedInput
+}
+
 // InvitesOutput is the answer of GET /v1/invites.
 type InvitesOutput struct {
 	Invites []auth.Invite `json:"invites" nullable:"false"`
@@ -85,6 +94,7 @@ type CurrenciesOutput struct {
 func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 	reader := workspace.NewReader(st)
 	catalogue := pipeline.NewReader(st)
+	fields := customfield.NewReader(st)
 	return []httpapi.Query{
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "members.list", Path: "members", Tag: "membership", Summary: "List the members",
@@ -120,6 +130,13 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 		}, func(ctx context.Context, actor *command.Actor, in ArchivedInput) (pipeline.LostReasonsOutput, error) {
 			r, err := catalogue.LostReasons(ctx, actor, in.Archived)
 			return pipeline.LostReasonsOutput{LostReasons: r}, err //nolint:wrapcheck // wrapped by the reader
+		}),
+		httpapi.DefineQuery(&httpapi.QueryInfo{
+			ID: "custom_fields.list", Path: "custom-fields", Tag: "custom_field", Summary: "List the custom fields",
+			Description: "The custom fields of the whole workspace and of the business lines you may work in, by entity type, the workspace's before the lines', and position; archived ones only with archived=true.",
+		}, func(ctx context.Context, actor *command.Actor, in CustomFieldsInput) (customfield.CustomFieldsOutput, error) {
+			f, err := fields.CustomFields(ctx, actor, customfield.Filter{EntityType: in.EntityType, BusinessLine: in.BusinessLine, Archived: in.Archived})
+			return customfield.CustomFieldsOutput{CustomFields: f}, err //nolint:wrapcheck // wrapped by the reader
 		}),
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "invites.list", Path: "invites", Tag: "invite", Permission: command.PermMembers, Summary: "List the open invites",

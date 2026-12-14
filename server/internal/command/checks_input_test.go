@@ -7,6 +7,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
+	"github.com/google/uuid"
 	"pgregory.net/rapid"
 
 	"github.com/chaordic-io/crm/server/internal/command"
@@ -26,6 +27,57 @@ func TestCheckName(t *testing.T) {
 		}
 		if err != nil && !errors.Is(err, command.Invalid(command.CodeInvalidInput, "")) {
 			rt.Fatalf("CheckName(%q, %d) = %v, want invalid_input", name, maxLen, err)
+		}
+	})
+}
+
+// CheckIDList refuses exactly the lists that name an id twice, and names that id.
+func TestCheckIDList(t *testing.T) {
+	pool := []uuid.UUID{uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7())}
+	rapid.Check(t, func(rt *rapid.T) {
+		ids := rapid.SliceOf(rapid.SampledFrom(pool)).Draw(rt, "ids")
+		var repeated *uuid.UUID
+		seen := map[uuid.UUID]bool{}
+		for _, id := range ids {
+			if seen[id] && repeated == nil {
+				repeated = &id
+			}
+			seen[id] = true
+		}
+		err := command.CheckIDList("theIds", ids)
+		switch {
+		case repeated == nil && err != nil:
+			rt.Fatalf("CheckIDList(%v) = %v, want nil", ids, err)
+		case repeated != nil && !errors.Is(err, command.Invalid(command.CodeInvalidInput, "")):
+			rt.Fatalf("CheckIDList(%v) = %v, want invalid_input", ids, err)
+		case repeated != nil && !strings.Contains(err.Error(), "theIds names "+repeated.String()+" twice"):
+			rt.Fatalf("CheckIDList(%v) = %v, want it to name %s", ids, err, repeated)
+		}
+	})
+}
+
+// SameIDs holds for exactly the pairs of lists without repeats that name the same ids, in any
+// order.
+func TestSameIDs(t *testing.T) {
+	pool := []uuid.UUID{uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7())}
+	distinct := rapid.SliceOfDistinct(rapid.SampledFrom(pool), func(id uuid.UUID) uuid.UUID { return id })
+	rapid.Check(t, func(rt *rapid.T) {
+		a := distinct.Draw(rt, "a")
+		b := distinct.Draw(rt, "b")
+		inA := map[uuid.UUID]bool{}
+		for _, id := range a {
+			inA[id] = true
+		}
+		want := len(a) == len(b)
+		for _, id := range b {
+			want = want && inA[id]
+		}
+		if got := command.SameIDs(a, b); got != want {
+			rt.Fatalf("SameIDs(%v, %v) = %v, want %v", a, b, got, want)
+		}
+		shuffled := rapid.Permutation(a).Draw(rt, "shuffled")
+		if !command.SameIDs(a, shuffled) {
+			rt.Fatalf("SameIDs(%v, %v) = false for a reordering", a, shuffled)
 		}
 	})
 }

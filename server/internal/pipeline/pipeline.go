@@ -160,18 +160,6 @@ func checkStageNumbers(winProbability, rottingDays *int) error {
 	return nil
 }
 
-// checkIDList refuses a list that names an id twice.
-func checkIDList(what string, ids []uuid.UUID) error {
-	seen := make(map[uuid.UUID]bool, len(ids))
-	for _, id := range ids {
-		if seen[id] {
-			return command.Invalid(command.CodeInvalidInput, what+" names "+id.String()+" twice")
-		}
-		seen[id] = true
-	}
-	return nil
-}
-
 // visible returns notFound when the line is hidden from the actor. The catalogue's commands need the
 // settings permission, which only roles with every line hold; the check keeps a record of a hidden
 // line looking as if it did not exist should that ever change (docs/SPEC.md R-2.6).

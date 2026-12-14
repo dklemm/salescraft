@@ -159,7 +159,10 @@ func (in ReorderLostReasonsInput) Validate() error {
 	if len(in.LostReasonIDs) == 0 || len(in.LostReasonIDs) > MaxReorder {
 		return command.Invalid(command.CodeInvalidInput, fmt.Sprintf("name 1 to %d lost reasons", MaxReorder))
 	}
-	return checkIDList("lostReasonIds", in.LostReasonIDs)
+	if err := command.CheckIDList("lostReasonIds", in.LostReasonIDs); err != nil {
+		return fmt.Errorf("check lostReasonIds: %w", err)
+	}
+	return nil
 }
 
 // LostReasonsOutput is a list of lost reasons, in order.
@@ -185,7 +188,7 @@ func reorderLostReasons(ctx context.Context, tx command.Tx, actor *command.Actor
 	for i := range active {
 		ids[i] = active[i].ID
 	}
-	if !sameSet(ids, in.LostReasonIDs) {
+	if !command.SameIDs(ids, in.LostReasonIDs) {
 		return LostReasonsOutput{}, nil, command.Invalid(command.CodeInvalidInput, "lostReasonIds must name every lost reason in use, and only those")
 	}
 	err = tx.Q.ReorderLostReasons(ctx, db.ReorderLostReasonsParams{WorkspaceID: actor.Workspace, Ids: in.LostReasonIDs})

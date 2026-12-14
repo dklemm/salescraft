@@ -280,6 +280,63 @@ The motion type decides a deal's fields, how its value is computed, and how it i
   `person_ref`, `org_ref`.
 - Validated on the server on every write. Each field has a stable key, exposed in the API and MCP schemas.
 
+Package `server/internal/customfield` holds the definitions' commands (permission `settings`: owners and
+admins, never agents, R-2.1), their query, and the validator every write of a record's custom values goes
+through. Every update answers the field and `changes`, which its event keeps, as in §3.2.
+
+- **R-3.8.1 Definitions.** `custom_field.create` takes an `entityType` (`person`, `organisation`,
+  `relationship`, `deal`, `lead`), an optional `businessLineId`, a `key`, a `label`, a `type`, `options`
+  for select fields, and `required`. A field of one line exists only for line records (relationships,
+  deals, leads); people and organisations have workspace-wide fields only (`422 invalid_input`
+  otherwise; docs/assumptions/crm-core.md#a4). The line must be one the actor may see and not archived
+  (`404 business_line_not_found`, `409 business_line_archived`).
+- **R-3.8.2 Keys** are lower snake case (`^[a-z][a-z0-9_]{0,62}$`), unique within the entity type across
+  the workspace and every line, and never taken again, not even after the field is archived (`409
+  custom_field_key_taken`) (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md). The key and the type never change. A label is 1–100 characters, unique
+  among the fields in use of the same entity type and scope (the workspace, or one line), whatever its
+  case (`409 custom_field_label_taken`) (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md).
+- **R-3.8.3 Options.** A `single_select` or `multi_select` field has 1–500 options, each with a stable
+  key (same form as a field's) and a label unique among its options whatever its case; at least one is in
+  use. Other types take none (`422 invalid_input`). `custom_field.update` changes the `label`, the
+  `options` and `required`, the fields given (If-Match: the field's version); `options` is the whole new
+  list in order: new keys add options, an option is archived (`archived: true`) rather than dropped, and a
+  list that leaves out an option the field has is `422 invalid_input`, since records may hold its key
+  (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md).
+- **R-3.8.4 Archiving.** `custom_field.archive` takes a field out of use: records keep its values, which
+  can no longer be written; it is not changed (`409 custom_field_archived`); archiving it again changes
+  nothing. There is no restore, as for products and pipelines (docs/assumptions/crm-core.md#a24). The
+  fields of an archived line are not changed until the line is restored (`409 business_line_archived`;
+  docs/assumptions/crm-core.md#a36).
+- **R-3.8.5 Order.** Fields are ordered within their entity type and scope; a new one comes last.
+  `custom_field.reorder` (`entityType`, optional `businessLineId`, `customFieldIds`) names every field in
+  use of that scope once, in the new order (`422 invalid_input` otherwise); archived ones follow them. A
+  record shows the workspace's fields before its line's (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md).
+- **R-3.8.6 Values.** A record's custom values are a JSON object by key. The validator normalises each
+  value or refuses it; it refuses a key no field of the record's entity type has, a field of another
+  line (a field of a line hidden from the writer is refused as a key no field has, R-2.6), an archived field, and a value that is not one of its type; on create every required field in
+  use of the record's entity type and line needs a value. All reasons are reported at once, as one `422
+  invalid_input` whose reason lists them by key (`custom.<key>: …`, at most 20, then a count) (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md).
+  Values by type:
+
+  | Type | Value (JSON) |
+  |---|---|
+  | `text`, `long_text` | a string, surrounding spaces dropped, at most 1 000 (`text`) or 20 000 (`long_text`) characters |
+  | `number` | a decimal number as a string (`"12.50"`, §4.4's decimals: no exponent, at most 18 digits after the point), never a JSON number; kept in its plain form (`"007"` → `"7"`) |
+  | `money` | `{"amountMinor": <integer>, "currency": "<ISO 4217 code of §4.4>"}` |
+  | `date` | `"YYYY-MM-DD"`, a real date |
+  | `boolean` | `true` or `false` |
+  | `single_select` | an option's key, of an option in use |
+  | `multi_select` | a list of option keys in use; repeats dropped, kept in the options' order |
+  | `url` | an absolute `http` or `https` address with a host, at most 2 048 characters |
+  | `person_ref`, `org_ref` | the id of a person or organisation that exists and is not deleted |
+
+  `null`, a blank text or url and an empty `multi_select` clear a field on update; a required field
+  cannot be cleared (`422 invalid_input`) (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md).
+- Query: `GET /v1/custom-fields` (`{customFields}`) lists the workspace-wide fields and those of the
+  lines the reader may see (R-2.6), by entity type, the workspace's before the lines', and position;
+  `entityType` narrows it to one entity type, `businessLine` to the fields a record of that line has
+  (the workspace's and the line's) (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md), `archived=true` adds the archived ones. Every member may read it.
+
 ### 3.9 Inbound and capture
 
 - Leads are created manually, from CSV import, or through the API/MCP (e.g. an agent processing a mailbox).
@@ -535,6 +592,13 @@ so open source, open core or closed all remain possible.
   among all of them, lost reasons per workspace); positions are unique in their list, checked at the
   end of each statement so one statement can reorder them. The app role may read, insert and update
   them, and delete stages.
+- **Custom fields** (migration 6): `custom_field_defs` (`entity_type`, `business_line_id` NULL for the
+  whole workspace and only for relationships, deals and leads, `key`, `label`, `type`, `options` as a JSON
+  list, empty for types other than the selects, `required`, `position`, `version`, `created_at`,
+  `archived_at`). Keys are unique per entity type, archived fields included; labels are unique
+  case-insensitively among the fields in use of an entity type and scope; positions are unique per entity
+  type and scope (the workspace's fields count as one scope), checked at the end of each statement. The
+  app role may read, insert and update them. The values live on the records (a `custom` JSON column).
 - **Memberships:** `workspace_id`, `id`, `user_id` (one per user and workspace), `role`
   (`owner|admin|member`), `all_lines`, `version`, `created_at`; a CHECK keeps owners and admins on all
   lines. `membership_lines` (`workspace_id`, `membership_id`, `business_line_id`) holds a member's
@@ -827,7 +891,7 @@ Modelled on Pipedrive:
   command registry and the queries; an operation that needs a permission names it in `x-permission`,
   and one every member may call (the members and business-line lists) has none. Each operation is
   tagged with its resource as the command names give it (`membership`, `business_line`, `invite`,
-  `product`, `pipeline`, `stage`, `lost_reason`); a
+  `product`, `pipeline`, `stage`, `lost_reason`, `custom_field`); a
   resource no command changes is tagged with its own name in the singular (`currency`).
 - **Problem body:** `type` (`about:blank`), `title` (the status text), `status`, `code`, `detail` (for
   a person; omitted when there is nothing to say), `traceId`. Statuses and codes:
@@ -837,8 +901,8 @@ Modelled on Pipedrive:
   | 400 | malformed request | `malformed_json`, `invalid_if_match`, `unreadable_body` |
   | 401 | no valid credentials | `unauthenticated`, `invalid_credentials` (sign-in) |
   | 403 | refused by authorisation | `forbidden` (role or agent denylist), `business_line_forbidden`, `csrf_token_invalid` |
-  | 404 | a record the input names does not exist | per command (`<thing>_not_found`: `membership_not_found`, `business_line_not_found`, `workspace_not_found`, `invite_not_found`, `product_not_found`, `pipeline_not_found`, `stage_not_found`, `lost_reason_not_found`), `password_link_invalid` |
-  | 409 | conflict | `version_conflict`, `idempotency_key_reused`, `last_owner`, `business_line_name_taken`, `workspace_slug_taken`, `already_member`, `invite_accepted`, `invite_revoked`, `invite_expired`, `business_line_archived`, `product_name_taken`, `product_archived`, `pipeline_name_taken`, `pipeline_archived`, `stage_name_taken`, `stage_has_deals`, `lost_reason_label_taken`, `lost_reason_archived` |
+  | 404 | a record the input names does not exist | per command (`<thing>_not_found`: `membership_not_found`, `business_line_not_found`, `workspace_not_found`, `invite_not_found`, `product_not_found`, `pipeline_not_found`, `stage_not_found`, `lost_reason_not_found`, `custom_field_not_found`), `password_link_invalid` |
+  | 409 | conflict | `version_conflict`, `idempotency_key_reused`, `last_owner`, `business_line_name_taken`, `workspace_slug_taken`, `already_member`, `invite_accepted`, `invite_revoked`, `invite_expired`, `business_line_archived`, `product_name_taken`, `product_archived`, `pipeline_name_taken`, `pipeline_archived`, `stage_name_taken`, `stage_has_deals`, `lost_reason_label_taken`, `lost_reason_archived`, `custom_field_key_taken`, `custom_field_label_taken`, `custom_field_archived` |
   | 413 | input over 1 MiB | `body_too_large` |
   | 415 | the body is not sent as JSON (`application/json` or `application/*+json`) | `unsupported_media_type` |
   | 422 | invalid input | `invalid_input` (with `errors: [{location, message}]`, every reason), `invalid_idempotency_key`, per command (`access_fixed_for_role`, `unknown_currency`) |

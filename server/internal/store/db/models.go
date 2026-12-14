@@ -21,6 +21,22 @@ type BusinessLine struct {
 	ArchivedAt      *time.Time
 }
 
+type CustomFieldDef struct {
+	WorkspaceID    uuid.UUID
+	ID             uuid.UUID
+	EntityType     string
+	BusinessLineID *uuid.UUID
+	Key            string
+	Label          string
+	Type           string
+	Options        []byte
+	Required       bool
+	Position       int32
+	Version        int64
+	CreatedAt      time.Time
+	ArchivedAt     *time.Time
+}
+
 type Event struct {
 	WorkspaceID uuid.UUID
 	ID          uuid.UUID

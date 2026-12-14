@@ -10,6 +10,7 @@ package store_test
 import (
 	"context"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -163,6 +164,18 @@ var fixtures = map[string]fixture{
 		_, err := q.CreateLostReason(ctx, db.CreateLostReasonParams{WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), Label: "Reason " + uuid.NewString()})
 		return err
 	}},
+	"custom_field_defs": {
+		parents: lineParent,
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			line := p["business_lines"]
+			_, err := q.CreateCustomField(ctx, db.CreateCustomFieldParams{
+				WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), EntityType: "deal", BusinessLineID: &line,
+				Key: "f" + strings.ReplaceAll(uuid.NewString(), "-", ""), Label: "Field " + uuid.NewString(), Type: "single_select",
+				Options: []byte(`[{"key":"a","label":"A"}]`),
+			})
+			return err
+		},
+	},
 	"event_lines": {
 		parents: func(ctx context.Context, q *db.Queries, workspace uuid.UUID) (parents, error) {
 			event, err := insertEvent(ctx, q, workspace)

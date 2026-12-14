@@ -2,8 +2,11 @@ package command
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/google/uuid"
 )
 
 // CheckName refuses a name (or label) that is blank or longer than maxLen characters once its
@@ -17,6 +20,33 @@ func CheckName(what, name string, maxLen int) error {
 		return Invalid(CodeInvalidInput, fmt.Sprintf("%s is longer than %d characters", what, maxLen))
 	}
 	return nil
+}
+
+// CheckIDList refuses a list that names an id twice; what names the list in the refusal
+// ("stageIds").
+func CheckIDList(what string, ids []uuid.UUID) error {
+	seen := make(map[uuid.UUID]bool, len(ids))
+	for _, id := range ids {
+		if seen[id] {
+			return Invalid(CodeInvalidInput, what+" names "+id.String()+" twice")
+		}
+		seen[id] = true
+	}
+	return nil
+}
+
+// SameIDs reports whether a and b hold the same ids, given that neither names one twice (b has
+// passed CheckIDList, a is a set of rows): a reorder's list names every row in use, and only those.
+func SameIDs(a, b []uuid.UUID) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for _, id := range b {
+		if !slices.Contains(a, id) {
+			return false
+		}
+	}
+	return true
 }
 
 // CheckExpectedVersion refuses the command (ErrConflict) when the caller sent the version it read
