@@ -82,7 +82,8 @@ a test, as the proposal that builds an area writes them down; until then section
 - The table lives in one place, `server/internal/command/permission.go`, read by the command layer's
   authorisation chain (§3.12).
 
-**Rules** (commands `workspace.rename`, `business_line.create`, `membership.change_role`,
+**Rules** (commands `workspace.rename`, `business_line.create`, `business_line.update`,
+`business_line.archive`, `business_line.restore`, `membership.change_role`,
 `membership.change_access`, `membership.change`, `membership.remove`; package
 `server/internal/workspace`):
 
@@ -118,7 +119,8 @@ a test, as the proposal that builds an area writes them down; until then section
   readable by every member and agent of the workspace (assumed 2026-12-14, not confirmed;
   docs/assumptions/foundation.md#a21); the business lines the reader may work in. Their REST routes
   come with sign-in (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a24):
-  `GET /v1/members` (`{members}`), `GET /v1/business-lines` (`{businessLines}`) and `GET /v1/invites`
+  `GET /v1/members` (`{members}`), `GET /v1/business-lines` (`{businessLines}`; the lines in use,
+  archived ones too with `?archived=true`, R-3.2.1) and `GET /v1/invites`
   (`{invites}`: the invites neither accepted nor revoked, expired ones included, newest first; owners
   and admins only, others `403 forbidden`; assumed 2026-12-14, not
   confirmed). Their answers carry `Cache-Control: no-store`.
@@ -154,6 +156,68 @@ a test, as the proposal that builds an area writes them down; until then section
 | **Product** | Belongs to a business line. Has ingest keys (§3.10). |
 | **Pipeline** | Belongs to a business line; has a motion type (§3.4). A line can have several pipelines. |
 | **Stage** | Ordered within a pipeline. Default win probability and a rotting threshold (days). |
+
+The catalogue's commands all need the `settings` permission (§2: owners and admins, never agents);
+package `server/internal/pipeline` holds products, pipelines, stages and lost reasons, package
+`server/internal/workspace` the business lines. Every update answers the record and `changes`
+(`[{field, from, to}]`, only the fields whose value changed), which its event keeps; archiving what is
+archived, or restoring what is in use, changes nothing and still succeeds (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md#a28).
+
+- **R-3.2.1 Business lines.** A line has a name (§2), a colour and a default currency, and can be
+  archived and restored. The colour is one of twelve named line colours of the design system:
+  `indigo`, `blue`, `cyan`, `teal`, `green`, `lime`, `amber`, `orange`, `tomato`, `pink`, `violet`,
+  `brown` (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md#a26); a new line without one takes the first colour no line in use has,
+  then the colours in turn. The default currency is an ISO 4217 code of §4.4 (another is `422
+  unknown_currency`); a new line without one takes the usual currency of the workspace's default
+  locale: USD for en-US, GBP for en-GB, CHF for de-CH, SEK for sv, NOK for nb, DKK for da, EUR for the
+  others (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md#a27). `business_line.update` changes the name, colour or default currency
+  (the fields given; If-Match: the line's version). `business_line.archive` takes a line out of use:
+  its records stay, it leaves `GET /v1/business-lines` unless `?archived=true`, nothing is added to it
+  (`409 business_line_archived` for a new product or pipeline) and it is not changed until
+  `business_line.restore` (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md#a28); it keeps its name, which no other line may take.
+- **R-3.2.2 First pipeline.** `business_line.create` with `pipelineTemplate` (`consulting`,
+  `saas_sales` or `generic`) creates the line's first pipeline from that template in the same command
+  and event (docs/assumptions/crm-core.md#a3), named after the line (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md#a29).
+- **R-3.2.3 Products** belong to a line that is not archived (`product.create`); their name is unique
+  among the line's products in use, whatever its case (`409 product_name_taken`). `product.update`
+  renames one, `product.archive` takes it out of use; an archived product is not changed (`409
+  product_archived`).
+- **R-3.2.4 Pipelines** belong to a line that is not archived and come after its other pipelines.
+  `pipeline.create` takes a `template` (`consulting`, `saas_sales`, `generic`, or `empty` for none) and
+  a `motionType`, by default the template's own (`consulting`, `saas_sales`, `generic`); the empty
+  template needs one. The motion type never changes. A name is unique among the line's pipelines in
+  use, whatever its case (`409 pipeline_name_taken`). `pipeline.update` renames one;
+  `pipeline.archive` takes it out of use, keeping its deals; an archived pipeline and its stages are not
+  changed (`409 pipeline_archived`).
+- **R-3.2.5 Templates** (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md#a30) (win probability %, rotting days):
+
+  | Template | Stages |
+  |---|---|
+  | `consulting` | Lead in (10, 14), Discovery (20, 14), Proposal sent (50, 21), Negotiation (70, 14), Contract sent (90, 7) |
+  | `saas_sales` | Qualified (10, 14), Demo (25, 14), Trial (40, 21), Proposal (60, 14), Negotiation (80, 14) |
+  | `generic` | Qualified (10, 14), Contact made (20, 14), Meeting scheduled (40, 14), Proposal made (60, 21), Negotiation (80, 14) |
+
+  The stage names are the server's catalogue (§5.2) in the creating person's own locale (an agent or
+  crmd itself: the workspace's default locale), and from then on data that can be renamed.
+- **R-3.2.6 Stages** are ordered within their pipeline; a name is unique in the pipeline, whatever its
+  case (`409 stage_name_taken`); the win probability is 0–100 %; the rotting threshold is 1–365 days
+  or none (`0` in the API) (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md#a32). `stage.create` adds one at the end and
+  `stage.reorder` sets the order of all of them (If-Match: the pipeline's version, which every change
+  to its stages raises); `stage.update` changes the name, win probability or rotting threshold given
+  (If-Match: the stage's version). `stage.delete` removes a stage and closes the gap; a stage that
+  holds deals is deleted only with `moveDealsTo`, another stage of the same pipeline that its deals
+  move to (`409 stage_has_deals` otherwise).
+- **R-3.2.7 Lost reasons** are a list per workspace (docs/assumptions/crm-core.md#a2), in order. A
+  workspace that has none gets Price, Timing, Chose a competitor, No budget, No response and Other,
+  in the creating person's locale, with its first pipeline (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md#a31).
+  `lost_reason.create` adds one at the end (a label unique among the reasons in use, whatever its case:
+  `409 lost_reason_label_taken`), `lost_reason.update` relabels one, `lost_reason.archive` takes it out
+  of use (deals lost for it keep it; `409 lost_reason_archived` for a change), `lost_reason.reorder`
+  orders the reasons in use, all of them, with the archived ones after them.
+- Queries: `GET /v1/products` (`{products}`) and `GET /v1/pipelines` (`{pipelines}`, each with its
+  `stages` in order), both with `businessLine` and `archived`, show the lines the reader may see
+  (R-2.6); `GET /v1/lost-reasons` (`{lostReasons}`, `archived`) is the workspace's. Every member may
+  read them.
 
 ### 3.3 People, organisations, relationships
 
@@ -265,9 +329,13 @@ The motion type decides a deal's fields, how its value is computed, and how it i
   permission `operator`, which no role and no agent holds; no adapter exposes them.
 - **Event** rows record the actor's kind (`user`, `agent`, `system`) and id, the approver, the command,
   its input (or, for an input holding secrets, what the command declares instead), the affected
-  entities (type and id) and the output (or, for an output holding secrets, what the command declares
+  entities (type, id, and for a record of one business line the line: `businessLine`; a line names
+  itself) and the output (or, for an output holding secrets, what the command declares
   instead: the output with its secrets removed; assumed 2026-12-14, not confirmed;
   docs/assumptions/foundation.md#a17).
+- **Event lines:** the layer records the business lines of an event's entities with the event, each
+  once (`event_lines`), so a reader who may not see one of them never sees the event in a timeline or
+  an audit trail (R-2.6).
 - **Optimistic concurrency:** records carry a version; a write against a stale version fails with a conflict.
   The caller sends the version it read as `If-Match: "<version>"` (assumed 2026-12-14, not confirmed;
   docs/assumptions/foundation.md#a14); the conflict is `409 version_conflict`.
@@ -380,7 +448,10 @@ See `docs/decisions/2026-12-14-working-method-set-up-with-discipline-0-6-0.md` f
 - **Data:** Postgres (data, event log, job queue); SMTP for invites and password resets.
 - **One source of truth for contracts:** commands and queries are defined once in Go; the OpenAPI spec
   and the MCP tool schemas are generated from them; the TypeScript client from the OpenAPI spec. The
-  public API is versioned (`/v1`) and changes only compatibly; the gate checks for breaking changes.
+  public API is versioned (`/v1`) and changes only compatibly; the gate checks for breaking changes. Response
+  objects are published open (clients ignore fields they don't know, so fields can be added); request
+  objects are closed and unknown input fields are refused (decision "API responses are open objects;
+  requests stay closed").
 
 **The embedded web app** (package `server/internal/webui`; `make build-web` builds `web/` and copies
 `web/dist` into `server/internal/webui/dist`, which crmd embeds):
@@ -452,8 +523,18 @@ so open source, open core or closed all remain possible.
 - **Users** (global): `id`, `email` (unique, stored lower-cased by Postgres, 3-254 characters), `name`
   (at most 200 characters), `password_hash` (NULL until set), `locale` (one of §5.2, the `app_locale`
   domain, default `en-US`), `created_at`. The app role may read, create and update users.
-- **Business lines** (minimal until the CRM core): `workspace_id`, `id`, `name` (trimmed, not blank, at
-  most 100 characters, unique per workspace case-insensitively), `version`, `created_at`.
+- **Business lines:** `workspace_id`, `id`, `name` (trimmed, not blank, at most 100 characters, unique
+  per workspace case-insensitively), `colour` (one of the line colours, R-3.2.1), `default_currency`
+  (three capital letters; the command checks it against the currencies), `version`, `created_at`,
+  `archived_at`. Lines created before migration 5 took indigo and EUR.
+- **Catalogue** (migration 5): `products` (line, `name`), `pipelines` (line, `name`, `motion_type`,
+  `position`), `stages` (pipeline, `name`, `position`, `win_probability` 0–100, `rotting_days` 1–365 or
+  NULL) and `lost_reasons` (`label`, `position`), each with `version` and `created_at`; products,
+  pipelines and lost reasons also `archived_at`. Names (labels) are trimmed, 1–100 characters, unique
+  case-insensitively among the records in use (products and pipelines per line, stages per pipeline
+  among all of them, lost reasons per workspace); positions are unique in their list, checked at the
+  end of each statement so one statement can reorder them. The app role may read, insert and update
+  them, and delete stages.
 - **Memberships:** `workspace_id`, `id`, `user_id` (one per user and workspace), `role`
   (`owner|admin|member`), `all_lines`, `version`, `created_at`; a CHECK keeps owners and admins on all
   lines. `membership_lines` (`workspace_id`, `membership_id`, `business_line_id`) holds a member's
@@ -474,7 +555,8 @@ so open source, open core or closed all remain possible.
   `token_hash`, `created_at`, `expires_at`, `used_at`), single-use.
 - **Events:** `events` (`workspace_id`, `id` UUIDv7, actor kind and id, `approved_by`, `command`,
   `arguments`, `entities`, `result` as JSON, `occurred_at`) is append-only: the app role may insert and
-  read rows, never update or delete them. `idempotency_keys` (`workspace_id`, actor kind and id, `key`,
+  read rows, never update or delete them; `event_lines` (`workspace_id`, `event_id`,
+  `business_line_id`, composite foreign keys to both) likewise. `idempotency_keys` (`workspace_id`, actor kind and id, `key`,
   `command`, the SHA-256 of command and input, the event, the result and entities, `created_at`,
   `expires_at`): the app role may insert, read and delete them, never update.
 - **Money:** integer minor units plus an ISO 4217 code; rates as decimals. The currencies are those of
@@ -720,6 +802,10 @@ Modelled on Pipedrive:
   locale has the keys and placeholders of en-US, no message of another language is the English one
   unless allow-listed (the product's name), and de-CH never writes "ß". The words for business lines
   and roles in each language are assumed 2026-12-14, not confirmed.
+- The server's own texts are catalogues in `server/internal/i18n/locales/<locale>.json` with the same
+  keys and placeholders in every locale: the emails it sends (R-4.5.10), and the names a workspace's
+  data starts with, which become data once written (the template stages, R-3.2.5, and the lost
+  reasons, R-3.2.7).
 
 ### 5.3 Errors
 
@@ -740,7 +826,8 @@ Modelled on Pipedrive:
   (docs/decisions/2026-12-14-query-inputs-httpapi-decodes-path-and-query-parameters-itsel.md). Sign-in lives under `/v1/auth/` (R-4.5.6 to R-4.5.17). The web app reports its own failures (a page that fails to render, an error nothing caught, an answer that is no answer of the API) to `POST /v1/client-errors`, which needs no session, is limited per client address and logs each report once at error level (CLAUDE.md "Observable, with quiet logs"). The OpenAPI document (`api/openapi.yaml`, OpenAPI 3.1) is generated from the
   command registry and the queries; an operation that needs a permission names it in `x-permission`,
   and one every member may call (the members and business-line lists) has none. Each operation is
-  tagged with its resource as the command names give it (`membership`, `business_line`, `invite`); a
+  tagged with its resource as the command names give it (`membership`, `business_line`, `invite`,
+  `product`, `pipeline`, `stage`, `lost_reason`); a
   resource no command changes is tagged with its own name in the singular (`currency`).
 - **Problem body:** `type` (`about:blank`), `title` (the status text), `status`, `code`, `detail` (for
   a person; omitted when there is nothing to say), `traceId`. Statuses and codes:
@@ -750,11 +837,11 @@ Modelled on Pipedrive:
   | 400 | malformed request | `malformed_json`, `invalid_if_match`, `unreadable_body` |
   | 401 | no valid credentials | `unauthenticated`, `invalid_credentials` (sign-in) |
   | 403 | refused by authorisation | `forbidden` (role or agent denylist), `business_line_forbidden`, `csrf_token_invalid` |
-  | 404 | a record the input names does not exist | per command (`<thing>_not_found`: `membership_not_found`, `business_line_not_found`, `workspace_not_found`, `invite_not_found`), `password_link_invalid` |
-  | 409 | conflict | `version_conflict`, `idempotency_key_reused`, `last_owner`, `business_line_name_taken`, `workspace_slug_taken`, `already_member`, `invite_accepted`, `invite_revoked`, `invite_expired` |
+  | 404 | a record the input names does not exist | per command (`<thing>_not_found`: `membership_not_found`, `business_line_not_found`, `workspace_not_found`, `invite_not_found`, `product_not_found`, `pipeline_not_found`, `stage_not_found`, `lost_reason_not_found`), `password_link_invalid` |
+  | 409 | conflict | `version_conflict`, `idempotency_key_reused`, `last_owner`, `business_line_name_taken`, `workspace_slug_taken`, `already_member`, `invite_accepted`, `invite_revoked`, `invite_expired`, `business_line_archived`, `product_name_taken`, `product_archived`, `pipeline_name_taken`, `pipeline_archived`, `stage_name_taken`, `stage_has_deals`, `lost_reason_label_taken`, `lost_reason_archived` |
   | 413 | input over 1 MiB | `body_too_large` |
   | 415 | the body is not sent as JSON (`application/json` or `application/*+json`) | `unsupported_media_type` |
-  | 422 | invalid input | `invalid_input` (with `errors: [{location, message}]`, every reason), `invalid_idempotency_key`, per command (`access_fixed_for_role`) |
+  | 422 | invalid input | `invalid_input` (with `errors: [{location, message}]`, every reason), `invalid_idempotency_key`, per command (`access_fixed_for_role`, `unknown_currency`) |
   | 429 | too many attempts | `too_many_attempts` (sign-in, invite acceptance, password set; R-4.5.7) |
   | 500 | the server failed | `internal` (no detail; logged once at error level with the trace id) |
 

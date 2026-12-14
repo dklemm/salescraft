@@ -133,7 +133,7 @@ export interface paths {
         };
         /**
          * List the business lines you may work in
-         * @description Every line for owners, admins and members with all lines (including lines created later); otherwise the member's chosen lines. By name.
+         * @description Every line for owners, admins and members with all lines (including lines created later); otherwise the member's chosen lines. By name; archived lines only with archived=true.
          */
         get: operations["business_lines.list"];
         put?: never;
@@ -164,6 +164,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/commands/business_line.archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive a business line */
+        post: operations["business_line.archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/commands/business_line.create": {
         parameters: {
             query?: never;
@@ -173,8 +190,45 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create a business line */
+        /**
+         * Create a business line
+         * @description With pipelineTemplate, the line's first pipeline is created in the same step, named after the line, its stages named in your language.
+         */
         post: operations["business_line.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/business_line.restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore an archived business line */
+        post: operations["business_line.restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/business_line.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change a business line */
+        post: operations["business_line.update"];
         delete?: never;
         options?: never;
         head?: never;
@@ -215,6 +269,74 @@ export interface paths {
          * @description The invitation link stops working. An accepted invite cannot be revoked; remove the membership instead.
          */
         post: operations["invite.revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/lost_reason.archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive a lost reason */
+        post: operations["lost_reason.archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/lost_reason.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a lost reason */
+        post: operations["lost_reason.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/lost_reason.reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reorder the lost reasons */
+        post: operations["lost_reason.reorder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/lost_reason.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Relabel a lost reason */
+        post: operations["lost_reason.update"];
         delete?: never;
         options?: never;
         head?: never;
@@ -301,6 +423,182 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/commands/pipeline.archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive a pipeline */
+        post: operations["pipeline.archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/pipeline.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a pipeline in a business line
+         * @description The template's stages are named in your language and can be renamed. A workspace without lost reasons gets the usual ones with its first pipeline.
+         */
+        post: operations["pipeline.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/pipeline.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rename a pipeline */
+        post: operations["pipeline.update"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/product.archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive a product */
+        post: operations["product.archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/product.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a product in a business line */
+        post: operations["product.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/product.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rename a product */
+        post: operations["product.update"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/stage.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a stage at the end of a pipeline */
+        post: operations["stage.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/stage.delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete a stage
+         * @description A stage that holds deals is deleted only with moveDealsTo, another stage of the same pipeline its deals move to (409 stage_has_deals otherwise).
+         */
+        post: operations["stage.delete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/stage.reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reorder a pipeline's stages */
+        post: operations["stage.reorder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/stage.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change a stage */
+        post: operations["stage.update"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/commands/user.set_locale": {
         parameters: {
             query?: never;
@@ -378,6 +676,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/lost-reasons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the lost reasons
+         * @description The workspace's reasons for losing a deal, in order; archived ones only with archived=true.
+         */
+        get: operations["lost_reasons.list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/members": {
         parameters: {
             query?: never;
@@ -390,6 +708,46 @@ export interface paths {
          * @description The workspace's members with their role and business-line access, oldest membership first. Every member may read it.
          */
         get: operations["members.list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/pipelines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the pipelines with their stages
+         * @description The pipelines of the business lines you may work in, by line and position, each with its stages in order; archived ones only with archived=true.
+         */
+        get: operations["pipelines.list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the products
+         * @description The products of the business lines you may work in, by line and name; archived ones only with archived=true.
+         */
+        get: operations["products.list"];
         put?: never;
         post?: never;
         delete?: never;
@@ -414,17 +772,53 @@ export interface components {
             allLines: boolean;
             businessLines: string[];
         };
+        ArchiveLostReasonInput: {
+            /** Format: uuid */
+            lostReasonId: string;
+        };
+        ArchivePipelineInput: {
+            /** Format: uuid */
+            pipelineId: string;
+        };
+        ArchiveProductInput: {
+            /** Format: uuid */
+            productId: string;
+        };
         BusinessLine: {
+            /**
+             * Format: date-time
+             * @description When the line was archived; absent while it is in use
+             */
+            archivedAt?: string;
+            /**
+             * @description The line's colour in the web app, one of the design system's line colours
+             * @enum {string}
+             */
+            colour: "indigo" | "blue" | "cyan" | "teal" | "green" | "lime" | "amber" | "orange" | "tomato" | "pink" | "violet" | "brown";
             /** Format: date-time */
             createdAt: string;
+            /** @description The currency the line's deals are priced in unless another is chosen */
+            defaultCurrency: string;
             /** Format: uuid */
             id: string;
             name: string;
             /** Format: int64 */
             version: number;
         };
+        BusinessLineInput: {
+            /** Format: uuid */
+            businessLineId: string;
+        };
         BusinessLinesOutput: {
             businessLines: components["schemas"]["BusinessLine"][];
+        };
+        Change: {
+            /** @description The field's name in the record, as the API shows it */
+            field: string;
+            /** @description The value before the change (null when there was none) */
+            from: unknown;
+            /** @description The value after the change (null when there is none) */
+            to: unknown;
         };
         ChangeAccessInput: {
             /** @description Every business line, including lines created later. */
@@ -471,8 +865,62 @@ export interface components {
             traceId?: string;
         };
         CreateBusinessLineInput: {
+            /**
+             * @description By default the first colour no line in use has
+             * @enum {string}
+             */
+            colour?: "indigo" | "blue" | "cyan" | "teal" | "green" | "lime" | "amber" | "orange" | "tomato" | "pink" | "violet" | "brown";
+            /** @description By default the usual currency of the workspace's default locale (EUR where there is no single one) */
+            defaultCurrency?: string;
             /** @description Unique in the workspace, whatever its case; surrounding spaces are dropped. */
             name: string;
+            /**
+             * @description Creates the line's first pipeline from this template, named after the line, in the same step; absent: no pipeline
+             * @enum {string}
+             */
+            pipelineTemplate?: "consulting" | "saas_sales" | "generic";
+        };
+        CreateLostReasonInput: {
+            /** @description Unique among the reasons in use, whatever its case; surrounding spaces are dropped. */
+            label: string;
+        };
+        CreatePipelineInput: {
+            /** Format: uuid */
+            businessLineId: string;
+            /**
+             * @description How deals in the pipeline are valued; the template's own by default, required for the empty template. It never changes.
+             * @enum {string}
+             */
+            motionType?: "consulting" | "saas_sales" | "generic";
+            /** @description Unique among the line's pipelines in use, whatever its case; surrounding spaces are dropped. */
+            name: string;
+            /**
+             * @description The stages to start with, named in your language; empty: none
+             * @enum {string}
+             */
+            template: "consulting" | "saas_sales" | "generic" | "empty";
+        };
+        CreateProductInput: {
+            /** Format: uuid */
+            businessLineId: string;
+            /** @description Unique among the line's products in use, whatever its case; surrounding spaces are dropped. */
+            name: string;
+        };
+        CreateStageInput: {
+            /** @description Unique in the pipeline, whatever its case; surrounding spaces are dropped. */
+            name: string;
+            /** Format: uuid */
+            pipelineId: string;
+            /**
+             * Format: int64
+             * @description Days without a touch after which a deal in this stage rots; 0 or absent: never
+             */
+            rottingDays?: number;
+            /**
+             * Format: int64
+             * @description The default chance, in percent, that a deal in this stage is won
+             */
+            winProbability: number;
         };
         CurrenciesOutput: {
             currencies: components["schemas"]["Currency"][];
@@ -485,6 +933,15 @@ export interface components {
              * @description Digits after the decimal point: amounts are counted in 10^-exponent of the currency (JPY 0, EUR 2, BHD 3)
              */
             exponent: number;
+        };
+        DeleteStageInput: {
+            /**
+             * Format: uuid
+             * @description Another stage of the same pipeline that the stage's deals move to; required when it holds deals
+             */
+            moveDealsTo?: string;
+            /** Format: uuid */
+            stageId: string;
         };
         FieldError: {
             /** @description Where in the request, e.g. body.name */
@@ -527,6 +984,25 @@ export interface components {
             email: string;
             password: string;
         };
+        LostReason: {
+            /**
+             * Format: date-time
+             * @description When the reason was archived; absent while it is offered
+             */
+            archivedAt?: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            label: string;
+            /** Format: int64 */
+            position: number;
+            /** Format: int64 */
+            version: number;
+        };
+        LostReasonsOutput: {
+            lostReasons: components["schemas"]["LostReason"][];
+        };
         Me: {
             access: components["schemas"]["Access"];
             /** @description Send it in the X-CSRF-Token header of every write made with the session cookie. */
@@ -567,6 +1043,36 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        Pipeline: {
+            /**
+             * Format: date-time
+             * @description When the pipeline was archived; absent while it is in use
+             */
+            archivedAt?: string;
+            /** Format: uuid */
+            businessLineId: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            motionType: "consulting" | "saas_sales" | "generic";
+            name: string;
+            /**
+             * Format: int64
+             * @description 1 for the line's first pipeline
+             */
+            position: number;
+            stages: components["schemas"]["Stage"][];
+            /**
+             * Format: int64
+             * @description Changes with the pipeline and when its stages are added, removed or reordered
+             */
+            version: number;
+        };
+        PipelinesOutput: {
+            pipelines: components["schemas"]["Pipeline"][];
+        };
         Problem: {
             /** @description Stable, machine-readable error code */
             code: string;
@@ -584,6 +1090,25 @@ export interface components {
             /** @description A URI reference for the problem type; about:blank, as the code identifies it */
             type: string;
         };
+        Product: {
+            /**
+             * Format: date-time
+             * @description When the product was archived; absent while it is in use
+             */
+            archivedAt?: string;
+            /** Format: uuid */
+            businessLineId: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int64 */
+            version: number;
+        };
+        ProductsOutput: {
+            products: components["schemas"]["Product"][];
+        };
         RemoveMembershipInput: {
             /** Format: uuid */
             membershipId: string;
@@ -594,6 +1119,16 @@ export interface components {
         RenameInput: {
             /** @description The new name; surrounding spaces are dropped. */
             name: string;
+        };
+        ReorderLostReasonsInput: {
+            /** @description Every lost reason in use (not archived), each once, in the new order */
+            lostReasonIds: string[];
+        };
+        ReorderStagesInput: {
+            /** Format: uuid */
+            pipelineId: string;
+            /** @description Every stage of the pipeline, each once, in the new order */
+            stageIds: string[];
         };
         ResetRequestInput: {
             email: string;
@@ -610,6 +1145,184 @@ export interface components {
             password: string;
             /** @description The token from the reset or set-password link (#token=…). */
             token: string;
+        };
+        Stage: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: uuid */
+            pipelineId: string;
+            /**
+             * Format: int64
+             * @description 1 for the first stage of the pipeline
+             */
+            position: number;
+            /**
+             * Format: int64
+             * @description Days without a touch after which a deal in this stage rots; 0: never
+             */
+            rottingDays: number;
+            /** Format: int64 */
+            version: number;
+            /**
+             * Format: int64
+             * @description The default chance, in percent, that a deal in this stage is won
+             */
+            winProbability: number;
+        };
+        StageCreated: {
+            pipeline: components["schemas"]["Pipeline"];
+            stage: components["schemas"]["Stage"];
+        };
+        UpdateBusinessLineInput: {
+            /** Format: uuid */
+            businessLineId: string;
+            /** @enum {string} */
+            colour?: "indigo" | "blue" | "cyan" | "teal" | "green" | "lime" | "amber" | "orange" | "tomato" | "pink" | "violet" | "brown";
+            /** @description For deals created from now on; existing deals keep their currency */
+            defaultCurrency?: string;
+            /** @description Unique in the workspace, whatever its case; surrounding spaces are dropped. */
+            name?: string;
+        };
+        UpdateLostReasonInput: {
+            /** @description Unique among the reasons in use, whatever its case; surrounding spaces are dropped. */
+            label: string;
+            /** Format: uuid */
+            lostReasonId: string;
+        };
+        UpdatePipelineInput: {
+            /** @description Unique among the line's pipelines in use, whatever its case; surrounding spaces are dropped. */
+            name: string;
+            /** Format: uuid */
+            pipelineId: string;
+        };
+        UpdateProductInput: {
+            /** @description Unique among the line's products in use, whatever its case; surrounding spaces are dropped. */
+            name: string;
+            /** Format: uuid */
+            productId: string;
+        };
+        UpdateStageInput: {
+            /** @description Unique in the pipeline, whatever its case; surrounding spaces are dropped. */
+            name?: string;
+            /**
+             * Format: int64
+             * @description 0: deals in this stage never rot
+             */
+            rottingDays?: number;
+            /** Format: uuid */
+            stageId: string;
+            /** Format: int64 */
+            winProbability?: number;
+        };
+        UpdatedBusinessLine: {
+            /**
+             * Format: date-time
+             * @description When the line was archived; absent while it is in use
+             */
+            archivedAt?: string;
+            changes: components["schemas"]["Change"][];
+            /**
+             * @description The line's colour in the web app, one of the design system's line colours
+             * @enum {string}
+             */
+            colour: "indigo" | "blue" | "cyan" | "teal" | "green" | "lime" | "amber" | "orange" | "tomato" | "pink" | "violet" | "brown";
+            /** Format: date-time */
+            createdAt: string;
+            /** @description The currency the line's deals are priced in unless another is chosen */
+            defaultCurrency: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int64 */
+            version: number;
+        };
+        UpdatedLostReason: {
+            /**
+             * Format: date-time
+             * @description When the reason was archived; absent while it is offered
+             */
+            archivedAt?: string;
+            changes: components["schemas"]["Change"][];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            label: string;
+            /** Format: int64 */
+            position: number;
+            /** Format: int64 */
+            version: number;
+        };
+        UpdatedPipeline: {
+            /**
+             * Format: date-time
+             * @description When the pipeline was archived; absent while it is in use
+             */
+            archivedAt?: string;
+            /** Format: uuid */
+            businessLineId: string;
+            changes: components["schemas"]["Change"][];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            motionType: "consulting" | "saas_sales" | "generic";
+            name: string;
+            /**
+             * Format: int64
+             * @description 1 for the line's first pipeline
+             */
+            position: number;
+            stages: components["schemas"]["Stage"][];
+            /**
+             * Format: int64
+             * @description Changes with the pipeline and when its stages are added, removed or reordered
+             */
+            version: number;
+        };
+        UpdatedProduct: {
+            /**
+             * Format: date-time
+             * @description When the product was archived; absent while it is in use
+             */
+            archivedAt?: string;
+            /** Format: uuid */
+            businessLineId: string;
+            changes: components["schemas"]["Change"][];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: int64 */
+            version: number;
+        };
+        UpdatedStage: {
+            changes: components["schemas"]["Change"][];
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: uuid */
+            pipelineId: string;
+            /**
+             * Format: int64
+             * @description 1 for the first stage of the pipeline
+             */
+            position: number;
+            /**
+             * Format: int64
+             * @description Days without a touch after which a deal in this stage rots; 0: never
+             */
+            rottingDays: number;
+            /** Format: int64 */
+            version: number;
+            /**
+             * Format: int64
+             * @description The default chance, in percent, that a deal in this stage is won
+             */
+            winProbability: number;
         };
         User: {
             email: string;
@@ -1137,7 +1850,10 @@ export interface operations {
     };
     "business_lines.list": {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description true: archived ones too */
+                archived?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1178,6 +1894,15 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A path or query parameter is invalid (invalid_input with every reason). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
                 };
             };
             /** @description The server failed. */
@@ -1276,6 +2001,120 @@ export interface operations {
             };
         };
     };
+    "business_line.archive": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since. */
+                "If-Match"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BusinessLineInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdatedBusinessLine"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     "business_line.create": {
         parameters: {
             query?: never;
@@ -1305,6 +2144,234 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BusinessLine"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "business_line.restore": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since. */
+                "If-Match"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BusinessLineInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdatedBusinessLine"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "business_line.update": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since. */
+                "If-Match"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateBusinessLineInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdatedBusinessLine"];
                 };
             };
             /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
@@ -1533,6 +2600,460 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Invite"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "lost_reason.archive": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since. */
+                "If-Match"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArchiveLostReasonInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdatedLostReason"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "lost_reason.create": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since. */
+                "If-Match"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLostReasonInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LostReason"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "lost_reason.reorder": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderLostReasonsInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LostReasonsOutput"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "lost_reason.update": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since. */
+                "If-Match"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateLostReasonInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdatedLostReason"];
                 };
             };
             /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
@@ -2074,6 +3595,1146 @@ export interface operations {
             };
         };
     };
+    "pipeline.archive": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since. */
+                "If-Match"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArchivePipelineInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdatedPipeline"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "pipeline.create": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since. */
+                "If-Match"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePipelineInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pipeline"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "pipeline.update": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since. */
+                "If-Match"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePipelineInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdatedPipeline"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "product.archive": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since. */
+                "If-Match"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArchiveProductInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdatedProduct"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "product.create": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since. */
+                "If-Match"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateProductInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Product"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "product.update": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since. */
+                "If-Match"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProductInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdatedProduct"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "stage.create": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The version of the pipeline you read, as an entity tag ("3"); the command fails with 409 if it has changed since. */
+                "If-Match"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateStageInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StageCreated"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "stage.delete": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The version of the stage you read, as an entity tag ("3"); the command fails with 409 if it has changed since. */
+                "If-Match"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteStageInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pipeline"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "stage.reorder": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The version of the pipeline you read, as an entity tag ("3"); the command fails with 409 if it has changed since. */
+                "If-Match"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderStagesInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Pipeline"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "stage.update": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The version of the stage you read, as an entity tag ("3"); the command fails with 409 if it has changed since. */
+                "If-Match"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateStageInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdatedStage"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     "user.set_locale": {
         parameters: {
             query?: never;
@@ -2414,6 +5075,74 @@ export interface operations {
             };
         };
     };
+    "lost_reasons.list": {
+        parameters: {
+            query?: {
+                /** @description true: archived ones too */
+                archived?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer, as of now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LostReasonsOutput"];
+                };
+            };
+            /** @description No valid credentials (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not read this (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A path or query parameter is invalid (invalid_input with every reason). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     "members.list": {
         parameters: {
             query?: never;
@@ -2457,6 +5186,146 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "pipelines.list": {
+        parameters: {
+            query?: {
+                /** @description Only this business line's */
+                businessLine?: string;
+                /** @description true: archived ones too */
+                archived?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer, as of now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PipelinesOutput"];
+                };
+            };
+            /** @description No valid credentials (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not read this (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A path or query parameter is invalid (invalid_input with every reason). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "products.list": {
+        parameters: {
+            query?: {
+                /** @description Only this business line's */
+                businessLine?: string;
+                /** @description true: archived ones too */
+                archived?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer, as of now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductsOutput"];
+                };
+            };
+            /** @description No valid credentials (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not read this (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A path or query parameter is invalid (invalid_input with every reason). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
                 };
             };
             /** @description The server failed. */

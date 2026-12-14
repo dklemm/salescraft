@@ -163,12 +163,14 @@ func (r *Reader) Members(ctx context.Context, actor *command.Actor) ([]Member, e
 
 // BusinessLines lists the business lines the actor may work in, by name: every line for owners,
 // admins and members with all lines (including lines created after they joined), otherwise their
-// chosen set.
-func (r *Reader) BusinessLines(ctx context.Context, actor *command.Actor) ([]BusinessLine, error) {
+// chosen set. Archived lines are left out unless archived is true.
+func (r *Reader) BusinessLines(ctx context.Context, actor *command.Actor, archived bool) ([]BusinessLine, error) {
 	var lines []BusinessLine
 	err := r.read(ctx, actor, func(q *db.Queries) error {
 		scope := ScopeOf(actor)
-		rows, err := q.ListBusinessLines(ctx, db.ListBusinessLinesParams{WorkspaceID: actor.Workspace, AllLines: scope.All, Lines: scope.Lines})
+		rows, err := q.ListBusinessLines(ctx, db.ListBusinessLinesParams{
+			WorkspaceID: actor.Workspace, AllLines: scope.All, Lines: scope.Lines, IncludeArchived: archived,
+		})
 		if err != nil {
 			return fmt.Errorf("list the business lines: %w", err)
 		}

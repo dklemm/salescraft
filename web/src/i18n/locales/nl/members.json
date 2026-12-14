@@ -26,6 +26,7 @@
     "all": "Alle bedrijfsonderdelen, ook toekomstige",
     "chosen": "Alleen gekozen bedrijfsonderdelen",
     "noLines": "Er zijn nog geen bedrijfsonderdelen.",
+    "archivedLine": "{name} (gearchiveerd)",
     "fixedForRole": "Eigenaren en beheerders hebben altijd toegang tot alle bedrijfsonderdelen."
   },
   "invites": {

@@ -26,6 +26,7 @@
     "all": "Kaikki liiketoiminta-alueet, myös tulevat",
     "chosen": "Vain valitut liiketoiminta-alueet",
     "noLines": "Liiketoiminta-alueita ei ole vielä.",
+    "archivedLine": "{name} (arkistoitu)",
     "fixedForRole": "Omistajilla ja ylläpitäjillä on aina pääsy kaikille liiketoiminta-alueille."
   },
   "invites": {

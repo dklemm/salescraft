@@ -110,6 +110,7 @@ func Spec(reg *command.Registry, queries ...Query) ([]byte, error) {
 	}
 	describeAuth(api)
 	describeClientErrors(api)
+	openResponseSchemas(api.OpenAPI())
 	out, err := api.OpenAPI().YAML()
 	if err != nil {
 		return nil, fmt.Errorf("httpapi: encode the OpenAPI document: %w", err)
@@ -131,6 +132,28 @@ func Mount(r chi.Router, run Runner, auth Authenticator, logger *slog.Logger) {
 	}
 }
 
+// commandParams are the headers a command takes: Idempotency-Key, If-Match unless the command checks
+// no version (naming the record whose version it carries, command.VersionOwner), and the CSRF header.
+func commandParams(c command.Command) []*huma.Param {
+	params := []*huma.Param{{
+		Name: HeaderIdempotencyKey, In: "header",
+		Description: "Retrying with the same key and input within 24 hours returns the first result without running the command again.",
+		Schema:      &huma.Schema{Type: huma.TypeString, MinLength: ptr(1), MaxLength: ptr(255)},
+	}}
+	record := "record"
+	if owner, ok := reflect.Zero(c.InputType()).Interface().(command.VersionOwner); ok {
+		record = owner.VersionOf()
+	}
+	if record != command.NoVersion {
+		params = append(params, &huma.Param{
+			Name: HeaderIfMatch, In: "header",
+			Description: `The version of the ` + record + ` you read, as an entity tag ("3"); the command fails with 409 if it has changed since.`,
+			Schema:      &huma.Schema{Type: huma.TypeString},
+		})
+	}
+	return append(params, csrfParam())
+}
+
 // describe adds the command's operation to the API's OpenAPI document.
 func describe(api huma.API, c command.Command) *huma.Operation {
 	info := c.Info()
@@ -144,19 +167,7 @@ func describe(api huma.API, c command.Command) *huma.Operation {
 		Description: info.Description,
 		Tags:        []string{info.Name[:strings.IndexByte(info.Name, '.')]},
 		Extensions:  map[string]any{"x-permission": string(info.Permission)},
-		Parameters: []*huma.Param{
-			{
-				Name: HeaderIdempotencyKey, In: "header",
-				Description: "Retrying with the same key and input within 24 hours returns the first result without running the command again.",
-				Schema:      &huma.Schema{Type: huma.TypeString, MinLength: ptr(1), MaxLength: ptr(255)},
-			},
-			{
-				Name: HeaderIfMatch, In: "header",
-				Description: `The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since.`,
-				Schema:      &huma.Schema{Type: huma.TypeString},
-			},
-			csrfParam(),
-		},
+		Parameters:  commandParams(c),
 		RequestBody: &huma.RequestBody{Required: true, Content: map[string]*huma.MediaType{
 			"application/json": {Schema: reg.Schema(c.InputType(), true, "")},
 		}},

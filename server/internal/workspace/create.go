@@ -63,7 +63,7 @@ func (in CreateInput) Validate() error {
 	if !config.ValidSlug(in.Slug) {
 		return command.Invalid(command.CodeInvalidInput, fmt.Sprintf("slug %q is not lower-case letters, digits and hyphens, 1-63 characters, with no leading or trailing hyphen", in.Slug))
 	}
-	if err := checkName("the workspace name", in.Name, MaxWorkspaceName); err != nil {
+	if err := checkName("the workspace name", in.Name); err != nil {
 		return err
 	}
 	if !validEmail(in.OwnerEmail) {
@@ -124,7 +124,7 @@ func create(ctx context.Context, tx command.Tx, actor *command.Actor, in CreateI
 	w, err := tx.Q.CreateWorkspace(ctx, db.CreateWorkspaceParams{
 		ID: actor.Workspace, Slug: in.Slug, Name: strings.TrimSpace(in.Name), DefaultLocale: DefaultLocale,
 	})
-	if uniqueViolation(err, "workspaces_slug_key") {
+	if store.UniqueViolation(err, "workspaces_slug_key") {
 		return CreateOutput{}, nil, ErrSlugTaken.WithDetail(fmt.Sprintf("a workspace with slug %q exists already", in.Slug))
 	}
 	if err != nil {

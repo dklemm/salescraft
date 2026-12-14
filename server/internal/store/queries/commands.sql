@@ -5,6 +5,11 @@
 INSERT INTO events (workspace_id, id, actor_kind, actor_id, approved_by, command, arguments, entities, result)
 VALUES (@workspace_id, @id, @actor_kind, @actor_id, sqlc.narg(approved_by), @command, @arguments, @entities, @result);
 
+-- name: InsertEventLines :exec
+-- The business lines of the event's entities, each once.
+INSERT INTO event_lines (workspace_id, event_id, business_line_id)
+SELECT DISTINCT @workspace_id::uuid, @event_id::uuid, unnest(@lines::uuid[]);
+
 -- name: GetIdempotencyKey :one
 SELECT command, request_hash, event_id, result, entities
 FROM idempotency_keys

@@ -6,6 +6,7 @@ import { createApi, type Api, type Me, type Schemas } from '../api/client';
 export interface Sent {
   method: string;
   path: string;
+  query: URLSearchParams;
   body: unknown;
   headers: Headers;
 }
@@ -41,6 +42,7 @@ export function fakeServer(routes: Record<string, Answer> = {}): FakeServer {
     const s: Sent = {
       method: request.method,
       path: url.pathname,
+      query: url.searchParams,
       body: text === '' ? undefined : (JSON.parse(text) as unknown),
       headers: request.headers,
     };
@@ -60,14 +62,28 @@ export function fakeServer(routes: Record<string, Answer> = {}): FakeServer {
 export const LINE_A: Schemas['BusinessLine'] = {
   id: '01900000-0000-7000-8000-00000000000a',
   name: 'Consulting',
+  colour: 'indigo',
+  defaultCurrency: 'EUR',
   version: 1,
   createdAt: '2026-12-01T10:00:00Z',
 };
 export const LINE_B: Schemas['BusinessLine'] = {
   id: '01900000-0000-7000-8000-00000000000b',
   name: 'Product X',
+  colour: 'teal',
+  defaultCurrency: 'EUR',
   version: 1,
   createdAt: '2026-12-02T10:00:00Z',
+};
+/** An archived line: listed only with ?archived=true. */
+export const LINE_OLD: Schemas['BusinessLine'] = {
+  id: '01900000-0000-7000-8000-00000000000c',
+  name: 'Training',
+  colour: 'amber',
+  defaultCurrency: 'EUR',
+  version: 2,
+  createdAt: '2026-11-02T10:00:00Z',
+  archivedAt: '2026-12-10T10:00:00Z',
 };
 
 const allLines = { allLines: true, businessLines: [] };

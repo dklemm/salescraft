@@ -26,6 +26,7 @@
     "all": "Alla affärsområden, även framtida",
     "chosen": "Bara valda affärsområden",
     "noLines": "Det finns inga affärsområden ännu.",
+    "archivedLine": "{name} (arkiverat)",
     "fixedForRole": "Ägare och administratörer har alltid åtkomst till alla affärsområden."
   },
   "invites": {

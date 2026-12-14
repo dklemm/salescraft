@@ -1,0 +1,208 @@
+# Breaking-change entries accepted once (make lint-api: oasdiff --err-ignore). Each line is one change
+# oasdiff reports, as "<METHOD> <path> <message>". Accepted on 2026-12-14 by decision "API responses are
+# open objects; requests stay closed": response schemas stopped being closed (additionalProperties:
+# false), and the fields task crm-core/02 added to business lines came with that change. Remove these
+# lines once the commit that made the change is the base of every check (pushed to main and through CI).
+GET /v1/auth/me widened 'additionalProperties' of the `access` response property from `false` to `true` for the status `200`
+GET /v1/auth/me widened 'additionalProperties' of the `user` response property from `false` to `true` for the status `200`
+GET /v1/auth/me widened 'additionalProperties' of the `workspace` response property from `false` to `true` for the status `200`
+GET /v1/auth/me widened 'additionalProperties' of the response body from `false` to `true` for the status `200`
+GET /v1/auth/me widened 'additionalProperties' of the response body from `false` to `true` for the status `401`
+GET /v1/auth/me widened 'additionalProperties' of the response body from `false` to `true` for the status `404`
+GET /v1/auth/me widened 'additionalProperties' of the response body from `false` to `true` for the status `500`
+GET /v1/business-lines added the optional property `businessLines/items/archivedAt` to the response with the `200` status
+GET /v1/business-lines added the required property `businessLines/items/colour` to the response with the `200` status
+GET /v1/business-lines added the required property `businessLines/items/defaultCurrency` to the response with the `200` status
+GET /v1/business-lines widened 'additionalProperties' of the `businessLines/items` response property from `false` to `true` for the status `200`
+GET /v1/business-lines widened 'additionalProperties' of the response body from `false` to `true` for the status `200`
+GET /v1/business-lines widened 'additionalProperties' of the response body from `false` to `true` for the status `401`
+GET /v1/business-lines widened 'additionalProperties' of the response body from `false` to `true` for the status `403`
+GET /v1/business-lines widened 'additionalProperties' of the response body from `false` to `true` for the status `404`
+GET /v1/business-lines widened 'additionalProperties' of the response body from `false` to `true` for the status `500`
+GET /v1/currencies widened 'additionalProperties' of the `currencies/items` response property from `false` to `true` for the status `200`
+GET /v1/currencies widened 'additionalProperties' of the response body from `false` to `true` for the status `200`
+GET /v1/currencies widened 'additionalProperties' of the response body from `false` to `true` for the status `401`
+GET /v1/currencies widened 'additionalProperties' of the response body from `false` to `true` for the status `403`
+GET /v1/currencies widened 'additionalProperties' of the response body from `false` to `true` for the status `404`
+GET /v1/currencies widened 'additionalProperties' of the response body from `false` to `true` for the status `500`
+GET /v1/invites widened 'additionalProperties' of the `invites/items/access` response property from `false` to `true` for the status `200`
+GET /v1/invites widened 'additionalProperties' of the `invites/items` response property from `false` to `true` for the status `200`
+GET /v1/invites widened 'additionalProperties' of the response body from `false` to `true` for the status `200`
+GET /v1/invites widened 'additionalProperties' of the response body from `false` to `true` for the status `401`
+GET /v1/invites widened 'additionalProperties' of the response body from `false` to `true` for the status `403`
+GET /v1/invites widened 'additionalProperties' of the response body from `false` to `true` for the status `404`
+GET /v1/invites widened 'additionalProperties' of the response body from `false` to `true` for the status `500`
+GET /v1/members widened 'additionalProperties' of the `members/items/access` response property from `false` to `true` for the status `200`
+GET /v1/members widened 'additionalProperties' of the `members/items` response property from `false` to `true` for the status `200`
+GET /v1/members widened 'additionalProperties' of the response body from `false` to `true` for the status `200`
+GET /v1/members widened 'additionalProperties' of the response body from `false` to `true` for the status `401`
+GET /v1/members widened 'additionalProperties' of the response body from `false` to `true` for the status `403`
+GET /v1/members widened 'additionalProperties' of the response body from `false` to `true` for the status `404`
+GET /v1/members widened 'additionalProperties' of the response body from `false` to `true` for the status `500`
+POST /v1/auth/invites/accept widened 'additionalProperties' of the `access` response property from `false` to `true` for the status `200`
+POST /v1/auth/invites/accept widened 'additionalProperties' of the `errors/items` response property from `false` to `true` for the status `422`
+POST /v1/auth/invites/accept widened 'additionalProperties' of the `user` response property from `false` to `true` for the status `200`
+POST /v1/auth/invites/accept widened 'additionalProperties' of the `workspace` response property from `false` to `true` for the status `200`
+POST /v1/auth/invites/accept widened 'additionalProperties' of the response body from `false` to `true` for the status `200`
+POST /v1/auth/invites/accept widened 'additionalProperties' of the response body from `false` to `true` for the status `400`
+POST /v1/auth/invites/accept widened 'additionalProperties' of the response body from `false` to `true` for the status `401`
+POST /v1/auth/invites/accept widened 'additionalProperties' of the response body from `false` to `true` for the status `404`
+POST /v1/auth/invites/accept widened 'additionalProperties' of the response body from `false` to `true` for the status `409`
+POST /v1/auth/invites/accept widened 'additionalProperties' of the response body from `false` to `true` for the status `413`
+POST /v1/auth/invites/accept widened 'additionalProperties' of the response body from `false` to `true` for the status `415`
+POST /v1/auth/invites/accept widened 'additionalProperties' of the response body from `false` to `true` for the status `422`
+POST /v1/auth/invites/accept widened 'additionalProperties' of the response body from `false` to `true` for the status `429`
+POST /v1/auth/invites/accept widened 'additionalProperties' of the response body from `false` to `true` for the status `500`
+POST /v1/auth/login widened 'additionalProperties' of the `access` response property from `false` to `true` for the status `200`
+POST /v1/auth/login widened 'additionalProperties' of the `errors/items` response property from `false` to `true` for the status `422`
+POST /v1/auth/login widened 'additionalProperties' of the `user` response property from `false` to `true` for the status `200`
+POST /v1/auth/login widened 'additionalProperties' of the `workspace` response property from `false` to `true` for the status `200`
+POST /v1/auth/login widened 'additionalProperties' of the response body from `false` to `true` for the status `200`
+POST /v1/auth/login widened 'additionalProperties' of the response body from `false` to `true` for the status `400`
+POST /v1/auth/login widened 'additionalProperties' of the response body from `false` to `true` for the status `401`
+POST /v1/auth/login widened 'additionalProperties' of the response body from `false` to `true` for the status `404`
+POST /v1/auth/login widened 'additionalProperties' of the response body from `false` to `true` for the status `413`
+POST /v1/auth/login widened 'additionalProperties' of the response body from `false` to `true` for the status `415`
+POST /v1/auth/login widened 'additionalProperties' of the response body from `false` to `true` for the status `422`
+POST /v1/auth/login widened 'additionalProperties' of the response body from `false` to `true` for the status `429`
+POST /v1/auth/login widened 'additionalProperties' of the response body from `false` to `true` for the status `500`
+POST /v1/auth/logout widened 'additionalProperties' of the response body from `false` to `true` for the status `401`
+POST /v1/auth/logout widened 'additionalProperties' of the response body from `false` to `true` for the status `403`
+POST /v1/auth/logout widened 'additionalProperties' of the response body from `false` to `true` for the status `404`
+POST /v1/auth/logout widened 'additionalProperties' of the response body from `false` to `true` for the status `500`
+POST /v1/auth/password-reset/confirm widened 'additionalProperties' of the `access` response property from `false` to `true` for the status `200`
+POST /v1/auth/password-reset/confirm widened 'additionalProperties' of the `errors/items` response property from `false` to `true` for the status `422`
+POST /v1/auth/password-reset/confirm widened 'additionalProperties' of the `user` response property from `false` to `true` for the status `200`
+POST /v1/auth/password-reset/confirm widened 'additionalProperties' of the `workspace` response property from `false` to `true` for the status `200`
+POST /v1/auth/password-reset/confirm widened 'additionalProperties' of the response body from `false` to `true` for the status `200`
+POST /v1/auth/password-reset/confirm widened 'additionalProperties' of the response body from `false` to `true` for the status `400`
+POST /v1/auth/password-reset/confirm widened 'additionalProperties' of the response body from `false` to `true` for the status `404`
+POST /v1/auth/password-reset/confirm widened 'additionalProperties' of the response body from `false` to `true` for the status `413`
+POST /v1/auth/password-reset/confirm widened 'additionalProperties' of the response body from `false` to `true` for the status `415`
+POST /v1/auth/password-reset/confirm widened 'additionalProperties' of the response body from `false` to `true` for the status `422`
+POST /v1/auth/password-reset/confirm widened 'additionalProperties' of the response body from `false` to `true` for the status `429`
+POST /v1/auth/password-reset/confirm widened 'additionalProperties' of the response body from `false` to `true` for the status `500`
+POST /v1/auth/password-reset/request widened 'additionalProperties' of the `errors/items` response property from `false` to `true` for the status `422`
+POST /v1/auth/password-reset/request widened 'additionalProperties' of the response body from `false` to `true` for the status `400`
+POST /v1/auth/password-reset/request widened 'additionalProperties' of the response body from `false` to `true` for the status `404`
+POST /v1/auth/password-reset/request widened 'additionalProperties' of the response body from `false` to `true` for the status `413`
+POST /v1/auth/password-reset/request widened 'additionalProperties' of the response body from `false` to `true` for the status `415`
+POST /v1/auth/password-reset/request widened 'additionalProperties' of the response body from `false` to `true` for the status `422`
+POST /v1/auth/password-reset/request widened 'additionalProperties' of the response body from `false` to `true` for the status `500`
+POST /v1/client-errors widened 'additionalProperties' of the `errors/items` response property from `false` to `true` for the status `422`
+POST /v1/client-errors widened 'additionalProperties' of the response body from `false` to `true` for the status `400`
+POST /v1/client-errors widened 'additionalProperties' of the response body from `false` to `true` for the status `404`
+POST /v1/client-errors widened 'additionalProperties' of the response body from `false` to `true` for the status `413`
+POST /v1/client-errors widened 'additionalProperties' of the response body from `false` to `true` for the status `415`
+POST /v1/client-errors widened 'additionalProperties' of the response body from `false` to `true` for the status `422`
+POST /v1/client-errors widened 'additionalProperties' of the response body from `false` to `true` for the status `429`
+POST /v1/client-errors widened 'additionalProperties' of the response body from `false` to `true` for the status `500`
+POST /v1/commands/business_line.create added the optional property `archivedAt` to the response with the `200` status
+POST /v1/commands/business_line.create added the required property `colour` to the response with the `200` status
+POST /v1/commands/business_line.create added the required property `defaultCurrency` to the response with the `200` status
+POST /v1/commands/business_line.create widened 'additionalProperties' of the `errors/items` response property from `false` to `true` for the status `422`
+POST /v1/commands/business_line.create widened 'additionalProperties' of the response body from `false` to `true` for the status `200`
+POST /v1/commands/business_line.create widened 'additionalProperties' of the response body from `false` to `true` for the status `400`
+POST /v1/commands/business_line.create widened 'additionalProperties' of the response body from `false` to `true` for the status `401`
+POST /v1/commands/business_line.create widened 'additionalProperties' of the response body from `false` to `true` for the status `403`
+POST /v1/commands/business_line.create widened 'additionalProperties' of the response body from `false` to `true` for the status `404`
+POST /v1/commands/business_line.create widened 'additionalProperties' of the response body from `false` to `true` for the status `409`
+POST /v1/commands/business_line.create widened 'additionalProperties' of the response body from `false` to `true` for the status `413`
+POST /v1/commands/business_line.create widened 'additionalProperties' of the response body from `false` to `true` for the status `415`
+POST /v1/commands/business_line.create widened 'additionalProperties' of the response body from `false` to `true` for the status `422`
+POST /v1/commands/business_line.create widened 'additionalProperties' of the response body from `false` to `true` for the status `500`
+POST /v1/commands/invite.create widened 'additionalProperties' of the `access` response property from `false` to `true` for the status `200`
+POST /v1/commands/invite.create widened 'additionalProperties' of the `errors/items` response property from `false` to `true` for the status `422`
+POST /v1/commands/invite.create widened 'additionalProperties' of the response body from `false` to `true` for the status `200`
+POST /v1/commands/invite.create widened 'additionalProperties' of the response body from `false` to `true` for the status `400`
+POST /v1/commands/invite.create widened 'additionalProperties' of the response body from `false` to `true` for the status `401`
+POST /v1/commands/invite.create widened 'additionalProperties' of the response body from `false` to `true` for the status `403`
+POST /v1/commands/invite.create widened 'additionalProperties' of the response body from `false` to `true` for the status `404`
+POST /v1/commands/invite.create widened 'additionalProperties' of the response body from `false` to `true` for the status `409`
+POST /v1/commands/invite.create widened 'additionalProperties' of the response body from `false` to `true` for the status `413`
+POST /v1/commands/invite.create widened 'additionalProperties' of the response body from `false` to `true` for the status `415`
+POST /v1/commands/invite.create widened 'additionalProperties' of the response body from `false` to `true` for the status `422`
+POST /v1/commands/invite.create widened 'additionalProperties' of the response body from `false` to `true` for the status `500`
+POST /v1/commands/invite.revoke widened 'additionalProperties' of the `access` response property from `false` to `true` for the status `200`
+POST /v1/commands/invite.revoke widened 'additionalProperties' of the `errors/items` response property from `false` to `true` for the status `422`
+POST /v1/commands/invite.revoke widened 'additionalProperties' of the response body from `false` to `true` for the status `200`
+POST /v1/commands/invite.revoke widened 'additionalProperties' of the response body from `false` to `true` for the status `400`
+POST /v1/commands/invite.revoke widened 'additionalProperties' of the response body from `false` to `true` for the status `401`
+POST /v1/commands/invite.revoke widened 'additionalProperties' of the response body from `false` to `true` for the status `403`
+POST /v1/commands/invite.revoke widened 'additionalProperties' of the response body from `false` to `true` for the status `404`
+POST /v1/commands/invite.revoke widened 'additionalProperties' of the response body from `false` to `true` for the status `409`
+POST /v1/commands/invite.revoke widened 'additionalProperties' of the response body from `false` to `true` for the status `413`
+POST /v1/commands/invite.revoke widened 'additionalProperties' of the response body from `false` to `true` for the status `415`
+POST /v1/commands/invite.revoke widened 'additionalProperties' of the response body from `false` to `true` for the status `422`
+POST /v1/commands/invite.revoke widened 'additionalProperties' of the response body from `false` to `true` for the status `500`
+POST /v1/commands/membership.change widened 'additionalProperties' of the `access` response property from `false` to `true` for the status `200`
+POST /v1/commands/membership.change widened 'additionalProperties' of the `errors/items` response property from `false` to `true` for the status `422`
+POST /v1/commands/membership.change widened 'additionalProperties' of the response body from `false` to `true` for the status `200`
+POST /v1/commands/membership.change widened 'additionalProperties' of the response body from `false` to `true` for the status `400`
+POST /v1/commands/membership.change widened 'additionalProperties' of the response body from `false` to `true` for the status `401`
+POST /v1/commands/membership.change widened 'additionalProperties' of the response body from `false` to `true` for the status `403`
+POST /v1/commands/membership.change widened 'additionalProperties' of the response body from `false` to `true` for the status `404`
+POST /v1/commands/membership.change widened 'additionalProperties' of the response body from `false` to `true` for the status `409`
+POST /v1/commands/membership.change widened 'additionalProperties' of the response body from `false` to `true` for the status `413`
+POST /v1/commands/membership.change widened 'additionalProperties' of the response body from `false` to `true` for the status `415`
+POST /v1/commands/membership.change widened 'additionalProperties' of the response body from `false` to `true` for the status `422`
+POST /v1/commands/membership.change widened 'additionalProperties' of the response body from `false` to `true` for the status `500`
+POST /v1/commands/membership.change_access widened 'additionalProperties' of the `access` response property from `false` to `true` for the status `200`
+POST /v1/commands/membership.change_access widened 'additionalProperties' of the `errors/items` response property from `false` to `true` for the status `422`
+POST /v1/commands/membership.change_access widened 'additionalProperties' of the response body from `false` to `true` for the status `200`
+POST /v1/commands/membership.change_access widened 'additionalProperties' of the response body from `false` to `true` for the status `400`
+POST /v1/commands/membership.change_access widened 'additionalProperties' of the response body from `false` to `true` for the status `401`
+POST /v1/commands/membership.change_access widened 'additionalProperties' of the response body from `false` to `true` for the status `403`
+POST /v1/commands/membership.change_access widened 'additionalProperties' of the response body from `false` to `true` for the status `404`
+POST /v1/commands/membership.change_access widened 'additionalProperties' of the response body from `false` to `true` for the status `409`
+POST /v1/commands/membership.change_access widened 'additionalProperties' of the response body from `false` to `true` for the status `413`
+POST /v1/commands/membership.change_access widened 'additionalProperties' of the response body from `false` to `true` for the status `415`
+POST /v1/commands/membership.change_access widened 'additionalProperties' of the response body from `false` to `true` for the status `422`
+POST /v1/commands/membership.change_access widened 'additionalProperties' of the response body from `false` to `true` for the status `500`
+POST /v1/commands/membership.change_role widened 'additionalProperties' of the `access` response property from `false` to `true` for the status `200`
+POST /v1/commands/membership.change_role widened 'additionalProperties' of the `errors/items` response property from `false` to `true` for the status `422`
+POST /v1/commands/membership.change_role widened 'additionalProperties' of the response body from `false` to `true` for the status `200`
+POST /v1/commands/membership.change_role widened 'additionalProperties' of the response body from `false` to `true` for the status `400`
+POST /v1/commands/membership.change_role widened 'additionalProperties' of the response body from `false` to `true` for the status `401`
+POST /v1/commands/membership.change_role widened 'additionalProperties' of the response body from `false` to `true` for the status `403`
+POST /v1/commands/membership.change_role widened 'additionalProperties' of the response body from `false` to `true` for the status `404`
+POST /v1/commands/membership.change_role widened 'additionalProperties' of the response body from `false` to `true` for the status `409`
+POST /v1/commands/membership.change_role widened 'additionalProperties' of the response body from `false` to `true` for the status `413`
+POST /v1/commands/membership.change_role widened 'additionalProperties' of the response body from `false` to `true` for the status `415`
+POST /v1/commands/membership.change_role widened 'additionalProperties' of the response body from `false` to `true` for the status `422`
+POST /v1/commands/membership.change_role widened 'additionalProperties' of the response body from `false` to `true` for the status `500`
+POST /v1/commands/membership.remove widened 'additionalProperties' of the `errors/items` response property from `false` to `true` for the status `422`
+POST /v1/commands/membership.remove widened 'additionalProperties' of the `removed/access` response property from `false` to `true` for the status `200`
+POST /v1/commands/membership.remove widened 'additionalProperties' of the `removed` response property from `false` to `true` for the status `200`
+POST /v1/commands/membership.remove widened 'additionalProperties' of the response body from `false` to `true` for the status `200`
+POST /v1/commands/membership.remove widened 'additionalProperties' of the response body from `false` to `true` for the status `400`
+POST /v1/commands/membership.remove widened 'additionalProperties' of the response body from `false` to `true` for the status `401`
+POST /v1/commands/membership.remove widened 'additionalProperties' of the response body from `false` to `true` for the status `403`
+POST /v1/commands/membership.remove widened 'additionalProperties' of the response body from `false` to `true` for the status `404`
+POST /v1/commands/membership.remove widened 'additionalProperties' of the response body from `false` to `true` for the status `409`
+POST /v1/commands/membership.remove widened 'additionalProperties' of the response body from `false` to `true` for the status `413`
+POST /v1/commands/membership.remove widened 'additionalProperties' of the response body from `false` to `true` for the status `415`
+POST /v1/commands/membership.remove widened 'additionalProperties' of the response body from `false` to `true` for the status `422`
+POST /v1/commands/membership.remove widened 'additionalProperties' of the response body from `false` to `true` for the status `500`
+POST /v1/commands/user.set_locale widened 'additionalProperties' of the `errors/items` response property from `false` to `true` for the status `422`
+POST /v1/commands/user.set_locale widened 'additionalProperties' of the response body from `false` to `true` for the status `200`
+POST /v1/commands/user.set_locale widened 'additionalProperties' of the response body from `false` to `true` for the status `400`
+POST /v1/commands/user.set_locale widened 'additionalProperties' of the response body from `false` to `true` for the status `401`
+POST /v1/commands/user.set_locale widened 'additionalProperties' of the response body from `false` to `true` for the status `403`
+POST /v1/commands/user.set_locale widened 'additionalProperties' of the response body from `false` to `true` for the status `404`
+POST /v1/commands/user.set_locale widened 'additionalProperties' of the response body from `false` to `true` for the status `409`
+POST /v1/commands/user.set_locale widened 'additionalProperties' of the response body from `false` to `true` for the status `413`
+POST /v1/commands/user.set_locale widened 'additionalProperties' of the response body from `false` to `true` for the status `415`
+POST /v1/commands/user.set_locale widened 'additionalProperties' of the response body from `false` to `true` for the status `422`
+POST /v1/commands/user.set_locale widened 'additionalProperties' of the response body from `false` to `true` for the status `500`
+POST /v1/commands/workspace.rename widened 'additionalProperties' of the `errors/items` response property from `false` to `true` for the status `422`
+POST /v1/commands/workspace.rename widened 'additionalProperties' of the response body from `false` to `true` for the status `200`
+POST /v1/commands/workspace.rename widened 'additionalProperties' of the response body from `false` to `true` for the status `400`
+POST /v1/commands/workspace.rename widened 'additionalProperties' of the response body from `false` to `true` for the status `401`
+POST /v1/commands/workspace.rename widened 'additionalProperties' of the response body from `false` to `true` for the status `403`
+POST /v1/commands/workspace.rename widened 'additionalProperties' of the response body from `false` to `true` for the status `404`
+POST /v1/commands/workspace.rename widened 'additionalProperties' of the response body from `false` to `true` for the status `409`
+POST /v1/commands/workspace.rename widened 'additionalProperties' of the response body from `false` to `true` for the status `413`
+POST /v1/commands/workspace.rename widened 'additionalProperties' of the response body from `false` to `true` for the status `415`
+POST /v1/commands/workspace.rename widened 'additionalProperties' of the response body from `false` to `true` for the status `422`
+POST /v1/commands/workspace.rename widened 'additionalProperties' of the response body from `false` to `true` for the status `500`

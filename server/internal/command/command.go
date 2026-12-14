@@ -20,10 +20,35 @@ import (
 	"github.com/chaordic-io/crm/server/internal/store/db"
 )
 
-// EntityRef names a record a command affected; the event lists them.
+// EntityRef names a record a command affected; the event lists them. BusinessLine is the line the
+// record belongs to, for a record of one line (a product, a pipeline, a deal; a business line names
+// itself): the layer records the event's lines with it, and a reader who may not see one of them never
+// sees the event (docs/SPEC.md §3.12).
 type EntityRef struct {
-	Type string    `json:"type"`
-	ID   uuid.UUID `json:"id"`
+	Type         string     `json:"type"`
+	ID           uuid.UUID  `json:"id"`
+	BusinessLine *uuid.UUID `json:"businessLine,omitempty"`
+}
+
+// InLine is a reference to a record of the business line.
+func InLine(typ string, id, line uuid.UUID) EntityRef {
+	return EntityRef{Type: typ, ID: id, BusinessLine: &line}
+}
+
+// Change is one field an update changed, from and to its values as the API shows them. Update
+// commands answer their changes, and the event keeps them, so the audit trail says what changed.
+type Change struct {
+	Field string `json:"field" doc:"The field's name in the record, as the API shows it"`
+	From  any    `json:"from" doc:"The value before the change (null when there was none)"`
+	To    any    `json:"to" doc:"The value after the change (null when there is none)"`
+}
+
+// AddChange appends the change of field from from to to, when the two differ.
+func AddChange[T comparable](changes []Change, field string, from, to T) []Change {
+	if from == to {
+		return changes
+	}
+	return append(changes, Change{Field: field, From: from, To: to})
 }
 
 // Tx is a handler's access to the command's transaction: the generated queries, and the transaction
@@ -101,6 +126,18 @@ type Info struct {
 	Summary     string
 	Description string
 }
+
+// VersionOwner is implemented by inputs that say whose version If-Match carries, so the contract can
+// say which version to send: VersionOf names the record ("pipeline", for a stage added to a
+// pipeline), or is NoVersion for a command that checks no version, which the contract then offers no
+// If-Match, so no caller expects a conflict the command never reports. Without it: "the record you
+// read".
+type VersionOwner interface {
+	VersionOf() string
+}
+
+// NoVersion is the VersionOf of a command that checks no record version.
+const NoVersion = "-"
 
 // Command is a defined command (from Define), held by a Registry.
 type Command interface {

@@ -113,7 +113,10 @@ func TestCreateBusinessLine(t *testing.T) {
 	if !ok || line.Name != "Consulting" || line.Version != 1 || line.ID.Version() != 7 {
 		t.Errorf("created %+v", res.Output)
 	}
-	if len(res.Entities) != 1 || res.Entities[0] != (command.EntityRef{Type: "business_line", ID: line.ID}) {
+	// A business line belongs to itself, so its events are hidden from members without it (crm-core:
+	// EntityRef.BusinessLine, docs/SPEC.md §3.12).
+	if len(res.Entities) != 1 || res.Entities[0].Type != "business_line" || res.Entities[0].ID != line.ID ||
+		res.Entities[0].BusinessLine == nil || *res.Entities[0].BusinessLine != line.ID {
 		t.Errorf("entities %+v", res.Entities)
 	}
 	e.newLine(t, r.owner, "Product X")
@@ -127,7 +130,7 @@ func TestCreateBusinessLine(t *testing.T) {
 	_, other := e.newWorkspace(t)
 	e.newLine(t, other, "Consulting")
 
-	lines, err := e.reader.BusinessLines(t.Context(), r.member)
+	lines, err := e.reader.BusinessLines(t.Context(), r.member, false)
 	if err != nil || len(lines) != 2 || lines[0].Name != "Consulting" || lines[1].Name != "Product X" {
 		t.Errorf("BusinessLines = %+v, %v", lines, err)
 	}

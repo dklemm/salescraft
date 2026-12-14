@@ -237,7 +237,7 @@ func inTx(ctx context.Context, tx Tx, actor *Actor, cmd Command, in any, inputJS
 		return Result{}, err
 	}
 	res := Result{Output: out, Entities: refs}
-	if res.EventID, err = writeEvent(ctx, tx.Q, actor, cmd.Info().Name, rec); err != nil {
+	if res.EventID, err = writeEvent(ctx, tx.Q, actor, cmd.Info().Name, rec, refs); err != nil {
 		return Result{}, err
 	}
 	if key.key != "" {
@@ -280,8 +280,8 @@ func encodeRecord(in any, inputJSON []byte, out any, refs []EntityRef) (record, 
 	return rec, nil
 }
 
-// writeEvent inserts the command's one event.
-func writeEvent(ctx context.Context, q *db.Queries, actor *Actor, name string, rec record) (uuid.UUID, error) {
+// writeEvent inserts the command's one event, and the business lines of its entities.
+func writeEvent(ctx context.Context, q *db.Queries, actor *Actor, name string, rec record, refs []EntityRef) (uuid.UUID, error) {
 	id, err := uuid.NewV7()
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("event id: %w", err)
@@ -293,5 +293,22 @@ func writeEvent(ctx context.Context, q *db.Queries, actor *Actor, name string, r
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("write the event: %w", err)
 	}
+	if lines := linesOf(refs); len(lines) > 0 {
+		err = q.InsertEventLines(ctx, db.InsertEventLinesParams{WorkspaceID: actor.Workspace, EventID: id, Lines: lines})
+		if err != nil {
+			return uuid.Nil, fmt.Errorf("write the event's business lines: %w", err)
+		}
+	}
 	return id, nil
+}
+
+// linesOf is the business lines the entities belong to.
+func linesOf(refs []EntityRef) []uuid.UUID {
+	var lines []uuid.UUID
+	for _, r := range refs {
+		if r.BusinessLine != nil {
+			lines = append(lines, *r.BusinessLine)
+		}
+	}
+	return lines
 }

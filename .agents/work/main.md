@@ -26,8 +26,13 @@ At the end: `make check`, `make smoke`, `make e2e`, local preview on 8081 with `
 
 ## In progress
 
-- Build loop run over the v0.1.0 tasks. If the session died: `discipline tasks list`, inspect uncommitted
-  changes, resume the run (id in the session output) or relaunch `/discipline:build-loop`.
+- crm-core/01 committed. crm-core/02 built; it failed verification on the API breaking check (huma closes
+  response schemas) and a web test fake. Fixed: response schemas published open (httpapi/openschemas.go,
+  decision "API responses are open objects; requests stay closed"), one-time api/oasdiff-ignore.txt wired
+  into `make lint-api` (empty it once pushed through CI), fakeApi fields, 10 builder assumptions filed
+  (crm-core #a26–a35) and spec markers linked; task owns widened. Gate green; `tasks built --strict` ok.
+  Now: review loop wf_9a6819b5-698 on its units, then `discipline build commit crm-core/02`, relaunch
+  the build loop.
 
 ## Goal of this branch
 

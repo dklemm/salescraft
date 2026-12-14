@@ -20,7 +20,7 @@ var errNoLink = errors.New("the token store is down")
 type failingLinks struct{}
 
 func (failingLinks) SetPasswordLink(ctx context.Context, tx command.Tx, w *workspace.Workspace, _ *workspace.User) (string, error) {
-	if _, err := tx.Q.CreateBusinessLine(ctx, db.CreateBusinessLineParams{WorkspaceID: w.ID, ID: uuid.Must(uuid.NewV7()), Name: "Written by the links"}); err != nil {
+	if _, err := tx.Q.CreateBusinessLine(ctx, db.CreateBusinessLineParams{WorkspaceID: w.ID, ID: uuid.Must(uuid.NewV7()), Name: "Written by the links", Colour: "teal", DefaultCurrency: "EUR"}); err != nil {
 		return "", err
 	}
 	return "", errNoLink

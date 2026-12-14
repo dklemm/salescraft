@@ -1,0 +1,22 @@
+package store
+
+import (
+	"errors"
+
+	"github.com/jackc/pgx/v5/pgconn"
+)
+
+// UniqueViolation reports whether err is Postgres refusing a duplicate in the named constraint or
+// unique index: handlers turn it into their command's own conflict (e.g. a name taken).
+func UniqueViolation(err error, constraint string) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == constraint
+}
+
+// ForeignKeyViolation reports whether err is Postgres refusing to delete or change a row that another
+// row still refers to (or to insert one that refers to nothing), in the named constraint when one is
+// given.
+func ForeignKeyViolation(err error, constraint string) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23503" && (constraint == "" || pgErr.ConstraintName == constraint)
+}

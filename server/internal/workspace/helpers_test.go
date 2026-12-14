@@ -122,10 +122,11 @@ func (e env) run(actor *command.Actor, name string, in any, version ...int64) (c
 	return e.layer.Run(context.Background(), actor, name, in, opts)
 }
 
-// mustRun runs a command that must succeed and returns its output.
-func mustRun[Out any](t fataler, e env, actor *command.Actor, name string, in any) Out {
+// mustRun runs a command that must succeed, at the expected version when one is given, and returns
+// its output.
+func mustRun[Out any](t fataler, e env, actor *command.Actor, name string, in any, version ...int64) Out {
 	t.Helper()
-	res, err := e.run(actor, name, in)
+	res, err := e.run(actor, name, in, version...)
 	if err != nil {
 		t.Fatalf("%s: %v", name, err)
 	}

@@ -103,6 +103,23 @@ func (q *Queries) InsertEvent(ctx context.Context, arg InsertEventParams) error 
 	return err
 }
 
+const insertEventLines = `-- name: InsertEventLines :exec
+INSERT INTO event_lines (workspace_id, event_id, business_line_id)
+SELECT DISTINCT $1::uuid, $2::uuid, unnest($3::uuid[])
+`
+
+type InsertEventLinesParams struct {
+	WorkspaceID uuid.UUID
+	EventID     uuid.UUID
+	Lines       []uuid.UUID
+}
+
+// The business lines of the event's entities, each once.
+func (q *Queries) InsertEventLines(ctx context.Context, arg InsertEventLinesParams) error {
+	_, err := q.db.Exec(ctx, insertEventLines, arg.WorkspaceID, arg.EventID, arg.Lines)
+	return err
+}
+
 const insertIdempotencyKey = `-- name: InsertIdempotencyKey :execrows
 INSERT INTO idempotency_keys
     (workspace_id, actor_kind, actor_id, key, command, request_hash, event_id, result, entities, created_at, expires_at)

@@ -26,6 +26,7 @@
     "all": "Alle forretningsområder, også fremtidige",
     "chosen": "Bare valgte forretningsområder",
     "noLines": "Det finnes ingen forretningsområder ennå.",
+    "archivedLine": "{name} (arkivert)",
     "fixedForRole": "Eiere og administratorer har alltid tilgang til alle forretningsområder."
   },
   "invites": {

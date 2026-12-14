@@ -13,32 +13,34 @@
 package workspace
 
 import (
-	"errors"
 	"fmt"
 	"slices"
-	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/chaordic-io/crm/server/internal/command"
+	"github.com/chaordic-io/crm/server/internal/pipeline"
 	"github.com/chaordic-io/crm/server/internal/store/db"
 )
 
 // Limits of names, in characters.
 const (
-	MaxWorkspaceName    = 100
-	MaxBusinessLineName = 100
+	MaxWorkspaceName = 100
+	// MaxBusinessLineName is pipeline.MaxName: a line's first pipeline is named after the line
+	// (R-3.2.2), so a line name always fits a pipeline name.
+	MaxBusinessLineName = pipeline.MaxName
 	MaxUserName         = 200
 )
 
 // The expected outcomes of this package's commands, beyond the command layer's own (docs/SPEC.md §5.3).
 var (
-	ErrWorkspaceNotFound    = command.NotFound("workspace_not_found", "the workspace does not exist")
-	ErrMembershipNotFound   = command.NotFound("membership_not_found", "no such membership in this workspace")
-	ErrBusinessLineNotFound = command.NotFound("business_line_not_found", "no such business line in this workspace")
+	ErrWorkspaceNotFound  = command.NotFound("workspace_not_found", "the workspace does not exist")
+	ErrMembershipNotFound = command.NotFound("membership_not_found", "no such membership in this workspace")
+	// ErrBusinessLineNotFound and ErrBusinessLineArchived are declared once, in package pipeline, which
+	// locks lines for the catalogue's commands (this package imports it, not the other way round).
+	ErrBusinessLineNotFound = pipeline.ErrBusinessLineNotFound
+	ErrBusinessLineArchived = pipeline.ErrBusinessLineArchived
 	// ErrBusinessLineNameTaken: another business line of the workspace has this name (in any case).
 	ErrBusinessLineNameTaken = &command.Error{Kind: command.KindConflict, Code: "business_line_name_taken", Detail: "another business line has this name"}
 	// ErrSlugTaken: another workspace has this slug.
@@ -63,18 +65,6 @@ type Workspace struct {
 
 func workspaceFrom(w *db.Workspace) Workspace {
 	return Workspace{ID: w.ID, Slug: w.Slug, Name: w.Name, DefaultLocale: w.DefaultLocale, Version: w.Version, CreatedAt: w.CreatedAt}
-}
-
-// BusinessLine is a business line as the API shows it.
-type BusinessLine struct {
-	ID        uuid.UUID `json:"id"`
-	Name      string    `json:"name"`
-	Version   int64     `json:"version"`
-	CreatedAt time.Time `json:"createdAt"`
-}
-
-func businessLineFrom(l *db.BusinessLine) BusinessLine {
-	return BusinessLine{ID: l.ID, Name: l.Name, Version: l.Version, CreatedAt: l.CreatedAt}
 }
 
 // Access is a membership's access per business line: all lines (including lines created later), or
@@ -112,29 +102,19 @@ func membershipFrom(m *db.Membership, lines []uuid.UUID) Membership {
 	}
 }
 
-// checkName refuses a name that is blank or longer than maxLen characters.
-func checkName(what, name string, maxLen int) error {
-	name = strings.TrimSpace(name)
-	if name == "" {
-		return command.Invalid(command.CodeInvalidInput, what+" is blank")
-	}
-	if utf8.RuneCountInString(name) > maxLen {
-		return command.Invalid(command.CodeInvalidInput, fmt.Sprintf("%s is longer than %d characters", what, maxLen))
+// checkName refuses a workspace name that is blank or longer than MaxWorkspaceName characters.
+func checkName(what, name string) error {
+	if err := command.CheckName(what, name, MaxWorkspaceName); err != nil {
+		return fmt.Errorf("check %s: %w", what, err)
 	}
 	return nil
 }
 
-// uniqueViolation reports whether err is Postgres refusing a duplicate in the named constraint or index.
-func uniqueViolation(err error, constraint string) bool {
-	var pgErr *pgconn.PgError
-	return errors.As(err, &pgErr) && pgErr.Code == "23505" && pgErr.ConstraintName == constraint
-}
-
-// checkVersion refuses the command when the caller sent the version it read and the record has
-// changed since (docs/SPEC.md §3.12).
-func checkVersion(tx command.Tx, current int64) error {
-	if expected, ok := tx.ExpectedVersion(); ok && expected != current {
-		return command.ErrConflict
+// checkLineName refuses a business line name that is blank or longer than MaxBusinessLineName
+// characters.
+func checkLineName(what, name string) error {
+	if err := command.CheckName(what, name, MaxBusinessLineName); err != nil {
+		return fmt.Errorf("check %s: %w", what, err)
 	}
 	return nil
 }
@@ -142,5 +122,8 @@ func checkVersion(tx command.Tx, current int64) error {
 // Commands are this package's commands that adapters expose (REST, and later MCP). The operator
 // command that creates a workspace is not among them (CreateCommand).
 func Commands() []command.Command {
-	return []command.Command{Rename, CreateBusinessLine, ChangeRole, ChangeAccess, Change, RemoveMembership}
+	return []command.Command{
+		Rename, CreateBusinessLine, UpdateBusinessLine, ArchiveBusinessLine, RestoreBusinessLine,
+		ChangeRole, ChangeAccess, Change, RemoveMembership,
+	}
 }

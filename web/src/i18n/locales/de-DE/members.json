@@ -26,6 +26,7 @@
     "all": "Alle Geschäftsbereiche, auch künftige",
     "chosen": "Nur ausgewählte Geschäftsbereiche",
     "noLines": "Es gibt noch keine Geschäftsbereiche.",
+    "archivedLine": "{name} (archiviert)",
     "fixedForRole": "Inhaber und Administratoren haben immer Zugriff auf alle Geschäftsbereiche."
   },
   "invites": {

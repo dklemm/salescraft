@@ -305,9 +305,8 @@ func lockMembership(ctx context.Context, tx command.Tx, actor *command.Actor, id
 	if err != nil {
 		return db.Membership{}, fmt.Errorf("read the membership: %w", err)
 	}
-	err = checkVersion(tx, m.Version)
-	if err != nil {
-		return db.Membership{}, err
+	if err := tx.CheckExpectedVersion(m.Version); err != nil {
+		return db.Membership{}, fmt.Errorf("membership %s: %w", m.ID, err)
 	}
 	return m, nil
 }

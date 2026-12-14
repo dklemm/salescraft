@@ -17,6 +17,8 @@ export const keys = {
   me: ['me'] as const,
   members: ['members'] as const,
   businessLines: ['business-lines'] as const,
+  /** The lines archived ones included, kept apart so the line switcher shows only lines in use. */
+  allBusinessLines: ['business-lines', 'with-archived'] as const,
   invites: ['invites'] as const,
 };
 
@@ -96,6 +98,19 @@ export function useBusinessLines() {
   return useQuery({
     queryKey: keys.businessLines,
     queryFn: async () => (await call(api.GET('/v1/business-lines'))).businessLines,
+  });
+}
+
+/**
+ * Every business line the reader may see, archived ones too: the members page names the lines in a
+ * member's access with it, archived ones included (R-3.2.1).
+ */
+export function useAllBusinessLines() {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.allBusinessLines,
+    queryFn: async () =>
+      (await call(api.GET('/v1/business-lines', { params: { query: { archived: true } } }))).businessLines,
   });
 }
 

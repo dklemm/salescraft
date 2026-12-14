@@ -11,11 +11,14 @@ import (
 )
 
 type BusinessLine struct {
-	WorkspaceID uuid.UUID
-	ID          uuid.UUID
-	Name        string
-	Version     int64
-	CreatedAt   time.Time
+	WorkspaceID     uuid.UUID
+	ID              uuid.UUID
+	Name            string
+	Version         int64
+	CreatedAt       time.Time
+	Colour          string
+	DefaultCurrency string
+	ArchivedAt      *time.Time
 }
 
 type Event struct {
@@ -29,6 +32,12 @@ type Event struct {
 	Entities    []byte
 	Result      []byte
 	OccurredAt  time.Time
+}
+
+type EventLine struct {
+	WorkspaceID    uuid.UUID
+	EventID        uuid.UUID
+	BusinessLineID uuid.UUID
 }
 
 type IdempotencyKey struct {
@@ -66,6 +75,16 @@ type InviteLine struct {
 	BusinessLineID uuid.UUID
 }
 
+type LostReason struct {
+	WorkspaceID uuid.UUID
+	ID          uuid.UUID
+	Label       string
+	Position    int32
+	Version     int64
+	CreatedAt   time.Time
+	ArchivedAt  *time.Time
+}
+
 type Membership struct {
 	WorkspaceID uuid.UUID
 	ID          uuid.UUID
@@ -94,6 +113,28 @@ type PasswordToken struct {
 	PasswordVersion int32
 }
 
+type Pipeline struct {
+	WorkspaceID    uuid.UUID
+	ID             uuid.UUID
+	BusinessLineID uuid.UUID
+	Name           string
+	MotionType     string
+	Position       int32
+	Version        int64
+	CreatedAt      time.Time
+	ArchivedAt     *time.Time
+}
+
+type Product struct {
+	WorkspaceID    uuid.UUID
+	ID             uuid.UUID
+	BusinessLineID uuid.UUID
+	Name           string
+	Version        int64
+	CreatedAt      time.Time
+	ArchivedAt     *time.Time
+}
+
 type Session struct {
 	ID          uuid.UUID
 	TokenHash   []byte
@@ -102,6 +143,18 @@ type Session struct {
 	CreatedAt   time.Time
 	LastSeen    time.Time
 	ExpiresAt   time.Time
+}
+
+type Stage struct {
+	WorkspaceID    uuid.UUID
+	ID             uuid.UUID
+	PipelineID     uuid.UUID
+	Name           string
+	Position       int32
+	WinProbability int16
+	RottingDays    *int32
+	Version        int64
+	CreatedAt      time.Time
 }
 
 type User struct {

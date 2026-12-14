@@ -31,20 +31,29 @@ func (q *Queries) CountBusinessLines(ctx context.Context, arg CountBusinessLines
 
 const createBusinessLine = `-- name: CreateBusinessLine :one
 
-INSERT INTO business_lines (workspace_id, id, name)
-VALUES ($1, $2, $3)
-RETURNING workspace_id, id, name, version, created_at
+INSERT INTO business_lines (workspace_id, id, name, colour, default_currency)
+VALUES ($1, $2, $3, $4, $5)
+RETURNING workspace_id, id, name, version, created_at, colour, default_currency, archived_at
 `
 
 type CreateBusinessLineParams struct {
-	WorkspaceID uuid.UUID
-	ID          uuid.UUID
-	Name        string
+	WorkspaceID     uuid.UUID
+	ID              uuid.UUID
+	Name            string
+	Colour          string
+	DefaultCurrency string
 }
 
-// Business lines (docs/SPEC.md §3.2), minimal for now: a name.
+// Business lines (docs/SPEC.md §3.2): a name, a colour, a default currency; archived lines stay for
+// the records in them.
 func (q *Queries) CreateBusinessLine(ctx context.Context, arg CreateBusinessLineParams) (BusinessLine, error) {
-	row := q.db.QueryRow(ctx, createBusinessLine, arg.WorkspaceID, arg.ID, arg.Name)
+	row := q.db.QueryRow(ctx, createBusinessLine,
+		arg.WorkspaceID,
+		arg.ID,
+		arg.Name,
+		arg.Colour,
+		arg.DefaultCurrency,
+	)
 	var i BusinessLine
 	err := row.Scan(
 		&i.WorkspaceID,
@@ -52,25 +61,62 @@ func (q *Queries) CreateBusinessLine(ctx context.Context, arg CreateBusinessLine
 		&i.Name,
 		&i.Version,
 		&i.CreatedAt,
+		&i.Colour,
+		&i.DefaultCurrency,
+		&i.ArchivedAt,
 	)
 	return i, err
 }
 
+const listBusinessLineColours = `-- name: ListBusinessLineColours :many
+SELECT colour FROM business_lines
+WHERE workspace_id = $1 AND archived_at IS NULL
+`
+
+// The colours of the workspace's lines that are not archived, for the colour a new line gets by default.
+func (q *Queries) ListBusinessLineColours(ctx context.Context, workspaceID uuid.UUID) ([]string, error) {
+	rows, err := q.db.Query(ctx, listBusinessLineColours, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var colour string
+		if err := rows.Scan(&colour); err != nil {
+			return nil, err
+		}
+		items = append(items, colour)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listBusinessLines = `-- name: ListBusinessLines :many
-SELECT workspace_id, id, name, version, created_at FROM business_lines
+SELECT workspace_id, id, name, version, created_at, colour, default_currency, archived_at FROM business_lines
 WHERE workspace_id = $1 AND ($2::boolean OR id = ANY ($3::uuid[]))
+  AND ($4::boolean OR archived_at IS NULL)
 ORDER BY lower(name), id
 `
 
 type ListBusinessLinesParams struct {
-	WorkspaceID uuid.UUID
-	AllLines    bool
-	Lines       []uuid.UUID
+	WorkspaceID     uuid.UUID
+	AllLines        bool
+	Lines           []uuid.UUID
+	IncludeArchived bool
 }
 
-// The workspace's business lines the reader may see: all of them, or only those in lines.
+// The workspace's business lines the reader may see: all of them, or only those in lines; archived
+// ones only when asked for.
 func (q *Queries) ListBusinessLines(ctx context.Context, arg ListBusinessLinesParams) ([]BusinessLine, error) {
-	rows, err := q.db.Query(ctx, listBusinessLines, arg.WorkspaceID, arg.AllLines, arg.Lines)
+	rows, err := q.db.Query(ctx, listBusinessLines,
+		arg.WorkspaceID,
+		arg.AllLines,
+		arg.Lines,
+		arg.IncludeArchived,
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -84,6 +130,9 @@ func (q *Queries) ListBusinessLines(ctx context.Context, arg ListBusinessLinesPa
 			&i.Name,
 			&i.Version,
 			&i.CreatedAt,
+			&i.Colour,
+			&i.DefaultCurrency,
+			&i.ArchivedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -93,4 +142,99 @@ func (q *Queries) ListBusinessLines(ctx context.Context, arg ListBusinessLinesPa
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockBusinessLine = `-- name: LockBusinessLine :one
+SELECT workspace_id, id, name, version, created_at, colour, default_currency, archived_at FROM business_lines
+WHERE workspace_id = $1 AND id = $2
+FOR NO KEY UPDATE
+`
+
+type LockBusinessLineParams struct {
+	WorkspaceID uuid.UUID
+	ID          uuid.UUID
+}
+
+// The business line, locked until the transaction ends: a command that changes the line, or adds a
+// pipeline to it, reads it here. FOR NO KEY UPDATE, so other commands' foreign-key checks on the line
+// go on while it is held.
+func (q *Queries) LockBusinessLine(ctx context.Context, arg LockBusinessLineParams) (BusinessLine, error) {
+	row := q.db.QueryRow(ctx, lockBusinessLine, arg.WorkspaceID, arg.ID)
+	var i BusinessLine
+	err := row.Scan(
+		&i.WorkspaceID,
+		&i.ID,
+		&i.Name,
+		&i.Version,
+		&i.CreatedAt,
+		&i.Colour,
+		&i.DefaultCurrency,
+		&i.ArchivedAt,
+	)
+	return i, err
+}
+
+const setBusinessLineArchived = `-- name: SetBusinessLineArchived :one
+UPDATE business_lines SET archived_at = CASE WHEN $1::boolean THEN now() END, version = version + 1
+WHERE workspace_id = $2 AND id = $3
+RETURNING workspace_id, id, name, version, created_at, colour, default_currency, archived_at
+`
+
+type SetBusinessLineArchivedParams struct {
+	Archived    bool
+	WorkspaceID uuid.UUID
+	ID          uuid.UUID
+}
+
+// Archives the line (now) or restores it.
+func (q *Queries) SetBusinessLineArchived(ctx context.Context, arg SetBusinessLineArchivedParams) (BusinessLine, error) {
+	row := q.db.QueryRow(ctx, setBusinessLineArchived, arg.Archived, arg.WorkspaceID, arg.ID)
+	var i BusinessLine
+	err := row.Scan(
+		&i.WorkspaceID,
+		&i.ID,
+		&i.Name,
+		&i.Version,
+		&i.CreatedAt,
+		&i.Colour,
+		&i.DefaultCurrency,
+		&i.ArchivedAt,
+	)
+	return i, err
+}
+
+const updateBusinessLine = `-- name: UpdateBusinessLine :one
+UPDATE business_lines SET name = $1, colour = $2, default_currency = $3, version = version + 1
+WHERE workspace_id = $4 AND id = $5
+RETURNING workspace_id, id, name, version, created_at, colour, default_currency, archived_at
+`
+
+type UpdateBusinessLineParams struct {
+	Name            string
+	Colour          string
+	DefaultCurrency string
+	WorkspaceID     uuid.UUID
+	ID              uuid.UUID
+}
+
+func (q *Queries) UpdateBusinessLine(ctx context.Context, arg UpdateBusinessLineParams) (BusinessLine, error) {
+	row := q.db.QueryRow(ctx, updateBusinessLine,
+		arg.Name,
+		arg.Colour,
+		arg.DefaultCurrency,
+		arg.WorkspaceID,
+		arg.ID,
+	)
+	var i BusinessLine
+	err := row.Scan(
+		&i.WorkspaceID,
+		&i.ID,
+		&i.Name,
+		&i.Version,
+		&i.CreatedAt,
+		&i.Colour,
+		&i.DefaultCurrency,
+		&i.ArchivedAt,
+	)
+	return i, err
 }

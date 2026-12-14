@@ -5,11 +5,13 @@ import (
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
 
 	"github.com/chaordic-io/crm/server/internal/auth"
 	"github.com/chaordic-io/crm/server/internal/command"
 	"github.com/chaordic-io/crm/server/internal/httpapi"
 	"github.com/chaordic-io/crm/server/internal/money"
+	"github.com/chaordic-io/crm/server/internal/pipeline"
 	"github.com/chaordic-io/crm/server/internal/store"
 	"github.com/chaordic-io/crm/server/internal/workspace"
 )
@@ -18,7 +20,11 @@ import (
 // api/openapi.yaml is generated from them (`make gen`). Each feature adds its commands here. The
 // invite commands run with authSvc, which may be nil where only the definitions are needed.
 func Commands(authSvc *auth.Service) *command.Registry {
-	return command.MustRegistry(append(workspace.Commands(), auth.Commands(authSvc)...)...)
+	cmds := workspace.Commands()
+	cmds = append(cmds, auth.Commands(authSvc)...)
+	// No stage holds deals until the deals feature exists, so stage.delete has none to move.
+	cmds = append(cmds, pipeline.Commands(nil)...)
+	return command.MustRegistry(cmds...)
 }
 
 // MountCommands exposes every command of the runner under /v1 (POST /v1/commands/<name>), for actors
@@ -43,6 +49,27 @@ type BusinessLinesOutput struct {
 	BusinessLines []workspace.BusinessLine `json:"businessLines" nullable:"false"`
 }
 
+// ProductsOutput is the answer of GET /v1/products.
+type ProductsOutput struct {
+	Products []pipeline.Product `json:"products" nullable:"false"`
+}
+
+// PipelinesOutput is the answer of GET /v1/pipelines.
+type PipelinesOutput struct {
+	Pipelines []pipeline.Pipeline `json:"pipelines" nullable:"false"`
+}
+
+// ArchivedInput is the input of a list that leaves archived records out unless asked.
+type ArchivedInput struct {
+	Archived bool `query:"archived" doc:"true: archived ones too"`
+}
+
+// CatalogueInput is the input of the lists of products and pipelines.
+type CatalogueInput struct {
+	BusinessLine uuid.UUID `query:"businessLine" doc:"Only this business line's"`
+	ArchivedInput
+}
+
 // InvitesOutput is the answer of GET /v1/invites.
 type InvitesOutput struct {
 	Invites []auth.Invite `json:"invites" nullable:"false"`
@@ -57,6 +84,7 @@ type CurrenciesOutput struct {
 // definitions are needed (the OpenAPI document).
 func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 	reader := workspace.NewReader(st)
+	catalogue := pipeline.NewReader(st)
 	return []httpapi.Query{
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "members.list", Path: "members", Tag: "membership", Summary: "List the members",
@@ -67,10 +95,31 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 		}),
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "business_lines.list", Path: "business-lines", Tag: "business_line", Summary: "List the business lines you may work in",
-			Description: "Every line for owners, admins and members with all lines (including lines created later); otherwise the member's chosen lines. By name.",
-		}, func(ctx context.Context, actor *command.Actor, _ httpapi.NoInput) (BusinessLinesOutput, error) {
-			l, err := reader.BusinessLines(ctx, actor)
+			Description: "Every line for owners, admins and members with all lines (including lines created later); otherwise the member's chosen lines. By name; archived lines only with archived=true.",
+		}, func(ctx context.Context, actor *command.Actor, in ArchivedInput) (BusinessLinesOutput, error) {
+			l, err := reader.BusinessLines(ctx, actor, in.Archived)
 			return BusinessLinesOutput{BusinessLines: l}, err //nolint:wrapcheck // wrapped by the reader
+		}),
+		httpapi.DefineQuery(&httpapi.QueryInfo{
+			ID: "products.list", Path: "products", Tag: "product", Summary: "List the products",
+			Description: "The products of the business lines you may work in, by line and name; archived ones only with archived=true.",
+		}, func(ctx context.Context, actor *command.Actor, in CatalogueInput) (ProductsOutput, error) {
+			p, err := catalogue.Products(ctx, actor, pipeline.Filter{BusinessLine: in.BusinessLine, Archived: in.Archived})
+			return ProductsOutput{Products: p}, err //nolint:wrapcheck // wrapped by the reader
+		}),
+		httpapi.DefineQuery(&httpapi.QueryInfo{
+			ID: "pipelines.list", Path: "pipelines", Tag: "pipeline", Summary: "List the pipelines with their stages",
+			Description: "The pipelines of the business lines you may work in, by line and position, each with its stages in order; archived ones only with archived=true.",
+		}, func(ctx context.Context, actor *command.Actor, in CatalogueInput) (PipelinesOutput, error) {
+			p, err := catalogue.Pipelines(ctx, actor, pipeline.Filter{BusinessLine: in.BusinessLine, Archived: in.Archived})
+			return PipelinesOutput{Pipelines: p}, err //nolint:wrapcheck // wrapped by the reader
+		}),
+		httpapi.DefineQuery(&httpapi.QueryInfo{
+			ID: "lost_reasons.list", Path: "lost-reasons", Tag: "lost_reason", Summary: "List the lost reasons",
+			Description: "The workspace's reasons for losing a deal, in order; archived ones only with archived=true.",
+		}, func(ctx context.Context, actor *command.Actor, in ArchivedInput) (pipeline.LostReasonsOutput, error) {
+			r, err := catalogue.LostReasons(ctx, actor, in.Archived)
+			return pipeline.LostReasonsOutput{LostReasons: r}, err //nolint:wrapcheck // wrapped by the reader
 		}),
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "invites.list", Path: "invites", Tag: "invite", Permission: command.PermMembers, Summary: "List the open invites",

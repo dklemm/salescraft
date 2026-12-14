@@ -26,6 +26,7 @@
     "all": "Tutte le linee di business, anche quelle future",
     "chosen": "Solo le linee di business selezionate",
     "noLines": "Non ci sono ancora linee di business.",
+    "archivedLine": "{name} (archiviata)",
     "fixedForRole": "Proprietari e amministratori hanno sempre accesso a tutte le linee di business."
   },
   "invites": {

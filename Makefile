@@ -71,7 +71,7 @@ lint-api:
 		echo "oasdiff: no earlier $(OPENAPI) to compare with; skipped"; \
 	else \
 		echo "oasdiff: $(OPENAPI) against $$base"; \
-		cd server && $(OASDIFF) breaking --fail-on ERR <(git show "$$base:$(OPENAPI)") ../$(OPENAPI); \
+		cd server && $(OASDIFF) breaking --fail-on ERR --err-ignore ../api/oasdiff-ignore.txt <(git show "$$base:$(OPENAPI)") ../$(OPENAPI); \
 	fi
 
 test-server:

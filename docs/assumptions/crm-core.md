@@ -103,4 +103,156 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "server/internal/httpapi/commands.go", "lens": "behaviour", "title": "A query reader's own invalid_input refusal is answered as a body error of a command", "unit": "server-core"} -->
 
+- [ ] **A16. What are the twelve named line colours?** — built (task crm-core/02 · server/internal/workspace/business_line.go (Colours); server/migrations/00005_pipelines.sql CHECK; docs/SPEC.md R-3.2.1)
+  The proposal says 'one of the design system's 12 named line colours', but the design-system proposal names none.
+  - [x] indigo, blue, cyan, teal, green, lime, amber, orange, tomato, pink, violet, brown (Radix-style names that avoid plain red, so lines don't read as errors) _(recommended, built)_
+  - [ ] Let the design system define the names first and change the data here to match
+  - [ ] Free hex colours chosen per line
+  - [ ] Other:
+
+- [ ] **A17. Which colour and currency does a new line get when none is chosen?** — built (task crm-core/02 · server/internal/workspace/business_line.go (defaultColour, DefaultCurrency, lineDefaults); docs/SPEC.md R-3.2.1)
+  The new fields have to be optional, because adding a required request field would be a breaking API change.
+  - [x] Colour: the first one no line in use has, then the colours in turn. Currency: the usual one for the workspace's default locale (USD for en-US, GBP for en-GB, CHF for de-CH, SEK, NOK, DKK; EUR for the others) _(recommended, built)_
+  - [ ] Make both required on business_line.create
+  - [ ] Always EUR and indigo
+  - [ ] Other:
+
+- [ ] **A18. Can an archived line, product, pipeline or lost reason be changed?** — built (task crm-core/02 · server/internal/pipeline/*.go, server/internal/workspace/business_line.go; docs/SPEC.md §3.2)
+  The spec says archived records stay but does not say whether they can still be edited.
+  - [x] No: 409 <thing>_archived until it is restored. Archiving something already archived (or restoring a line in use) succeeds and changes nothing _(recommended, built)_
+  - [ ] Yes: archiving only hides it from lists
+  - [ ] Other:
+
+- [ ] **A19. What is the pipeline created together with a business line called?** — built (task crm-core/02 · server/internal/workspace/business_line.go createBusinessLine; docs/SPEC.md R-3.2.2)
+  Answer A3 creates both in one step but does not name the pipeline.
+  - [x] The line's own name _(recommended, built)_
+  - [ ] The template's name, localised (for example 'Consulting pipeline')
+  - [ ] A name the person types in the dialog
+  - [ ] Other:
+
+- [ ] **A20. Which stages, win probabilities and rotting thresholds do the templates have?** — built (task crm-core/02 · server/internal/pipeline/templates.go; server/internal/i18n/locales/*.json; docs/SPEC.md R-3.2.5)
+  The proposal names the templates but not their stages. A test pins the code to the spec table.
+  - [x] consulting: Lead in 10%/14d, Discovery 20/14, Proposal sent 50/21, Negotiation 70/14, Contract sent 90/7. saas_sales: Qualified 10/14, Demo 25/14, Trial 40/21, Proposal 60/14, Negotiation 80/14. generic: Qualified 10/14, Contact made 20/14, Meeting scheduled 40/14, Proposal made 60/21, Negotiation 80/14 _(recommended, built)_
+  - [ ] Pipedrive's default stages for every template
+  - [ ] Other:
+
+- [ ] **A21. When does a workspace get its six standard lost reasons, and in which language?** — built (task crm-core/02 · server/internal/pipeline/templates.go seedLostReasons; docs/SPEC.md R-3.2.7)
+  Answer A2 says the list is seeded but not when. Doing it with the first pipeline also covers workspaces created before this step.
+  - [x] With its first pipeline, if it has no lost reasons yet, in the language of the person creating it _(recommended, built)_
+  - [ ] When the workspace is created, in its default locale (workspaces that already exist would need a migration)
+  - [ ] Other:
+
+- [ ] **A22. How does the API say a stage never rots?** — built (task crm-core/02 · server/internal/pipeline/pipeline.go Stage, stages.go; docs/SPEC.md R-3.2.6)
+  stage.update changes only the fields given, so null cannot both mean 'unchanged' and 'never rots'.
+  - [x] rottingDays 0 means never (stored as NULL in the database) _(recommended, built)_
+  - [ ] A nullable rottingDays, which would need a separate 'clear' flag on stage.update
+  - [ ] Other:
+
+- [ ] **A23. In which language are template stage names written when an agent or crmd creates the pipeline?** — built (task crm-core/02 · server/internal/pipeline/templates.go localeOf; docs/SPEC.md R-3.2.5)
+  The proposal says 'the creating person's locale' but agents and crmd have no locale.
+  - [x] The workspace's default locale (people get their own locale) _(recommended, built)_
+  - [ ] Always en-US
+  - [ ] Other:
+
+- [ ] **A24. Do products, pipelines and lost reasons get a restore command?** — built (task crm-core/02 · server/internal/pipeline; docs/tasks/crm-core/02-lines-products-pipelines-stages.md (Built))
+  Only business lines have restore in the design, so something archived by mistake cannot be brought back.
+  - [x] No, only archive, as the proposal's command table lists _(recommended, built)_
+  - [ ] Add product.restore, pipeline.restore and lost_reason.restore
+  - [ ] Other:
+
+- [ ] **A25. Does a member with only some lines see the products and pipelines of the other lines?** — built (task crm-core/02 · server/internal/pipeline/queries.go; docs/SPEC.md §3.2 (Queries))
+  R-2.6 hides deals, leads and relationships of other lines but says nothing about the catalogue.
+  - [x] No, they see only their own lines' products and pipelines; lost reasons belong to the whole workspace _(recommended, built)_
+  - [ ] Yes, the catalogue is workspace-wide
+  - [ ] Other:
+
+- [ ] **A26. What are the twelve named line colours?** — built (task crm-core/02 · server/internal/workspace/business_line.go (Colours); server/migrations/00005_pipelines.sql CHECK; docs/SPEC.md R-3.2.1)
+  The proposal says 'one of the design system's 12 named line colours', but the design-system proposal names none.
+  - [x] indigo, blue, cyan, teal, green, lime, amber, orange, tomato, pink, violet, brown (Radix-style names that avoid plain red, so lines don't read as errors) _(recommended, built)_
+  - [ ] Let the design system define the names first and change the data here to match
+  - [ ] Free hex colours chosen per line
+  - [ ] Other:
+
+- [ ] **A27. Which colour and currency does a new line get when none is chosen?** — built (task crm-core/02 · server/internal/workspace/business_line.go (defaultColour, DefaultCurrency, lineDefaults); docs/SPEC.md R-3.2.1)
+  The new fields have to be optional, because adding a required request field would be a breaking API change.
+  - [x] Colour: the first one no line in use has, then the colours in turn. Currency: the usual one for the workspace's default locale (USD for en-US, GBP for en-GB, CHF for de-CH, SEK, NOK, DKK; EUR for the others) _(recommended, built)_
+  - [ ] Make both required on business_line.create
+  - [ ] Always EUR and indigo
+  - [ ] Other:
+
+- [ ] **A28. Can an archived line, product, pipeline or lost reason be changed?** — built (task crm-core/02 · server/internal/pipeline/*.go, server/internal/workspace/business_line.go; docs/SPEC.md §3.2)
+  The spec says archived records stay but does not say whether they can still be edited.
+  - [x] No: 409 <thing>_archived until it is restored. Archiving something already archived (or restoring a line in use) succeeds and changes nothing _(recommended, built)_
+  - [ ] Yes: archiving only hides it from lists
+  - [ ] Other:
+
+- [ ] **A29. What is the pipeline created together with a business line called?** — built (task crm-core/02 · server/internal/workspace/business_line.go createBusinessLine; docs/SPEC.md R-3.2.2)
+  Answer A3 creates both in one step but does not name the pipeline.
+  - [x] The line's own name _(recommended, built)_
+  - [ ] The template's name, localised (for example 'Consulting pipeline')
+  - [ ] A name the person types in the dialog
+  - [ ] Other:
+
+- [ ] **A30. Which stages, win probabilities and rotting thresholds do the templates have?** — built (task crm-core/02 · server/internal/pipeline/templates.go; server/internal/i18n/locales/*.json; docs/SPEC.md R-3.2.5)
+  The proposal names the templates but not their stages. A test pins the code to the spec table.
+  - [x] consulting: Lead in 10%/14d, Discovery 20/14, Proposal sent 50/21, Negotiation 70/14, Contract sent 90/7. saas_sales: Qualified 10/14, Demo 25/14, Trial 40/21, Proposal 60/14, Negotiation 80/14. generic: Qualified 10/14, Contact made 20/14, Meeting scheduled 40/14, Proposal made 60/21, Negotiation 80/14 _(recommended, built)_
+  - [ ] Pipedrive's default stages for every template
+  - [ ] Other:
+
+- [ ] **A31. When does a workspace get its six standard lost reasons, and in which language?** — built (task crm-core/02 · server/internal/pipeline/templates.go seedLostReasons; docs/SPEC.md R-3.2.7)
+  Answer A2 says the list is seeded but not when. Doing it with the first pipeline also covers workspaces created before this step.
+  - [x] With its first pipeline, if it has no lost reasons yet, in the language of the person creating it _(recommended, built)_
+  - [ ] When the workspace is created, in its default locale (workspaces that already exist would need a migration)
+  - [ ] Other:
+
+- [ ] **A32. How does the API say a stage never rots?** — built (task crm-core/02 · server/internal/pipeline/pipeline.go Stage, stages.go; docs/SPEC.md R-3.2.6)
+  stage.update changes only the fields given, so null cannot both mean 'unchanged' and 'never rots'.
+  - [x] rottingDays 0 means never (stored as NULL in the database) _(recommended, built)_
+  - [ ] A nullable rottingDays, which would need a separate 'clear' flag on stage.update
+  - [ ] Other:
+
+- [ ] **A33. In which language are template stage names written when an agent or crmd creates the pipeline?** — built (task crm-core/02 · server/internal/pipeline/templates.go localeOf; docs/SPEC.md R-3.2.5)
+  The proposal says 'the creating person's locale' but agents and crmd have no locale.
+  - [x] The workspace's default locale (people get their own locale) _(recommended, built)_
+  - [ ] Always en-US
+  - [ ] Other:
+
+- [ ] **A34. Do products, pipelines and lost reasons get a restore command?** — built (task crm-core/02 · server/internal/pipeline; docs/tasks/crm-core/02-lines-products-pipelines-stages.md (Built))
+  Only business lines have restore in the design, so something archived by mistake cannot be brought back.
+  - [x] No, only archive, as the proposal's command table lists _(recommended, built)_
+  - [ ] Add product.restore, pipeline.restore and lost_reason.restore
+  - [ ] Other:
+
+- [ ] **A35. Does a member with only some lines see the products and pipelines of the other lines?** — built (task crm-core/02 · server/internal/pipeline/queries.go; docs/SPEC.md §3.2 (Queries))
+  R-2.6 hides deals, leads and relationships of other lines but says nothing about the catalogue.
+  - [x] No, they see only their own lines' products and pipelines; lost reasons belong to the whole workspace _(recommended, built)_
+  - [ ] Yes, the catalogue is workspace-wide
+  - [ ] Other:
+
+- [ ] **A36. Pipelines, stages and products of an archived business line can still be changed and added to** — built (server/internal/pipeline/pipelines.go:475)
+  Review (behaviour): R-3.2.1 says an archived line has nothing added to it and is not changed until business_line.restore. The code only refuses product.create and pipeline.create, because LockLine checks the line's archivedAt. lockOpenPipeline (pipelines.go:475), lockStage (stages.go:291) and lockProduct (products.go:328) never look at the line. Example: an owner archives line L. stage.create on one of L's pipelines still adds a stage (createStage -> lockOpenPipeline only checks the pipeline's own archivedAt). stage.update, stage.reorder, stage.delete, pipeline.update, pipeline.archive, product.update and product.archive also succeed on L's records. Assumption A28 covers archived products, pipelines and lost reasons themselves. It does not say whether the records of an archived line are frozen too, so a user may see changes in a line they took out of use.
+  - [x] Freeze the line's whole catalogue. Lock the line (LockLine, which already returns ErrBusinessLineArchived) in lockOpenPipeline, lockStage and lockProduct for the commands that change records, add one test per command that asserts 409 business_line_archived after business_line.archive, and list the choice under A28 in docs/assumptions/crm-core.md. _(recommended, built)_
+  - [ ] Current: only new products and pipelines are refused in an archived line; its existing pipelines, stages and products can still be changed, and stages can be added
+  - [ ] Freeze the line's whole catalogue: every product, pipeline and stage command on a record of an archived line answers 409 business_line_archived until the line is restored
+  - [ ] Refuse additions only (stage.create, product.create, pipeline.create) and allow renames and archiving
+  - [ ] Other:
+  <!-- review: {"file": "server/internal/pipeline/pipelines.go", "lens": "behaviour", "title": "Pipelines, stages and products of an archived business line can still be changed and added to", "unit": "server-crm"} -->
+
+- [ ] **A37. stage.update does not raise the pipeline's version, but R-3.2.6 says every change to its stages does** — built (server/internal/pipeline/stages.go:129)
+  Review (behaviour): R-3.2.6 says the pipeline's version is raised by 'every change to its stages'. updateStage writes only the stage and never calls touched(), so renaming a stage or changing its win probability or rotting threshold leaves Pipeline.version unchanged. The field's doc in pipeline.go:114 narrows this to 'added, removed or reordered'. Example: a client caches GET /v1/pipelines by pipeline version (stages are embedded in Pipeline). After another admin renames a stage, the client keeps the old stage name because the pipeline still reports the same version. A stage.reorder sent with the old pipeline version also succeeds.
+  - [x] In updateStage, call TouchPipeline when changes is not empty, so the pipeline's version changes whenever its embedded stages do. Test that stage.update raises Pipeline.version, and keep the spec wording as it is. _(recommended, built)_
+  - [ ] Current: only stage create, delete and reorder raise the pipeline's version, and the spec wording is narrowed to match
+  - [ ] stage.update also raises the pipeline's version (call touched() in updateStage), so the version of the Pipeline object, which embeds its stages, is a reliable freshness marker
+  - [ ] Other:
+  <!-- review: {"file": "server/internal/pipeline/stages.go", "lens": "behaviour", "title": "stage.update does not raise the pipeline's version, but R-3.2.6 says every change to its stages does", "unit": "server-crm"} -->
+
+- [ ] **A38. With archived lines now left out of GET /v1/business-lines, the members page cannot name or show archived lines in a member's access** — built (web/src/api/queries.ts:98)
+  Review (behaviour): This change makes GET /v1/business-lines leave out archived lines unless ?archived=true is set (R-3.2.1). useBusinessLines calls it without the flag. On the members page, a member whose chosen access includes an archived line falls back in labels.ts to the count wording ('2 lines') even for an owner who can see every line. The comment there explains the fallback as 'lines the reader may not see', which is no longer the only cause. In the member editor, AccessPicker shows no checkbox for the archived line, but toggle() keeps its id, so a save silently grants access to it again and nobody can remove it. The spec does not say how archived lines appear in a member's access, or whether they can be granted or removed there.
+  - [x] Option 2: name archived lines in labels and let the editor untick them, but never offer them to grant. This needs a separate query key for the archived=true list so the line switcher keeps showing only lines in use. Add a Members test with a member whose access includes an archived line. _(recommended, built)_
+  - [ ] Current: the members page lists only lines in use; archived lines in a member's access are unnamed and cannot be seen or removed in the editor
+  - [ ] The members page fetches lines with archived=true (under its own query key) to name them in labels. AccessPicker shows an archived line the member already has, marked archived, so it can be unticked, but does not offer it to members who lack it
+  - [ ] Archiving a line removes it from every member's chosen access on the server
+  - [ ] Other:
+  <!-- review: {"file": "web/src/api/queries.ts", "lens": "behaviour", "title": "With archived lines now left out of GET /v1/business-lines, the members page cannot name or show archived lines in a member's access", "unit": "web"} -->
+
 ## Settled

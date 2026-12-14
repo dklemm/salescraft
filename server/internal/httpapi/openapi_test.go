@@ -2,6 +2,7 @@ package httpapi_test
 
 import (
 	"bytes"
+	"context"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -225,5 +226,65 @@ func TestAuthRoutesAreInTheSpec(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+// childInput's If-Match carries its parent's version; reorderInput's carries none.
+type (
+	childInput   struct{}
+	reorderInput struct{}
+)
+
+func (childInput) VersionOf() string   { return "parent" }
+func (reorderInput) VersionOf() string { return command.NoVersion }
+
+// If-Match names the record whose version it carries when the input says (command.VersionOwner), and
+// a command that checks no version (NoVersion) is offered no If-Match at all.
+func TestIfMatchParameterFollowsTheCommand(t *testing.T) {
+	reg := command.MustRegistry(
+		command.Define(command.Info{Name: "thing.plain", Permission: command.PermData, Summary: "Plain"},
+			func(context.Context, command.Tx, *command.Actor, emptyInput) (emptyOutput, []command.EntityRef, error) {
+				return emptyOutput{}, nil, nil
+			}),
+		command.Define(command.Info{Name: "thing.child", Permission: command.PermData, Summary: "Child"},
+			func(context.Context, command.Tx, *command.Actor, childInput) (emptyOutput, []command.EntityRef, error) {
+				return emptyOutput{}, nil, nil
+			}),
+		command.Define(command.Info{Name: "thing.reorder", Permission: command.PermData, Summary: "Reorder"},
+			func(context.Context, command.Tx, *command.Actor, reorderInput) (emptyOutput, []command.EntityRef, error) {
+				return emptyOutput{}, nil, nil
+			}),
+	)
+	data, err := httpapi.Spec(reg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Paths map[string]map[string]struct {
+			Parameters []struct {
+				Name        string `yaml:"name"`
+				Description string `yaml:"description"`
+			} `yaml:"parameters"`
+		} `yaml:"paths"`
+	}
+	if err := yaml.Unmarshal(data, &doc); err != nil {
+		t.Fatal(err)
+	}
+	ifMatch := func(name string) (string, bool) {
+		for _, p := range doc.Paths[httpapi.CommandPathPrefix+name]["post"].Parameters {
+			if p.Name == httpapi.HeaderIfMatch {
+				return p.Description, true
+			}
+		}
+		return "", false
+	}
+	if d, ok := ifMatch("thing.plain"); !ok || !strings.HasPrefix(d, "The version of the record you read") {
+		t.Errorf("thing.plain If-Match %q, %v", d, ok)
+	}
+	if d, ok := ifMatch("thing.child"); !ok || !strings.HasPrefix(d, "The version of the parent you read") {
+		t.Errorf("thing.child If-Match %q, %v", d, ok)
+	}
+	if d, ok := ifMatch("thing.reorder"); ok {
+		t.Errorf("thing.reorder offers If-Match %q", d)
 	}
 }

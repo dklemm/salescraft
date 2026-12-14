@@ -13,6 +13,7 @@ import (
 	"github.com/chaordic-io/crm/server/internal/command"
 	"github.com/chaordic-io/crm/server/internal/httpapi"
 	"github.com/chaordic-io/crm/server/internal/money"
+	"github.com/chaordic-io/crm/server/internal/pipeline"
 	"github.com/chaordic-io/crm/server/internal/store"
 	"github.com/chaordic-io/crm/server/internal/testutil"
 	"github.com/chaordic-io/crm/server/internal/workspace"
@@ -53,14 +54,23 @@ func TestCommandsAreMountedUnderV1(t *testing.T) {
 	}
 }
 
-// The workspace and invite commands are exposed; the operator command that creates workspaces and
-// the sign-in commands (run by the auth service as the person signing in) are not.
+// The workspace, invite and catalogue commands are exposed; the operator command that creates
+// workspaces and the sign-in commands (run by the auth service as the person signing in) are not.
 func TestCommandsHoldTheWorkspaceCommands(t *testing.T) {
 	var names []string
 	for _, c := range Commands(nil).All() {
 		names = append(names, c.Info().Name)
 	}
-	want := []string{"business_line.create", "invite.create", "invite.revoke", "membership.change", "membership.change_access", "membership.change_role", "membership.remove", "user.set_locale", "workspace.rename"}
+	want := []string{
+		"business_line.archive", "business_line.create", "business_line.restore", "business_line.update",
+		"invite.create", "invite.revoke",
+		"lost_reason.archive", "lost_reason.create", "lost_reason.reorder", "lost_reason.update",
+		"membership.change", "membership.change_access", "membership.change_role", "membership.remove",
+		"pipeline.archive", "pipeline.create", "pipeline.update",
+		"product.archive", "product.create", "product.update",
+		"stage.create", "stage.delete", "stage.reorder", "stage.update",
+		"user.set_locale", "workspace.rename",
+	}
 	if !slices.Equal(names, want) {
 		t.Errorf("commands %v, want %v", names, want)
 	}
@@ -180,6 +190,42 @@ func TestQueriesOverREST(t *testing.T) {
 	}
 	if !found {
 		t.Errorf("JPY with exponent 0 not in %v", currencies)
+	}
+
+	// The catalogue: a line created with its first pipeline, read back over REST (R-3.2.2).
+	owner, aerr := workspace.ActorFor(t.Context(), st, out.Workspace.ID, out.Owner.ID)
+	if aerr != nil {
+		t.Fatal(aerr)
+	}
+	res, rerr := command.NewLayer(st, Commands(svc)).Run(t.Context(), owner, "business_line.create",
+		workspace.CreateBusinessLineInput{Name: "Advisory", PipelineTemplate: pipeline.TemplateConsulting}, command.Options{})
+	if rerr != nil {
+		t.Fatal(rerr)
+	}
+	line, _ := res.Output.(workspace.BusinessLine)
+	list := func(m map[string]any, key string) []any {
+		l, _ := m[key].([]any)
+		return l
+	}
+	status, body = query("/v1/pipelines?businessLine=" + line.ID.String())
+	pipelines := list(body, "pipelines")
+	if status != http.StatusOK || len(pipelines) != 1 {
+		t.Fatalf("pipelines: %d %v", status, body)
+	}
+	if p, _ := pipelines[0].(map[string]any); p["name"] != "Advisory" || p["motionType"] != "consulting" || len(list(p, "stages")) != 5 {
+		t.Errorf("pipeline %v", p)
+	}
+	if status, body = query("/v1/lost-reasons"); status != http.StatusOK || len(list(body, "lostReasons")) != 6 {
+		t.Errorf("lost reasons: %d %v", status, body)
+	}
+	if status, body = query("/v1/products?archived=true"); status != http.StatusOK || body["products"] == nil {
+		t.Errorf("products: %d %v", status, body)
+	}
+	if status, body = query("/v1/business-lines?archived=true"); status != http.StatusOK || len(list(body, "businessLines")) != 1 {
+		t.Errorf("business lines: %d %v", status, body)
+	}
+	if status, body = query("/v1/pipelines?businessLine=abc"); status != http.StatusUnprocessableEntity || body["code"] != "invalid_input" {
+		t.Errorf("a malformed line id: %d %v", status, body)
 	}
 }
 

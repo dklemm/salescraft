@@ -174,7 +174,7 @@ func TestLineAccessProperty(t *testing.T) {
 					rt.Fatalf("%s (all lines %v, chosen %v) sees record of line %s: %v", p.role, p.all, p.chosen, r.line, ok)
 				}
 			}
-			visibleLines, err := e.reader.BusinessLines(context.Background(), actor)
+			visibleLines, err := e.reader.BusinessLines(context.Background(), actor, false)
 			if err != nil {
 				rt.Fatal(err)
 			}

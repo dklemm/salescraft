@@ -45,7 +45,8 @@ func TestMembersConstraints(t *testing.T) {
 	}
 
 	ws := newWorkspace(t, s)
-	const insertLine = "INSERT INTO business_lines (workspace_id, id, name) VALUES ($1, $2, $3)"
+	// Migration 5 added the colour and the default currency (docs/SPEC.md §4.4); catalogue_test.go checks them.
+	const insertLine = "INSERT INTO business_lines (workspace_id, id, name, colour, default_currency) VALUES ($1, $2, $3, 'indigo', 'EUR')"
 	for _, c := range []struct{ what, name string }{
 		{"a blank name", "   "},
 		{"a padded name", " Consulting"},

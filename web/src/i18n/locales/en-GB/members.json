@@ -26,6 +26,7 @@
     "all": "All business lines, including future ones",
     "chosen": "Only selected business lines",
     "noLines": "There are no business lines yet.",
+    "archivedLine": "{name} (archived)",
     "fixedForRole": "Owners and admins always have access to all business lines."
   },
   "invites": {

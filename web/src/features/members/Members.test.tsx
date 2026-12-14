@@ -3,7 +3,17 @@ import userEvent from '@testing-library/user-event';
 
 import type { Me } from '../../api/client';
 import { keys } from '../../api/queries';
-import { fakeServer, json, LINE_A, LINE_B, me, member, problem, type FakeServer } from '../../test/fakeApi';
+import {
+  fakeServer,
+  json,
+  LINE_A,
+  LINE_B,
+  LINE_OLD,
+  me,
+  member,
+  problem,
+  type FakeServer,
+} from '../../test/fakeApi';
 import { renderWith } from '../../test/render';
 import { Members } from './Members';
 
@@ -131,6 +141,62 @@ describe('Members', () => {
       { membershipId: mia.id, role: 'member', allLines: false, businessLines: [LINE_A.id, LINE_B.id] },
     ]);
     expect(sent[0]?.headers.get('If-Match')).toBe('"3"');
+  });
+
+  // An archived line in a member's access is named, and can be unticked but is never offered to grant
+  // (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md, review finding web#1).
+  describe('with an archived line', () => {
+    const leo = member('Leo', 'member', { allLines: false, businessLines: [LINE_A.id, LINE_OLD.id] });
+    function withArchived(): FakeServer {
+      const s = server();
+      s.on('GET /v1/members', json(200, { members: [olive, mia, leo] }));
+      s.on('GET /v1/business-lines', (sent) =>
+        json(200, {
+          businessLines:
+            sent.query.get('archived') === 'true' ? [LINE_A, LINE_B, LINE_OLD] : [LINE_A, LINE_B],
+        }),
+      );
+      s.on(CHANGE, json(200, { ...leo, version: 4 }));
+      return s;
+    }
+
+    it('names the archived line in the list', async () => {
+      show(me('owner'), withArchived());
+      const team = await screen.findByRole('region', { name: 'Team' });
+      await waitFor(() => {
+        expect(within(team).getAllByRole('listitem')[2]).toHaveTextContent('Consulting and Training');
+      });
+    });
+
+    it('lets the archived line be unticked, and keeps it listed', async () => {
+      const s = show(me('owner'), withArchived());
+      const { user, editor } = await edit('Leo');
+      const old = await within(editor).findByLabelText('Training (archived)');
+      expect(old).toBeChecked();
+      await user.click(old);
+      expect(within(editor).getByLabelText('Training (archived)')).not.toBeChecked();
+      await user.click(within(editor).getByRole('button', { name: 'Save' }));
+      await waitFor(() => {
+        expect(s.to(CHANGE)).toHaveLength(1);
+      });
+      expect(s.to(CHANGE)[0]?.body).toEqual({
+        membershipId: leo.id,
+        role: 'member',
+        allLines: false,
+        businessLines: [LINE_A.id],
+      });
+    });
+
+    it('never offers the archived line to a member without it, nor in an invitation', async () => {
+      show(me('owner'), withArchived());
+      const { user, editor } = await edit('Mia');
+      await within(editor).findByLabelText('Product X');
+      expect(within(editor).queryByLabelText(/Training/)).not.toBeInTheDocument();
+      const form = screen.getByRole('region', { name: 'Invite someone' });
+      await user.click(within(form).getByLabelText('Only selected business lines'));
+      await within(form).findByLabelText('Product X');
+      expect(within(form).queryByLabelText(/Training/)).not.toBeInTheDocument();
+    });
   });
 
   it('makes a member an admin, with all lines', async () => {

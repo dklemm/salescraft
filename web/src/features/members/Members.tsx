@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { Me, Role, Schemas } from '../../api/client';
 import {
-  useBusinessLines,
+  useAllBusinessLines,
   useChangeMembership,
   useInvites,
   useMembers,
@@ -28,12 +28,14 @@ export function Members({ me }: { me: Me }) {
   const { t } = useTranslation('members');
   const admin = me.role === 'owner' || me.role === 'admin';
   const members = useMembers();
-  const lines = useBusinessLines();
+  // Archived lines too, to name them in a member's access; an invitation offers only lines in use.
+  const lines = useAllBusinessLines();
   const known = lines.data ?? [];
+  const inUse = known.filter((l) => l.archivedAt === undefined);
   return (
     <>
       <h1>{t('title')}</h1>
-      {admin ? <InviteForm myRole={me.role} lines={known} /> : null}
+      {admin ? <InviteForm myRole={me.role} lines={inUse} /> : null}
       <section aria-labelledby="members-list" className="card">
         <h2 id="members-list">{t('list.title')}</h2>
         {members.isError ? <ErrorMessage error={members.error} /> : null}

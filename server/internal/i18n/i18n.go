@@ -1,5 +1,6 @@
-// Package i18n holds the server's own texts for people, the emails it sends, in every supported
-// locale (docs/SPEC.md §5.2), one catalogue per locale in locales/<locale>.json. Every catalogue has
+// Package i18n holds the server's own texts for people in every supported locale (docs/SPEC.md §5.2):
+// the emails it sends, and the names a new workspace's data starts with (pipeline template stages,
+// lost reasons; package pipeline), one catalogue per locale in locales/<locale>.json. Every catalogue has
 // the same keys with the same {placeholders}; each is written for its market (CLAUDE.md
 // "Translations are written for the market, not translated").
 package i18n

@@ -26,6 +26,7 @@
     "all": "Tous les pôles d’activité, y compris les futurs",
     "chosen": "Uniquement les pôles d’activité sélectionnés",
     "noLines": "Il n’existe encore aucun pôle d’activité.",
+    "archivedLine": "{name} (archivé)",
     "fixedForRole": "Les propriétaires et les administrateurs ont toujours accès à tous les pôles d’activité."
   },
   "invites": {

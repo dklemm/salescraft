@@ -127,6 +127,57 @@ var fixtures = map[string]fixture{
 			})
 		},
 	},
+	"products": {
+		parents: lineParent,
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			_, err := q.CreateProduct(ctx, db.CreateProductParams{
+				WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), BusinessLineID: p["business_lines"], Name: "Product",
+			})
+			return err
+		},
+	},
+	"pipelines": {
+		parents: lineParent,
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			_, err := insertPipeline(ctx, q, workspace, p["business_lines"])
+			return err
+		},
+	},
+	"stages": {
+		parents: func(ctx context.Context, q *db.Queries, workspace uuid.UUID) (parents, error) {
+			line, err := insertBusinessLine(ctx, q, workspace)
+			if err != nil {
+				return nil, err
+			}
+			pipeline, err := insertPipeline(ctx, q, workspace, line)
+			return parents{"pipelines": pipeline}, err
+		},
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			_, err := q.CreateStage(ctx, db.CreateStageParams{
+				WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), PipelineID: p["pipelines"], Name: "Stage " + uuid.NewString(), WinProbability: 50,
+			})
+			return err
+		},
+	},
+	"lost_reasons": {parents: noParents, insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, _ parents) error {
+		_, err := q.CreateLostReason(ctx, db.CreateLostReasonParams{WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), Label: "Reason " + uuid.NewString()})
+		return err
+	}},
+	"event_lines": {
+		parents: func(ctx context.Context, q *db.Queries, workspace uuid.UUID) (parents, error) {
+			event, err := insertEvent(ctx, q, workspace)
+			if err != nil {
+				return nil, err
+			}
+			line, err := insertBusinessLine(ctx, q, workspace)
+			return parents{"events": event, "business_lines": line}, err
+		},
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			return q.InsertEventLines(ctx, db.InsertEventLinesParams{
+				WorkspaceID: workspace, EventID: p["events"], Lines: []uuid.UUID{p["business_lines"]},
+			})
+		},
+	},
 	"password_tokens": {
 		parents: func(ctx context.Context, q *db.Queries, _ uuid.UUID) (parents, error) {
 			user, err := insertUser(ctx, q)
@@ -162,7 +213,24 @@ func insertInvite(ctx context.Context, q *db.Queries, workspace, invitedBy uuid.
 // insertBusinessLine inserts a business line with a unique name in the workspace and returns its id.
 func insertBusinessLine(ctx context.Context, q *db.Queries, workspace uuid.UUID) (uuid.UUID, error) {
 	id := uuid.Must(uuid.NewV7())
-	_, err := q.CreateBusinessLine(ctx, db.CreateBusinessLineParams{WorkspaceID: workspace, ID: id, Name: "Line " + id.String()})
+	_, err := q.CreateBusinessLine(ctx, db.CreateBusinessLineParams{
+		WorkspaceID: workspace, ID: id, Name: "Line " + id.String(), Colour: "indigo", DefaultCurrency: "EUR",
+	})
+	return id, err
+}
+
+// lineParent is the parents of a row of a business line: a new line.
+func lineParent(ctx context.Context, q *db.Queries, workspace uuid.UUID) (parents, error) {
+	line, err := insertBusinessLine(ctx, q, workspace)
+	return parents{"business_lines": line}, err
+}
+
+// insertPipeline inserts a pipeline with a unique name in the line and returns its id.
+func insertPipeline(ctx context.Context, q *db.Queries, workspace, line uuid.UUID) (uuid.UUID, error) {
+	id := uuid.Must(uuid.NewV7())
+	_, err := q.CreatePipeline(ctx, db.CreatePipelineParams{
+		WorkspaceID: workspace, ID: id, BusinessLineID: line, Name: "Pipeline " + id.String(), MotionType: "generic",
+	})
 	return id, err
 }
 
