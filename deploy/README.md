@@ -64,7 +64,7 @@ services:
     environment:
       CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN}
       CRM_BASE_DOMAIN: ${CRM_BASE_DOMAIN}   # the same value as in the CRM's deploy/.env
-      CRM_EDGE_ALIAS: ${CRM_EDGE_ALIAS}     # likewise (crmd's name on edge; default crm-crmd)
+      CRM_EDGE_ALIAS: ${CRM_EDGE_ALIAS:-crm-crmd}   # likewise (crmd's name on edge; empty or unset gives crm-crmd)
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./sites:/etc/caddy/sites:ro

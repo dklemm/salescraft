@@ -1,7 +1,7 @@
 ---
 title: 'Change: Which configuration variables are required at start → Other: "DB password at least. We should also allow email t'
 proposal: docs/proposals/foundation.md
-status: ready                # draft | ready | building | built | blocked | dropped
+status: built                # draft | ready | building | built | blocked | dropped
 owns: [server/internal/config/, server/internal/app/, server/cmd/] # the paths this task changes; nobody else edits them meanwhile
 depends-on: []               # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
@@ -9,6 +9,12 @@ spec: []                     # the docs/SPEC.md section(s)
 acceptance: []               # the tests or spec rules that show it works
 tracker:                     # the issue in the team's tracker, if any (e.g. LIN-412)
 from: 'docs/assumptions/foundation.md#a1' # the answered assumption it builds (docs/assumptions/…#aN): the answer approves it
+started: '2026-12-14T19:34:21.082Z'
+base: f92edb911293d9661cc4791c71374c67e6096759
+built: '2026-12-14T19:37:09.353Z'
+built-tree: e3178f7f62e26ade9c2c65e642ec640d787e9fd6
+units: [server-core]
+blocked-by:
 ---
 
 ## Brief
@@ -30,3 +36,13 @@ with the reason (`--no-tests "<reason>"`). -->
 
 <!-- Filled in while building: conventions taken without asking, and each assumption made where the
 spec was silent (its item in docs/assumptions/), so they can be confirmed or changed. -->
+
+- `config.Load` no longer requires `CRM_SMTP_URL`: unset, `Config.SMTPURL` is unset and `crmd serve`
+  uses the stdout mailer (`auth.NewMailer`, which already warned once and wrote to plain stdout). A set
+  value is still validated (scheme, host, port, `from` sender). `CRM_DATABASE_URL`,
+  `CRM_DATABASE_OWNER_URL` and `CRM_SESSION_KEY` stay required. Docs/SPEC.md §4.6 already said so.
+- `CRM_BASE_DOMAIN` is still required by `Load`: making it one of `CRM_BASE_DOMAIN` /
+  `CRM_SINGLE_WORKSPACE` is task foundation/09.
+- Tests: `TestLoadWithoutSMTP` and `TestLoadReportsAllErrors` (server/internal/config), and
+  `TestServeWithoutSMTP` (server/cmd/crmd, against Postgres: starts, ready, one warning, no error
+  log). Both fail without the change.

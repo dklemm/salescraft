@@ -17,6 +17,9 @@
 #   - the smoke overlay publishes on the loopback interface only;
 #   - the Caddy site block proxies to crmd's edge alias on 8080, serves the wildcard and sets HSTS and
 #     nosniff;
+#   - the guide's shared-Caddy Compose file passes CRM_EDGE_ALIAS with crmd's default, so an empty or
+#     unset value gives the same alias on both sides (Caddy's {$VAR:default} ignores the default
+#     when the variable is set but empty);
 #   - every Caddy module the guide and the site block build in (xcaddy --with) is pinned to a version;
 #   - every script in scripts/ is executable and runs with `set -euo pipefail`.
 # Exits non-zero naming every rule that failed.
@@ -194,6 +197,23 @@ check_caddy() {
 	return "$bad"
 }
 
+# The guide's shared-Caddy Compose file passes CRM_EDGE_ALIAS as ${CRM_EDGE_ALIAS:-<default>}, with the
+# default crmd's alias has in the CRM's Compose file. Compose turns a bare ${CRM_EDGE_ALIAS} that is
+# unset into an empty value, which Caddy's {$CRM_EDGE_ALIAS:<default>} does not replace by the
+# default, so the site block would proxy to :8080, Caddy's own container.
+check_guide_edge_alias() {
+	local file=$1 compose=$2 alias
+	alias=$(crmd_edge_alias "$compose")
+	if [[ -z $alias ]]; then
+		echo "$compose: crmd has no alias \${CRM_EDGE_ALIAS:-<default>} on edge"
+		return 1
+	fi
+	if ! grep -Eq "^ +CRM_EDGE_ALIAS: \\\$\\{CRM_EDGE_ALIAS:-${alias//./\\.}\\}( |$)" "$file"; then
+		echo "$file: the shared Caddy's environment does not set CRM_EDGE_ALIAS: \${CRM_EDGE_ALIAS:-$alias}"
+		return 1
+	fi
+}
+
 # Every module built into Caddy (`xcaddy build --with <module>`) names a version: an unpinned one
 # builds whatever the module's default branch holds into the proxy that holds the TLS keys.
 check_caddy_modules_pinned() {
@@ -262,6 +282,7 @@ expect pass ".env.example matches compose" check_env_example "$compose" "$exampl
 expect pass "smoke overlay on loopback only" check_loopback_ports "$smoke_overlay"
 expect pass "Caddy site block" check_caddy "$caddy" "$compose"
 expect pass "Caddy modules pinned" check_caddy_modules_pinned "$guide" "$caddy"
+expect pass "guide passes crmd's edge alias to Caddy" check_guide_edge_alias "$guide" "$compose"
 expect pass "scripts are strict and executable" check_scripts "$root"/scripts/*.sh
 
 # The self-test: each rule fails on a copy of the real file that breaks it.
@@ -302,6 +323,9 @@ sed -E 's#(caddy-dns/cloudflare)@v[0-9.]+#\1#' "$guide" >"$tmp/README.unpinned.m
 expect fail "Caddy modules pinned" check_caddy_modules_pinned "$tmp/README.unpinned.md"
 sed -E 's#(caddy-dns/cloudflare)@v[0-9.]+#\1#' "$caddy" >"$tmp/crm.unpinned.caddy"
 expect fail "Caddy modules pinned" check_caddy_modules_pinned "$tmp/crm.unpinned.caddy"
+sed -E 's/^( +CRM_EDGE_ALIAS: .\{CRM_EDGE_ALIAS):-[A-Za-z0-9_.-]+\}/\1}/' "$guide" >"$tmp/README.nodefault.md"
+expect fail "guide passes crmd's edge alias to Caddy" check_guide_edge_alias "$tmp/README.nodefault.md" "$compose"
+expect fail "guide passes crmd's edge alias to Caddy" check_guide_edge_alias "$guide" "$tmp/compose.otheralias.yml"
 printf '#!/usr/bin/env bash\necho hi\n' >"$tmp/lax.sh"
 chmod +x "$tmp/lax.sh"
 expect fail "scripts are strict and executable" check_scripts "$tmp/lax.sh"

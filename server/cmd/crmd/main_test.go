@@ -245,6 +245,36 @@ func TestServeRefusesInvalidSender(t *testing.T) {
 	}
 }
 
+// docs/SPEC.md §4.6 "Email without SMTP" (decision 2026-12-14 "Configuration: database required, one of
+// base domain or single workspace, email to stdout without SMTP"; was docs/assumptions/foundation.md#a1):
+// CRM_SMTP_URL is optional; without it crmd starts, warns once that email is not configured and logs
+// no error. Regression: it refused to start.
+func TestServeWithoutSMTP(t *testing.T) {
+	env := dbEnv(t)
+	delete(env, config.EnvSMTPURL)
+
+	s := startServe(t, env)
+	if status, _ := get(t, s.addr, "/readyz"); status != http.StatusOK {
+		t.Errorf("GET /readyz = %d, want 200", status)
+	}
+	s.stop()
+	if code := <-s.done; code != 0 {
+		t.Errorf("exit code %d; stdout %s stderr %s", code, s.stdout.String(), s.stderr.String())
+	}
+	warnings := 0
+	for _, l := range lines(t, s.stdout.String()) {
+		if l.Level == "ERROR" {
+			t.Errorf("unexpected error log: %+v", l)
+		}
+		if l.Level == "WARN" && strings.Contains(l.Msg, "email is not configured") {
+			warnings++
+		}
+	}
+	if warnings != 1 {
+		t.Errorf("%d warnings that email is not configured, want 1; stdout %s", warnings, s.stdout.String())
+	}
+}
+
 func TestServeReportsLostTelemetry(t *testing.T) {
 	collector := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusBadRequest) // rejected: the export fails without retries

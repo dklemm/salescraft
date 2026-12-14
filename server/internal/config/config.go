@@ -52,7 +52,8 @@ type Config struct {
 	SingleWorkspace string
 	// PublicURL is the origin (scheme://host[:port]) links in emails point to in self-hosting mode.
 	PublicURL string
-	// SMTPURL is the mail server for invites and password resets; it may hold a password.
+	// SMTPURL is the mail server for invites and password resets; it may hold a password. Unset
+	// (IsSet false), emails are written to stdout instead of sent.
 	SMTPURL SecretURL
 	// SessionKey signs session and CSRF tokens.
 	SessionKey SessionKey
@@ -359,10 +360,12 @@ func parseURL(raw string, required bool, schemes ...string) (_ SecretURL, reason
 }
 
 // parseSMTPURL reads CRM_SMTP_URL: an smtp:// or smtps:// URL whose optional `from` query parameter,
-// the sender, is one email address on one line (R-4.5.14).
+// the sender, is one email address on one line (R-4.5.14). It is optional: unset, emails are written
+// to stdout instead of sent (docs/SPEC.md §4.6; decision 2026-12-14 "Configuration: database required,
+// one of base domain or single workspace, email to stdout without SMTP").
 func parseSMTPURL(raw string) (_ SecretURL, reason string) {
-	u, reason := parseURL(raw, true, "smtp", "smtps")
-	if reason != "" {
+	u, reason := parseURL(raw, false, "smtp", "smtps")
+	if reason != "" || !u.IsSet() {
 		return SecretURL{}, reason
 	}
 	if from := u.u.Query().Get("from"); from != "" {

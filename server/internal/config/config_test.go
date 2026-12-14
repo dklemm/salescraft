@@ -110,7 +110,6 @@ func TestLoadErrors(t *testing.T) {
 		{"base domain too long", config.EnvBaseDomain, strings.Repeat("a.", 127) + "com", "not a lower-case domain"},
 		{"single workspace not a slug", config.EnvSingleWorkspace, "Acme Corp", "not a workspace slug"},
 		{"single workspace trailing hyphen", config.EnvSingleWorkspace, "acme-", "not a workspace slug"},
-		{"smtp missing", config.EnvSMTPURL, "", "is required"},
 		{"smtp wrong scheme", config.EnvSMTPURL, "http://mail.example.com", "smtp or smtps URL"},
 		{"smtp sender not an address", config.EnvSMTPURL, "smtp://mail:587?from=not-an-address", "from parameter"},
 		{"smtp sender with a line break", config.EnvSMTPURL, "smtp://mail:587?from=a%40b.c%0d%0aBcc:%20d%40e.f", "from parameter"},
@@ -150,10 +149,32 @@ func TestLoadReportsAllErrors(t *testing.T) {
 	if err == nil {
 		t.Fatal("Load succeeded on an empty environment")
 	}
-	for _, name := range []string{config.EnvDatabaseURL, config.EnvDatabaseOwner, config.EnvBaseDomain, config.EnvSMTPURL, config.EnvSessionKey} {
+	for _, name := range []string{config.EnvDatabaseURL, config.EnvDatabaseOwner, config.EnvBaseDomain, config.EnvSessionKey} {
 		if !strings.Contains(err.Error(), name+": is required") {
 			t.Errorf("error %q does not report %s as required", err, name)
 		}
+	}
+	if strings.Contains(err.Error(), config.EnvSMTPURL) {
+		t.Errorf("error %q reports the optional %s", err, config.EnvSMTPURL)
+	}
+}
+
+// CRM_SMTP_URL is optional (docs/SPEC.md §4.6; decision 2026-12-14 "Configuration: database required,
+// one of base domain or single workspace, email to stdout without SMTP"; was
+// docs/assumptions/foundation.md#a1): without it the configuration loads, with SMTPURL unset, and
+// emails go to stdout. Regression: it was required.
+func TestLoadWithoutSMTP(t *testing.T) {
+	env := validEnv()
+	delete(env, config.EnvSMTPURL)
+	cfg, err := config.Load(getenv(env))
+	if err != nil {
+		t.Fatalf("Load without %s: %v", config.EnvSMTPURL, err)
+	}
+	if cfg.SMTPURL.IsSet() || cfg.SMTPURL.Reveal() != "" || cfg.SMTPURL.String() != "" {
+		t.Errorf("SMTPURL = %q, want unset", cfg.SMTPURL.String())
+	}
+	if !strings.Contains(cfg.String(), "smtp_url= ") {
+		t.Errorf("printed form %q does not show smtp_url as empty", cfg.String())
 	}
 }
 
