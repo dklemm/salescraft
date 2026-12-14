@@ -26,9 +26,9 @@ At the end: `make check`, `make smoke`, `make e2e`, local preview on 8081 with `
 
 ## In progress
 
-- crm-core/03 built, commit refused: its review skipped two customfield test files, so server-crm stayed
-  unmarked. Rerunning the review on server-crm (wf_95ec57de-5ec); then `make check`, `discipline build
-  commit crm-core/03`, relaunch the build loop. If server-crm keeps getting partial reviews, split it.
+- Build loop over the v0.1.0 tasks (crm-core/01–03 committed; 03 = a53d923). If the session died:
+  `discipline tasks list`, inspect uncommitted changes, relaunch `/discipline:build-loop`. Recurring stop:
+  a reviewer skips files -> unit unmarked -> commit refused; fix: rerun review loop on that unit, commit.
 
 ## Goal of this branch
 
