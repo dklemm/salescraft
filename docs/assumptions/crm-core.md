@@ -76,4 +76,31 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] as (a), but a deal may override the probability
   - [ ] Other:
 
+- [ ] **A12. Which currencies are offered (GET /v1/currencies, and so the web's currency picker)?** — built (task crm-core/01 · server/internal/money/iso4217.go; docs/SPEC.md §4.4 (Money))
+  The proposal only says 'the SIX List One table'. Funds codes (for example US Dollar next day, Chilean Unidad de Fomento) are not currencies people price deals in.
+  - [x] ISO 4217 List One currencies with a numeric minor unit, without the funds codes (BOV, CHE, CHW, CLF, COU, MXV, USN, UYI, UYW, XAD): 155 codes _(recommended, built)_
+  - [ ] Every List One code with a numeric minor unit, funds codes included (165 codes; adds exponent-4 units such as CLF and UYW)
+  - [ ] A short curated list of common trading currencies
+  - [ ] Other:
+
+- [ ] **A13. What happens with query parameters a query does not name?** — built (task crm-core/01 · server/internal/httpapi/queries.go (decodeQuery); docs/SPEC.md §5.3)
+  Ignoring them is the usual HTTP practice and lets clients send extra tracking parameters. Refusing them would catch typos such as ?stauts=.
+  - [x] They are ignored _(recommended, built)_
+  - [ ] They are refused with 422 invalid_input
+  - [ ] Other:
+
+- [ ] **A14. What does a path id that is not a UUID answer (for example /v1/people/abc)?** — built (task crm-core/01 · server/internal/httpapi/queries.go; docs/SPEC.md §5.3)
+  No spec rule covers malformed ids. 422 tells the client the mistake is theirs, and it shows nothing a 404 wouldn't.
+  - [x] 422 invalid_input at path.id, like any other invalid parameter _(recommended, built)_
+  - [ ] 404 <thing>_not_found, as if no such record existed
+  - [ ] Other:
+
+- [ ] **A15. A query reader's own invalid_input refusal is answered as a body error of a command** — built (server/internal/httpapi/commands.go:382)
+  Review (behaviour): SPEC §5.3 puts a query's schema refusals at path.<name>/query.<name>. It does not say where a reader's own refusal goes (command.Invalid(invalid_input, ...), a rule no schema can express), or what detail it carries.
+  - [x] Report it at location "query" with the detail "the path or query parameters break the query's rules" _(recommended, built)_
+  - [ ] Have readers name the exact parameter (query.<name>), which needs a field on command.Error
+  - [ ] Keep location "body" and the command detail (current behaviour)
+  - [ ] Other:
+  <!-- review: {"file": "server/internal/httpapi/commands.go", "lens": "behaviour", "title": "A query reader's own invalid_input refusal is answered as a body error of a command", "unit": "server-core"} -->
+
 ## Settled

@@ -12,6 +12,7 @@ import (
 	"github.com/chaordic-io/crm/server/internal/auth"
 	"github.com/chaordic-io/crm/server/internal/command"
 	"github.com/chaordic-io/crm/server/internal/httpapi"
+	"github.com/chaordic-io/crm/server/internal/money"
 	"github.com/chaordic-io/crm/server/internal/store"
 	"github.com/chaordic-io/crm/server/internal/testutil"
 	"github.com/chaordic-io/crm/server/internal/workspace"
@@ -160,24 +161,45 @@ func TestQueriesOverREST(t *testing.T) {
 	if m, _ := members[0].(map[string]any); m["email"] != "olive@example.com" || m["role"] != "owner" {
 		t.Errorf("member %v", m)
 	}
-	if status, body := query("/v1/business-lines"); status != http.StatusOK || body["businessLines"] == nil {
-		t.Errorf("business lines: %d %v", status, body)
+	if lstatus, lbody := query("/v1/business-lines"); lstatus != http.StatusOK || lbody["businessLines"] == nil {
+		t.Errorf("business lines: %d %v", lstatus, lbody)
 	}
-	if status, body := query("/v1/invites"); status != http.StatusOK || body["invites"] == nil {
-		t.Errorf("invites: %d %v", status, body)
+	if istatus, ibody := query("/v1/invites"); istatus != http.StatusOK || ibody["invites"] == nil {
+		t.Errorf("invites: %d %v", istatus, ibody)
+	}
+	status, body = query("/v1/currencies")
+	currencies, _ := body["currencies"].([]any)
+	if status != http.StatusOK || len(currencies) != len(money.Currencies()) {
+		t.Fatalf("currencies: %d %v", status, body)
+	}
+	found := false
+	for _, c := range currencies {
+		if m, _ := c.(map[string]any); m["code"] == "JPY" {
+			found = m["exponent"] == float64(0)
+		}
+	}
+	if !found {
+		t.Errorf("JPY with exponent 0 not in %v", currencies)
 	}
 }
 
 // Each query is tagged with the resource as its commands name it (the prefix of their names), so the
-// contract has one tag per resource, never invite and invites side by side.
+// contract has one tag per resource, never invite and invites side by side. A resource no command
+// changes (currency) has a tag of its own, in the singular like the others (docs/SPEC.md §5.3).
 func TestQueriesShareTheirCommandsTags(t *testing.T) {
 	tags := map[string]bool{}
 	for _, c := range Commands(nil).All() {
 		tags[strings.SplitN(c.Info().Name, ".", 2)[0]] = true
 	}
+	withoutCommands := map[string]bool{"currency": true}
 	for _, q := range Queries(nil, nil) {
-		if !tags[q.Tag] {
+		if !tags[q.Tag] && !withoutCommands[q.Tag] {
 			t.Errorf("%s is tagged %q, which no command uses", q.ID, q.Tag)
+		}
+	}
+	for tag := range withoutCommands {
+		if tags[tag] {
+			t.Errorf("%s has commands now: drop it from the tags without commands", tag)
 		}
 	}
 }

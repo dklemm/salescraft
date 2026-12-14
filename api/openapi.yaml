@@ -179,6 +179,33 @@ components:
       required:
         - name
       type: object
+    CurrenciesOutput:
+      additionalProperties: false
+      properties:
+        currencies:
+          items:
+            $ref: "#/components/schemas/Currency"
+          type: array
+      required:
+        - currencies
+      type: object
+    Currency:
+      additionalProperties: false
+      properties:
+        code:
+          description: The ISO 4217 alphabetic code
+          pattern: ^[A-Z]{3}$
+          type: string
+        exponent:
+          description: "Digits after the decimal point: amounts are counted in 10^-exponent of the currency (JPY 0, EUR 2, BHD 3)"
+          format: int64
+          maximum: 4
+          minimum: 0
+          type: integer
+      required:
+        - code
+        - exponent
+      type: object
     FieldError:
       additionalProperties: false
       properties:
@@ -1923,6 +1950,44 @@ paths:
       tags:
         - workspace
       x-permission: settings
+  /v1/currencies:
+    get:
+      description: The ISO 4217 currencies a deal can be priced in, with the digits after the decimal point of each (its minor unit), by code. Every member may read it.
+      operationId: currencies.list
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CurrenciesOutput"
+          description: The answer, as of now.
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: No valid credentials (unauthenticated).
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not read this (forbidden).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found).
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      summary: List the currencies
+      tags:
+        - currency
   /v1/invites:
     get:
       description: The invites that were neither accepted nor revoked, expired ones included, newest first. Owners and admins only.

@@ -20,6 +20,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/chaordic-io/crm/server/internal/command"
+	"github.com/chaordic-io/crm/server/internal/money"
 )
 
 // CommandPathPrefix is where commands are exposed: POST /v1/commands/<name>.
@@ -63,7 +64,29 @@ func newAPI(r chi.Router) huma.API {
 	cfg.OpenAPIPath, cfg.DocsPath, cfg.SchemasPath = "", "", ""
 	cfg.CreateHooks = nil // no $schema links in bodies: the API's bodies are exactly the schemas below
 	cfg.Components.Schemas.RegisterTypeAlias(reflect.TypeFor[uuid.UUID](), reflect.TypeFor[uuidString]())
+	cfg.Components.Schemas.RegisterTypeAlias(reflect.TypeFor[money.Decimal](), reflect.TypeFor[decimalString]())
+	cfg.Components.Schemas.RegisterTypeAlias(reflect.TypeFor[money.Code](), reflect.TypeFor[currencyCode]())
 	return humachi.New(r, cfg)
+}
+
+// decimalString is how a money.Decimal appears in the schemas: a string in plain decimal notation,
+// never a JSON number (docs/SPEC.md §4.4 "Money").
+type decimalString string
+
+// Schema describes a decimal.
+func (decimalString) Schema(huma.Registry) *huma.Schema {
+	return &huma.Schema{
+		Type: huma.TypeString, Pattern: `^-?[0-9]+(\.[0-9]{1,18})?$`, MaxLength: ptr(40),
+		Description: `An exact decimal number as a string, e.g. "8.50"`,
+	}
+}
+
+// currencyCode is how a money.Code appears in the schemas: three upper-case letters (ISO 4217).
+type currencyCode string
+
+// Schema describes a currency code.
+func (currencyCode) Schema(huma.Registry) *huma.Schema {
+	return &huma.Schema{Type: huma.TypeString, Pattern: "^[A-Z]{3}$", Description: "An ISO 4217 alphabetic currency code, e.g. EUR"}
 }
 
 // uuidString is how a uuid.UUID appears in the schemas: a string in UUID format (huma would otherwise
@@ -230,8 +253,12 @@ type badRequestError struct {
 
 func (e *badRequestError) Error() string { return e.code + ": " + e.detail }
 
-// invalidInput is input that fails the command's schema.
-type invalidInputError struct{ errs []FieldError }
+// invalidInput is input that fails its schema: a command's body, or a query's parameters (detail
+// says which; empty for a command).
+type invalidInputError struct {
+	errs   []FieldError
+	detail string
+}
 
 func (e *invalidInputError) Error() string {
 	return fmt.Sprintf("invalid input: %d errors", len(e.errs))
@@ -348,17 +375,33 @@ func (h *commandHandler) fail(w http.ResponseWriter, r *http.Request, err error)
 	writeError(w, r, h.log, "command failed", err, "command", h.cmd.Info().Name)
 }
 
+// inputRefusal is where an adapter reports a refusal by the input's own rules (command.CodeInvalidInput
+// from Validate or a reader): the location of its one error and the problem's detail.
+type inputRefusal struct{ location, detail string }
+
+var (
+	// commandInputRefusal: a command's input is its JSON body.
+	commandInputRefusal = inputRefusal{"body", "the input breaks the command's rules"}
+	// queryInputRefusal: a query's input is its path and query parameters; it has no body (docs/SPEC.md §5.3).
+	queryInputRefusal = inputRefusal{"query", "the path or query parameters break the query's rules"}
+)
+
 // writeError answers err: an expected outcome (*command.Error, a request the adapter cannot read, an
 // input that fails its schema) as its problem, quietly; anything else as 500, logged once at error
-// level as msg with the attributes given.
+// level as msg with the attributes given. A refusal by the input's own rules is reported at the body.
 func writeError(w http.ResponseWriter, r *http.Request, logger *slog.Logger, msg string, err error, attrs ...any) {
+	writeErrorFor(w, r, commandInputRefusal, logger, msg, err, attrs...)
+}
+
+// writeErrorFor is writeError with the place a refusal by the input's own rules is reported at.
+func writeErrorFor(w http.ResponseWriter, r *http.Request, at inputRefusal, logger *slog.Logger, msg string, err error, attrs ...any) {
 	if e, ok := errors.AsType[*command.Error](err); ok {
 		status := statusOf(e.Kind)
 		if e.Kind == command.KindInvalid && e.Code == command.CodeInvalidInput {
-			// The input's own rules refused it (Validate): the same shape as a schema refusal, with the
-			// reason as the one error.
-			p := newProblem(r, status, e.Code, "the input breaks the command's rules")
-			writeProblem(w, status, ValidationProblem{Problem: p, Errors: []FieldError{{Location: "body", Message: e.Detail}}})
+			// The input's own rules refused it (Validate, or a reader's check): the same shape as a
+			// schema refusal, with the reason as the one error.
+			p := newProblem(r, status, e.Code, at.detail)
+			writeProblem(w, status, ValidationProblem{Problem: p, Errors: []FieldError{{Location: at.location, Message: e.Detail}}})
 			return
 		}
 		if status != http.StatusInternalServerError {
@@ -371,7 +414,11 @@ func writeError(w http.ResponseWriter, r *http.Request, logger *slog.Logger, msg
 		return
 	}
 	if e, ok := errors.AsType[*invalidInputError](err); ok {
-		p := newProblem(r, http.StatusUnprocessableEntity, command.CodeInvalidInput, "the input does not match the command's schema")
+		detail := e.detail
+		if detail == "" {
+			detail = "the input does not match the command's schema"
+		}
+		p := newProblem(r, http.StatusUnprocessableEntity, command.CodeInvalidInput, detail)
 		writeProblem(w, http.StatusUnprocessableEntity, ValidationProblem{Problem: p, Errors: e.errs})
 		return
 	}

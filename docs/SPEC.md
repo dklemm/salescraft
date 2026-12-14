@@ -477,7 +477,16 @@ so open source, open core or closed all remain possible.
   read rows, never update or delete them. `idempotency_keys` (`workspace_id`, actor kind and id, `key`,
   `command`, the SHA-256 of command and input, the event, the result and entities, `created_at`,
   `expires_at`): the app role may insert, read and delete them, never update.
-- **Money:** integer minor units plus an ISO 4217 code; rates as decimals.
+- **Money:** integer minor units plus an ISO 4217 code; rates as decimals. The currencies are those of
+  ISO 4217 "List One" (SIX, published 2026-09-17) that have a numeric minor unit, without the funds codes
+  (BOV, CHE, CHW, CLF, COU, MXV, USN, UYI, UYW, XAD) (assumed 2026-12-14, not confirmed;
+  docs/assumptions/crm-core.md), each with its exponent (JPY 0, EUR 2, BHD 3), kept as data in the server
+  (`server/internal/money`) and served as `GET /v1/currencies` (`{currencies: [{code, exponent}]}`, by
+  code, for every member), so no client types the table again. A decimal (a rate, units, a factor)
+  travels as a string in plain notation (`"8.50"`: an optional minus, digits, at most 18 after the point,
+  at most about 18 significant digits), never as a JSON number. Multiplying an amount by a decimal rounds
+  half to even to a whole minor unit; any result outside a signed 64-bit count of minor units is refused
+  (`amount_out_of_range`), never wrapped round (docs/decisions/2026-12-14-money-decimals-a-small-standard-library-fixed-point-type-not.md).
 
 ### 4.5 Security
 
@@ -718,10 +727,21 @@ Modelled on Pipedrive:
   outreach rule that denied a command).
 - **REST shape:** every command is `POST /v1/commands/<name>` (e.g. `/v1/commands/workspace.rename`)
   with its input as the JSON body and its output as the `200` body; queries are resource-style
-  `GET` routes under `/v1` (`/v1/members`, `/v1/business-lines`, `/v1/invites`, §2). Sign-in lives under `/v1/auth/` (R-4.5.6 to R-4.5.17). The web app reports its own failures (a page that fails to render, an error nothing caught, an answer that is no answer of the API) to `POST /v1/client-errors`, which needs no session, is limited per client address and logs each report once at error level (CLAUDE.md "Observable, with quiet logs"). The OpenAPI document (`api/openapi.yaml`, OpenAPI 3.1) is generated from the
+  `GET` routes under `/v1` (`/v1/members`, `/v1/business-lines`, `/v1/invites`, §2, `/v1/currencies`, §4.4).
+  A query's input is its path parameters (a record's id: `/v1/<things>/{id}`) and query parameters, each
+  in the OpenAPI document with its schema; one that breaks its schema (a path id that is not a UUID, a
+  limit of 0, a value given twice that is not a list) is `422 invalid_input` with every reason at
+  `path.<name>` or `query.<name>`, answered only to an authenticated caller. Query parameters a query does
+  not name are ignored; a list parameter is repeated (`?tag=a&tag=b`) (assumed 2026-12-14, not confirmed;
+  docs/assumptions/crm-core.md). **Lists page by keyset:** `limit` (1–200, default 50) and `cursor` (the
+  `nextCursor` of the page before; absent for the first page); the answer is `{<items>, nextCursor}`,
+  `nextCursor` absent on the last page. A cursor is opaque: clients pass back what they were given, and
+  one the list did not give is `422 invalid_input` at `query.cursor`
+  (docs/decisions/2026-12-14-query-inputs-httpapi-decodes-path-and-query-parameters-itsel.md). Sign-in lives under `/v1/auth/` (R-4.5.6 to R-4.5.17). The web app reports its own failures (a page that fails to render, an error nothing caught, an answer that is no answer of the API) to `POST /v1/client-errors`, which needs no session, is limited per client address and logs each report once at error level (CLAUDE.md "Observable, with quiet logs"). The OpenAPI document (`api/openapi.yaml`, OpenAPI 3.1) is generated from the
   command registry and the queries; an operation that needs a permission names it in `x-permission`,
   and one every member may call (the members and business-line lists) has none. Each operation is
-  tagged with its resource as the command names give it (`membership`, `business_line`, `invite`).
+  tagged with its resource as the command names give it (`membership`, `business_line`, `invite`); a
+  resource no command changes is tagged with its own name in the singular (`currency`).
 - **Problem body:** `type` (`about:blank`), `title` (the status text), `status`, `code`, `detail` (for
   a person; omitted when there is nothing to say), `traceId`. Statuses and codes:
 

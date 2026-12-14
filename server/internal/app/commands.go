@@ -9,6 +9,7 @@ import (
 	"github.com/chaordic-io/crm/server/internal/auth"
 	"github.com/chaordic-io/crm/server/internal/command"
 	"github.com/chaordic-io/crm/server/internal/httpapi"
+	"github.com/chaordic-io/crm/server/internal/money"
 	"github.com/chaordic-io/crm/server/internal/store"
 	"github.com/chaordic-io/crm/server/internal/workspace"
 )
@@ -47,6 +48,11 @@ type InvitesOutput struct {
 	Invites []auth.Invite `json:"invites" nullable:"false"`
 }
 
+// CurrenciesOutput is the answer of GET /v1/currencies.
+type CurrenciesOutput struct {
+	Currencies []money.Currency `json:"currencies" nullable:"false"`
+}
+
 // Queries is every query the server offers, as GET /v1/<path>. st and svc may be nil where only the
 // definitions are needed (the OpenAPI document).
 func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
@@ -55,23 +61,29 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "members.list", Path: "members", Tag: "membership", Summary: "List the members",
 			Description: "The workspace's members with their role and business-line access, oldest membership first. Every member may read it.",
-		}, func(ctx context.Context, actor *command.Actor) (MembersOutput, error) {
+		}, func(ctx context.Context, actor *command.Actor, _ httpapi.NoInput) (MembersOutput, error) {
 			m, err := reader.Members(ctx, actor)
 			return MembersOutput{Members: m}, err //nolint:wrapcheck // wrapped by the reader
 		}),
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "business_lines.list", Path: "business-lines", Tag: "business_line", Summary: "List the business lines you may work in",
 			Description: "Every line for owners, admins and members with all lines (including lines created later); otherwise the member's chosen lines. By name.",
-		}, func(ctx context.Context, actor *command.Actor) (BusinessLinesOutput, error) {
+		}, func(ctx context.Context, actor *command.Actor, _ httpapi.NoInput) (BusinessLinesOutput, error) {
 			l, err := reader.BusinessLines(ctx, actor)
 			return BusinessLinesOutput{BusinessLines: l}, err //nolint:wrapcheck // wrapped by the reader
 		}),
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "invites.list", Path: "invites", Tag: "invite", Permission: command.PermMembers, Summary: "List the open invites",
 			Description: "The invites that were neither accepted nor revoked, expired ones included, newest first. Owners and admins only.",
-		}, func(ctx context.Context, actor *command.Actor) (InvitesOutput, error) {
+		}, func(ctx context.Context, actor *command.Actor, _ httpapi.NoInput) (InvitesOutput, error) {
 			i, err := svc.OpenInvites(ctx, actor)
 			return InvitesOutput{Invites: i}, err //nolint:wrapcheck // wrapped by the service
+		}),
+		httpapi.DefineQuery(&httpapi.QueryInfo{
+			ID: "currencies.list", Path: "currencies", Tag: "currency", Summary: "List the currencies",
+			Description: "The ISO 4217 currencies a deal can be priced in, with the digits after the decimal point of each (its minor unit), by code. Every member may read it.",
+		}, func(context.Context, *command.Actor, httpapi.NoInput) (CurrenciesOutput, error) {
+			return CurrenciesOutput{Currencies: money.Currencies()}, nil
 		}),
 	}
 }

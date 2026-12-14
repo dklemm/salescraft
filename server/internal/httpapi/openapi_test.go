@@ -28,6 +28,12 @@ type document struct {
 		OperationID string `yaml:"operationId"`
 		Summary     string `yaml:"summary"`
 		Permission  string `yaml:"x-permission"`
+		Parameters  []struct {
+			Name     string         `yaml:"name"`
+			In       string         `yaml:"in"`
+			Required bool           `yaml:"required"`
+			Schema   map[string]any `yaml:"schema"`
+		} `yaml:"parameters"`
 		RequestBody struct {
 			Required bool `yaml:"required"`
 			Content  map[string]struct {
