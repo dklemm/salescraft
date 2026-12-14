@@ -10,7 +10,7 @@ within a phase goes onto the roadmap or is dropped with a one-line reason. Budge
 ## Roadmap (in the user's order)
 
 1. **Working method set up** (discipline 0.6.0): done 2026-12-14.
-2. **v0.1.0** (docs/SPEC.md "Phases"): in progress on `main`; foundation proposal accepted and building. First proposal: the foundation (repo layout, gate targets,
+2. **v0.1.0** (docs/SPEC.md "Phases"): in progress on `main`; foundation built and verified 2026-12-14 (10 tasks). First proposal: the foundation (repo layout, gate targets,
    tenancy and auth, command layer and event log), then the pipeline board, then agents and MCP.
    Suggested by the agent, ordered by Wille on 2026-12-14 ("agree").
 
@@ -21,17 +21,25 @@ Not kept here: each branch's work file says who works on it, its roadmap item an
 
 ## State of the default branch
 
-- **Built and verified:** no code yet; the gate is `discipline check` only.
+- **Built and verified:** foundation (tasks 01–10): crmd (config, logs/traces, health), store with RLS and
+  isolation tests, command layer + event log + REST/OpenAPI, workspaces/members/roles/line access, auth
+  (passwords, sessions, invites, reset, stdout mailer), web SPA (12 locales), deployment (Compose, Caddy
+  block, backup/restore). `make check` green; `make smoke` 15/15 on 2026-12-14.
 - **Review:** `discipline review status` / `open`.
 
 ## Open questions for the user
 
 - Licence: open source, open core or closed (Wille; undecided, the layout keeps all three open).
 - Product name (Wille).
+- Add a Playwright browser e2e suite as a task (recommended; asked 2026-12-14).
+- 55 assumptions in docs/assumptions/ (A17/A18: secrets in the event log and idempotency store, first).
 
 ## Follow-ups and known issues
 
 <!-- Things found along the way that are not on the roadmap yet. -->
+- Client error reporting endpoint (E9) not built; the web app only shows the trace ID.
+- CI image job and `make check` on GitHub not yet run; Caddy TLS with the DNS challenge untested.
+- GO-2026-6094 (cel-go, via sqlc/oasdiff in server/tools): unreachable; upgrade the tools module.
 
 ## How to resume
 

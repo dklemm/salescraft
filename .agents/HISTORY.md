@@ -21,3 +21,8 @@ end-to-end and smoke numbers). Example:
   discipline 0.6.0 set up: profile, all 11 lenses, review units for the planned layout, gate `make check`
   (discipline check only until code exists), CI, mise.toml. Decisions: initial product decisions (D1–D17),
   working method and stack, shared Caddy. Gate: 0 problems.
+- **2026-12-14, foundation built (branch `main`).** Tasks foundation/01–10 via the build loop: server
+  skeleton, store + RLS, command layer, workspaces/members/line access, auth, web SPA, deployment, and change
+  tasks 08–10 from Wille's answers A1–A7. Review unit server-tenancy-auth split into server-store and
+  server-auth (too big to review fully). Decisions: config, session key, quiet logs, shutdown, sign-in
+  design, workspace commands. Gate green; `make smoke` 15/15. 55 assumptions open for Wille.
