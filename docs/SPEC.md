@@ -501,7 +501,17 @@ See `docs/decisions/2026-12-14-working-method-set-up-with-discipline-0-6-0.md` f
   the official Go MCP SDK. One binary (`crmd`): HTTP API, MCP, ingest, jobs, the SPA embedded.
 - **Web:** React + Vite + strict TypeScript; generated client (openapi-typescript + openapi-fetch,
   `web/src/api/generated/`, `make gen`);
-  TanStack Query; dnd-kit; i18next with ICU messages; Radix primitives.
+  TanStack Query; dnd-kit; i18next with ICU messages; Radix primitives. Styles are plain CSS on design
+  tokens (`web/src/ui/theme/tokens.css`, CSS custom properties, light and dark through `light-dark()`):
+  the one source of visual values, and no other stylesheet holds a colour literal
+  (`web/src/ui/theme/tokens.test.ts`). The typeface is Inter, self-hosted from the build (latin and
+  latin-ext subsets; its OFL licence served beside it at `/licences/inter.txt`; assumed 2026-12-14, not
+  confirmed; docs/assumptions/design-system.md#a4).
+- **Dependency licences:** every npm package in `web/package-lock.json` is under a permissive licence
+  (MIT, ISC, Apache-2.0, BSD-2-Clause, BSD-3-Clause, 0BSD, BlueOak-1.0.0, CC0-1.0) or a named exception
+  with its reason (the font under OFL-1.1; MPL-2.0 and data licences for development tooling only),
+  checked in the gate by `web/src/test/licences.test.ts` (decision "Licence allow-list for the web app's
+  dependencies, checked in the gate").
 - **Data:** Postgres (data, event log, job queue); SMTP for invites and password resets.
 - **One source of truth for contracts:** commands and queries are defined once in Go; the OpenAPI spec
   and the MCP tool schemas are generated from them; the TypeScript client from the OpenAPI spec. The
@@ -853,6 +863,17 @@ Modelled on Pipedrive:
   assumed 2026-12-14, not confirmed), and see and revoke the open invitations. Only owners are
   offered the owner role and an owner's row or invitation (R-2.2, R-4.5.12). Removing a member is not
   offered yet (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a48).
+- **R-5.1.4** Light and dark: the web app follows the operating system's light or dark setting, live,
+  unless a theme is chosen (the switch comes with the new shell, docs/proposals/design-system.md
+  step 8); a choice (light or dark; choosing "system" again forgets it) is kept in this
+  browser (`localStorage` `crm.theme`), not on the account, and applies to the browser's other open tabs
+  (assumed 2026-12-14, not confirmed; docs/assumptions/design-system.md#a3). A stored choice applies
+  before the first paint: `/theme.js`, a script of its own in the page's head ahead of the stylesheet
+  (the CSP allows no inline script, R-4.2.3), sets `data-theme` on `<html>`; any stored value other
+  than `light` or `dark` follows the system. Both themes meet WCAG 2.2 AA contrast: text at least
+  4.5:1, input borders, solid fills and the focus ring at least 3:1 against the backgrounds
+  (`web/src/ui/theme/contrast.test.ts`). The accent colour is indigo (assumed 2026-12-14, not
+  confirmed; docs/assumptions/design-system.md#a2).
 
 ### 5.2 Languages and formats
 

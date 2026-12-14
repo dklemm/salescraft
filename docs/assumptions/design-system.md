@@ -54,4 +54,34 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] leave it empty until Today exists
   - [ ] Other:
 
+- [ ] **A8. How does /theme.js get into the build, given the proposal's hand-written web/public/theme.js fails the gate's lint (ESLint's type-checked rules cannot parse a .js file outside the TypeScript project), and eslint.config.js and the tsconfigs are outside this task's paths?** — built (task design-system/01 · web/vite.config.ts (themeBoot plugin), web/src/ui/theme/boot.ts; decision docs/decisions/2026-12-14-the-theme-s-boot-script-is-built-from-typescript-into-theme-.md)
+  This is technical and reversible, and users cannot see it: the built file is still /theme.js, a classic script ahead of the stylesheet.
+  - [x] Write the source in TypeScript (web/src/ui/theme/boot.ts) and have a small Vite plugin in vite.config.ts build it into an unhashed dist/theme.js. In development the plugin serves it, and it injects the script first in <head>. A property test pins it to theme.ts. _(recommended, built)_
+  - [ ] Keep a hand-written web/public/theme.js and change eslint.config.js so it is linted without type information. That change is outside this task.
+  - [ ] Other:
+
+- [ ] **A9. Which licences does the allow-list accept beyond MIT, Apache-2.0 and BSD-3-Clause (the earlier web tooling decision)?** — built (task design-system/01 · web/src/test/licences.ts; docs/decisions/2026-12-14-licence-allow-list-for-the-web-app-s-dependencies-checked-in.md; docs/SPEC.md §4.2)
+  The proposal (§4) asks step 01 to start from what the lockfile holds today and give each non-permissive entry a reason.
+  - [x] Accept the permissive family for any dependency: MIT, ISC, Apache-2.0, BSD-2-Clause, BSD-3-Clause, 0BSD, BlueOak-1.0.0, CC0-1.0. Name every other licence as an exception for one package, with a reason. Inter is OFL-1.1 and ships. axe-core, @axe-core/playwright and lightningcss* are MPL-2.0, argparse is Python-2.0 and caniuse-lite is CC-BY-4.0; these are allowed for development only. _(recommended, built)_
+  - [ ] Keep only the three original licences and add an exception for every other package.
+  - [ ] Other:
+
+- [ ] **A10. Should step 01 already add the semantic tokens the later component steps will need? Only steps 01 and 10 own web/src/ui/theme/.** — built (task design-system/01 · web/src/ui/theme/tokens.css)
+  Steps 03 to 09 build buttons, badges and dialogs but cannot edit the tokens file.
+  - [x] Yes. Add --bg-hover, --bg-active, --accent-hover/-subtle/-text, --danger/--warning/--success with -subtle/-solid/-fg, --scrim, --control-height, --row-height, --font-mono, leading and tracking. Each colour is pinned by the contrast test. _(recommended, built)_
+  - [ ] No. Give only the aliases listed in §3.1, and let later steps ask for more.
+  - [ ] Other:
+
+- [ ] **A11. Should the colour-literal test cover every stylesheet now, or wait for step 10?** — built (task design-system/01 · web/src/ui/theme/tokens.test.ts, web/src/index.css)
+  Step 01 owns index.css, so the old palette can go now. The screens' layout classes stay until step 10.
+  - [x] Cover all CSS under web/src except tokens.css now. index.css moves onto the tokens: old variables renamed, shadow and z-index taken from the tokens, reset and typography moved to base.css. _(recommended, built)_
+  - [ ] Exclude index.css until step 10 removes the old classes.
+  - [ ] Other:
+
+- [ ] **A12. What exact colour values should the light and dark scales use?** — built (task design-system/01 · web/src/ui/theme/tokens.css)
+  §3.1 says the values are 'our own'. These can be changed later, cheaply.
+  - [x] Use our own values for a cool neutral grey, indigo (#4f46e5 light, #5f5cf0 dark solid) and red/amber/green. Every pair meets WCAG AA in both themes; the closest is light --warning-solid at 3.06:1 on --bg-subtle. _(recommended, built)_
+  - [ ] Use Radix Colors' published values. Their step 8 border fails the 3:1 input-border pair, so it would need adjusting anyway.
+  - [ ] Other:
+
 ## Settled

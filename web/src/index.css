@@ -1,62 +1,12 @@
-/* The app's styles: plain CSS, mobile first; the layout widens from 40rem. */
-:root {
-  --fg: #1d2330;
-  --muted: #5b6475;
-  --bg: #f6f7f9;
-  --card: #ffffff;
-  --line: #d9dde4;
-  --accent: #1f6feb;
-  --accent-fg: #ffffff;
-  --error: #b42318;
-  --ok: #067647;
-  font-family:
-    system-ui,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
-  color: var(--fg);
-  background: var(--bg);
-  line-height: 1.5;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-}
-
-h1 {
-  font-size: 1.5rem;
-  margin: 0 0 1rem;
-}
-
-h2 {
-  font-size: 1.15rem;
-  margin: 0 0 0.75rem;
-}
-
-a {
-  color: var(--accent);
-}
-
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-
-button,
-select,
-input {
-  font: inherit;
-}
-
+/*
+ * The screens' styles until they move onto the shared components (docs/proposals/design-system.md
+ * step 10): plain CSS on the tokens (ui/theme/tokens.css), mobile first; the layout widens from 40rem.
+ * The reset and base typography are in ui/theme/base.css.
+ */
 button {
-  border: 1px solid var(--line);
-  background: var(--card);
-  border-radius: 6px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-raised);
+  border-radius: var(--radius-2);
   padding: 0.4rem 0.8rem;
   cursor: pointer;
   min-height: 2.25rem;
@@ -80,9 +30,9 @@ input:not([type]),
 select {
   width: 100%;
   padding: 0.45rem 0.6rem;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--card);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-2);
+  background: var(--bg-raised);
 }
 
 .field {
@@ -97,7 +47,7 @@ select {
 
 .hint,
 .muted {
-  color: var(--muted);
+  color: var(--fg-muted);
   font-size: 0.9rem;
 }
 
@@ -106,25 +56,25 @@ select {
 }
 
 .error {
-  color: var(--error);
+  color: var(--danger);
 }
 
 .notice {
-  color: var(--ok);
+  color: var(--success);
 }
 
 .auth {
   max-width: 26rem;
   margin: 3rem auto;
   padding: 1.5rem;
-  background: var(--card);
-  border: 1px solid var(--line);
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
   border-radius: 10px;
 }
 
 .brand {
   font-weight: 700;
-  color: var(--muted);
+  color: var(--fg-muted);
   margin: 0 0 0.5rem;
 }
 
@@ -139,8 +89,8 @@ select {
   align-items: center;
   gap: 0.5rem 1rem;
   padding: 0.5rem 1rem;
-  background: var(--card);
-  border-bottom: 1px solid var(--line);
+  background: var(--bg-raised);
+  border-bottom: 1px solid var(--border);
 }
 
 .topbar .workspace {
@@ -168,8 +118,8 @@ select {
 }
 
 .card {
-  background: var(--card);
-  border: 1px solid var(--line);
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
   border-radius: 10px;
   padding: 1rem;
   margin-bottom: 1rem;
@@ -185,7 +135,7 @@ select {
   display: grid;
   gap: 0.25rem 1rem;
   padding: 0.75rem 0;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid var(--border);
 }
 
 .row:first-child {
@@ -193,7 +143,7 @@ select {
 }
 
 .row .label {
-  color: var(--muted);
+  color: var(--fg-muted);
 }
 
 .editor {
@@ -202,7 +152,7 @@ select {
 }
 
 .access {
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 6px;
   margin: 0 0 0.9rem;
   padding: 0.5rem 0.75rem;
@@ -223,22 +173,22 @@ select {
 }
 
 .menu-trigger {
-  background: var(--card);
+  background: var(--bg-raised);
 }
 
 .menu {
   min-width: 12rem;
-  background: var(--card);
-  border: 1px solid var(--line);
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 0.25rem;
-  box-shadow: 0 6px 20px rgb(0 0 0 / 12%);
-  z-index: 10;
+  box-shadow: var(--shadow-2);
+  z-index: var(--z-overlay);
 }
 
 .menu-label {
   padding: 0.35rem 0.6rem;
-  color: var(--muted);
+  color: var(--fg-muted);
   font-size: 0.85rem;
 }
 
@@ -259,13 +209,13 @@ select {
 }
 
 .menu-item[data-disabled] {
-  color: var(--muted);
+  color: var(--fg-muted);
   cursor: default;
 }
 
 .menu-separator {
   height: 1px;
-  background: var(--line);
+  background: var(--border);
   margin: 0.25rem 0;
 }
 

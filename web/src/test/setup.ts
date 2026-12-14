@@ -32,6 +32,7 @@ beforeEach(() => {
     });
   }
   window.localStorage.clear();
+  document.documentElement.removeAttribute('data-theme');
   window.history.replaceState(null, '', '/');
 });
 

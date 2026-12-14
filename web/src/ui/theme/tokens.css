@@ -1,0 +1,177 @@
+/*
+ * The design tokens: the one source of visual values (docs/proposals/design-system.md §3.1).
+ * Components use only var(--…); no other stylesheet may hold a colour literal (tokens.test.ts).
+ *
+ * Light and dark come from one set of tokens: each colour is light-dark(<light>, <dark>), and
+ * color-scheme decides which applies. Without data-theme on <html> the page follows the operating
+ * system; data-theme="light" or "dark" pins one (theme.ts, /theme.js before first paint).
+ *
+ * Colour scales follow the twelve-step semantics of Radix Colors, with our own values:
+ * 1–2 app backgrounds, 3–5 component backgrounds (normal, hover, pressed), 6–8 borders (8 is the
+ * strong border of inputs, at least 3:1 against the backgrounds), 9–10 solid fills (normal, hover),
+ * 11 low-contrast text, 12 high-contrast text. The contrast pairs are pinned by contrast.test.ts.
+ */
+:root {
+  color-scheme: light dark;
+
+  /* Neutral grey, slightly cool. */
+  --gray-1: light-dark(#fcfcfd, #111214);
+  --gray-2: light-dark(#f7f8fa, #17181b);
+  --gray-3: light-dark(#eff1f4, #202125);
+  --gray-4: light-dark(#e7e9ee, #27292e);
+  --gray-5: light-dark(#dfe2e8, #2e3036);
+  --gray-6: light-dark(#d4d8df, #383a41);
+  --gray-7: light-dark(#c2c7d0, #45484f);
+  --gray-8: light-dark(#878e9a, #6d717c);
+  --gray-9: light-dark(#7c838f, #767a85);
+  --gray-10: light-dark(#6f7682, #838793);
+  --gray-11: light-dark(#59606c, #b1b5be);
+  --gray-12: light-dark(#1b1f27, #edeef0);
+
+  /* The accent: indigo (docs/assumptions/design-system.md#a2). */
+  --accent-1: light-dark(#fbfcff, #13141f);
+  --accent-2: light-dark(#f5f6ff, #171a2b);
+  --accent-3: light-dark(#eceefe, #1e2349);
+  --accent-4: light-dark(#e0e4fd, #252c5d);
+  --accent-5: light-dark(#d3d8fb, #2d356c);
+  --accent-6: light-dark(#c2c9f7, #363f7e);
+  --accent-7: light-dark(#a9b3f0, #424d96);
+  --accent-8: light-dark(#8794e6, #4f5cb6);
+  --accent-9: light-dark(#4f46e5, #5f5cf0);
+  --accent-10: light-dark(#4339d0, #5450e4);
+  --accent-11: light-dark(#4a43cf, #a9b4ff);
+  --accent-12: light-dark(#1f1c52, #dfe3ff);
+
+  /* Status: background (3), solid (9), text (11). */
+  --red-3: light-dark(#feecec, #3a1519);
+  --red-9: #d42a32;
+  --red-11: light-dark(#c0222a, #ff9b96);
+  --amber-3: light-dark(#fff5d6, #30230b);
+  --amber-9: light-dark(#bd8400, #ffc53d);
+  --amber-11: light-dark(#9a4f00, #f7c95c);
+  --green-3: light-dark(#e6f6eb, #122b20);
+  --green-9: #1b7f52;
+  --green-11: light-dark(#18794e, #5fd69a);
+
+  /* What components use. */
+  --bg: var(--gray-1);
+  --bg-subtle: var(--gray-2);
+  --bg-raised: light-dark(#ffffff, #1b1c20);
+  --bg-hover: var(--gray-3);
+  --bg-active: var(--gray-4);
+  --fg: var(--gray-12);
+  --fg-muted: var(--gray-11);
+  --border: var(--gray-6);
+  --border-strong: var(--gray-8);
+  --accent: var(--accent-9);
+  --accent-hover: var(--accent-10);
+  --accent-subtle: var(--accent-3);
+  --accent-text: var(--accent-11);
+  --accent-fg: #ffffff;
+  --danger: var(--red-11);
+  --danger-subtle: var(--red-3);
+  --danger-solid: var(--red-9);
+  --danger-fg: #ffffff;
+  --warning: var(--amber-11);
+  --warning-subtle: var(--amber-3);
+  --warning-solid: var(--amber-9);
+  --warning-fg: #1b1f27;
+  --success: var(--green-11);
+  --success-subtle: var(--green-3);
+  --success-solid: var(--green-9);
+  --success-fg: #ffffff;
+  --focus-ring: var(--accent-9);
+  --scrim: light-dark(#1b1f2766, #000000a6);
+
+  /* Type: Inter (self-hosted, base.css; docs/assumptions/design-system.md#a4), then the system's. */
+  --font-sans:
+    'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-md: 14px;
+  --text-lg: 16px;
+  --text-xl: 20px;
+  --text-2xl: 24px;
+  --text-3xl: 30px;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --leading-tight: 1.25;
+  --leading-snug: 1.375;
+  --leading-normal: 1.5;
+  --tracking-tight: -0.011em;
+  --tracking-tighter: -0.021em;
+
+  /* Space: a 4 px grid. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-7: 28px;
+  --space-8: 32px;
+  --space-9: 36px;
+  --space-10: 40px;
+  --space-11: 44px;
+  --space-12: 48px;
+
+  /* Radius. */
+  --radius-1: 4px;
+  --radius-2: 6px;
+  --radius-3: 8px;
+  --radius-4: 12px;
+  --radius-full: 9999px;
+
+  /* Shadows: layered and faint in light; in dark, borders carry elevation and shadows deepen. */
+  --shadow-1: 0 1px 2px light-dark(#1b1f270f, #00000066);
+  --shadow-2: 0 1px 2px light-dark(#1b1f270f, #00000066), 0 4px 12px light-dark(#1b1f2714, #00000080);
+  --shadow-3: 0 2px 4px light-dark(#1b1f2714, #00000080), 0 12px 32px light-dark(#1b1f2724, #000000a6);
+
+  /* Motion: ease-out; zero under prefers-reduced-motion (below, and base.css). */
+  --duration-1: 120ms;
+  --duration-2: 180ms;
+  --duration-3: 240ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Focus: a 2 px ring 2 px outside, at least 3:1 against every background. */
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+
+  /* Density: controls and table rows; larger under a coarse pointer (below). */
+  --control-height: 32px;
+  --row-height: 36px;
+
+  /* Layers. */
+  --z-base: 0;
+  --z-sticky: 10;
+  --z-overlay: 100;
+  --z-modal: 200;
+  --z-toast: 300;
+  --z-tooltip: 400;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+/* Touch screens: targets well above WCAG 2.5.8's 24 × 24 px. */
+@media (pointer: coarse) {
+  :root {
+    --control-height: 40px;
+    --row-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-1: 0ms;
+    --duration-2: 0ms;
+    --duration-3: 0ms;
+  }
+}
