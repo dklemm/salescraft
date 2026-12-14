@@ -1254,13 +1254,13 @@ export interface components {
         };
         ClientErrorInput: {
             /**
-             * @description render: a page failed to render; unhandled: an error nothing caught; network: an answer that was no answer of the API (e.g. a 502 from the proxy).
+             * @description render: a page failed to render; unhandled: an error nothing caught; network: an answer that was no answer of the API (e.g. a 502 from the proxy); csp: the Content Security Policy blocked something (name: the effective directive; message: the blocked URL's origin, or inline, eval or the like).
              * @enum {string}
              */
-            kind: "render" | "unhandled" | "network";
-            /** @description The error's message. */
+            kind: "render" | "unhandled" | "network" | "csp";
+            /** @description The error's message; for csp, what was blocked: the URL's origin, or inline, eval or the like. */
             message: string;
-            /** @description The error's class, e.g. TypeError. */
+            /** @description The error's class, e.g. TypeError; for csp, the effective directive, e.g. style-src-elem. */
             name?: string;
             /** @description The page's path, without query or fragment. */
             path: string;

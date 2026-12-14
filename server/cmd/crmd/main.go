@@ -140,9 +140,7 @@ func serve(ctx context.Context, getenv func(string) string, stdout, stderr io.Wr
 	}
 	server.MountAPI(command.NewLayer(st, app.Commands(authSvc), command.WithTracerProvider(tel.TracerProvider)), authSvc, app.Queries(st, authSvc))
 	web := webui.Embedded(http.HandlerFunc(app.NotFound))
-	if !web.Built() {
-		logger.WarnContext(ctx, "the web app is not built into this binary: run make build-web before building crmd")
-	}
+	warnWebUI(ctx, logger, web)
 	server.MountWebUI(web)
 	if err := server.Run(ctx); err != nil {
 		logger.ErrorContext(ctx, "server failed", "error", err.Error())
@@ -158,6 +156,18 @@ func serve(ctx context.Context, getenv func(string) string, stdout, stderr io.Wr
 		code = 1
 	}
 	return code
+}
+
+// warnWebUI warns once at start when the binary cannot serve the web app (docs/SPEC.md R-4.2.2),
+// naming the cause: a build whose index page is unusable, or no build at all.
+func warnWebUI(ctx context.Context, logger *slog.Logger, web *webui.Handler) {
+	if err := web.Unusable(); err != nil {
+		logger.WarnContext(ctx, "the web app built into this binary is unusable: fix web/index.html, run make build-web, then build crmd", "cause", err.Error())
+		return
+	}
+	if !web.Built() {
+		logger.WarnContext(ctx, "the web app is not built into this binary: run make build-web before building crmd")
+	}
 }
 
 // newAuth is sign-in: sessions signed with the session key, links to the workspaces' origins, and

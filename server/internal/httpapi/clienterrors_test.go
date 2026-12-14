@@ -19,9 +19,9 @@ import (
 )
 
 // The web app's failure reports (CLAUDE.md "Observable, with quiet logs"): each is logged once at
-// error level, without the path's query or fragment; reports that break the schema are refused
-// quietly; an address over the limit is 429 and logs nothing more; a host that names no workspace is
-// 404.
+// error level, without the path's query or fragment; reports that break the schema (an unknown kind
+// among them) are refused quietly; an address over the limit is 429 and logs nothing more; a host
+// that names no workspace is 404.
 func TestClientErrorReports(t *testing.T) {
 	logger, logs := testutil.CaptureLogs(t)
 	ws := uuid.Must(uuid.NewV7())
@@ -69,6 +69,7 @@ func TestClientErrorReports(t *testing.T) {
 
 	for _, bad := range []string{
 		`{"kind":"boom","message":"m","path":"/"}`,
+		`{"kind":"CSP","name":"style-src-elem","message":"inline","path":"/"}`,
 		`{"kind":"render","message":"` + strings.Repeat("m", 1001) + `","path":"/"}`,
 		`{"kind":"network","message":"m","path":"/","status":600}`,
 	} {
@@ -86,5 +87,32 @@ func TestClientErrorReports(t *testing.T) {
 	}
 	if s, code := post("acme.crm.test", `{"kind":"unhandled","message":"m","path":"/"}`); s != http.StatusTooManyRequests || code != "too_many_attempts" {
 		t.Errorf("over the limit = %d %s", s, code)
+	}
+}
+
+// A CSP violation the web app met (kind csp, docs/SPEC.md §5.3) is logged once like the other kinds,
+// with the directive as its name and what was blocked as its message.
+func TestClientErrorReportsCSPViolations(t *testing.T) {
+	logger, logs := testutil.CaptureLogs(t)
+	ws := uuid.Must(uuid.NewV7())
+	resolve := func(context.Context, string) (uuid.UUID, error) { return ws, nil }
+	r := chi.NewRouter()
+	r.Group(func(r chi.Router) {
+		r.Use(httpapi.ResolveWorkspace(resolve, logger))
+		httpapi.MountClientErrors(r, auth.NewLimiter(auth.Limit{Max: 10, Window: time.Hour}, time.Now), logger)
+	})
+	logs.ExpectError("client error")
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, httpapi.ClientErrorPath,
+		strings.NewReader(`{"kind":"csp","name":"style-src-elem","message":"inline","path":"/members#token=secret"}`))
+	req.Host = "acme.crm.test"
+	req.Header.Set("Content-Type", "application/json")
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, req)
+	if rec.Code != http.StatusNoContent {
+		t.Fatalf("report = %d %s", rec.Code, rec.Body.String())
+	}
+	got, ok := logs.Find("client error")
+	if !ok || got.Attrs["kind"] != "csp" || got.Attrs["name"] != "style-src-elem" || got.Attrs["message"] != "inline" || got.Attrs["path"] != "/members" {
+		t.Errorf("logged %+v", got)
 	}
 }

@@ -18,13 +18,14 @@ import (
 // logs": client errors are reported through our own endpoint).
 const ClientErrorPath = "/v1/client-errors"
 
-// ClientErrorInput is a failure the web app met: a render error, an error nothing caught, or an
-// answer from the network that was no answer of the API. It carries no personal data: the page's path
-// without query or fragment, the error's class and message.
+// ClientErrorInput is a failure the web app met: a render error, an error nothing caught, an answer
+// from the network that was no answer of the API, or something the Content Security Policy blocked. It
+// carries no personal data: the page's path without query or fragment, the error's class and message
+// (for a CSP violation, the directive and the blocked URL's origin only).
 type ClientErrorInput struct {
-	Kind    string `json:"kind" enum:"render,unhandled,network" doc:"render: a page failed to render; unhandled: an error nothing caught; network: an answer that was no answer of the API (e.g. a 502 from the proxy)."`
-	Name    string `json:"name,omitempty" maxLength:"100" doc:"The error's class, e.g. TypeError."`
-	Message string `json:"message" maxLength:"1000" doc:"The error's message."`
+	Kind    string `json:"kind" enum:"render,unhandled,network,csp" doc:"render: a page failed to render; unhandled: an error nothing caught; network: an answer that was no answer of the API (e.g. a 502 from the proxy); csp: the Content Security Policy blocked something (name: the effective directive; message: the blocked URL's origin, or inline, eval or the like)."`
+	Name    string `json:"name,omitempty" maxLength:"100" doc:"The error's class, e.g. TypeError; for csp, the effective directive, e.g. style-src-elem."`
+	Message string `json:"message" maxLength:"1000" doc:"The error's message; for csp, what was blocked: the URL's origin, or inline, eval or the like."`
 	Path    string `json:"path" maxLength:"500" doc:"The page's path, without query or fragment."`
 	Status  int    `json:"status,omitempty" minimum:"0" maximum:"599" doc:"The HTTP status of a network failure, if there was an answer."`
 	TraceID string `json:"traceId,omitempty" maxLength:"64" doc:"The trace id of the API answer the failure followed, if any."`

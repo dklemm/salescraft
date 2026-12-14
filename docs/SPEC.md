@@ -618,13 +618,23 @@ See `docs/decisions/2026-12-14-working-method-set-up-with-discipline-0-6-0.md` f
   as script), and other methods are `404`; `/v1` paths keep their problem answers. A crmd built
   without the web app answers `503` saying so, and warns once at start.
 - **R-4.2.2** Hashed build files (`/assets/…`) are cached for a year (`public, max-age=31536000,
-  immutable`); everything else, `index.html` above all, is `no-cache` with an `ETag` (`304` when
-  unchanged).
+  immutable`); the other files of the build (`/theme.js`, `/robots.txt`) are `no-cache` with an `ETag`
+  (`304` when unchanged); the index page (`index.html`, the answer for the app's own paths) is
+  `no-store` without an `ETag`, since each answer carries a nonce of its own (R-4.2.3). A build whose
+  `index.html` does not carry the nonce placeholder exactly once is not served: crmd answers `503`
+  naming the cause and warns once at start, naming the cause too (not as a build that is missing).
 - **R-4.2.3** Every answer of the web app carries a strict Content Security Policy (`default-src
   'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src
   'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`: no inline
   script or style, no eval), and `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
-  `X-Frame-Options: DENY` and `Cross-Origin-Opener-Policy: same-origin`.
+  `X-Frame-Options: DENY` and `Cross-Origin-Opener-Policy: same-origin`. The index page's answer
+  alone also allows `<style>` elements carrying its nonce (`style-src 'self' 'nonce-<n>'`): a fresh
+  nonce per answer, 16 bytes from a cryptographic random source as 22 base64url characters, written
+  both into that header and into the page's `<meta name="csp-nonce">`, from which the web app hands
+  it to the `<style>` elements its libraries inject (the scroll lock of modal dialogs and menus,
+  through `get-nonce`) before its first render. Nothing else gains the nonce: no script, no `style`
+  attribute (a nonce never covers one), no other file of the build
+  (docs/decisions/2026-12-14-a-per-response-csp-nonce-for-style-elements.md).
 
 ### 4.3 Repository layout
 
@@ -1015,7 +1025,7 @@ Modelled on Pipedrive:
   `nextCursor` of the page before; absent for the first page); the answer is `{<items>, nextCursor}`,
   `nextCursor` absent on the last page. A cursor is opaque: clients pass back what they were given, and
   one the list did not give is `422 invalid_input` at `query.cursor`
-  (docs/decisions/2026-12-14-query-inputs-httpapi-decodes-path-and-query-parameters-itsel.md). Sign-in lives under `/v1/auth/` (R-4.5.6 to R-4.5.17). The web app reports its own failures (a page that fails to render, an error nothing caught, an answer that is no answer of the API) to `POST /v1/client-errors`, which needs no session, is limited per client address and logs each report once at error level (CLAUDE.md "Observable, with quiet logs"). The OpenAPI document (`api/openapi.yaml`, OpenAPI 3.1) is generated from the
+  (docs/decisions/2026-12-14-query-inputs-httpapi-decodes-path-and-query-parameters-itsel.md). Sign-in lives under `/v1/auth/` (R-4.5.6 to R-4.5.17). The web app reports its own failures (a page that fails to render, an error nothing caught, an answer that is no answer of the API, something the Content Security Policy blocked) to `POST /v1/client-errors`, which needs no session, is limited per client address and logs each report once at error level (CLAUDE.md "Observable, with quiet logs"). A page load reports each failure once (by kind, name and message) and at most 20 in all; a CSP violation (kind `csp`) names the directive that blocked it and what was blocked: a URL's origin (never its path or query), the scheme of a URL without one (`data:`), or the browser's keyword (`inline`, `eval`). A violation from outside the app's own code is not reported: one whose source file's scheme is not `http` or `https`, or that blocked a browser extension's URL (`chrome-extension:`, `moz-extension:`, …) (assumed 2026-12-14, not confirmed; docs/assumptions/design-system.md). The OpenAPI document (`api/openapi.yaml`, OpenAPI 3.1) is generated from the
   command registry and the queries; an operation that needs a permission names it in `x-permission`,
   and one every member may call (the members and business-line lists) has none. Each operation is
   tagged with its resource as the command names give it (`membership`, `business_line`, `invite`,

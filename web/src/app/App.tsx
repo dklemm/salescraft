@@ -16,6 +16,7 @@ import { createI18n } from '../i18n';
 import { initialLocale, isLocale, type Locale } from '../i18n/locales';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { ErrorMessage } from '../ui/messages';
+import { listenForViolations } from './csp';
 import { Navigate, RouterProvider, useRouter } from './router';
 
 /** The app: the API, data cache, translations and routes. */
@@ -32,7 +33,7 @@ export function App({ api, locale = initialLocale() }: { api: Api; locale?: Loca
       i18n.off('languageChanged', setLang);
     };
   }, [i18n]);
-  // Errors nothing caught are reported (CLAUDE.md "Observable, with quiet logs").
+  // Errors nothing caught, and what the CSP blocked, are reported (CLAUDE.md "Observable, with quiet logs").
   useEffect(() => {
     // An error event without its error carries nothing to act on: a cross-origin script's
     // "Script error." or the browser's benign "ResizeObserver loop completed with undelivered
@@ -46,7 +47,9 @@ export function App({ api, locale = initialLocale() }: { api: Api; locale?: Loca
     };
     window.addEventListener('error', onError);
     window.addEventListener('unhandledrejection', onRejection);
+    const stopViolations = listenForViolations(api);
     return () => {
+      stopViolations();
       window.removeEventListener('error', onError);
       window.removeEventListener('unhandledrejection', onRejection);
     };

@@ -2,7 +2,15 @@ import fc from 'fast-check';
 
 import { fakeServer, json, problem } from '../test/fakeApi';
 import { ApiError, networkError } from './client';
-import { errorReport, maxReportsPerLoad, report, unseenByServer } from './report';
+import {
+  errorReport,
+  foreignViolation,
+  maxReportsPerLoad,
+  report,
+  reportViolation,
+  unseenByServer,
+  violationReport,
+} from './report';
 
 describe('errorReport', () => {
   it('names the error, the page and the answer it followed', () => {
@@ -93,5 +101,146 @@ describe('unseenByServer', () => {
     ['no API error', new Error('x'), false],
   ])('%s: %s', (_, error, want) => {
     expect(unseenByServer(error)).toBe(want);
+  });
+});
+
+// docs/SPEC.md §5.3: a CSP violation is reported with its directive and what it blocked, never a
+// URL's path or query (they may carry personal data).
+describe('violationReport', () => {
+  it.each([
+    ['inline', 'inline'],
+    ['eval', 'eval'],
+    ['wasm-eval', 'wasm-eval'],
+    ['https://cdn.example:8443/font.woff2?user=olive', 'https://cdn.example:8443'],
+    ['wss://live.example/socket', 'wss://live.example'],
+    ['data:image/png;base64,AAAA', 'data:'],
+    ['blob:https://app.example/8a9e', 'https://app.example'],
+    ['', 'unknown'],
+    ['not a url at all', 'unknown'],
+  ])('reports %j as %j', (blockedURI, message) => {
+    expect(violationReport({ effectiveDirective: 'style-src-elem', blockedURI }, '/members')).toEqual({
+      kind: 'csp',
+      name: 'style-src-elem',
+      message,
+      path: '/members',
+    });
+  });
+
+  it('names an unknown directive', () => {
+    expect(violationReport({ effectiveDirective: '', blockedURI: 'inline' }, '/').name).toBe('unknown');
+  });
+
+  it('never reports more of a URL than its origin, and stays within what the server takes', () => {
+    fc.assert(
+      fc.property(
+        fc.webUrl({ withQueryParameters: true, withFragments: true }),
+        fc.string({ maxLength: 300 }),
+        (url, directive) => {
+          const r = violationReport({ effectiveDirective: directive, blockedURI: url }, '/');
+          expect(r.message).toBe(new URL(url).origin);
+          expect((r.name ?? '').length).toBeLessThanOrEqual(100);
+        },
+      ),
+    );
+    fc.assert(
+      fc.property(fc.string({ maxLength: 3000 }), (blockedURI) => {
+        const { message } = violationReport({ effectiveDirective: 'img-src', blockedURI }, '/');
+        expect(message.length).toBeLessThanOrEqual(1000);
+        // A keyword of the browser's, a URL's origin or scheme, or unknown: never the URL itself.
+        const keyword = /^[a-z][a-z-]*$/.test(message);
+        const scheme = /^[a-z][a-z0-9+.-]*:$/.test(message);
+        const origin = !keyword && !scheme && new URL(message).origin === message;
+        expect(keyword || scheme || origin).toBe(true);
+      }),
+    );
+  });
+});
+
+describe('reportViolation', () => {
+  it('sends a violation once per directive and what it blocked', async () => {
+    window.history.replaceState(null, '', '/');
+    const s = fakeServer({ 'POST /v1/client-errors': () => json(204) });
+    reportViolation(s.api, { effectiveDirective: 'style-src-elem', blockedURI: 'inline' });
+    reportViolation(s.api, { effectiveDirective: 'style-src-elem', blockedURI: 'inline' });
+    reportViolation(s.api, { effectiveDirective: 'style-src-elem', blockedURI: 'https://x.example/a.css' });
+    reportViolation(s.api, { effectiveDirective: 'style-src-elem', blockedURI: 'https://x.example/b.css' });
+    await vi.waitFor(() => {
+      expect(s.to('POST /v1/client-errors').map((r) => r.body)).toEqual([
+        { kind: 'csp', name: 'style-src-elem', message: 'inline', path: '/' },
+        { kind: 'csp', name: 'style-src-elem', message: 'https://x.example', path: '/' },
+      ]);
+    });
+  });
+});
+
+// docs/SPEC.md §5.3: the app reports its own failures; a violation caused by a browser extension
+// (injecting a <style> into the page, or one of its own files blocked) is not one
+// (assumed 2026-12-14, review question web#1 / server-core#2).
+describe('foreignViolation', () => {
+  const extensionSchemes = [
+    'chrome-extension',
+    'moz-extension',
+    'safari-web-extension',
+    'safari-extension',
+    'ms-browser-extension',
+  ];
+  const extensionURL = fc
+    .tuple(fc.constantFrom(...extensionSchemes), fc.stringMatching(/^[a-z0-9]{1,32}$/), fc.webPath())
+    .map(([scheme, id, path]) => `${scheme}://${id}${path}`);
+
+  it('is any violation whose code ran from, or that blocked, a browser extension', () => {
+    fc.assert(
+      fc.property(extensionURL, fc.webUrl(), fc.boolean(), (ext, web, fromSource) => {
+        const v = fromSource
+          ? { effectiveDirective: 'style-src-elem', blockedURI: 'inline', sourceFile: ext }
+          : { effectiveDirective: 'img-src', blockedURI: ext, sourceFile: web };
+        expect(foreignViolation(v)).toBe(true);
+      }),
+    );
+  });
+
+  it('is no violation of code the page loaded over http or https', () => {
+    fc.assert(
+      fc.property(
+        fc.webUrl(),
+        fc.constantFrom('inline', 'eval', 'data', 'https://x.example/a.css'),
+        (source, blockedURI) => {
+          expect(
+            foreignViolation({ effectiveDirective: 'style-src-elem', blockedURI, sourceFile: source }),
+          ).toBe(false);
+        },
+      ),
+    );
+  });
+
+  it.each([
+    ['no sourceFile', {}],
+    ['an empty sourceFile', { sourceFile: '' }],
+    ['a sourceFile that is no URL', { sourceFile: 'not a url' }],
+  ])('is not foreign with %s', (_, source) => {
+    expect(foreignViolation({ effectiveDirective: 'style-src-elem', blockedURI: 'inline', ...source })).toBe(
+      false,
+    );
+  });
+
+  it('is not reported', async () => {
+    window.history.replaceState(null, '', '/');
+    const s = fakeServer({ 'POST /v1/client-errors': () => json(204) });
+    reportViolation(s.api, {
+      effectiveDirective: 'style-src-elem',
+      blockedURI: 'inline',
+      sourceFile: 'chrome-extension://abcdefghijklmnop/content.js',
+    });
+    reportViolation(s.api, { effectiveDirective: 'img-src', blockedURI: 'moz-extension://1234/icon.png' });
+    reportViolation(s.api, {
+      effectiveDirective: 'style-src-elem',
+      blockedURI: 'inline',
+      sourceFile: 'https://acme.crm.example/assets/index-abc.js',
+    });
+    await vi.waitFor(() => {
+      expect(s.to('POST /v1/client-errors').map((r) => r.body)).toEqual([
+        { kind: 'csp', name: 'style-src-elem', message: 'inline', path: '/' },
+      ]);
+    });
   });
 });

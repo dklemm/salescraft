@@ -4,6 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="referrer" content="no-referrer" />
+    <!-- crmd writes a fresh nonce here on every answer; src/app/csp.ts gives it to the style elements the app injects. -->
+    <meta name="csp-nonce" content="{{CSP_NONCE}}" />
     <title>CRM</title>
   </head>
   <body>

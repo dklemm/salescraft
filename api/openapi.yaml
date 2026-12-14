@@ -232,18 +232,19 @@ components:
       additionalProperties: false
       properties:
         kind:
-          description: "render: a page failed to render; unhandled: an error nothing caught; network: an answer that was no answer of the API (e.g. a 502 from the proxy)."
+          description: "render: a page failed to render; unhandled: an error nothing caught; network: an answer that was no answer of the API (e.g. a 502 from the proxy); csp: the Content Security Policy blocked something (name: the effective directive; message: the blocked URL's origin, or inline, eval or the like)."
           enum:
             - render
             - unhandled
             - network
+            - csp
           type: string
         message:
-          description: The error's message.
+          description: "The error's message; for csp, what was blocked: the URL's origin, or inline, eval or the like."
           maxLength: 1000
           type: string
         name:
-          description: The error's class, e.g. TypeError.
+          description: The error's class, e.g. TypeError; for csp, the effective directive, e.g. style-src-elem.
           maxLength: 100
           type: string
         path:

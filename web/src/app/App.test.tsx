@@ -214,6 +214,27 @@ describe('App', () => {
     });
   });
 
+  // docs/SPEC.md §5.3: what the CSP blocked is reported while the app runs, and no longer once it is gone.
+  it('reports CSP violations', async () => {
+    const s = signedIn();
+    s.on('POST /v1/client-errors', json(204));
+    const { unmount } = open('/', s);
+    await screen.findByRole('heading', { name: 'Welcome, Olive Owner' });
+    const violation = (blockedURI: string) =>
+      Object.assign(new Event('securitypolicyviolation', { bubbles: true }), {
+        effectiveDirective: 'style-src-elem',
+        blockedURI,
+      });
+    document.dispatchEvent(violation('inline'));
+    unmount();
+    document.dispatchEvent(violation('https://elsewhere.example/a.css'));
+    await waitFor(() => {
+      expect(s.to('POST /v1/client-errors').map((r) => r.body)).toEqual([
+        { kind: 'csp', name: 'style-src-elem', message: 'inline', path: '/' },
+      ]);
+    });
+  });
+
   it('reports an answer that is no answer of the API, not the problems the server logged', async () => {
     const s = signedIn();
     s.on('POST /v1/client-errors', json(204));

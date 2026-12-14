@@ -84,4 +84,46 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Use Radix Colors' published values. Their step 8 border fails the 3:1 input-border pair, so it would need adjusting anyway.
   - [ ] Other:
 
+- [ ] **A13. What should crmd answer when the built index.html lacks the nonce placeholder, or has it twice?** — built (task design-system/02 · server/internal/webui/webui.go (ServeHTTP default case); nonce_test.go TestIndexWithoutOnePlaceholderIsNotServed)
+  The proposal says such a build is not served and Built() is false, but not what the 503 says. The distinct message tells an operator the real cause.
+  - [x] A 503 with its own message naming the placeholder and saying to fix web/index.html. crmd's start-up warning names the same cause (added by the review loop, server-core#1). _(recommended, built)_
+  - [ ] The same 503 'run make build-web' message as for a missing build.
+  - [ ] Other:
+
+- [ ] **A14. How is a blocked URL reported when it has no origin or is not a URL?** — built (task design-system/02 · web/src/api/report.ts blockedOf / violationReport)
+  The proposal's §3.5/§3.8 says origin, 'inline' or 'eval' and no personal data, but does not cover data:/blob:/empty values. Reporting less keeps personal data out.
+  - [x] The scheme when the URL has no origin (data:, file:). A lowercase browser keyword as given (inline, eval, wasm-eval). 'unknown' for anything else. The directive falls back to 'unknown' when empty. _(recommended, built)_
+  - [ ] Report the raw blockedURI, truncated.
+  - [ ] Other:
+
+- [ ] **A15. Should csp.ts accept any meta value as the nonce?** — built (task design-system/02 · web/src/app/csp.ts readNonce)
+  Vite's dev server sends no CSP and does not fill the placeholder. Setting a nonce of '{{CSP_NONCE}}' would be harmless but meaningless.
+  - [x] Only a value matching the CSP base64-value grammar, so the literal {{CSP_NONCE}} served by Vite's dev server sets nothing. _(recommended, built)_
+  - [ ] Any non-empty value.
+  - [ ] Other:
+
+- [ ] **A16. How does the index-page answer treat conditional and range requests?** — built (task design-system/02 · server/internal/webui/webui.go serveIndex)
+  Each answer carries a fresh nonce, so a partial or conditional answer of an earlier page makes no sense. The proposal only says no-store and no ETag.
+  - [x] It ignores If-None-Match and Range, always answers 200 with Content-Length, and sends no body to HEAD. _(recommended, built)_
+  - [ ] It still honours ranges through http.ServeContent.
+  - [ ] Other:
+
+- [ ] **A17. E9: every CSP violation a browser reports, including ones caused by browser extensions, is logged at error level** — built (server/internal/httpapi/clienterrors.go:28)
+  Review (behaviour): Every accepted client report, kind csp now included, is logged at error level (SPEC §5.3: 'logs each report once at error level'). Browser extensions (dark-mode tools, Grammarly, password managers) commonly inject <style> elements or inline styles into the page. Under the strict style-src these fire securitypolicyviolation events, which web/src/app/csp.ts forwards with no filtering. The result is an error log line per affected user per page load for something that is not a failure of ours. CLAUDE.md 'Observable, with quiet logs' says error level is only for real failures. With that noise in the log, a real violation (our own <style> blocked because the nonce broke) gets lost. The spec settles the level for client errors in general, but it was written before csp joined the kinds and does not say whether a CSP violation, which may come from outside our code, is an error-level failure.
+  - [x] Keep error level for csp. In web/src/api/report.ts or csp.ts, filter out violations whose SecurityPolicyViolationEvent.sourceFile or blockedURI uses a browser-extension scheme, add a test for that filter, and note it in SPEC §5.3. Violations from our own origin stay error-level failures. _(recommended, built)_
+  - [ ] Current: log every csp report at error level, like render/unhandled/network
+  - [ ] Log kind csp at warn level on the server, keeping error level for the other kinds
+  - [ ] Keep error level, but have the client drop violations whose sourceFile or blocked URL is a browser-extension scheme (chrome-extension:, moz-extension:, safari-web-extension:) before reporting
+  - [ ] Other:
+  <!-- review: {"file": "server/internal/httpapi/clienterrors.go", "lens": "behaviour", "title": "E9: every CSP violation a browser reports, including ones caused by browser extensions, is logged at error level", "unit": "server-core"} -->
+
+- [ ] **A18. E9: CSP violations caused by browser extensions are reported and logged at error level like the app's own** — built (web/src/app/csp.ts:33)
+  Review (behaviour): listenForViolations forwards every `securitypolicyviolation` event to POST /v1/client-errors, and the server logs each one at error level (SPEC §5.3). Extensions that inject `<style>` or inline script into pages (Dark Reader, Grammarly, password managers) are blocked by the page's strict CSP. That fires violations such as `style-src-elem` / `inline` whose `sourceFile` is a `chrome-extension://` or `moz-extension://` URL. Each page load by each user who has such an extension then writes an error log for something that is not a failure of ours. CLAUDE.md says error level is for real failures only. The app's own `error` listener already drops this kind of foreign noise (a cross-origin "Script error.", the ResizeObserver warning). Neither SPEC §5.3 nor docs/decisions/2026-12-14-a-per-response-csp-nonce-for-style-elements.md says whether violations from outside the app's own code count. A report that only says `inline` cannot be told apart from the app's own regression, so the log loses its signal.
+  - [x] Drop violations whose `sourceFile` has a non-http(s) scheme (chrome-extension:, moz-extension:, safari-web-extension:). Add `sourceFile` to the `Violation` pick, pin the rule with a test in csp.test.ts, and add a sentence to SPEC §5.3 marked as assumed. _(recommended, built)_
+  - [ ] Report every violation, including those whose sourceFile is an extension (current behaviour)
+  - [ ] Drop violations whose sourceFile has a non-http(s) scheme (browser extensions) and report the rest
+  - [ ] Report them all, but add the sourceFile's scheme or origin to the report so the log can tell them apart
+  - [ ] Other:
+  <!-- review: {"file": "web/src/app/csp.ts", "lens": "behaviour", "title": "E9: CSP violations caused by browser extensions are reported and logged at error level like the app's own", "unit": "web"} -->
+
 ## Settled

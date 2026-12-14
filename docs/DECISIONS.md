@@ -49,3 +49,4 @@ decisions that concern you with `discipline decisions list --area <area>` (or `-
 | 2026-12-14 | [Client error reports go to POST /v1/client-errors, without a session, limited per address](decisions/2026-12-14-client-error-reports-go-to-post-v1-client-errors-without-a-s.md) | technical | agent | api, observability |  |
 | 2026-12-14 | [Build all of v0.1.0 now, as five proposals accepted with the agent's recommendations](decisions/2026-12-14-build-all-of-v0-1-0-now-as-five-proposals-accepted-with-the-.md) | product | people (Wille Faler) | process |  |
 | 2026-12-14 | [API responses are open objects; requests stay closed](decisions/2026-12-14-api-responses-are-open-objects-requests-stay-closed.md) | technical | agent | api |  |
+| 2026-12-14 | [A per-response CSP nonce for style elements](decisions/2026-12-14-a-per-response-csp-nonce-for-style-elements.md) | technical | agent | architecture, security |  |

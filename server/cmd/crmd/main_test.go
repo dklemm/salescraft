@@ -8,12 +8,14 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/pressly/goose/v3/lock"
@@ -22,6 +24,7 @@ import (
 	"github.com/chaordic-io/crm/server/internal/auth"
 	"github.com/chaordic-io/crm/server/internal/config"
 	"github.com/chaordic-io/crm/server/internal/testutil"
+	"github.com/chaordic-io/crm/server/internal/webui"
 	"github.com/chaordic-io/crm/server/migrations"
 )
 
@@ -478,5 +481,43 @@ func TestNewAuthRefusesOriginWithoutPublicURL(t *testing.T) {
 	_, err := newAuth(t.Context(), cfg, nil, nil, nil, &bytes.Buffer{})
 	if !errors.Is(err, auth.ErrNoOrigin) {
 		t.Fatalf("newAuth without a public URL: %v", err)
+	}
+}
+
+// R-4.2.2: crmd warns once at start when it cannot serve the web app, naming the cause. Regression: a
+// build whose index page lacks the nonce placeholder was reported as not built, so the operator
+// re-ran make build-web for nothing.
+func TestWarnWebUI(t *testing.T) {
+	const placeholder = webui.NoncePlaceholder
+	for name, tc := range map[string]struct {
+		fsys fstest.MapFS
+		want string // the warning; "" for none
+	}{
+		"missing":  {fstest.MapFS{".gitkeep": {}}, "the web app is not built into this binary"},
+		"unusable": {fstest.MapFS{"index.html": {Data: []byte(`<!doctype html><meta name="csp-nonce" content="">`)}}, "the web app built into this binary is unusable"},
+		"twice":    {fstest.MapFS{"index.html": {Data: []byte(placeholder + placeholder)}}, "the web app built into this binary is unusable"},
+		"usable":   {fstest.MapFS{"index.html": {Data: []byte(`<meta name="csp-nonce" content="` + placeholder + `">`)}}, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			web, err := webui.New(tc.fsys, http.NotFoundHandler())
+			if err != nil {
+				t.Fatal(err)
+			}
+			var out bytes.Buffer
+			warnWebUI(context.Background(), slog.New(slog.NewJSONHandler(&out, nil)), web)
+			ls := lines(t, out.String())
+			if tc.want == "" {
+				if len(ls) != 0 {
+					t.Errorf("logged %+v for a usable build", ls)
+				}
+				return
+			}
+			if len(ls) != 1 || ls[0].Level != "WARN" || !strings.Contains(ls[0].Msg, tc.want) {
+				t.Fatalf("logged %+v, want one warning %q", ls, tc.want)
+			}
+			if name != "missing" && !strings.Contains(out.String(), placeholder) {
+				t.Errorf("the warning does not name the cause: %s", out.String())
+			}
+		})
 	}
 }

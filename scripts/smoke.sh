@@ -234,11 +234,43 @@ mailpit_published=$(compose port mailpit 8025) || fail "Mailpit publishes no por
 mailpit=$(reachable "$mailpit_published" "${project}-mailpit-1" 8025) || fail "Mailpit's API is not reachable"
 wait_ready
 
-step "the web app is served, with its security headers"
+# header <name>: the last answer's header, without its line end.
+header() { grep -i "^$1:" "$work/headers" | head -1 | cut -d: -f2- | sed -E 's/^ *//' | tr -d '\r'; }
+
+# index_nonce: the nonce of the last answer of the index page, checked to be the same well-formed one
+# in its CSP's style-src and in its csp-nonce meta (docs/SPEC.md R-4.2.3).
+index_nonce() {
+	local csp in_csp in_meta
+	csp=$(header content-security-policy)
+	in_csp=$(sed -nE "s/.*style-src 'self' 'nonce-([A-Za-z0-9_-]{22})';.*/\1/p" <<<"$csp")
+	in_meta=$(sed -nE 's/.*<meta name="csp-nonce" content="([^"]*)".*/\1/p' "$work/body" | head -1)
+	[[ -n $in_csp ]] || fail "the index page's CSP has no style-src nonce: $csp"
+	[[ $in_csp == "$in_meta" ]] || fail "the index page's CSP nonce ($in_csp) is not its meta's ($in_meta)"
+	[[ $csp != *unsafe-inline* ]] || fail "the CSP allows inline code: $csp"
+	echo "$in_csp"
+}
+
+step "the web app is served, with its security headers and a fresh style nonce"
 req GET "$host_a" /
 expect 200
 grep -qi '^content-security-policy:' "$work/headers" || fail "GET / has no Content-Security-Policy"
 grep -qi '<div id="root"' "$work/body" || fail "GET / is not the web app's index.html"
+[[ $(header cache-control) == no-store ]] || fail "the index page is cached: Cache-Control $(header cache-control)"
+[[ -z $(header etag) ]] || fail "the index page has an ETag: $(header etag)"
+nonce_first=$(index_nonce)
+asset=$(grep -oE '/assets/[A-Za-z0-9._-]+\.js' "$work/body" | head -1)
+[[ -n $asset ]] || fail "the index page names no script under /assets/"
+req GET "$host_a" /members
+expect 200
+nonce_second=$(index_nonce)
+[[ $nonce_first != "$nonce_second" ]] || fail "two answers of the index page share the nonce $nonce_first"
+req GET "$host_a" "$asset"
+expect 200
+[[ $(header cache-control) == *immutable* ]] || fail "$asset is not cached as immutable: $(header cache-control)"
+[[ $(header content-security-policy) != *nonce-* ]] || fail "$asset carries a nonce in its CSP"
+req GET "$host_a" /theme.js
+expect 200
+[[ $(header cache-control) == no-cache && -n $(header etag) ]] || fail "/theme.js: Cache-Control $(header cache-control), ETag $(header etag)"
 
 step "create workspace A (crmd admin create-workspace)"
 create_workspace alpha "Alpha Consulting" "$owner_a"
