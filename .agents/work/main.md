@@ -16,19 +16,15 @@ this file. Budget: 80 lines. -->
 
 ## Continuation point (start here)
 
-foundation/01–04 committed (03 4a915e2, 04 cafd480). Build loop run wf_1ea038f1-341 is on 05 (auth:
-built, under review, uncommitted in server/ and docs/); 06, 07, 08–10 still to build. Next: let the run
-finish, then the full gate and `make smoke`, update HISTORY/STATUS, report to Wille (ETA ~20:30–21:00).
-Open for Wille: 34 assumptions (foundation A8–A40, general A1); flag A17/A18 (secrets in event log and
-idempotency store) and A39 (moot once task 09 lands).
+foundation/01–05 committed (05: 9ed99b5). Review unit server-tenancy-auth split into server-store and
+server-auth (too big for one reviewer to read fully; partial reviews stay unmarked). Build loop relaunched
+for 06–10. Next: when it ends, the full gate and `make smoke`, update HISTORY/STATUS, report to Wille.
+Open for Wille: ~36 assumptions (flag A17/A18 secrets in the event log, A39 moot after task 09).
 
 ## In progress
 
-- Getting foundation/05 committed. Reviews wf_0802f7e1-fc8 and wf_6084d35f-157 fixed 15 findings, but
-  server-tenancy-auth (~12k lines) stayed unmarked: one reviewer could not read every changed file. Split
-  it in .claude/review/units.json into server-store (store, migrations) and server-auth (auth); reviewing
-  both now (wf_bd1d1983-9f3). Then `make check`, `discipline build commit foundation/05`, relaunch the
-  build loop for 06–10.
+- Build loop (second run) building foundation/06–10. If the session died mid-run: `discipline tasks list`,
+  inspect uncommitted changes, resume with Workflow resumeFromRunId (the run id is in the session's output).
 
 ## Goal of this branch
 
@@ -39,7 +35,7 @@ idempotency store) and A39 (moot once task 09 lands).
 - **Done on this branch:** batches 0–3 answered (all recommendations, plus shared Caddy); spec draft committed (c446669); `discipline init` run; `.agents/profile.json`
   filled (12 locales, web-app/backend-service/public-api, AI lens on by override); `discipline lenses apply`
   shows all 11 lenses on.
-- **Uncommitted:** task 05's work (build loop owns it until it commits).
+- **Uncommitted:** whatever the running build loop has built.
 - **Open questions (this branch only):** none.
 
 ## Assumptions to confirm
