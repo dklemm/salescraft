@@ -33,6 +33,16 @@ ports. Workspace subdomains need a wildcard certificate (DNS challenge, so a Cad
 provider's module). Image from GHCR. Secrets (names only): `DATABASE_URL`, `SMTP_URL`, `SESSION_KEY`,
 `OTEL_EXPORTER_OTLP_ENDPOINT`.
 
+## Local preview (port 8081)
+
+The rig container publishes only port 8081 to the host, so a container publishing 8081 itself collides
+with it. To show the app: `make image`; start `deploy/compose.yml` as Compose project `crm-local` (env file
+with CRM_IMAGE=crm:dev, CRM_SINGLE_WORKSPACE=demo, CRM_PUBLIC_URL=http://localhost:8081, an external
+network `crm-local-edge`, random passwords and session key) without publishing ports; forward with
+`socat TCP-LISTEN:8081,fork,reuseaddr,bind=0.0.0.0 TCP:<crmd container IP>:8080`; then
+`docker exec crm-local-crmd-1 /crmd admin create-workspace ...` prints the owner's link. Emails (invites,
+resets) go to `docker logs crm-local-crmd-1` (no SMTP). Stop: kill socat, `compose -p crm-local down -v`.
+
 ## Gotchas
 
 - **Test containers' published ports unreachable from the sandbox.** Cause: the sandbox is a Podman
