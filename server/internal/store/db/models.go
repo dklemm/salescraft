@@ -117,6 +117,34 @@ type MembershipLine struct {
 	BusinessLineID uuid.UUID
 }
 
+type Organisation struct {
+	WorkspaceID   uuid.UUID
+	ID            uuid.UUID
+	Name          string
+	Street        string
+	PostalCode    string
+	City          string
+	Region        string
+	Country       string
+	Size          string
+	Industry      string
+	Custom        []byte
+	OwnerID       *uuid.UUID
+	MergedInto    *uuid.UUID
+	Version       int64
+	CreatedAt     time.Time
+	CreatedByKind string
+	CreatedByID   *uuid.UUID
+	DeletedAt     *time.Time
+}
+
+type OrganisationDomain struct {
+	WorkspaceID    uuid.UUID
+	OrganisationID uuid.UUID
+	Domain         string
+	Position       int32
+}
+
 type PasswordToken struct {
 	WorkspaceID     uuid.UUID
 	ID              uuid.UUID
@@ -127,6 +155,46 @@ type PasswordToken struct {
 	ExpiresAt       time.Time
 	UsedAt          *time.Time
 	PasswordVersion int32
+}
+
+type Person struct {
+	WorkspaceID   uuid.UUID
+	ID            uuid.UUID
+	Name          string
+	Title         string
+	Country       string
+	Custom        []byte
+	OwnerID       *uuid.UUID
+	MergedInto    *uuid.UUID
+	Version       int64
+	CreatedAt     time.Time
+	CreatedByKind string
+	CreatedByID   *uuid.UUID
+	DeletedAt     *time.Time
+}
+
+type PersonEmail struct {
+	WorkspaceID uuid.UUID
+	PersonID    uuid.UUID
+	Email       string
+	Position    int32
+}
+
+type PersonOrganisation struct {
+	WorkspaceID    uuid.UUID
+	PersonID       uuid.UUID
+	OrganisationID uuid.UUID
+	JobTitle       string
+	IsPrimary      bool
+	CreatedAt      time.Time
+}
+
+type PersonPhone struct {
+	WorkspaceID uuid.UUID
+	PersonID    uuid.UUID
+	Position    int32
+	Label       string
+	Number      string
 }
 
 type Pipeline struct {
@@ -149,6 +217,24 @@ type Product struct {
 	Version        int64
 	CreatedAt      time.Time
 	ArchivedAt     *time.Time
+}
+
+type Relationship struct {
+	WorkspaceID    uuid.UUID
+	ID             uuid.UUID
+	BusinessLineID uuid.UUID
+	PersonID       *uuid.UUID
+	OrganisationID *uuid.UUID
+	Status         string
+	ContactBasis   string
+	OwnerID        *uuid.UUID
+	Tags           []string
+	Custom         []byte
+	Version        int64
+	CreatedAt      time.Time
+	CreatedByKind  string
+	CreatedByID    *uuid.UUID
+	DeletedAt      *time.Time
 }
 
 type Session struct {

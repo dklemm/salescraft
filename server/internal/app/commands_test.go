@@ -4,13 +4,17 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
+
 	"github.com/chaordic-io/crm/server/internal/auth"
 	"github.com/chaordic-io/crm/server/internal/command"
+	"github.com/chaordic-io/crm/server/internal/contact"
 	"github.com/chaordic-io/crm/server/internal/customfield"
 	"github.com/chaordic-io/crm/server/internal/httpapi"
 	"github.com/chaordic-io/crm/server/internal/money"
@@ -55,7 +59,7 @@ func TestCommandsAreMountedUnderV1(t *testing.T) {
 	}
 }
 
-// The workspace, invite, catalogue and custom field commands are exposed; the operator command that creates
+// The workspace, invite, catalogue, custom field and contact commands are exposed; the operator command that creates
 // workspaces and the sign-in commands (run by the auth service as the person signing in) are not.
 func TestCommandsHoldTheWorkspaceCommands(t *testing.T) {
 	var names []string
@@ -68,8 +72,11 @@ func TestCommandsHoldTheWorkspaceCommands(t *testing.T) {
 		"invite.create", "invite.revoke",
 		"lost_reason.archive", "lost_reason.create", "lost_reason.reorder", "lost_reason.update",
 		"membership.change", "membership.change_access", "membership.change_role", "membership.remove",
+		"organisation.create", "organisation.delete", "organisation.restore", "organisation.update",
+		"person.create", "person.delete", "person.link_organisation", "person.restore", "person.unlink_organisation", "person.update",
 		"pipeline.archive", "pipeline.create", "pipeline.update",
 		"product.archive", "product.create", "product.update",
+		"relationship.create", "relationship.delete", "relationship.update",
 		"stage.create", "stage.delete", "stage.reorder", "stage.update",
 		"user.set_locale", "workspace.rename",
 	}
@@ -252,6 +259,135 @@ func TestQueriesOverREST(t *testing.T) {
 	if status, body = query("/v1/custom-fields?entityType=invoice"); status != http.StatusUnprocessableEntity || body["code"] != "invalid_input" {
 		t.Errorf("an unknown entity type: %d %v", status, body)
 	}
+
+	// People and organisations (docs/SPEC.md §3.3): lists by name a page at a time, and a record's page.
+	run := func(name string, in any) any {
+		t.Helper()
+		res, err := command.NewLayer(st, Commands(svc)).Run(t.Context(), owner, name, in, command.Options{})
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		return res.Output
+	}
+	var anna contact.PersonCreated
+	for _, n := range []string{"Carla", "Anna", "Bruno"} {
+		out, _ := run("person.create", contact.CreatePersonInput{Name: n, Emails: []string{strings.ToLower(n) + "@example.com"}}).(contact.PersonCreated)
+		if n == "Anna" {
+			anna = out
+		}
+	}
+	acme, _ := run("organisation.create", contact.CreateOrganisationInput{Name: "Acme", Domains: []string{"acme.example"}}).(contact.OrganisationCreated)
+	run("relationship.create", contact.CreateRelationshipInput{BusinessLineID: line.ID, PersonID: &anna.ID, Status: contact.StatusCustomer})
+	status, body = query("/v1/people?limit=2")
+	page := list(body, "people")
+	next, _ := body["nextCursor"].(string)
+	if status != http.StatusOK || len(page) != 2 || next == "" {
+		t.Fatalf("people, first page: %d %v", status, body)
+	}
+	if p, _ := page[0].(map[string]any); p["name"] != "Anna" || len(list(p, "relationships")) != 1 {
+		t.Errorf("first person %v", p)
+	}
+	status, body = query("/v1/people?limit=2&cursor=" + next)
+	if page = list(body, "people"); status != http.StatusOK || len(page) != 1 || body["nextCursor"] != nil {
+		t.Errorf("people, last page: %d %v", status, body)
+	}
+	if status, body = query("/v1/people?q=ANNA&businessLine=" + line.ID.String() + "&status=customer&country=ch&deleted=true"); status != http.StatusOK || body["people"] == nil {
+		t.Errorf("people, filtered: %d %v", status, body)
+	}
+	// Each filter reaches the reader as itself: a dropped or swapped one changes an answer below.
+	names := func(path, key string) []string {
+		t.Helper()
+		code, got := query(path)
+		if code != http.StatusOK {
+			t.Fatalf("%s: %d %v", path, code, got)
+		}
+		out := []string{}
+		for _, r := range list(got, key) {
+			m, _ := r.(map[string]any)
+			n, _ := m["name"].(string)
+			out = append(out, n)
+		}
+		return out
+	}
+	for path, want := range map[string][]string{
+		"/v1/people?q=ANNA": {"Anna"},
+		"/v1/people?businessLine=" + line.ID.String() + "&status=customer": {"Anna"},
+		"/v1/people?status=customer":                                       {"Anna"},
+		"/v1/people?businessLine=" + line.ID.String() + "&status=prospect": {},
+		"/v1/people?businessLine=" + owner.ID.String():                     {},
+		"/v1/people?owner=" + owner.ID.String():                            {"Anna", "Bruno", "Carla"},
+		"/v1/people?owner=" + line.ID.String():                             {},
+		"/v1/people?country=ch":                                            {},
+	} {
+		if got := names(path, "people"); !slices.Equal(got, want) {
+			t.Errorf("%s: %v, want %v", path, got, want)
+		}
+	}
+	run("person.update", contact.UpdatePersonInput{PersonID: anna.ID, Country: new("ch")})
+	if got := names("/v1/people?country=ch", "people"); !slices.Equal(got, []string{"Anna"}) {
+		t.Errorf("people of CH: %v, want [Anna]", got)
+	}
+	run("person.delete", contact.PersonInput{PersonID: anna.ID})
+	if got := names("/v1/people?q=anna", "people"); len(got) != 0 {
+		t.Errorf("a deleted person listed: %v", got)
+	}
+	if got := names("/v1/people?q=anna&deleted=true", "people"); !slices.Equal(got, []string{"Anna"}) {
+		t.Errorf("deleted=true: %v, want [Anna]", got)
+	}
+	run("person.restore", contact.PersonInput{PersonID: anna.ID})
+	if status, body = query("/v1/people?cursor=not-a-cursor"); status != http.StatusUnprocessableEntity || body["code"] != "invalid_input" {
+		t.Errorf("people, a forged cursor: %d %v", status, body)
+	}
+	if status, body = query("/v1/people?status=friend"); status != http.StatusUnprocessableEntity {
+		t.Errorf("people, an unknown status: %d %v", status, body)
+	}
+	if status, body = query("/v1/people/" + anna.ID.String()); status != http.StatusOK || body["name"] != "Anna" || len(list(body, "emails")) != 1 {
+		t.Errorf("a person: %d %v", status, body)
+	}
+	if status, body = query("/v1/people/" + uuid.Must(uuid.NewV7()).String()); status != http.StatusNotFound || body["code"] != "person_not_found" {
+		t.Errorf("no such person: %d %v", status, body)
+	}
+	if status, body = query("/v1/organisations?q=acme"); status != http.StatusOK || len(list(body, "organisations")) != 1 {
+		t.Errorf("organisations: %d %v", status, body)
+	}
+	if status, body = query("/v1/organisations/" + acme.ID.String()); status != http.StatusOK || body["peopleCount"] != float64(0) || len(list(body, "domains")) != 1 {
+		t.Errorf("an organisation: %d %v", status, body)
+	}
+	if status, body = query("/v1/organisations/abc"); status != http.StatusUnprocessableEntity {
+		t.Errorf("a malformed organisation id: %d %v", status, body)
+	}
+	if status, body = query("/v1/organisations/" + uuid.Must(uuid.NewV7()).String()); status != http.StatusNotFound || body["code"] != "organisation_not_found" {
+		t.Errorf("no such organisation: %d %v", status, body)
+	}
+	// Organisations a page at a time, by name, as people are.
+	for _, n := range []string{"Delta", "Beta"} {
+		run("organisation.create", contact.CreateOrganisationInput{Name: n})
+	}
+	var orgs []string
+	path := "/v1/organisations?limit=2"
+	for pages := 0; ; pages++ {
+		status, body = query(path)
+		if status != http.StatusOK || pages > 2 {
+			t.Fatalf("organisations, page %d: %d %v", pages, status, body)
+		}
+		page := list(body, "organisations")
+		for _, o := range page {
+			m, _ := o.(map[string]any)
+			n, _ := m["name"].(string)
+			orgs = append(orgs, n)
+		}
+		next, _ := body["nextCursor"].(string)
+		if next == "" {
+			if len(page) != 1 {
+				t.Errorf("organisations, last page: %v", body)
+			}
+			break
+		}
+		path = "/v1/organisations?limit=2&cursor=" + next
+	}
+	if !slices.Equal(orgs, []string{"Acme", "Beta", "Delta"}) {
+		t.Errorf("organisations by page: %v, want [Acme Beta Delta]", orgs)
+	}
 }
 
 // Each query is tagged with the resource as its commands name it (the prefix of their names), so the
@@ -272,5 +408,34 @@ func TestQueriesShareTheirCommandsTags(t *testing.T) {
 		if tags[tag] {
 			t.Errorf("%s has commands now: drop it from the tags without commands", tag)
 		}
+	}
+}
+
+// Every status field of the contract offers exactly contact.Statuses, so a status added to the domain
+// is one the queries and commands accept, never a 422 from a tag written out by hand.
+func TestStatusEnumTagsAreStatuses(t *testing.T) {
+	names := make([]string, len(contact.Statuses))
+	for i, s := range contact.Statuses {
+		names[i] = string(s)
+	}
+	want := strings.Join(names, ",")
+	status := reflect.TypeFor[contact.Status]()
+	found := 0
+	for _, typ := range []reflect.Type{
+		reflect.TypeFor[ContactsInput](), reflect.TypeFor[contact.Relationship](),
+		reflect.TypeFor[contact.CreateRelationshipInput](), reflect.TypeFor[contact.UpdateRelationshipInput](),
+	} {
+		for f := range typ.Fields() {
+			if f.Type != status && f.Type != reflect.PointerTo(status) {
+				continue
+			}
+			found++
+			if got := f.Tag.Get("enum"); got != want {
+				t.Errorf("%s.%s enum %q, want %q", typ.Name(), f.Name, got, want)
+			}
+		}
+	}
+	if found != 4 {
+		t.Errorf("%d Status fields, want 4", found)
 	}
 }

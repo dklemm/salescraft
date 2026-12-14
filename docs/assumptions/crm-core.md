@@ -300,4 +300,133 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Only the fields defined for that line
   - [ ] Other:
 
+- [ ] **A46. What does relationship.delete do, and can a deleted relationship come back?** — built (task crm-core/04 · server/internal/contact/relationships.go (DeleteRelationship); migrations/00007 (unique indexes only on relationships in use); docs/SPEC.md R-3.3.4)
+  The proposal lists relationship.delete with no restore, while SPEC §3.12 soft-deletes user-facing records. Deleting a do_not_contact relationship removes that standing from the line.
+  - [x] Soft delete: the relationship leaves every list and page and stays in the database for the record. There is no restore; relationship.create can add the subject to the line again as a new relationship _(recommended, built)_
+  - [ ] Hard delete (only the event keeps it)
+  - [ ] Soft delete plus a relationship.restore command
+  - [ ] Other:
+
+- [ ] **A47. Which status does a relationship created without one get?** — built (task crm-core/04 · server/internal/contact/relationships.go createRelationship; docs/SPEC.md R-3.3.4)
+  A10 settles the contact basis default (cold) but not the status.
+  - [x] prospect _(recommended, built)_
+  - [ ] A required choice every time
+  - [ ] Other:
+
+- [ ] **A48. Who owns a person, organisation or relationship created without ownerId?** — built (task crm-core/04 · server/internal/contact/contact.go ownerOf; docs/SPEC.md R-3.3.5)
+  A7 says who may own a record, not who owns one by default. Pipedrive defaults to the creator.
+  - [x] The person who created it, when they are a member (with access to the line, for a relationship); agents and crmd own nothing _(recommended, built)_
+  - [ ] Nobody until someone is chosen
+  - [ ] Other:
+
+- [ ] **A49. How does an update clear a field?** — built (task crm-core/04 · server/internal/contact/people.go, organisations.go, relationships.go (Update*Input); docs/SPEC.md R-3.3.1, R-3.3.5)
+  The update commands change only the fields given, so null cannot mean both 'unchanged' and 'clear'. Same problem as A22 (rottingDays 0).
+  - [x] "" clears a text field or country; the nil UUID (00000000-0000-0000-0000-000000000000) removes the owner; [] empties a list; null clears a custom value _(recommended, built)_
+  - [ ] A separate clear list on each update command
+  - [ ] Nullable fields that distinguish absent from null
+  - [ ] Other:
+
+- [ ] **A50. What does person.update answer when the new emails include one another person has (organisation.update likewise for a domain)?** — built (task crm-core/04 · server/internal/contact/people.go replaceEmails; organisations.go replaceDomains; docs/SPEC.md R-3.3.2, R-3.3.3)
+  The spec covers create (answer the existing record), not update.
+  - [x] 409 person_email_taken (organisation_domain_taken), whose message names the other record so the user can merge _(recommended, built)_
+  - [ ] Move the address to this person
+  - [ ] Silently drop that address
+  - [ ] Other:
+
+- [ ] **A51. Are the relationships of an archived business line frozen?** — built (task crm-core/04 · server/internal/contact/contact.go lockLine; relationships.go; docs/SPEC.md R-3.3.4)
+  R-3.2.1 says an archived line is not changed and nothing is added to it. A36 froze the line's catalogue (pipelines, stages, products); relationships are the line's records.
+  - [x] Yes: relationship.create, update and delete in an archived line are 409 business_line_archived until the line is restored _(recommended, built)_
+  - [ ] Only new relationships are refused; existing ones can still change
+  - [ ] Other:
+
+- [ ] **A52. Which organisation size buckets are there?** — built (task crm-core/04 · server/internal/contact/contact.go Sizes; migration 00007 CHECK; docs/SPEC.md R-3.3.3)
+  The proposal says 'size bucket' without naming the buckets.
+  - [x] 1-10, 11-50, 51-200, 201-500, 501-1000, 1001-5000, 5001+ (or not known) _(recommended, built)_
+  - [ ] Pipedrive's buckets
+  - [ ] A free number of employees
+  - [ ] Other:
+
+- [ ] **A53. What limits apply to a contact record?** — built (task crm-core/04 · server/internal/contact/contact.go, normalise.go; migration 00007 CHECKs; docs/SPEC.md R-3.3.1, R-3.3.3, R-3.3.4)
+  The spec names no limits.
+  - [x] Names 1-200 characters; title, street, city and region up to 200; postal code up to 20; industry up to 100; up to 20 emails, 20 phones and 20 domains; up to 50 tags of 1-50 characters, repeats dropped whatever their case; phone numbers and labels up to 50, a number with at least one digit _(recommended, built)_
+  - [ ] Other limits
+  - [ ] Other:
+
+- [ ] **A54. Is an email given with a display name ('Anna <anna@example.com>') accepted?** — built (task crm-core/04 · server/internal/contact/normalise.go NormaliseEmail; docs/SPEC.md R-3.3.2)
+  The proposal says to refuse anything that is not a single address. Taking the address would silently lose the name.
+  - [x] No: only a single bare address; anything else is 422 invalid_input _(recommended, built)_
+  - [ ] Yes: take the address and drop the name
+  - [ ] Other:
+
+- [ ] **A55. How are a person's emails represented in the API?** — built (task crm-core/04 · server/internal/contact/people.go Person.Emails; migration 00007 person_emails.position)
+  The proposal's table mentions a 'primary' column. An ordered list needs no 'exactly one primary' rule.
+  - [x] An ordered list of strings; the first is the main one _(recommended, built)_
+  - [ ] Objects with an email, a primary flag and a label
+  - [ ] Other:
+
+- [ ] **A56. What does deleted=true do on GET /v1/people and /v1/organisations?** — built (task crm-core/04 · server/internal/contact/queries.go; store/queries/contacts.sql ListPeople/ListOrganisations; docs/SPEC.md R-3.3.6)
+  The proposal says 'lists leave deleted records out unless asked'.
+  - [x] Adds the deleted ones to the list (like archived=true on the catalogue lists) _(recommended, built)_
+  - [ ] Lists only the deleted ones
+  - [ ] Other:
+
+- [ ] **A57. Can the relationships of a deleted person or organisation be changed?** — built (task crm-core/04 · server/internal/contact/relationships.go lockRelationship; docs/SPEC.md R-3.3.4)
+  The proposal says a deleted record cannot be changed; it doesn't say whether that covers its relationships.
+  - [x] No: 409 person_deleted / organisation_deleted, like the record itself _(recommended, built)_
+  - [ ] Yes
+  - [ ] Other:
+
+- [ ] **A58. What happens when an owner is not a member of the workspace (for people and organisations, which belong to no line)?** — built (task crm-core/04 · server/internal/contact/contact.go ErrOwnerNotMember; docs/SPEC.md §5.3, R-3.3.5)
+  The proposal names only owner_no_line_access.
+  - [x] 422 owner_not_member (a new code); owner_no_line_access stays for a relationship's owner without access to the line _(recommended, built)_
+  - [ ] Use owner_no_line_access for both
+  - [ ] Other:
+
+- [ ] **A59. When a person's main organisation is unlinked, does another become the main one?** — built (task crm-core/04 · server/internal/contact/people.go unlinkOrganisation; docs/SPEC.md R-3.3.7)
+  The spec only says the first link is the main one.
+  - [x] No: none is marked as the main one until one is chosen (the list then shows the earliest link first) _(recommended, built)_
+  - [ ] Yes: the earliest remaining link becomes the main one
+  - [ ] Other:
+
+- [ ] **A60. How many people does an organisation's page list?** — built (task crm-core/04 · server/internal/contact/queries.go Organisation (maxPeopleShown); docs/SPEC.md R-3.3.6)
+  The proposal says the detail includes people and counts, without a bound.
+  - [x] The first 100, by name, plus peopleCount _(recommended, built)_
+  - [ ] All of them
+  - [ ] A paged list of its own
+  - [ ] Other:
+
+- [ ] **A61. Should a link to a deleted organisation stop the person's next link from becoming their main one?** — built (server/internal/store/queries/contacts.sql:112)
+  Review (behaviour): CountPersonOrganisations counts every link, including links to deleted organisations, and linkOrganisation (people.go:501) makes a new link the main one only when the count is 0. ListPersonOrganisations, which is what the person shows, hides deleted organisations. Scenario: Anna works for Acme (her main organisation). Acme is deleted, so Anna shows no organisations. Linking Anna to Beta gives Beta primary=false, and Anna then shows one organisation that is not her main one. R-3.3.7 says 'a person's first link is their main one'. It does not say whether a hidden link to a deleted organisation counts as a first link. If Beta became the main one, ClearPrimaryOrganisation would clear Acme's flag, so restoring Acme would not make it the main one again.
+  - [x] Count only links to organisations that are not deleted (join organisations with deleted_at IS NULL in CountPersonOrganisations). The person then always has a main organisation among those they show, which matches 'a person's first link is their main one' as users see it. Record the choice in the spec. _(recommended, built)_
+  - [ ] Current: count all links; Beta is not the main one and Acme stays the main one if restored
+  - [ ] Count only links to organisations that are not deleted; Beta becomes the main one and a restored Acme is no longer the main one
+  - [ ] Other:
+  <!-- review: {"file": "server/internal/store/queries/contacts.sql", "lens": "behaviour", "title": "Should a link to a deleted organisation stop the person's next link from becoming their main one?", "unit": "server-store"} -->
+
+- [ ] **A62. person.create/organisation.create validate owner and required custom values before the dedupe, so a create for an existing address can be refused instead of answering the existing record** — built (server/internal/contact/people.go:160)
+  Review (behaviour): R-3.3.2 says person.create with an address a person already has answers that person, unchanged, with created:false. R-3.3.1 says create needs every required custom value. createPerson runs ownerOf (line 160), customValues in ModeCreate (164) and shareOrganisation (169) before lockKeys/emailHolder, and createOrganisation does the same (organisations.go:162-170). Once a workspace adds a required person field, an agent or import doing create-or-get with only name and email gets 422 invalid_input for a person who already exists. A stale ownerId or a deleted organisationId gives 422 or 409 the same way. This is the AI-native 'create returns the existing record' path the spec describes, and the spec does not say which rule wins.
+  - [x] Dedupe first: move ownerOf, customValues and shareOrganisation after the holder lookup in createPerson and createOrganisation, so they run only when a record is actually created. Mark R-3.3.2/R-3.3.3 as assumed and add a test where a required person field exists and person.create with a known address answers created:false. _(recommended, built)_
+  - [ ] Current: validate owner, custom values and organisation first; a create that would dedupe can still be refused
+  - [ ] Dedupe first: after field-shape validation, lock the keys and look up the holder; when one exists, answer it (created:false) without checking owner, custom values or organisationId, since none of them are applied
+  - [ ] Dedupe first, but still refuse values that are malformed by shape (bad types) while skipping required-value, owner and organisation checks
+  - [ ] Other:
+  <!-- review: {"file": "server/internal/contact/people.go", "lens": "behaviour", "title": "person.create/organisation.create validate owner and required custom values before the dedupe, so a create for an existing address can be refused instead of answering the existing record", "unit": "server-crm"} -->
+
+- [ ] **A63. An agent can lift its own outreach denial by rewriting a relationship's contactBasis or status** — built (api/openapi.yaml:2057)
+  Review (ai): relationship.create (CreateRelationshipInput.contactBasis, line 519) and relationship.update (UpdateRelationshipInput.contactBasis/status, lines 2057-2084) accept any basis and any status from every caller with the data permission, agents included (x-permission: data; server/internal/contact/relationships.go:223-226 applies in.ContactBasis and in.Status with no check on the actor's kind). SPEC §3.14 says agents are always refused on denied outreach 'whatever their policy', the §2 table says agents may 'never' override a denied outreach command, and the agents proposal (Q5) says do_not_contact is lifted only by changing the status first. Under an `auto` policy for relationship.update, an agent refused 'cold email to DE (rule DACH-cold-email)' can call relationship.update {contactBasis: "consent"} (or move status off do_not_contact) and retry, and the rule then allows it. Nothing in SPEC, the decisions or the proposals says whether an agent may raise a basis or clear do_not_contact; inbound A5 only settles that capture never weakens a basis and never changes do_not_contact. This matters because the outreach rules are meant to bind agents with no override.
+  - [x] Build the restrictive option, which can be loosened later. An agent that creates or updates a relationship with a contactBasis warmer than the current one (or than cold, on create), or moves its status off do_not_contact, gets 403 forbidden with a reason. Document this in the contactBasis/status descriptions and in SPEC R-3.3.4 / §3.14 as assumed, with an entry in docs/assumptions/crm-core.md. Add a test for the agent actor. _(recommended, built)_
+  - [ ] Current behaviour: an agent may set any contactBasis and status, subject only to its per-command policy
+  - [ ] Agents may set only `cold` (the weakest basis) and may not move a relationship off do_not_contact; anything else is 403 forbidden with a reason naming the rule, and people are unaffected
+  - [ ] Such changes by an agent always become a Proposal for a person to approve, whatever the agent's policy for relationship.update
+  - [ ] Other:
+  <!-- review: {"file": "api/openapi.yaml", "lens": "ai", "title": "An agent can lift its own outreach denial by rewriting a relationship's contactBasis or status", "unit": "api-contract"} -->
+
+- [ ] **A64. An agent can still get a relationship off do_not_contact by deleting it and creating a new one** — built (server/internal/contact/relationships.go:279)
+  Review (security): How to stop an agent from getting a relationship off do_not_contact by deleting it and creating it again. The spec and the proposal do not say whether an agent may delete a do_not_contact relationship.
+  - [x] An agent may not delete a do_not_contact relationship (403 forbidden); a person removes it _(recommended, built)_
+  - [ ] relationship.create carries over do_not_contact from the subject's last deleted relationship in that line
+  - [ ] Allow it (current behaviour before the fix)
+  - [ ] Other:
+  <!-- review: {"file": "server/internal/contact/relationships.go", "lens": "security", "title": "An agent can still get a relationship off do_not_contact by deleting it and creating a new one", "unit": "server-crm"} -->
+
 ## Settled

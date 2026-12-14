@@ -176,6 +176,75 @@ var fixtures = map[string]fixture{
 			return err
 		},
 	},
+	"organisations": {parents: noParents, insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, _ parents) error {
+		_, err := insertOrganisation(ctx, q, workspace)
+		return err
+	}},
+	"organisation_domains": {
+		parents: func(ctx context.Context, q *db.Queries, workspace uuid.UUID) (parents, error) {
+			org, err := insertOrganisation(ctx, q, workspace)
+			return parents{"organisations": org}, err
+		},
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			return q.InsertOrganisationDomains(ctx, db.InsertOrganisationDomainsParams{
+				WorkspaceID: workspace, OrganisationID: p["organisations"], Domains: []string{uniqueLabel() + ".example"},
+			})
+		},
+	},
+	"people": {parents: noParents, insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, _ parents) error {
+		_, err := insertPerson(ctx, q, workspace)
+		return err
+	}},
+	"person_emails": {
+		parents: personParent,
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			return q.InsertPersonEmails(ctx, db.InsertPersonEmailsParams{
+				WorkspaceID: workspace, PersonID: p["people"], Emails: []string{uniqueLabel() + "@example.com"},
+			})
+		},
+	},
+	"person_phones": {
+		parents: personParent,
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			return q.InsertPersonPhones(ctx, db.InsertPersonPhonesParams{
+				WorkspaceID: workspace, PersonID: p["people"], Labels: []string{"work"}, Numbers: []string{"+41 44 000 00 00"},
+			})
+		},
+	},
+	"person_organisations": {
+		parents: func(ctx context.Context, q *db.Queries, workspace uuid.UUID) (parents, error) {
+			person, err := insertPerson(ctx, q, workspace)
+			if err != nil {
+				return nil, err
+			}
+			org, err := insertOrganisation(ctx, q, workspace)
+			return parents{"people": person, "organisations": org}, err
+		},
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			_, err := q.UpsertPersonOrganisation(ctx, db.UpsertPersonOrganisationParams{
+				WorkspaceID: workspace, PersonID: p["people"], OrganisationID: p["organisations"], IsPrimary: true,
+			})
+			return err
+		},
+	},
+	"relationships": {
+		parents: func(ctx context.Context, q *db.Queries, workspace uuid.UUID) (parents, error) {
+			person, err := insertPerson(ctx, q, workspace)
+			if err != nil {
+				return nil, err
+			}
+			line, err := insertBusinessLine(ctx, q, workspace)
+			return parents{"people": person, "business_lines": line}, err
+		},
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			person := p["people"]
+			_, err := q.CreateRelationship(ctx, db.CreateRelationshipParams{
+				WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), BusinessLineID: p["business_lines"], PersonID: &person,
+				Status: "prospect", ContactBasis: "cold", Tags: []string{}, Custom: []byte("{}"), CreatedByKind: "system",
+			})
+			return err
+		},
+	},
 	"event_lines": {
 		parents: func(ctx context.Context, q *db.Queries, workspace uuid.UUID) (parents, error) {
 			event, err := insertEvent(ctx, q, workspace)
@@ -246,6 +315,33 @@ func insertPipeline(ctx context.Context, q *db.Queries, workspace, line uuid.UUI
 	})
 	return id, err
 }
+
+// insertOrganisation inserts an organisation in the workspace and returns its id.
+func insertOrganisation(ctx context.Context, q *db.Queries, workspace uuid.UUID) (uuid.UUID, error) {
+	id := uuid.Must(uuid.NewV7())
+	_, err := q.CreateOrganisation(ctx, db.CreateOrganisationParams{
+		WorkspaceID: workspace, ID: id, Name: "Organisation", Custom: []byte("{}"), CreatedByKind: "system",
+	})
+	return id, err
+}
+
+// insertPerson inserts a person in the workspace and returns their id.
+func insertPerson(ctx context.Context, q *db.Queries, workspace uuid.UUID) (uuid.UUID, error) {
+	id := uuid.Must(uuid.NewV7())
+	_, err := q.CreatePerson(ctx, db.CreatePersonParams{
+		WorkspaceID: workspace, ID: id, Name: "Person", Custom: []byte("{}"), CreatedByKind: "system",
+	})
+	return id, err
+}
+
+// personParent is the parents of a row of a person: a new person.
+func personParent(ctx context.Context, q *db.Queries, workspace uuid.UUID) (parents, error) {
+	person, err := insertPerson(ctx, q, workspace)
+	return parents{"people": person}, err
+}
+
+// uniqueLabel is a domain label (or an email's local part) unique for the test run.
+func uniqueLabel() string { return "u" + strings.ReplaceAll(uuid.NewString(), "-", "") }
 
 // insertUser inserts a user (a global row) and returns its id.
 func insertUser(ctx context.Context, q *db.Queries) (uuid.UUID, error) {

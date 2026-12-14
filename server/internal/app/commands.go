@@ -9,6 +9,7 @@ import (
 
 	"github.com/chaordic-io/crm/server/internal/auth"
 	"github.com/chaordic-io/crm/server/internal/command"
+	"github.com/chaordic-io/crm/server/internal/contact"
 	"github.com/chaordic-io/crm/server/internal/customfield"
 	"github.com/chaordic-io/crm/server/internal/httpapi"
 	"github.com/chaordic-io/crm/server/internal/money"
@@ -26,6 +27,7 @@ func Commands(authSvc *auth.Service) *command.Registry {
 	// No stage holds deals until the deals feature exists, so stage.delete has none to move.
 	cmds = append(cmds, pipeline.Commands(nil)...)
 	cmds = append(cmds, customfield.Commands()...)
+	cmds = append(cmds, contact.Commands()...)
 	return command.MustRegistry(cmds...)
 }
 
@@ -79,6 +81,38 @@ type CustomFieldsInput struct {
 	ArchivedInput
 }
 
+// ContactsInput is the input of the lists of people and organisations.
+type ContactsInput struct {
+	Q            string         `query:"q" minLength:"1" maxLength:"100" doc:"Matched, whatever its case, anywhere in the name and the email addresses (people) or domains (organisations)"`
+	Owner        uuid.UUID      `query:"owner" doc:"Only those this member owns (a user id)"`
+	BusinessLine uuid.UUID      `query:"businessLine" doc:"Only those with a relationship with this business line"`
+	Status       contact.Status `query:"status" enum:"prospect,active,customer,former,partner,do_not_contact" doc:"Only those whose relationship has this status: with businessLine, or with any line you may work in"`
+	Country      string         `query:"country" pattern:"^[A-Za-z]{2}$" doc:"Only those of this country (ISO 3166-1 alpha-2 code)"`
+	Deleted      bool           `query:"deleted" doc:"true: deleted ones too"`
+	httpapi.Page
+}
+
+func (in *ContactsInput) filter() contact.Filter {
+	return contact.Filter{Q: in.Q, Owner: in.Owner, BusinessLine: in.BusinessLine, Status: in.Status, Country: in.Country, Deleted: in.Deleted}
+}
+
+// IDInput is the input of a query of one record: its id in the path.
+type IDInput struct {
+	ID uuid.UUID `path:"id" doc:"The record's id"`
+}
+
+// PeopleOutput is the answer of GET /v1/people.
+type PeopleOutput struct {
+	People []contact.Person `json:"people" nullable:"false"`
+	httpapi.NextPage
+}
+
+// OrganisationsOutput is the answer of GET /v1/organisations.
+type OrganisationsOutput struct {
+	Organisations []contact.Organisation `json:"organisations" nullable:"false"`
+	httpapi.NextPage
+}
+
 // InvitesOutput is the answer of GET /v1/invites.
 type InvitesOutput struct {
 	Invites []auth.Invite `json:"invites" nullable:"false"`
@@ -95,6 +129,7 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 	reader := workspace.NewReader(st)
 	catalogue := pipeline.NewReader(st)
 	fields := customfield.NewReader(st)
+	contacts := contact.NewReader(st)
 	return []httpapi.Query{
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "members.list", Path: "members", Tag: "membership", Summary: "List the members",
@@ -139,6 +174,50 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 			return customfield.CustomFieldsOutput{CustomFields: f}, err //nolint:wrapcheck // wrapped by the reader
 		}),
 		httpapi.DefineQuery(&httpapi.QueryInfo{
+			ID: "people.list", Path: "people", Tag: "person", Summary: "List the people",
+			Description: "The workspace's people by name, each with their relationships with the business lines you may work in; deleted ones only with deleted=true. Every member may read it.",
+		}, func(ctx context.Context, actor *command.Actor, in ContactsInput) (PeopleOutput, error) {
+			after, err := cursorOf(in.Cursor)
+			if err != nil {
+				return PeopleOutput{}, err
+			}
+			f := in.filter()
+			rows, err := contacts.People(ctx, actor, &f, after, in.Limit)
+			if err != nil {
+				return PeopleOutput{}, err //nolint:wrapcheck // wrapped by the reader
+			}
+			people, next, err := httpapi.Paginate(rows, in.Limit, func(p contact.Person) contact.Cursor { return contact.CursorOf(p.Name, p.ID) })
+			return PeopleOutput{People: people, NextPage: next}, err //nolint:wrapcheck // httpapi says what failed
+		}),
+		httpapi.DefineQuery(&httpapi.QueryInfo{
+			ID: "people.get", Path: "people/{id}", Tag: "person", Summary: "Show a person",
+			Description: "A person, deleted or not, with their emails, phones, organisations and relationships with the business lines you may work in.",
+		}, func(ctx context.Context, actor *command.Actor, in IDInput) (contact.Person, error) {
+			return contacts.Person(ctx, actor, in.ID)
+		}),
+		httpapi.DefineQuery(&httpapi.QueryInfo{
+			ID: "organisations.list", Path: "organisations", Tag: "organisation", Summary: "List the organisations",
+			Description: "The workspace's organisations by name, each with its relationships with the business lines you may work in; deleted ones only with deleted=true. Every member may read it.",
+		}, func(ctx context.Context, actor *command.Actor, in ContactsInput) (OrganisationsOutput, error) {
+			after, err := cursorOf(in.Cursor)
+			if err != nil {
+				return OrganisationsOutput{}, err
+			}
+			f := in.filter()
+			rows, err := contacts.Organisations(ctx, actor, &f, after, in.Limit)
+			if err != nil {
+				return OrganisationsOutput{}, err //nolint:wrapcheck // wrapped by the reader
+			}
+			orgs, next, err := httpapi.Paginate(rows, in.Limit, func(o contact.Organisation) contact.Cursor { return contact.CursorOf(o.Name, o.ID) })
+			return OrganisationsOutput{Organisations: orgs, NextPage: next}, err //nolint:wrapcheck // httpapi says what failed
+		}),
+		httpapi.DefineQuery(&httpapi.QueryInfo{
+			ID: "organisations.get", Path: "organisations/{id}", Tag: "organisation", Summary: "Show an organisation",
+			Description: "An organisation, deleted or not, with its domains, its relationships with the business lines you may work in, and the people who work for it.",
+		}, func(ctx context.Context, actor *command.Actor, in IDInput) (contact.OrganisationDetail, error) {
+			return contacts.Organisation(ctx, actor, in.ID)
+		}),
+		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "invites.list", Path: "invites", Tag: "invite", Permission: command.PermMembers, Summary: "List the open invites",
 			Description: "The invites that were neither accepted nor revoked, expired ones included, newest first. Owners and admins only.",
 		}, func(ctx context.Context, actor *command.Actor, _ httpapi.NoInput) (InvitesOutput, error) {
@@ -152,6 +231,15 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 			return CurrenciesOutput{Currencies: money.Currencies()}, nil
 		}),
 	}
+}
+
+// cursorOf reads a list's cursor: nil for the first page.
+func cursorOf(cursor string) (*contact.Cursor, error) {
+	c, ok, err := httpapi.DecodeCursor[contact.Cursor](cursor)
+	if err != nil || !ok {
+		return nil, err
+	}
+	return &c, nil
 }
 
 // MountAPI exposes the API under /v1: every request is for the workspace its host names; commands

@@ -108,9 +108,10 @@ type EventArguments interface {
 	EventArguments() any
 }
 
-// EventResult is implemented by outputs holding secrets (a token issued once, an invite link): the
-// event and the idempotency key keep what it returns instead of the output, a value of the output's
-// own type with the secrets removed. The caller gets the full output once; a replay under the
+// EventResult is implemented by outputs holding secrets (a token issued once, an invite link), or data
+// of business lines the event's entities do not record (a person's relationships): the event and the
+// idempotency key keep what it returns instead of the output, a value of the output's own type with
+// those removed. The caller gets the full output once; a replay under the
 // idempotency key returns the kept form, never the secret (assumed 2026-12-14, not confirmed;
 // docs/assumptions/foundation.md#a17).
 type EventResult interface {

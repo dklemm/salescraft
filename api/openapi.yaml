@@ -69,6 +69,21 @@ components:
       required:
         - productId
       type: object
+    Attribution:
+      properties:
+        id:
+          description: The user or agent; absent for the system
+          format: uuid
+          type: string
+        kind:
+          enum:
+            - user
+            - agent
+            - system
+          type: string
+      required:
+        - kind
+      type: object
     BusinessLine:
       properties:
         archivedAt:
@@ -355,6 +370,108 @@ components:
       required:
         - label
       type: object
+    CreateOrganisationInput:
+      additionalProperties: false
+      properties:
+        city:
+          maxLength: 200
+          type: string
+        country:
+          description: ISO 3166-1 alpha-2 code, in any case
+          maxLength: 2
+          type: string
+        custom:
+          additionalProperties: {}
+          description: Custom field values by key (the organisation fields; every required one)
+          type: object
+        domains:
+          description: "Web domains, the main one first (a web address is read as its domain: https://www.example.com/about is example.com). One the workspace already has gives that organisation back instead of a new one"
+          items:
+            type: string
+          maxItems: 20
+          type:
+            - array
+            - "null"
+        industry:
+          maxLength: 100
+          type: string
+        name:
+          description: Surrounding spaces are dropped
+          maxLength: 200
+          minLength: 1
+          type: string
+        ownerId:
+          description: "A member of the workspace (a user id); absent: you, if you are one"
+          format: uuid
+          type: string
+        postalCode:
+          maxLength: 20
+          type: string
+        region:
+          maxLength: 200
+          type: string
+        size:
+          description: Employees
+          enum:
+            - 1-10
+            - 11-50
+            - 51-200
+            - 201-500
+            - 501-1000
+            - 1001-5000
+            - 5001+
+          type: string
+        street:
+          maxLength: 200
+          type: string
+      required:
+        - name
+      type: object
+    CreatePersonInput:
+      additionalProperties: false
+      properties:
+        country:
+          description: ISO 3166-1 alpha-2 code, in any case
+          maxLength: 2
+          type: string
+        custom:
+          additionalProperties: {}
+          description: Custom field values by key (the person fields; every required one)
+          type: object
+        emails:
+          description: Email addresses, the main one first; stored lower-cased, repeats dropped. One the workspace already has gives that person back instead of a new one
+          items:
+            type: string
+          maxItems: 20
+          type:
+            - array
+            - "null"
+        name:
+          description: Surrounding spaces are dropped
+          maxLength: 200
+          minLength: 1
+          type: string
+        organisationId:
+          description: An organisation the person works for, linked as their main one
+          format: uuid
+          type: string
+        ownerId:
+          description: "A member of the workspace (a user id); absent: you, if you are one"
+          format: uuid
+          type: string
+        phones:
+          items:
+            $ref: "#/components/schemas/Phone"
+          maxItems: 20
+          type:
+            - array
+            - "null"
+        title:
+          maxLength: 200
+          type: string
+      required:
+        - name
+      type: object
     CreatePipelineInput:
       additionalProperties: false
       properties:
@@ -400,6 +517,58 @@ components:
       required:
         - businessLineId
         - name
+      type: object
+    CreateRelationshipInput:
+      additionalProperties: false
+      properties:
+        businessLineId:
+          format: uuid
+          type: string
+        contactBasis:
+          description: "Absent: cold, the basis the outreach rules allow least. An agent may give only cold (403 forbidden otherwise)"
+          enum:
+            - cold
+            - inbound
+            - consent
+            - existing_customer
+            - referral
+          type: string
+        custom:
+          additionalProperties: {}
+          description: Custom field values by key (the relationship fields of the workspace and the line; every required one)
+          type: object
+        organisationId:
+          description: The organisation; give exactly one of personId and organisationId
+          format: uuid
+          type: string
+        ownerId:
+          description: "A member with access to the line (a user id); absent: you, if you are one"
+          format: uuid
+          type: string
+        personId:
+          description: The person; give exactly one of personId and organisationId
+          format: uuid
+          type: string
+        status:
+          description: "Absent: prospect"
+          enum:
+            - prospect
+            - active
+            - customer
+            - former
+            - partner
+            - do_not_contact
+          type: string
+        tags:
+          description: Surrounding spaces dropped, repeats (whatever their case) dropped; each 1 to 50 characters
+          items:
+            type: string
+          maxItems: 50
+          type:
+            - array
+            - "null"
+      required:
+        - businessLineId
       type: object
     CreateStageInput:
       additionalProperties: false
@@ -534,6 +703,15 @@ components:
       required:
         - customFields
       type: object
+    DeleteRelationshipInput:
+      additionalProperties: false
+      properties:
+        relationshipId:
+          format: uuid
+          type: string
+      required:
+        - relationshipId
+      type: object
     DeleteStageInput:
       additionalProperties: false
       properties:
@@ -638,6 +816,26 @@ components:
           type: array
       required:
         - invites
+      type: object
+    LinkOrganisationInput:
+      additionalProperties: false
+      properties:
+        jobTitle:
+          description: "The person's job title there; absent: unchanged (none for a new link)"
+          maxLength: 200
+          type: string
+        organisationId:
+          format: uuid
+          type: string
+        personId:
+          format: uuid
+          type: string
+        primary:
+          description: "true: their main organisation (another stops being it); absent: unchanged, and the first link is the main one"
+          type: boolean
+      required:
+        - personId
+        - organisationId
       type: object
     LoginInput:
       additionalProperties: false
@@ -807,6 +1005,477 @@ components:
         - key
         - label
       type: object
+    Organisation:
+      properties:
+        city:
+          type: string
+        country:
+          description: ISO 3166-1 alpha-2 code; absent when not known
+          type: string
+        createdAt:
+          format: date-time
+          type: string
+        createdBy:
+          $ref: "#/components/schemas/Attribution"
+        custom:
+          additionalProperties: {}
+          description: The custom field values by key
+          type: object
+        deletedAt:
+          description: When the organisation was deleted; absent while it is not
+          format: date-time
+          type: string
+        domains:
+          description: Lower-cased, without www., internationalised ones as A-labels (xn--); the first is the main one
+          items:
+            type: string
+          type: array
+        id:
+          format: uuid
+          type: string
+        industry:
+          type: string
+        mergedInto:
+          description: The organisation this one was merged into
+          format: uuid
+          type: string
+        name:
+          type: string
+        ownerId:
+          description: "The member who owns the organisation (a user id); absent: nobody"
+          format: uuid
+          type: string
+        postalCode:
+          type: string
+        region:
+          type: string
+        relationships:
+          description: The organisation's relationships with the business lines you may see
+          items:
+            $ref: "#/components/schemas/Relationship"
+          type: array
+        size:
+          description: Employees; absent when not known
+          enum:
+            - 1-10
+            - 11-50
+            - 51-200
+            - 201-500
+            - 501-1000
+            - 1001-5000
+            - 5001+
+          type: string
+        street:
+          type: string
+        version:
+          format: int64
+          type: integer
+      required:
+        - id
+        - name
+        - domains
+        - custom
+        - relationships
+        - version
+        - createdAt
+        - createdBy
+      type: object
+    OrganisationCreated:
+      properties:
+        city:
+          type: string
+        country:
+          description: ISO 3166-1 alpha-2 code; absent when not known
+          type: string
+        created:
+          description: "false: an organisation with one of these domains existed; this is it, unchanged"
+          type: boolean
+        createdAt:
+          format: date-time
+          type: string
+        createdBy:
+          $ref: "#/components/schemas/Attribution"
+        custom:
+          additionalProperties: {}
+          description: The custom field values by key
+          type: object
+        deletedAt:
+          description: When the organisation was deleted; absent while it is not
+          format: date-time
+          type: string
+        domains:
+          description: Lower-cased, without www., internationalised ones as A-labels (xn--); the first is the main one
+          items:
+            type: string
+          type: array
+        id:
+          format: uuid
+          type: string
+        industry:
+          type: string
+        mergedInto:
+          description: The organisation this one was merged into
+          format: uuid
+          type: string
+        name:
+          type: string
+        ownerId:
+          description: "The member who owns the organisation (a user id); absent: nobody"
+          format: uuid
+          type: string
+        postalCode:
+          type: string
+        region:
+          type: string
+        relationships:
+          description: The organisation's relationships with the business lines you may see
+          items:
+            $ref: "#/components/schemas/Relationship"
+          type: array
+        size:
+          description: Employees; absent when not known
+          enum:
+            - 1-10
+            - 11-50
+            - 51-200
+            - 201-500
+            - 501-1000
+            - 1001-5000
+            - 5001+
+          type: string
+        street:
+          type: string
+        version:
+          format: int64
+          type: integer
+      required:
+        - created
+        - id
+        - name
+        - domains
+        - custom
+        - relationships
+        - version
+        - createdAt
+        - createdBy
+      type: object
+    OrganisationDetail:
+      properties:
+        city:
+          type: string
+        country:
+          description: ISO 3166-1 alpha-2 code; absent when not known
+          type: string
+        createdAt:
+          format: date-time
+          type: string
+        createdBy:
+          $ref: "#/components/schemas/Attribution"
+        custom:
+          additionalProperties: {}
+          description: The custom field values by key
+          type: object
+        deletedAt:
+          description: When the organisation was deleted; absent while it is not
+          format: date-time
+          type: string
+        domains:
+          description: Lower-cased, without www., internationalised ones as A-labels (xn--); the first is the main one
+          items:
+            type: string
+          type: array
+        id:
+          format: uuid
+          type: string
+        industry:
+          type: string
+        mergedInto:
+          description: The organisation this one was merged into
+          format: uuid
+          type: string
+        name:
+          type: string
+        ownerId:
+          description: "The member who owns the organisation (a user id); absent: nobody"
+          format: uuid
+          type: string
+        people:
+          description: "The people (not deleted) who work for it, by name: the first 100"
+          items:
+            $ref: "#/components/schemas/OrganisationPerson"
+          type: array
+        peopleCount:
+          description: How many people (not deleted) work for it
+          format: int64
+          type: integer
+        postalCode:
+          type: string
+        region:
+          type: string
+        relationships:
+          description: The organisation's relationships with the business lines you may see
+          items:
+            $ref: "#/components/schemas/Relationship"
+          type: array
+        size:
+          description: Employees; absent when not known
+          enum:
+            - 1-10
+            - 11-50
+            - 51-200
+            - 201-500
+            - 501-1000
+            - 1001-5000
+            - 5001+
+          type: string
+        street:
+          type: string
+        version:
+          format: int64
+          type: integer
+      required:
+        - people
+        - peopleCount
+        - id
+        - name
+        - domains
+        - custom
+        - relationships
+        - version
+        - createdAt
+        - createdBy
+      type: object
+    OrganisationInput:
+      additionalProperties: false
+      properties:
+        organisationId:
+          format: uuid
+          type: string
+      required:
+        - organisationId
+      type: object
+    OrganisationPerson:
+      properties:
+        jobTitle:
+          type: string
+        name:
+          type: string
+        personId:
+          format: uuid
+          type: string
+        primary:
+          description: "true: it is the person's main organisation"
+          type: boolean
+      required:
+        - personId
+        - name
+        - primary
+      type: object
+    OrganisationsOutput:
+      properties:
+        nextCursor:
+          description: Pass as cursor to read the next page; absent on the last page.
+          type: string
+        organisations:
+          items:
+            $ref: "#/components/schemas/Organisation"
+          type: array
+      required:
+        - organisations
+      type: object
+    PeopleOutput:
+      properties:
+        nextCursor:
+          description: Pass as cursor to read the next page; absent on the last page.
+          type: string
+        people:
+          items:
+            $ref: "#/components/schemas/Person"
+          type: array
+      required:
+        - people
+      type: object
+    Person:
+      properties:
+        country:
+          description: ISO 3166-1 alpha-2 code; absent when not known
+          type: string
+        createdAt:
+          format: date-time
+          type: string
+        createdBy:
+          $ref: "#/components/schemas/Attribution"
+        custom:
+          additionalProperties: {}
+          description: The custom field values by key
+          type: object
+        deletedAt:
+          description: When the person was deleted; absent while they are not
+          format: date-time
+          type: string
+        emails:
+          description: Lower-cased; the first is the main one
+          items:
+            type: string
+          type: array
+        id:
+          format: uuid
+          type: string
+        mergedInto:
+          description: The person this one was merged into
+          format: uuid
+          type: string
+        name:
+          type: string
+        organisations:
+          description: The organisations (not deleted) the person works for, the main one first
+          items:
+            $ref: "#/components/schemas/PersonOrganisation"
+          type: array
+        ownerId:
+          description: "The member who owns the person (a user id); absent: nobody"
+          format: uuid
+          type: string
+        phones:
+          items:
+            $ref: "#/components/schemas/Phone"
+          type: array
+        relationships:
+          description: The person's relationships with the business lines you may see
+          items:
+            $ref: "#/components/schemas/Relationship"
+          type: array
+        title:
+          type: string
+        version:
+          format: int64
+          type: integer
+      required:
+        - id
+        - name
+        - emails
+        - phones
+        - organisations
+        - custom
+        - relationships
+        - version
+        - createdAt
+        - createdBy
+      type: object
+    PersonCreated:
+      properties:
+        country:
+          description: ISO 3166-1 alpha-2 code; absent when not known
+          type: string
+        created:
+          description: "false: a person with one of these email addresses existed; this is them, unchanged"
+          type: boolean
+        createdAt:
+          format: date-time
+          type: string
+        createdBy:
+          $ref: "#/components/schemas/Attribution"
+        custom:
+          additionalProperties: {}
+          description: The custom field values by key
+          type: object
+        deletedAt:
+          description: When the person was deleted; absent while they are not
+          format: date-time
+          type: string
+        emails:
+          description: Lower-cased; the first is the main one
+          items:
+            type: string
+          type: array
+        id:
+          format: uuid
+          type: string
+        mergedInto:
+          description: The person this one was merged into
+          format: uuid
+          type: string
+        name:
+          type: string
+        organisations:
+          description: The organisations (not deleted) the person works for, the main one first
+          items:
+            $ref: "#/components/schemas/PersonOrganisation"
+          type: array
+        ownerId:
+          description: "The member who owns the person (a user id); absent: nobody"
+          format: uuid
+          type: string
+        phones:
+          items:
+            $ref: "#/components/schemas/Phone"
+          type: array
+        relationships:
+          description: The person's relationships with the business lines you may see
+          items:
+            $ref: "#/components/schemas/Relationship"
+          type: array
+        title:
+          type: string
+        version:
+          format: int64
+          type: integer
+      required:
+        - created
+        - id
+        - name
+        - emails
+        - phones
+        - organisations
+        - custom
+        - relationships
+        - version
+        - createdAt
+        - createdBy
+      type: object
+    PersonInput:
+      additionalProperties: false
+      properties:
+        personId:
+          format: uuid
+          type: string
+      required:
+        - personId
+      type: object
+    PersonOrganisation:
+      properties:
+        jobTitle:
+          description: The person's job title there
+          type: string
+        name:
+          description: The organisation's name
+          type: string
+        organisationId:
+          format: uuid
+          type: string
+        primary:
+          description: "true: the person's main organisation"
+          type: boolean
+      required:
+        - organisationId
+        - name
+        - primary
+      type: object
+    Phone:
+      additionalProperties: false
+      properties:
+        label:
+          description: What the number is, e.g. mobile or work
+          maxLength: 50
+          type: string
+        number:
+          description: As entered, with at least one digit
+          maxLength: 50
+          minLength: 1
+          type: string
+      required:
+        - number
+      type: object
     Pipeline:
       properties:
         archivedAt:
@@ -924,6 +1593,75 @@ components:
           type: array
       required:
         - products
+      type: object
+    Relationship:
+      properties:
+        businessLineId:
+          format: uuid
+          type: string
+        contactBasis:
+          description: Why the line may contact them; the outreach rules decide on it
+          enum:
+            - cold
+            - inbound
+            - consent
+            - existing_customer
+            - referral
+          type: string
+        createdAt:
+          format: date-time
+          type: string
+        createdBy:
+          $ref: "#/components/schemas/Attribution"
+        custom:
+          additionalProperties: {}
+          description: The custom field values by key
+          type: object
+        deletedAt:
+          description: When the relationship was deleted; absent while it is in use
+          format: date-time
+          type: string
+        id:
+          format: uuid
+          type: string
+        organisationId:
+          description: The organisation; absent for a person's relationship
+          format: uuid
+          type: string
+        ownerId:
+          description: "The member who owns the relationship (a user id with access to the line); absent: nobody"
+          format: uuid
+          type: string
+        personId:
+          description: The person; absent for an organisation's relationship
+          format: uuid
+          type: string
+        status:
+          enum:
+            - prospect
+            - active
+            - customer
+            - former
+            - partner
+            - do_not_contact
+          type: string
+        tags:
+          items:
+            type: string
+          type: array
+        version:
+          format: int64
+          type: integer
+      required:
+        - id
+        - businessLineId
+        - status
+        - contactBasis
+        - tags
+        - custom
+        - version
+        - createdAt
+        - createdBy
       type: object
     RemoveMembershipInput:
       additionalProperties: false
@@ -1107,6 +1845,19 @@ components:
         - stage
         - pipeline
       type: object
+    UnlinkOrganisationInput:
+      additionalProperties: false
+      properties:
+        organisationId:
+          format: uuid
+          type: string
+        personId:
+          format: uuid
+          type: string
+      required:
+        - personId
+        - organisationId
+      type: object
     UpdateBusinessLineInput:
       additionalProperties: false
       properties:
@@ -1180,6 +1931,118 @@ components:
         - lostReasonId
         - label
       type: object
+    UpdateOrganisationInput:
+      additionalProperties: false
+      properties:
+        city:
+          description: "\"\" clears it"
+          maxLength: 200
+          type: string
+        country:
+          description: ISO 3166-1 alpha-2 code, in any case; "" clears it
+          maxLength: 2
+          type: string
+        custom:
+          additionalProperties: {}
+          description: The custom values that change, by key; null clears one
+          type: object
+        domains:
+          description: Every domain, the main one first ([] removes them all); a domain another organisation has is 409 organisation_domain_taken
+          items:
+            type: string
+          maxItems: 20
+          type:
+            - array
+            - "null"
+        industry:
+          description: "\"\" clears it"
+          maxLength: 100
+          type: string
+        name:
+          description: Surrounding spaces are dropped
+          maxLength: 200
+          minLength: 1
+          type: string
+        organisationId:
+          format: uuid
+          type: string
+        ownerId:
+          description: A member of the workspace (a user id); the nil id 00000000-0000-0000-0000-000000000000 removes the owner
+          format: uuid
+          type: string
+        postalCode:
+          description: "\"\" clears it"
+          maxLength: 20
+          type: string
+        region:
+          description: "\"\" clears it"
+          maxLength: 200
+          type: string
+        size:
+          description: Employees; "" clears it
+          enum:
+            - ""
+            - 1-10
+            - 11-50
+            - 51-200
+            - 201-500
+            - 501-1000
+            - 1001-5000
+            - 5001+
+          type: string
+        street:
+          description: "\"\" clears it"
+          maxLength: 200
+          type: string
+      required:
+        - organisationId
+      type: object
+    UpdatePersonInput:
+      additionalProperties: false
+      properties:
+        country:
+          description: ISO 3166-1 alpha-2 code, in any case; "" clears it
+          maxLength: 2
+          type: string
+        custom:
+          additionalProperties: {}
+          description: The custom values that change, by key; null clears one
+          type: object
+        emails:
+          description: Every address, the main one first ([] removes them all); an address another person has is 409 person_email_taken
+          items:
+            type: string
+          maxItems: 20
+          type:
+            - array
+            - "null"
+        name:
+          description: Surrounding spaces are dropped
+          maxLength: 200
+          minLength: 1
+          type: string
+        ownerId:
+          description: A member of the workspace (a user id); the nil id 00000000-0000-0000-0000-000000000000 removes the owner
+          format: uuid
+          type: string
+        personId:
+          format: uuid
+          type: string
+        phones:
+          description: Every phone number, in order ([] removes them all)
+          items:
+            $ref: "#/components/schemas/Phone"
+          maxItems: 20
+          type:
+            - array
+            - "null"
+        title:
+          description: "\"\" clears it"
+          maxLength: 200
+          type: string
+      required:
+        - personId
+      type: object
     UpdatePipelineInput:
       additionalProperties: false
       properties:
@@ -1209,6 +2072,50 @@ components:
       required:
         - productId
         - name
+      type: object
+    UpdateRelationshipInput:
+      additionalProperties: false
+      properties:
+        contactBasis:
+          description: An agent may set only cold, or the basis the relationship has (403 forbidden otherwise)
+          enum:
+            - cold
+            - inbound
+            - consent
+            - existing_customer
+            - referral
+          type: string
+        custom:
+          additionalProperties: {}
+          description: The custom values that change, by key; null clears one
+          type: object
+        ownerId:
+          description: A member with access to the line (a user id); the nil id 00000000-0000-0000-0000-000000000000 removes the owner
+          format: uuid
+          type: string
+        relationshipId:
+          format: uuid
+          type: string
+        status:
+          description: An agent may not move a relationship off do_not_contact (403 forbidden)
+          enum:
+            - prospect
+            - active
+            - customer
+            - former
+            - partner
+            - do_not_contact
+          type: string
+        tags:
+          description: Every tag ([] removes them all)
+          items:
+            type: string
+          maxItems: 50
+          type:
+            - array
+            - "null"
+      required:
+        - relationshipId
       type: object
     UpdateStageInput:
       additionalProperties: false
@@ -1394,6 +2301,158 @@ components:
         - version
         - createdAt
       type: object
+    UpdatedOrganisation:
+      properties:
+        changes:
+          items:
+            $ref: "#/components/schemas/Change"
+          type: array
+        city:
+          type: string
+        country:
+          description: ISO 3166-1 alpha-2 code; absent when not known
+          type: string
+        createdAt:
+          format: date-time
+          type: string
+        createdBy:
+          $ref: "#/components/schemas/Attribution"
+        custom:
+          additionalProperties: {}
+          description: The custom field values by key
+          type: object
+        deletedAt:
+          description: When the organisation was deleted; absent while it is not
+          format: date-time
+          type: string
+        domains:
+          description: Lower-cased, without www., internationalised ones as A-labels (xn--); the first is the main one
+          items:
+            type: string
+          type: array
+        id:
+          format: uuid
+          type: string
+        industry:
+          type: string
+        mergedInto:
+          description: The organisation this one was merged into
+          format: uuid
+          type: string
+        name:
+          type: string
+        ownerId:
+          description: "The member who owns the organisation (a user id); absent: nobody"
+          format: uuid
+          type: string
+        postalCode:
+          type: string
+        region:
+          type: string
+        relationships:
+          description: The organisation's relationships with the business lines you may see
+          items:
+            $ref: "#/components/schemas/Relationship"
+          type: array
+        size:
+          description: Employees; absent when not known
+          enum:
+            - 1-10
+            - 11-50
+            - 51-200
+            - 201-500
+            - 501-1000
+            - 1001-5000
+            - 5001+
+          type: string
+        street:
+          type: string
+        version:
+          format: int64
+          type: integer
+      required:
+        - changes
+        - id
+        - name
+        - domains
+        - custom
+        - relationships
+        - version
+        - createdAt
+        - createdBy
+      type: object
+    UpdatedPerson:
+      properties:
+        changes:
+          items:
+            $ref: "#/components/schemas/Change"
+          type: array
+        country:
+          description: ISO 3166-1 alpha-2 code; absent when not known
+          type: string
+        createdAt:
+          format: date-time
+          type: string
+        createdBy:
+          $ref: "#/components/schemas/Attribution"
+        custom:
+          additionalProperties: {}
+          description: The custom field values by key
+          type: object
+        deletedAt:
+          description: When the person was deleted; absent while they are not
+          format: date-time
+          type: string
+        emails:
+          description: Lower-cased; the first is the main one
+          items:
+            type: string
+          type: array
+        id:
+          format: uuid
+          type: string
+        mergedInto:
+          description: The person this one was merged into
+          format: uuid
+          type: string
+        name:
+          type: string
+        organisations:
+          description: The organisations (not deleted) the person works for, the main one first
+          items:
+            $ref: "#/components/schemas/PersonOrganisation"
+          type: array
+        ownerId:
+          description: "The member who owns the person (a user id); absent: nobody"
+          format: uuid
+          type: string
+        phones:
+          items:
+            $ref: "#/components/schemas/Phone"
+          type: array
+        relationships:
+          description: The person's relationships with the business lines you may see
+          items:
+            $ref: "#/components/schemas/Relationship"
+          type: array
+        title:
+          type: string
+        version:
+          format: int64
+          type: integer
+      required:
+        - changes
+        - id
+        - name
+        - emails
+        - phones
+        - organisations
+        - custom
+        - relationships
+        - version
+        - createdAt
+        - createdBy
+      type: object
     UpdatedPipeline:
       properties:
         archivedAt:
@@ -1476,6 +2535,80 @@ components:
         - name
         - version
         - createdAt
+      type: object
+    UpdatedRelationship:
+      properties:
+        businessLineId:
+          format: uuid
+          type: string
+        changes:
+          items:
+            $ref: "#/components/schemas/Change"
+          type: array
+        contactBasis:
+          description: Why the line may contact them; the outreach rules decide on it
+          enum:
+            - cold
+            - inbound
+            - consent
+            - existing_customer
+            - referral
+          type: string
+        createdAt:
+          format: date-time
+          type: string
+        createdBy:
+          $ref: "#/components/schemas/Attribution"
+        custom:
+          additionalProperties: {}
+          description: The custom field values by key
+          type: object
+        deletedAt:
+          description: When the relationship was deleted; absent while it is in use
+          format: date-time
+          type: string
+        id:
+          format: uuid
+          type: string
+        organisationId:
+          description: The organisation; absent for a person's relationship
+          format: uuid
+          type: string
+        ownerId:
+          description: "The member who owns the relationship (a user id with access to the line); absent: nobody"
+          format: uuid
+          type: string
+        personId:
+          description: The person; absent for an organisation's relationship
+          format: uuid
+          type: string
+        status:
+          enum:
+            - prospect
+            - active
+            - customer
+            - former
+            - partner
+            - do_not_contact
+          type: string
+        tags:
+          items:
+            type: string
+          type: array
+        version:
+          format: int64
+          type: integer
+      required:
+        - changes
+        - id
+        - businessLineId
+        - status
+        - contactBasis
+        - tags
+        - custom
+        - version
+        - createdAt
+        - createdBy
       type: object
     UpdatedStage:
       properties:
@@ -3842,6 +4975,988 @@ paths:
       tags:
         - membership
       x-permission: members
+  /v1/commands/organisation.create:
+    post:
+      description: Creates an organisation. One that already has one of the domains is answered instead, unchanged, with created false; one that is deleted is 409 organisation_deleted.
+      operationId: organisation.create
+      parameters:
+        - description: Retrying with the same key and input within 24 hours returns the first result without running the command again.
+          in: header
+          name: Idempotency-Key
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+        - description: "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid."
+          in: header
+          name: X-CSRF-Token
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOrganisationInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrganisationCreated"
+          description: "The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key)."
+          headers:
+            Idempotent-Replayed:
+              description: true when the result was stored under the idempotency key and the command did not run again
+              schema:
+                enum:
+                  - "true"
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The request is malformed (not JSON, an unreadable body, a bad If-Match header).
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: No valid credentials.
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found), or a record the input names does not exist.
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken)."
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The input is larger than 1 MiB.
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is not sent as application/json.
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      summary: Create an organisation
+      tags:
+        - organisation
+      x-permission: data
+  /v1/commands/organisation.delete:
+    post:
+      operationId: organisation.delete
+      parameters:
+        - description: Retrying with the same key and input within 24 hours returns the first result without running the command again.
+          in: header
+          name: Idempotency-Key
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+        - description: The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since.
+          in: header
+          name: If-Match
+          schema:
+            type: string
+        - description: "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid."
+          in: header
+          name: X-CSRF-Token
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrganisationInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdatedOrganisation"
+          description: "The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key)."
+          headers:
+            Idempotent-Replayed:
+              description: true when the result was stored under the idempotency key and the command did not run again
+              schema:
+                enum:
+                  - "true"
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The request is malformed (not JSON, an unreadable body, a bad If-Match header).
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: No valid credentials.
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found), or a record the input names does not exist.
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken)."
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The input is larger than 1 MiB.
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is not sent as application/json.
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      summary: Delete an organisation (it can be restored)
+      tags:
+        - organisation
+      x-permission: data
+  /v1/commands/organisation.restore:
+    post:
+      operationId: organisation.restore
+      parameters:
+        - description: Retrying with the same key and input within 24 hours returns the first result without running the command again.
+          in: header
+          name: Idempotency-Key
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+        - description: The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since.
+          in: header
+          name: If-Match
+          schema:
+            type: string
+        - description: "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid."
+          in: header
+          name: X-CSRF-Token
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrganisationInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdatedOrganisation"
+          description: "The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key)."
+          headers:
+            Idempotent-Replayed:
+              description: true when the result was stored under the idempotency key and the command did not run again
+              schema:
+                enum:
+                  - "true"
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The request is malformed (not JSON, an unreadable body, a bad If-Match header).
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: No valid credentials.
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found), or a record the input names does not exist.
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken)."
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The input is larger than 1 MiB.
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is not sent as application/json.
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      summary: Restore a deleted organisation
+      tags:
+        - organisation
+      x-permission: data
+  /v1/commands/organisation.update:
+    post:
+      operationId: organisation.update
+      parameters:
+        - description: Retrying with the same key and input within 24 hours returns the first result without running the command again.
+          in: header
+          name: Idempotency-Key
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+        - description: The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since.
+          in: header
+          name: If-Match
+          schema:
+            type: string
+        - description: "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid."
+          in: header
+          name: X-CSRF-Token
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateOrganisationInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdatedOrganisation"
+          description: "The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key)."
+          headers:
+            Idempotent-Replayed:
+              description: true when the result was stored under the idempotency key and the command did not run again
+              schema:
+                enum:
+                  - "true"
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The request is malformed (not JSON, an unreadable body, a bad If-Match header).
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: No valid credentials.
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found), or a record the input names does not exist.
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken)."
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The input is larger than 1 MiB.
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is not sent as application/json.
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      summary: Change an organisation's name, domains, address, country, size, industry, owner or custom values
+      tags:
+        - organisation
+      x-permission: data
+  /v1/commands/person.create:
+    post:
+      description: Creates a person, optionally linked to their organisation. A person who already has one of the email addresses is answered instead, unchanged, with created false; one who is deleted is 409 person_deleted.
+      operationId: person.create
+      parameters:
+        - description: Retrying with the same key and input within 24 hours returns the first result without running the command again.
+          in: header
+          name: Idempotency-Key
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+        - description: "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid."
+          in: header
+          name: X-CSRF-Token
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePersonInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PersonCreated"
+          description: "The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key)."
+          headers:
+            Idempotent-Replayed:
+              description: true when the result was stored under the idempotency key and the command did not run again
+              schema:
+                enum:
+                  - "true"
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The request is malformed (not JSON, an unreadable body, a bad If-Match header).
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: No valid credentials.
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found), or a record the input names does not exist.
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken)."
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The input is larger than 1 MiB.
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is not sent as application/json.
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      summary: Create a person
+      tags:
+        - person
+      x-permission: data
+  /v1/commands/person.delete:
+    post:
+      operationId: person.delete
+      parameters:
+        - description: Retrying with the same key and input within 24 hours returns the first result without running the command again.
+          in: header
+          name: Idempotency-Key
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+        - description: The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since.
+          in: header
+          name: If-Match
+          schema:
+            type: string
+        - description: "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid."
+          in: header
+          name: X-CSRF-Token
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PersonInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdatedPerson"
+          description: "The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key)."
+          headers:
+            Idempotent-Replayed:
+              description: true when the result was stored under the idempotency key and the command did not run again
+              schema:
+                enum:
+                  - "true"
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The request is malformed (not JSON, an unreadable body, a bad If-Match header).
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: No valid credentials.
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found), or a record the input names does not exist.
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken)."
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The input is larger than 1 MiB.
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is not sent as application/json.
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      summary: Delete a person (they can be restored)
+      tags:
+        - person
+      x-permission: data
+  /v1/commands/person.link_organisation:
+    post:
+      operationId: person.link_organisation
+      parameters:
+        - description: Retrying with the same key and input within 24 hours returns the first result without running the command again.
+          in: header
+          name: Idempotency-Key
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+        - description: The version of the person you read, as an entity tag ("3"); the command fails with 409 if it has changed since.
+          in: header
+          name: If-Match
+          schema:
+            type: string
+        - description: "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid."
+          in: header
+          name: X-CSRF-Token
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LinkOrganisationInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdatedPerson"
+          description: "The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key)."
+          headers:
+            Idempotent-Replayed:
+              description: true when the result was stored under the idempotency key and the command did not run again
+              schema:
+                enum:
+                  - "true"
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The request is malformed (not JSON, an unreadable body, a bad If-Match header).
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: No valid credentials.
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found), or a record the input names does not exist.
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken)."
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The input is larger than 1 MiB.
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is not sent as application/json.
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      summary: Link a person to an organisation they work for, or change the link
+      tags:
+        - person
+      x-permission: data
+  /v1/commands/person.restore:
+    post:
+      operationId: person.restore
+      parameters:
+        - description: Retrying with the same key and input within 24 hours returns the first result without running the command again.
+          in: header
+          name: Idempotency-Key
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+        - description: The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since.
+          in: header
+          name: If-Match
+          schema:
+            type: string
+        - description: "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid."
+          in: header
+          name: X-CSRF-Token
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PersonInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdatedPerson"
+          description: "The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key)."
+          headers:
+            Idempotent-Replayed:
+              description: true when the result was stored under the idempotency key and the command did not run again
+              schema:
+                enum:
+                  - "true"
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The request is malformed (not JSON, an unreadable body, a bad If-Match header).
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: No valid credentials.
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found), or a record the input names does not exist.
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken)."
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The input is larger than 1 MiB.
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is not sent as application/json.
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      summary: Restore a deleted person
+      tags:
+        - person
+      x-permission: data
+  /v1/commands/person.unlink_organisation:
+    post:
+      operationId: person.unlink_organisation
+      parameters:
+        - description: Retrying with the same key and input within 24 hours returns the first result without running the command again.
+          in: header
+          name: Idempotency-Key
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+        - description: The version of the person you read, as an entity tag ("3"); the command fails with 409 if it has changed since.
+          in: header
+          name: If-Match
+          schema:
+            type: string
+        - description: "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid."
+          in: header
+          name: X-CSRF-Token
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UnlinkOrganisationInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdatedPerson"
+          description: "The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key)."
+          headers:
+            Idempotent-Replayed:
+              description: true when the result was stored under the idempotency key and the command did not run again
+              schema:
+                enum:
+                  - "true"
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The request is malformed (not JSON, an unreadable body, a bad If-Match header).
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: No valid credentials.
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found), or a record the input names does not exist.
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken)."
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The input is larger than 1 MiB.
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is not sent as application/json.
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      summary: Unlink a person from an organisation
+      tags:
+        - person
+      x-permission: data
+  /v1/commands/person.update:
+    post:
+      operationId: person.update
+      parameters:
+        - description: Retrying with the same key and input within 24 hours returns the first result without running the command again.
+          in: header
+          name: Idempotency-Key
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+        - description: The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since.
+          in: header
+          name: If-Match
+          schema:
+            type: string
+        - description: "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid."
+          in: header
+          name: X-CSRF-Token
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePersonInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdatedPerson"
+          description: "The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key)."
+          headers:
+            Idempotent-Replayed:
+              description: true when the result was stored under the idempotency key and the command did not run again
+              schema:
+                enum:
+                  - "true"
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The request is malformed (not JSON, an unreadable body, a bad If-Match header).
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: No valid credentials.
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found), or a record the input names does not exist.
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken)."
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The input is larger than 1 MiB.
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is not sent as application/json.
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      summary: Change a person's name, title, emails, phones, country, owner or custom values
+      tags:
+        - person
+      x-permission: data
   /v1/commands/pipeline.archive:
     post:
       operationId: pipeline.archive
@@ -4437,6 +6552,298 @@ paths:
       tags:
         - product
       x-permission: settings
+  /v1/commands/relationship.create:
+    post:
+      operationId: relationship.create
+      parameters:
+        - description: Retrying with the same key and input within 24 hours returns the first result without running the command again.
+          in: header
+          name: Idempotency-Key
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+        - description: "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid."
+          in: header
+          name: X-CSRF-Token
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRelationshipInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Relationship"
+          description: "The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key)."
+          headers:
+            Idempotent-Replayed:
+              description: true when the result was stored under the idempotency key and the command did not run again
+              schema:
+                enum:
+                  - "true"
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The request is malformed (not JSON, an unreadable body, a bad If-Match header).
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: No valid credentials.
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found), or a record the input names does not exist.
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken)."
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The input is larger than 1 MiB.
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is not sent as application/json.
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      summary: Add a person or organisation to a business line
+      tags:
+        - relationship
+      x-permission: data
+  /v1/commands/relationship.delete:
+    post:
+      operationId: relationship.delete
+      parameters:
+        - description: Retrying with the same key and input within 24 hours returns the first result without running the command again.
+          in: header
+          name: Idempotency-Key
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+        - description: The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since.
+          in: header
+          name: If-Match
+          schema:
+            type: string
+        - description: "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid."
+          in: header
+          name: X-CSRF-Token
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeleteRelationshipInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdatedRelationship"
+          description: "The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key)."
+          headers:
+            Idempotent-Replayed:
+              description: true when the result was stored under the idempotency key and the command did not run again
+              schema:
+                enum:
+                  - "true"
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The request is malformed (not JSON, an unreadable body, a bad If-Match header).
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: No valid credentials.
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found), or a record the input names does not exist.
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken)."
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The input is larger than 1 MiB.
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is not sent as application/json.
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      summary: Take a person or organisation out of a business line
+      tags:
+        - relationship
+      x-permission: data
+  /v1/commands/relationship.update:
+    post:
+      operationId: relationship.update
+      parameters:
+        - description: Retrying with the same key and input within 24 hours returns the first result without running the command again.
+          in: header
+          name: Idempotency-Key
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+        - description: The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since.
+          in: header
+          name: If-Match
+          schema:
+            type: string
+        - description: "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid."
+          in: header
+          name: X-CSRF-Token
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateRelationshipInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdatedRelationship"
+          description: "The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key)."
+          headers:
+            Idempotent-Replayed:
+              description: true when the result was stored under the idempotency key and the command did not run again
+              schema:
+                enum:
+                  - "true"
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The request is malformed (not JSON, an unreadable body, a bad If-Match header).
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: No valid credentials.
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found), or a record the input names does not exist.
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken)."
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The input is larger than 1 MiB.
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is not sent as application/json.
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      summary: Change a relationship's status, contact basis, owner, tags or custom values
+      tags:
+        - relationship
+      x-permission: data
   /v1/commands/stage.create:
     post:
       operationId: stage.create
@@ -5269,6 +7676,332 @@ paths:
       summary: List the members
       tags:
         - membership
+  /v1/organisations:
+    get:
+      description: The workspace's organisations by name, each with its relationships with the business lines you may work in; deleted ones only with deleted=true. Every member may read it.
+      operationId: organisations.list
+      parameters:
+        - description: Matched, whatever its case, anywhere in the name and the email addresses (people) or domains (organisations)
+          in: query
+          name: q
+          schema:
+            description: Matched, whatever its case, anywhere in the name and the email addresses (people) or domains (organisations)
+            maxLength: 100
+            minLength: 1
+            type: string
+        - description: Only those this member owns (a user id)
+          in: query
+          name: owner
+          schema:
+            description: Only those this member owns (a user id)
+            format: uuid
+            type: string
+        - description: Only those with a relationship with this business line
+          in: query
+          name: businessLine
+          schema:
+            description: Only those with a relationship with this business line
+            format: uuid
+            type: string
+        - description: "Only those whose relationship has this status: with businessLine, or with any line you may work in"
+          in: query
+          name: status
+          schema:
+            description: "Only those whose relationship has this status: with businessLine, or with any line you may work in"
+            enum:
+              - prospect
+              - active
+              - customer
+              - former
+              - partner
+              - do_not_contact
+            type: string
+        - description: Only those of this country (ISO 3166-1 alpha-2 code)
+          in: query
+          name: country
+          schema:
+            description: Only those of this country (ISO 3166-1 alpha-2 code)
+            pattern: ^[A-Za-z]{2}$
+            type: string
+        - description: "true: deleted ones too"
+          in: query
+          name: deleted
+          schema:
+            description: "true: deleted ones too"
+            type: boolean
+        - description: "Where to continue: the nextCursor of the previous page. Absent for the first page."
+          in: query
+          name: cursor
+          schema:
+            description: "Where to continue: the nextCursor of the previous page. Absent for the first page."
+            maxLength: 1024
+            type: string
+        - description: The most items to answer.
+          in: query
+          name: limit
+          schema:
+            default: 50
+            description: The most items to answer.
+            format: int64
+            maximum: 200
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrganisationsOutput"
+          description: The answer, as of now.
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: No valid credentials (unauthenticated).
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not read this (forbidden).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found).
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: A path or query parameter is invalid (invalid_input with every reason).
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      summary: List the organisations
+      tags:
+        - organisation
+  /v1/organisations/{id}:
+    get:
+      description: An organisation, deleted or not, with its domains, its relationships with the business lines you may work in, and the people who work for it.
+      operationId: organisations.get
+      parameters:
+        - description: The record's id
+          in: path
+          name: id
+          required: true
+          schema:
+            description: The record's id
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrganisationDetail"
+          description: The answer, as of now.
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: No valid credentials (unauthenticated).
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not read this (forbidden).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found), or the record the path names does not exist or is hidden from you (<thing>_not_found).
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: A path or query parameter is invalid (invalid_input with every reason).
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      summary: Show an organisation
+      tags:
+        - organisation
+  /v1/people:
+    get:
+      description: The workspace's people by name, each with their relationships with the business lines you may work in; deleted ones only with deleted=true. Every member may read it.
+      operationId: people.list
+      parameters:
+        - description: Matched, whatever its case, anywhere in the name and the email addresses (people) or domains (organisations)
+          in: query
+          name: q
+          schema:
+            description: Matched, whatever its case, anywhere in the name and the email addresses (people) or domains (organisations)
+            maxLength: 100
+            minLength: 1
+            type: string
+        - description: Only those this member owns (a user id)
+          in: query
+          name: owner
+          schema:
+            description: Only those this member owns (a user id)
+            format: uuid
+            type: string
+        - description: Only those with a relationship with this business line
+          in: query
+          name: businessLine
+          schema:
+            description: Only those with a relationship with this business line
+            format: uuid
+            type: string
+        - description: "Only those whose relationship has this status: with businessLine, or with any line you may work in"
+          in: query
+          name: status
+          schema:
+            description: "Only those whose relationship has this status: with businessLine, or with any line you may work in"
+            enum:
+              - prospect
+              - active
+              - customer
+              - former
+              - partner
+              - do_not_contact
+            type: string
+        - description: Only those of this country (ISO 3166-1 alpha-2 code)
+          in: query
+          name: country
+          schema:
+            description: Only those of this country (ISO 3166-1 alpha-2 code)
+            pattern: ^[A-Za-z]{2}$
+            type: string
+        - description: "true: deleted ones too"
+          in: query
+          name: deleted
+          schema:
+            description: "true: deleted ones too"
+            type: boolean
+        - description: "Where to continue: the nextCursor of the previous page. Absent for the first page."
+          in: query
+          name: cursor
+          schema:
+            description: "Where to continue: the nextCursor of the previous page. Absent for the first page."
+            maxLength: 1024
+            type: string
+        - description: The most items to answer.
+          in: query
+          name: limit
+          schema:
+            default: 50
+            description: The most items to answer.
+            format: int64
+            maximum: 200
+            minimum: 1
+            type: integer
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PeopleOutput"
+          description: The answer, as of now.
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: No valid credentials (unauthenticated).
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not read this (forbidden).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found).
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: A path or query parameter is invalid (invalid_input with every reason).
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      summary: List the people
+      tags:
+        - person
+  /v1/people/{id}:
+    get:
+      description: A person, deleted or not, with their emails, phones, organisations and relationships with the business lines you may work in.
+      operationId: people.get
+      parameters:
+        - description: The record's id
+          in: path
+          name: id
+          required: true
+          schema:
+            description: The record's id
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Person"
+          description: The answer, as of now.
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: No valid credentials (unauthenticated).
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not read this (forbidden).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found), or the record the path names does not exist or is hidden from you (<thing>_not_found).
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: A path or query parameter is invalid (invalid_input with every reason).
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      summary: Show a person
+      tags:
+        - person
   /v1/pipelines:
     get:
       description: The pipelines of the business lines you may work in, by line and position, each with its stages in order; archived ones only with archived=true.

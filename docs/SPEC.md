@@ -232,6 +232,91 @@ archived, or restoring what is in use, changes nothing and still succeeds (assum
 - **Deduplication:** email (person) and domain (organisation) are unique within a workspace. Creating a
   record that matches an existing one returns the existing record; a merge command handles the rest.
 
+Package `server/internal/contact` holds their commands (permission `data`: every role, and agents by
+their policy, §3.13), their queries, and the normalisation of email addresses, domains and countries.
+Every update answers the record and `changes` (`[{field, from, to}]`, only the fields whose value changed;
+a custom value as `custom.<key>`), which its event keeps, as in §3.2. Records are attributed to who
+created them (`createdBy`: `user`, `agent` or `system`, with the id).
+
+- **R-3.3.1 People.** `person.create` takes a `name` (1–200 characters), a `title`, `emails`, `phones`
+  (each a number of 1–50 characters with at least one digit, as entered, and an optional `label`), a
+  `country`, an `ownerId`, an `organisationId` (linked as the person's main organisation) and `custom`
+  values (§3.8: the person fields, every required one); at most 20 emails and 20 phones (assumed
+  2026-12-14, not confirmed; docs/assumptions/crm-core.md). `person.update` changes the fields given
+  (If-Match: the person's version); a list given (`emails`, `phones`) replaces the person's, `[]` empties
+  it, and `""` clears a text field (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md).
+  `person.delete` deletes a person softly: they leave the lists, their page still shows them (with
+  `deletedAt`), their relationships, links and history stay; `person.restore` brings them back. A
+  deleted person is not changed, linked or given a relationship (`409 person_deleted`); deleting what is
+  deleted, or restoring what is not, changes nothing and still succeeds.
+- **R-3.3.2 Email addresses** are single bare addresses (`anna@example.com`; a display name or angle
+  brackets are `422 invalid_input`), stored trimmed and lower-cased, their domain as its A-label (IDNA
+  2008 with the UTS #46 lookup mapping: `jörg@bücher.example` is `jörg@xn--bcher-kva.example`), each
+  once, in order, the first the main one. An address belongs to one person of the workspace, deleted
+  ones included. `person.create` with an address a person already has answers that person, unchanged,
+  with `created: false` (the first address held, in the order given), also when two such creates run at
+  once; a deleted person's address is `409 person_deleted`, whose detail names the person so they can
+  be restored. `person.update` with an address another person has is `409 person_email_taken`, naming
+  them (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md). The dedupe comes before the
+  owner, the custom values and the organisation are checked: a create answered with an existing person
+  applies none of them, so none of them refuses it (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md).
+- **R-3.3.3 Organisations** have a `name` (1–200 characters), `domains` (at most 20), an address
+  (`street`, `postalCode`, `city`, `region`), a `country`, a `size` (`1-10`, `11-50`, `51-200`,
+  `201-500`, `501-1000`, `1001-5000`, `5001+`; assumed 2026-12-14, not confirmed;
+  docs/assumptions/crm-core.md), an `industry`, an owner and custom values; `organisation.create`,
+  `organisation.update`, `organisation.delete` and `organisation.restore` work as for people. A domain is
+  what a web address names (`https://www.Example.com/about` is `example.com`): lower-cased, leading
+  `www.` labels dropped while two labels remain, an internationalised name as its A-label, at least two
+  labels, no port, user or IP address. A domain belongs to one organisation of the workspace; creating
+  one with a domain the workspace has answers it with `created: false` (a deleted one: `409
+  organisation_deleted`, naming it), and an update with another's domain is `409
+  organisation_domain_taken`. Organisations without domains are never deduplicated. As for people,
+  the dedupe comes before the owner and the custom values are checked (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md).
+- **R-3.3.4 Relationships.** `relationship.create` takes a `businessLineId`, exactly one of `personId`
+  and `organisationId` (`422 invalid_input` otherwise), a `status` (`prospect` unless given; assumed
+  2026-12-14, not confirmed; docs/assumptions/crm-core.md), a `contactBasis` (`cold` unless given;
+  docs/assumptions/crm-core.md#a10), an `ownerId`, `tags` (trimmed, 1–50 characters each, repeats
+  whatever their case dropped, at most 50) and `custom` values (the relationship fields of the workspace
+  and of the line, every required one; §3.8). A person or organisation has at most one relationship in
+  use per line (`409 relationship_exists`, naming it). The line must be one the actor may work in (`403
+  business_line_forbidden`, R-2.6) and not archived (`409 business_line_archived`); the relationships of
+  an archived line are not changed or deleted until it is restored (assumed 2026-12-14, not confirmed;
+  docs/assumptions/crm-core.md). `relationship.update` changes the status, contact basis, owner, tags
+  (the whole list) or custom values given (If-Match: the relationship's version). An agent sets no
+  contact basis but `cold` (or the one the relationship already has) and moves no relationship off
+  `do_not_contact`, on create or update, nor deletes a `do_not_contact` relationship; that is `403 forbidden`, and a person makes the change, since
+  the outreach rules decide on them and bind agents with no override (§3.14) (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md).
+  `relationship.delete` takes the subject out of the line: the relationship leaves every list and page,
+  stays in the database for the record, and the subject can be added to the line again (assumed
+  2026-12-14, not confirmed; docs/assumptions/crm-core.md). A relationship of a line hidden from the
+  actor, or a deleted one, is `404 relationship_not_found`; one whose person or organisation is deleted
+  is `409 person_deleted` or `409 organisation_deleted`.
+- **R-3.3.5 Owners.** A person's or organisation's owner is a member of the workspace (`422
+  owner_not_member`); a relationship's is a member with access to its line (`422
+  owner_no_line_access`; docs/assumptions/crm-core.md#a7). A record created without `ownerId` is owned
+  by the person who created it when they are such a member; agents and crmd own nothing (assumed
+  2026-12-14, not confirmed; docs/assumptions/crm-core.md). On update, the nil id
+  (`00000000-0000-0000-0000-000000000000`) removes the owner (assumed 2026-12-14, not confirmed;
+  docs/assumptions/crm-core.md). A member removed from the workspace (R-2.4) leaves their records
+  unowned.
+- **R-3.3.6 Queries.** `GET /v1/people` (`{people, nextCursor}`) and `GET /v1/organisations`
+  (`{organisations, nextCursor}`) list the workspace's records by name (whatever its case), then id,
+  a page at a time (§5.3); `q` matches, whatever its case, anywhere in the name and the email addresses
+  or domains; `owner`, `country` and `businessLine` and `status` (of a relationship in use, in that line
+  or, without it, in any line the reader may see) narrow them; deleted ones only with `deleted=true`.
+  `GET /v1/people/{id}` and `GET /v1/organisations/{id}` show one, deleted or not (`404
+  person_not_found`, `404 organisation_not_found`); an organisation's page adds the first 100 people
+  (not deleted) who work for it, by name, and `peopleCount`. Every person and organisation carries its
+  relationships in use, and only those in the lines the reader may see (R-2.6); a person carries the
+  organisations (not deleted) they work for, the main one first. Every member may read them.
+- **R-3.3.7 Organisation links.** `person.link_organisation` (`personId`, `organisationId`, optional
+  `jobTitle` and `primary`) links a person to an organisation they work for, or changes the link's job
+  title or whether it is their main one; a person's first link is their main one, and making one the
+  main one makes the other not. A link to a deleted organisation, which the person does not show, does
+  not count: the next link is then the main one, and the deleted organisation, restored, is not (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md). `person.unlink_organisation` removes a link; a person not linked to the
+  organisation is left as they are. Both change the person's version (If-Match: the person's version).
+  A deleted organisation is not linked (`409 organisation_deleted`).
+
 ### 3.4 Motion types and deal values
 
 The motion type decides a deal's fields, how its value is computed, and how it is forecast (D3).
@@ -389,7 +474,9 @@ through. Every update answers the field and `changes`, which its event keeps, as
   entities (type, id, and for a record of one business line the line: `businessLine`; a line names
   itself) and the output (or, for an output holding secrets, what the command declares
   instead: the output with its secrets removed; assumed 2026-12-14, not confirmed;
-  docs/assumptions/foundation.md#a17).
+  docs/assumptions/foundation.md#a17). A person's or an organisation's event records no business line,
+  so it keeps them without their relationships (R-2.6); a replay of such a command answers them without
+  relationships too (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md).
 - **Event lines:** the layer records the business lines of an event's entities with the event, each
   once (`event_lines`), so a reader who may not see one of them never sees the event in a timeline or
   an audit trail (R-2.6).
@@ -459,7 +546,9 @@ every outreach command (D17).
     hint, again with the stricter rule winning.
   - **Channel:** `email`, `phone`, `linkedin`, `sms`. The default rule set covers email only.
   - **Contact basis:** from the Relationship for the command's business line. `do_not_contact` is always
-    denied on every channel.
+    denied on every channel. An agent cannot loosen either: it sets no basis but `cold` and moves no
+    relationship off `do_not_contact` (R-3.3.4; assumed 2026-12-14, not confirmed;
+    docs/assumptions/crm-core.md).
 - **Denied until verified:** cold outreach to a country is denied until an admin marks that country as
   verified. The default rule set denies cold email to DE, AT and CH permanently. Warm contact (`inbound`,
   `consent`, `existing_customer`, `referral`) is allowed.
@@ -609,6 +698,24 @@ so open source, open core or closed all remain possible.
   case-insensitively among the fields in use of an entity type and scope; positions are unique per entity
   type and scope (the workspace's fields count as one scope), checked at the end of each statement. The
   app role may read, insert and update them. The values live on the records (a `custom` JSON column).
+- **Contacts** (migration 7): `organisations` (`name`, `street`, `postal_code`, `city`, `region`,
+  `country` (ISO 3166-1 alpha-2 or `''`), `size`, `industry`, `custom`, `owner_id`, `merged_into`) and
+  `people` (`name`, `title`, `country`, `custom`, `owner_id`, `merged_into`), each with `version`,
+  `created_at`, `created_by_kind` and `created_by_id` (NULL for the system) and `deleted_at`; text not
+  known is `''`, never NULL; a merged record is deleted. `organisation_domains` and `person_emails` (in
+  order, `position`) are keyed by the domain or address within the workspace, so one belongs to one
+  record, deleted ones included; `person_phones` (in order, `label`, `number`); `person_organisations`
+  (`job_title`, `is_primary`, at most one main one per person). `relationships` (`business_line_id`,
+  exactly one of `person_id` and `organisation_id`, `status`, `contact_basis`, `owner_id`, `tags`,
+  `custom`, `version`, `created_at`, `created_by_*`, `deleted_at`): one in use per subject and line.
+  Owners reference `memberships (workspace_id, user_id)` with `ON DELETE SET NULL (owner_id)`. The
+  commands that claim an address or a domain take a transaction-scoped advisory lock per value, in
+  sorted order, so concurrent creates find each other's record
+  (docs/decisions/2026-12-14-contact-dedupe-serialised-by-a-transaction-advisory-lock-per.md). The app
+  role may read, insert and update the records and relationships, insert and delete addresses, domains
+  and phones, and change links.
+- **Countries** are the 249 officially assigned ISO 3166-1 alpha-2 codes, kept as data in the server
+  (`server/internal/contact`, as of 2026-12-14); names are the web app's (`Intl.DisplayNames`).
 - **Memberships:** `workspace_id`, `id`, `user_id` (one per user and workspace), `role`
   (`owner|admin|member`), `all_lines`, `version`, `created_at`; a CHECK keeps owners and admins on all
   lines. `membership_lines` (`workspace_id`, `membership_id`, `business_line_id`) holds a member's
@@ -898,7 +1005,7 @@ Modelled on Pipedrive:
   outreach rule that denied a command).
 - **REST shape:** every command is `POST /v1/commands/<name>` (e.g. `/v1/commands/workspace.rename`)
   with its input as the JSON body and its output as the `200` body; queries are resource-style
-  `GET` routes under `/v1` (`/v1/members`, `/v1/business-lines`, `/v1/invites`, §2, `/v1/currencies`, §4.4).
+  `GET` routes under `/v1` (`/v1/members`, `/v1/business-lines`, `/v1/invites`, §2, `/v1/currencies`, §4.4, `/v1/people`, `/v1/organisations`, R-3.3.6).
   A query's input is its path parameters (a record's id: `/v1/<things>/{id}`) and query parameters, each
   in the OpenAPI document with its schema; one that breaks its schema (a path id that is not a UUID, a
   limit of 0, a value given twice that is not a list) is `422 invalid_input` with every reason at
@@ -912,7 +1019,7 @@ Modelled on Pipedrive:
   command registry and the queries; an operation that needs a permission names it in `x-permission`,
   and one every member may call (the members and business-line lists) has none. Each operation is
   tagged with its resource as the command names give it (`membership`, `business_line`, `invite`,
-  `product`, `pipeline`, `stage`, `lost_reason`, `custom_field`); a
+  `product`, `pipeline`, `stage`, `lost_reason`, `custom_field`, `person`, `organisation`, `relationship`); a
   resource no command changes is tagged with its own name in the singular (`currency`).
 - **Problem body:** `type` (`about:blank`), `title` (the status text), `status`, `code`, `detail` (for
   a person; omitted when there is nothing to say), `traceId`. Statuses and codes:
@@ -922,11 +1029,11 @@ Modelled on Pipedrive:
   | 400 | malformed request | `malformed_json`, `invalid_if_match`, `unreadable_body` |
   | 401 | no valid credentials | `unauthenticated`, `invalid_credentials` (sign-in) |
   | 403 | refused by authorisation | `forbidden` (role or agent denylist), `business_line_forbidden`, `csrf_token_invalid` |
-  | 404 | a record the input names does not exist | per command (`<thing>_not_found`: `membership_not_found`, `business_line_not_found`, `workspace_not_found`, `invite_not_found`, `product_not_found`, `pipeline_not_found`, `stage_not_found`, `lost_reason_not_found`, `custom_field_not_found`), `password_link_invalid` |
-  | 409 | conflict | `version_conflict`, `idempotency_key_reused`, `last_owner`, `business_line_name_taken`, `workspace_slug_taken`, `already_member`, `invite_accepted`, `invite_revoked`, `invite_expired`, `business_line_archived`, `product_name_taken`, `product_archived`, `pipeline_name_taken`, `pipeline_archived`, `stage_name_taken`, `stage_has_deals`, `lost_reason_label_taken`, `lost_reason_archived`, `custom_field_key_taken`, `custom_field_label_taken`, `custom_field_archived` |
+  | 404 | a record the input names does not exist | per command (`<thing>_not_found`: `membership_not_found`, `business_line_not_found`, `workspace_not_found`, `invite_not_found`, `product_not_found`, `pipeline_not_found`, `stage_not_found`, `lost_reason_not_found`, `custom_field_not_found`, `person_not_found`, `organisation_not_found`, `relationship_not_found`), `password_link_invalid` |
+  | 409 | conflict | `version_conflict`, `idempotency_key_reused`, `last_owner`, `business_line_name_taken`, `workspace_slug_taken`, `already_member`, `invite_accepted`, `invite_revoked`, `invite_expired`, `business_line_archived`, `product_name_taken`, `product_archived`, `pipeline_name_taken`, `pipeline_archived`, `stage_name_taken`, `stage_has_deals`, `lost_reason_label_taken`, `lost_reason_archived`, `custom_field_key_taken`, `custom_field_label_taken`, `custom_field_archived`, `person_deleted`, `person_email_taken`, `organisation_deleted`, `organisation_domain_taken`, `relationship_exists` |
   | 413 | input over 1 MiB | `body_too_large` |
   | 415 | the body is not sent as JSON (`application/json` or `application/*+json`) | `unsupported_media_type` |
-  | 422 | invalid input | `invalid_input` (with `errors: [{location, message}]`, every reason), `invalid_idempotency_key`, per command (`access_fixed_for_role`, `unknown_currency`) |
+  | 422 | invalid input | `invalid_input` (with `errors: [{location, message}]`, every reason), `invalid_idempotency_key`, per command (`access_fixed_for_role`, `unknown_currency`, `owner_not_member`, `owner_no_line_access`) |
   | 429 | too many attempts | `too_many_attempts` (sign-in, invite acceptance, password set; R-4.5.7) |
   | 500 | the server failed | `internal` (no detail; logged once at error level with the trace id) |
 
