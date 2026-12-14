@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"runtime/debug"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -43,6 +44,9 @@ type App struct {
 	router  chi.Router
 	handler http.Handler
 	checks  []ReadinessCheck
+
+	// readiness is the last state /readyz saw, so it logs only changes (SPEC "Health").
+	readiness readinessState
 
 	// ShutdownTimeout bounds the graceful shutdown; DefaultShutdownTimeout unless changed before Serve.
 	ShutdownTimeout time.Duration
@@ -139,13 +143,38 @@ func (*App) healthz(w http.ResponseWriter, _ *http.Request) {
 func (a *App) readyz(w http.ResponseWriter, r *http.Request) {
 	for _, c := range a.checks {
 		if err := c.Check(r.Context()); err != nil {
-			// Not ready is a state the orchestrator acts on, not a failure of this request.
-			a.log.WarnContext(r.Context(), "not ready", "dependency", c.Name, "error", err.Error())
+			if a.readiness.set(c.Name) {
+				// Not ready is a state the orchestrator acts on, not a failure of this request: a warning,
+				// once per change, never one per probe (SPEC "Health").
+				a.log.WarnContext(r.Context(), "not ready", "dependency", c.Name, "error", err.Error())
+			}
 			httpapi.WriteProblem(w, r, http.StatusServiceUnavailable, "not_ready", c.Name+" is not ready")
 			return
 		}
 	}
+	if a.readiness.set("") {
+		a.log.InfoContext(r.Context(), "ready again")
+	}
 	writeText(w, http.StatusOK, "ok")
+}
+
+// readinessState is the dependency the last readiness probe found not ready, "" when all were ready.
+// The server starts as ready, so the first ready probe logs nothing.
+type readinessState struct {
+	mu       sync.Mutex
+	notReady string
+}
+
+// set records the dependency now not ready ("" for all ready) and reports whether that is a change.
+// A different dependency failing counts as a change, so the warning names the one now down.
+func (s *readinessState) set(notReady string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.notReady == notReady {
+		return false
+	}
+	s.notReady = notReady
+	return true
 }
 
 func writeText(w http.ResponseWriter, status int, body string) {

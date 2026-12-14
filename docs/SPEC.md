@@ -644,7 +644,10 @@ development and self-hosting.
 **Health.** `GET /healthz`: liveness, `200 ok` while the process serves. `GET /readyz`: `200 ok` when
 every dependency is ready, otherwise `503` with a problem body naming it (the database, by a ping).
 Readiness is logged only when it changes: a warning once when a dependency becomes not ready (naming
-it) and an info line once when all are ready again; repeated probes log nothing. On SIGTERM or SIGINT the server stops accepting connections and lets requests in flight finish,
+it), a new warning naming it when a different dependency becomes the failing one while the server stays
+not ready (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a62), and an info line once
+when all are ready again; repeated probes log nothing. The server starts as ready, so the first ready
+probe after start logs nothing (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a61). On SIGTERM or SIGINT the server stops accepting connections and lets requests in flight finish,
 up to 8 s, then flushes telemetry and exits.
 
 **Observability.** Every request gets a span named after its route (`GET /healthz`), continuing a W3C

@@ -10,12 +10,15 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"regexp"
+	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
+	"pgregory.net/rapid"
 
 	"github.com/chaordic-io/crm/server/internal/config"
 	"github.com/chaordic-io/crm/server/internal/httpapi"
@@ -233,9 +236,88 @@ func TestNotReady(t *testing.T) {
 	if resp.StatusCode != http.StatusServiceUnavailable || p.Code != "not_ready" || p.Detail != "database is not ready" {
 		t.Errorf("GET /readyz = %d %+v", resp.StatusCode, p)
 	}
-	if rec, ok := f.logs.Find("not ready"); !ok || rec.Attrs["dependency"] != "database" {
+	if rec, ok := f.logs.Find("not ready"); !ok || rec.Attrs["dependency"] != "database" || rec.Level != slog.LevelWarn {
 		t.Errorf("not-ready warning = %v, %v", rec, ok)
 	}
+}
+
+// Readiness is logged only when it changes: a warning once when a dependency becomes not ready, an
+// info line once when all are ready again, nothing on repeated probes (SPEC "Health";
+// docs/decisions/2026-12-14-logs-only-for-exceptional-events-trace-ids-without-a-collect.md).
+func TestReadinessLoggedOnlyOnChange(t *testing.T) {
+	var dbErr, cacheErr atomic.Pointer[error]
+	check := func(p *atomic.Pointer[error]) func(context.Context) error {
+		return func(context.Context) error {
+			if e := p.Load(); e != nil {
+				return *e
+			}
+			return nil
+		}
+	}
+	f := newFixture(t,
+		ReadinessCheck{Name: "database", Check: check(&dbErr)},
+		ReadinessCheck{Name: "cache", Check: check(&cacheErr)})
+	srv := f.server(t)
+	down := errors.New("down")
+	probe := func(want int) {
+		t.Helper()
+		if resp := get(t, srv.URL+"/readyz", nil); resp.StatusCode != want {
+			t.Fatalf("GET /readyz = %d, want %d", resp.StatusCode, want)
+		}
+	}
+	type line struct {
+		level slog.Level
+		msg   string
+		dep   any
+	}
+	readinessLogs := func() []line {
+		var out []line
+		for _, r := range f.logs.Records() {
+			if r.Message == "not ready" || r.Message == "ready again" {
+				out = append(out, line{r.Level, r.Message, r.Attrs["dependency"]})
+			}
+		}
+		return out
+	}
+
+	probe(http.StatusOK)
+	probe(http.StatusOK)
+	dbErr.Store(&down)
+	probe(http.StatusServiceUnavailable)
+	probe(http.StatusServiceUnavailable)
+	probe(http.StatusServiceUnavailable)
+	dbErr.Store(nil)
+	cacheErr.Store(&down)
+	probe(http.StatusServiceUnavailable)
+	probe(http.StatusServiceUnavailable)
+	cacheErr.Store(nil)
+	probe(http.StatusOK)
+	probe(http.StatusOK)
+
+	want := []line{
+		{slog.LevelWarn, "not ready", "database"},
+		{slog.LevelWarn, "not ready", "cache"},
+		{slog.LevelInfo, "ready again", nil},
+	}
+	if got := readinessLogs(); !slices.Equal(got, want) {
+		t.Errorf("readiness logs = %+v, want %+v", got, want)
+	}
+}
+
+// Whatever the sequence of probe outcomes, set reports a change exactly when the outcome differs from
+// the previous one (the server starts ready), so the log has one line per change and none per repeat.
+func TestReadinessStateReportsOnlyChanges(t *testing.T) {
+	rapid.Check(t, func(t *rapid.T) {
+		outcomes := rapid.SliceOf(rapid.SampledFrom([]string{"", "database", "cache"})).Draw(t, "outcomes")
+		var s readinessState
+		prev := ""
+		for i, o := range outcomes {
+			if got, want := s.set(o), o != prev; got != want {
+				t.Fatalf("probe %d: set(%q) after %q = %v, want %v", i, o, prev, got, want)
+			}
+			prev = o
+		}
+	})
 }
 
 func listen(t *testing.T) net.Listener {

@@ -1,14 +1,20 @@
 ---
 title: 'Change: At what level is a failing readiness check logged → Other: warn once when readiness changes to not-ready (naming'
 proposal: docs/proposals/foundation.md
-status: ready                # draft | ready | building | built | blocked | dropped
+status: built                # draft | ready | building | built | blocked | dropped
 owns: [server/internal/app/] # the paths this task changes; nobody else edits them meanwhile
 depends-on: []               # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
-spec: []                     # the docs/SPEC.md section(s)
-acceptance: []               # the tests or spec rules that show it works
+spec: [Health]               # the docs/SPEC.md section(s)
+acceptance: ['server/internal/app/app_test.go::TestReadinessLoggedOnlyOnChange', 'server/internal/app/app_test.go::TestReadinessStateReportsOnlyChanges', 'server/internal/app/app_test.go::TestNotReady'] # the tests or spec rules that show it works
 tracker:                     # the issue in the team's tracker, if any (e.g. LIN-412)
 from: 'docs/assumptions/foundation.md#a7' # the answered assumption it builds (docs/assumptions/…#aN): the answer approves it
+started: '2026-12-14T19:54:07.416Z'
+base: ffcc2686e4f9df59160a9f154d91c655db9b50e7
+built: '2026-12-14T19:56:32.589Z'
+built-tree: 2472e90a71a005ae8a4f5d1b5b5db8d44333a9e3
+units: [server-core]
+blocked-by:
 ---
 
 ## Brief

@@ -221,3 +221,12 @@
 {"at": 1797277903554, "hash": "64b8159c40615736", "lens": "performance", "unit": "server-core"}
 {"at": 1797277903554, "hash": "29505cebc4700d83", "lens": "contracts", "unit": "server-core"}
 {"at": 1797277903554, "hash": "64b8159c40615736", "lens": "localisation", "unit": "server-core"}
+{"at": 1797278282803, "hash": "7b014b28c18b36f0", "lens": "security", "unit": "server-core"}
+{"at": 1797278282803, "hash": "7b014b28c18b36f0", "lens": "behaviour", "unit": "server-core"}
+{"at": 1797278282803, "hash": "7b014b28c18b36f0", "lens": "tests", "unit": "server-core"}
+{"at": 1797278282803, "hash": "7b014b28c18b36f0", "lens": "architecture", "unit": "server-core"}
+{"at": 1797278282803, "hash": "7b014b28c18b36f0", "lens": "duplication", "unit": "server-core"}
+{"at": 1797278282803, "hash": "7b014b28c18b36f0", "lens": "simplicity", "unit": "server-core"}
+{"at": 1797278282803, "hash": "7b014b28c18b36f0", "lens": "performance", "unit": "server-core"}
+{"at": 1797278282803, "hash": "47675194b8694b3b", "lens": "contracts", "unit": "server-core"}
+{"at": 1797278282803, "hash": "7b014b28c18b36f0", "lens": "localisation", "unit": "server-core"}

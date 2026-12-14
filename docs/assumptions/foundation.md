@@ -345,6 +345,18 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] CRM_BASE_DOMAIN
   - [ ] Other:
 
+- [ ] **A61. Does the first ready probe after start log 'ready again'?** — built (task foundation/10 · server/internal/app/app.go (readinessState))
+  The spec says info once when all are ready 'again', which suggests logging only after a period of not-ready.
+  - [x] No: the server starts as ready, so only a change from not-ready logs info _(recommended, built)_
+  - [ ] Yes: log the first ready probe as info
+  - [ ] Other:
+
+- [ ] **A62. If a different dependency fails while one is already failing, does that log a new warning?** — built (task foundation/10 · server/internal/app/app.go (readyz, readinessState.set))
+  /readyz stops at the first failing check, so the dependency named in the 503 can change while the server stays not ready; a new warning keeps the log matching the 503.
+  - [x] Yes: a change in which dependency is failing logs a new warning naming it _(recommended, built)_
+  - [ ] No: warn only on the change from ready to not-ready
+  - [ ] Other:
+
 ## Settled
 
 - A1. Which configuration variables are required at start? → Other: "DB password at least. We should also allow email to be piped to stdout/logs if we don't have it configured." (Wille, 2026-12-14) CRM_DATABASE_URL is required; CRM_SMTP_URL is optional: without it, outgoing emails are written to stdout instead of sent, with a warning at start that email is not configured. CRM_SESSION_KEY stays required (sessions can't be signed without it). (changed from what was built) (Wille Faler, 2026-12-14) → docs/decisions/2026-12-14-configuration-database-required-one-of-base-domain-or-single.md (task foundation/01) (answer task foundation/08)
