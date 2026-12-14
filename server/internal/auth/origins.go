@@ -18,7 +18,8 @@ type Origins config.LinkOrigin
 // public URL (config.ErrNoLinkOrigin).
 var ErrNoOrigin = config.ErrNoLinkOrigin
 
-// Validate refuses Origins that cannot build a link (config.LinkOrigin.Validate).
+// Validate refuses Origins that cannot build a link (config.LinkOrigin.Validate). crmd's newAuth calls
+// it before building the service, so links never silently become relative.
 func (o Origins) Validate() error {
 	return config.LinkOrigin(o).Validate() //nolint:wrapcheck // the same rule, answered as config states it (ErrNoOrigin)
 }
@@ -48,13 +49,11 @@ func hostname(host string) string {
 }
 
 // Origin is where the workspace with this slug is served: https://<slug>.<BaseDomain> hosted, the
-// public URL in self-hosting mode.
+// public URL in self-hosting mode (which config's checkMode and Validate require there; crmd's newAuth
+// calls Validate before building the service).
 func (o Origins) Origin(slug string) string {
-	if o.SingleWorkspace != "" && o.PublicURL != "" {
-		return strings.TrimRight(o.PublicURL, "/")
-	}
 	if o.SingleWorkspace != "" {
-		return "https://" + o.BaseDomain
+		return strings.TrimRight(o.PublicURL, "/")
 	}
 	return "https://" + slug + "." + o.BaseDomain
 }

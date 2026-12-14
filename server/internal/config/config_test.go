@@ -31,9 +31,15 @@ func getenv(env map[string]string) func(string) string {
 	return func(k string) string { return env[k] }
 }
 
+// TestLoadValid loads a self-hosting configuration (CRM_SINGLE_WORKSPACE with CRM_PUBLIC_URL, no
+// CRM_BASE_DOMAIN). It set both CRM_BASE_DOMAIN and CRM_SINGLE_WORKSPACE until decision 2026-12-14
+// "Configuration: database required, one of base domain or single workspace, email to stdout without
+// SMTP" made them exclusive.
 func TestLoadValid(t *testing.T) {
 	env := validEnv()
+	delete(env, config.EnvBaseDomain)
 	env[config.EnvSingleWorkspace] = "acme"
+	env[config.EnvPublicURL] = "https://crm.example.com"
 	env[config.EnvOTLPEndpoint] = "http://otel-collector:4318"
 
 	cfg, err := config.Load(getenv(env))
@@ -52,8 +58,8 @@ func TestLoadValid(t *testing.T) {
 	if got := cfg.SMTPURL.Reveal(); got != env[config.EnvSMTPURL] {
 		t.Errorf("SMTPURL = %q", got)
 	}
-	if cfg.BaseDomain != "crm.example.com" || cfg.SingleWorkspace != "acme" {
-		t.Errorf("BaseDomain, SingleWorkspace = %q, %q", cfg.BaseDomain, cfg.SingleWorkspace)
+	if cfg.BaseDomain != "" || cfg.SingleWorkspace != "acme" || cfg.PublicURL != "https://crm.example.com" {
+		t.Errorf("BaseDomain, SingleWorkspace, PublicURL = %q, %q, %q", cfg.BaseDomain, cfg.SingleWorkspace, cfg.PublicURL)
 	}
 	if len(cfg.SessionKey.Bytes()) != 32 {
 		t.Errorf("SessionKey has %d bytes, want 32", len(cfg.SessionKey.Bytes()))
@@ -108,6 +114,8 @@ func TestLoadErrors(t *testing.T) {
 		{"base domain bad port", config.EnvBaseDomain, "crm.example.com:http", "not a lower-case domain"},
 		{"base domain empty label", config.EnvBaseDomain, "crm..example.com", "not a lower-case domain"},
 		{"base domain too long", config.EnvBaseDomain, strings.Repeat("a.", 127) + "com", "not a lower-case domain"},
+		{"single workspace with base domain", config.EnvSingleWorkspace, "acme", "cannot be set together with CRM_BASE_DOMAIN"},
+		{"public url in hosted mode", config.EnvPublicURL, "https://crm.example.com", "is used only with CRM_SINGLE_WORKSPACE"},
 		{"single workspace not a slug", config.EnvSingleWorkspace, "Acme Corp", "not a workspace slug"},
 		{"single workspace trailing hyphen", config.EnvSingleWorkspace, "acme-", "not a workspace slug"},
 		{"smtp wrong scheme", config.EnvSMTPURL, "http://mail.example.com", "smtp or smtps URL"},
@@ -354,16 +362,24 @@ func TestLoadDatabaseURL(t *testing.T) {
 	}
 }
 
-// CRM_PUBLIC_URL is an http:// or https:// origin (docs/SPEC.md §4.6): scheme, host and port only.
+// CRM_PUBLIC_URL is an http:// or https:// origin (docs/SPEC.md §4.6): scheme, host and port only. It
+// is checked in self-hosting mode, where it is required (decision 2026-12-14 "Configuration: database
+// required, one of base domain or single workspace, email to stdout without SMTP"; it was optional, so
+// this test also accepted it unset, and set in hosted mode, before).
 func TestLoadPublicURL(t *testing.T) {
+	selfHosting := func() map[string]string {
+		env := validEnv()
+		delete(env, config.EnvBaseDomain)
+		env[config.EnvSingleWorkspace] = "acme"
+		return env
+	}
 	for raw, want := range map[string]string{
-		"":                         "",
 		"https://crm.example.com":  "https://crm.example.com",
 		"https://crm.example.com/": "https://crm.example.com",
 		"http://localhost:8080":    "http://localhost:8080",
 		"http://127.0.0.1:8080":    "http://127.0.0.1:8080",
 	} {
-		env := validEnv()
+		env := selfHosting()
 		env[config.EnvPublicURL] = raw
 		cfg, err := config.Load(getenv(env))
 		if err != nil || cfg.PublicURL != want {
@@ -371,7 +387,7 @@ func TestLoadPublicURL(t *testing.T) {
 		}
 	}
 	for _, raw := range []string{"crm.example.com", "ftp://crm.example.com", "https://", "https://crm.example.com/app", "https://u:p@crm.example.com", "https://crm.example.com?x=1", "https://CRM.example.com", "https://crm.example.com#x"} {
-		env := validEnv()
+		env := selfHosting()
 		env[config.EnvPublicURL] = raw
 		var fe *config.FieldError
 		if _, err := config.Load(getenv(env)); !errors.As(err, &fe) || fe.Var != config.EnvPublicURL {
@@ -396,6 +412,8 @@ func TestLoadLinkOrigin(t *testing.T) {
 	for _, env := range []map[string]string{
 		{},
 		{config.EnvSingleWorkspace: "acme"},
+		{config.EnvBaseDomain: "crm.example.com", config.EnvSingleWorkspace: "acme", config.EnvPublicURL: "https://crm.example.com"},
+		{config.EnvBaseDomain: "crm.example.com", config.EnvPublicURL: "https://crm.example.com"},
 		{config.EnvBaseDomain: "Not A Domain"},
 		{config.EnvSingleWorkspace: "-acme", config.EnvPublicURL: "https://crm.example.com"},
 		{config.EnvBaseDomain: "crm.example.com", config.EnvPublicURL: "crm.example.com"},
@@ -446,11 +464,79 @@ func TestLinkOriginValidate(t *testing.T) {
 		{BaseDomain: "crm.example.com"}:                                 nil,
 		{SingleWorkspace: "acme", PublicURL: "https://crm.example.com"}: nil,
 		{SingleWorkspace: "acme"}:                                       config.ErrNoLinkOrigin,
-		{PublicURL: "https://crm.example.com"}:                          config.ErrNoLinkOrigin,
-		{}:                                                              config.ErrNoLinkOrigin,
+		// Self-hosting links point to CRM_PUBLIC_URL only, never to a base domain set alongside (foundation/09, A39).
+		{SingleWorkspace: "acme", BaseDomain: "crm.example.com"}: config.ErrNoLinkOrigin,
+		{PublicURL: "https://crm.example.com"}:                   config.ErrNoLinkOrigin,
+		{}:                                                       config.ErrNoLinkOrigin,
 	} {
 		if err := o.Validate(); !errors.Is(err, want) || (want == nil) != (err == nil) {
 			t.Errorf("%+v: %v, want %v", o, err, want)
 		}
+	}
+}
+
+// Exactly one of CRM_BASE_DOMAIN (hosted) and CRM_SINGLE_WORKSPACE (self-hosting) is set, and
+// CRM_PUBLIC_URL is set exactly with CRM_SINGLE_WORKSPACE (docs/SPEC.md §4.6; decision 2026-12-14
+// "Configuration: database required, one of base domain or single workspace, email to stdout without
+// SMTP"). Load and LoadLinkOrigin agree on every combination, and a refusal names one of the three.
+func TestLoadMode(t *testing.T) {
+	rapid.Check(t, func(t *rapid.T) {
+		base := rapid.Bool().Draw(t, "base")
+		single := rapid.Bool().Draw(t, "single")
+		public := rapid.Bool().Draw(t, "public")
+		env := validEnv()
+		delete(env, config.EnvBaseDomain)
+		link := map[string]string{}
+		set := func(k, v string) { env[k], link[k] = v, v }
+		if base {
+			set(config.EnvBaseDomain, "crm.example.com")
+		}
+		if single {
+			set(config.EnvSingleWorkspace, "acme")
+		}
+		if public {
+			set(config.EnvPublicURL, "https://crm.example.com")
+		}
+		want := base != single && public == single
+
+		cfg, err := config.Load(getenv(env))
+		if (err == nil) != want {
+			t.Fatalf("base=%v single=%v public=%v: Load error %v, want ok=%v", base, single, public, err, want)
+		}
+		if _, lerr := config.LoadLinkOrigin(getenv(link)); (lerr == nil) != want {
+			t.Fatalf("base=%v single=%v public=%v: LoadLinkOrigin error %v, want ok=%v", base, single, public, lerr, want)
+		}
+		if want {
+			if verr := cfg.LinkOrigin().Validate(); verr != nil {
+				t.Fatalf("a loaded origin does not validate: %v", verr)
+			}
+			return
+		}
+		var fe *config.FieldError
+		if !errors.As(err, &fe) {
+			t.Fatalf("Load error %v is not a FieldError", err)
+		}
+		switch fe.Var {
+		case config.EnvBaseDomain, config.EnvSingleWorkspace, config.EnvPublicURL:
+		default:
+			t.Fatalf("refusal names %s", fe.Var)
+		}
+	})
+}
+
+// Self-hosting without CRM_PUBLIC_URL is refused, naming CRM_PUBLIC_URL; an invalid CRM_PUBLIC_URL is
+// reported as invalid, not also as missing.
+func TestLoadSingleWorkspaceNeedsPublicURL(t *testing.T) {
+	env := validEnv()
+	delete(env, config.EnvBaseDomain)
+	env[config.EnvSingleWorkspace] = "acme"
+	_, err := config.Load(getenv(env))
+	if err == nil || !strings.Contains(err.Error(), config.EnvPublicURL+": is required with "+config.EnvSingleWorkspace) {
+		t.Errorf("without CRM_PUBLIC_URL: %v", err)
+	}
+	env[config.EnvPublicURL] = "crm.example.com"
+	_, err = config.Load(getenv(env))
+	if err == nil || strings.Contains(err.Error(), "is required") || !strings.Contains(err.Error(), "not an http:// or https:// URL") {
+		t.Errorf("with an invalid CRM_PUBLIC_URL: %v", err)
 	}
 }

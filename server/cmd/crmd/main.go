@@ -164,6 +164,9 @@ func serve(ctx context.Context, getenv func(string) string, stdout, stderr io.Wr
 // email over SMTP, or written to stdout when CRM_SMTP_URL is unset.
 func newAuth(ctx context.Context, cfg *config.Config, st *store.Store, logger *slog.Logger, tel *telemetry.Telemetry, stdout io.Writer) (*auth.Service, error) {
 	origins := auth.Origins(cfg.LinkOrigin())
+	if err := origins.Validate(); err != nil {
+		return nil, fmt.Errorf("links: %w", err)
+	}
 	mailer, err := auth.NewMailer(ctx, cfg.SMTPURL.Reveal(), origins.DefaultFrom(), stdout, logger)
 	if err != nil {
 		return nil, fmt.Errorf("email: %w", err)
@@ -313,7 +316,8 @@ func createWorkspace(ctx context.Context, args []string, getenv func(string) str
 	return 0
 }
 
-// authLinks issues set-password links to the origin the environment configures (config.LoadLinkOrigin).
+// authLinks issues set-password links to the origin the environment configures (config.LoadLinkOrigin,
+// which applies checkMode, stricter than Origins.Validate).
 func authLinks(getenv func(string) string, st *store.Store) (workspace.SetPasswordLinks, error) {
 	origin, err := config.LoadLinkOrigin(getenv)
 	if err != nil {

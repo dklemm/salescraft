@@ -210,12 +210,6 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] They get 429 too_many_attempts
   - [ ] Other:
 
-- [ ] **A39. Where do links point in single-workspace mode when CRM_PUBLIC_URL is unset?** — built (task foundation/05 · server/internal/auth/origins.go Origin, server/internal/config/config.go, R-4.5.14 (#a39))
-  Task 09 owns the requirement change in config; this task added CRM_PUBLIC_URL as optional.
-  - [x] https://<CRM_BASE_DOMAIN>, until task foundation/09 makes CRM_PUBLIC_URL required in that mode; crmd admin create-workspace refuses without an origin _(recommended, built)_
-  - [ ] crmd serve refuses to start
-  - [ ] Other:
-
 - [ ] **A40. Which sessions does a password reset or set end?** — built (task foundation/05 · server/internal/auth/reset.go password.set, R-4.5.16 (#a40))
   The password belongs to the global user, not to one workspace.
   - [x] All of the user's sessions, in every workspace, then a new session is created for the current one _(recommended, built)_
@@ -339,6 +333,18 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Restore documented as manual steps only, and smoke stops after the isolation check
   - [ ] Other:
 
+- [ ] **A59. Is CRM_PUBLIC_URL set in hosted mode (alongside CRM_BASE_DOMAIN) refused or ignored?** — built (task foundation/09 · server/internal/config/config.go (checkMode); docs/SPEC.md §4.6 configuration table)
+  The decision says CRM_PUBLIC_URL is required with CRM_SINGLE_WORKSPACE but not what happens when it is set in hosted mode. Refusing makes a misconfiguration show up at start. deploy/.env.example leaves it empty, and empty counts as unset.
+  - [x] Refused at start: a configuration error naming CRM_PUBLIC_URL _(recommended, built)_
+  - [ ] Ignored: hosted links use the workspace's subdomain regardless
+  - [ ] Other:
+
+- [ ] **A60. When both CRM_BASE_DOMAIN and CRM_SINGLE_WORKSPACE are set, which variable does the error name?** — built (task foundation/09 · server/internal/config/config.go (checkMode))
+  Error wording only. Either one points the operator to the conflict.
+  - [x] CRM_SINGLE_WORKSPACE ("cannot be set together with CRM_BASE_DOMAIN") _(recommended, built)_
+  - [ ] CRM_BASE_DOMAIN
+  - [ ] Other:
+
 ## Settled
 
 - A1. Which configuration variables are required at start? → Other: "DB password at least. We should also allow email to be piped to stdout/logs if we don't have it configured." (Wille, 2026-12-14) CRM_DATABASE_URL is required; CRM_SMTP_URL is optional: without it, outgoing emails are written to stdout instead of sent, with a warning at start that email is not configured. CRM_SESSION_KEY stays required (sessions can't be signed without it). (changed from what was built) (Wille Faler, 2026-12-14) → docs/decisions/2026-12-14-configuration-database-required-one-of-base-domain-or-single.md (task foundation/01) (answer task foundation/08)
@@ -348,3 +354,4 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
 - A5. How long is the graceful shutdown grace? → 8 s fixed (DefaultShutdownTimeout), under Docker's default 10 s before SIGKILL (Wille Faler, 2026-12-14) → docs/decisions/2026-12-14-graceful-shutdown-waits-8-seconds.md (task foundation/01)
 - A6. Should the server write an access log line per request? → No: traces and otelhttp metrics cover requests, keeping logs quiet and free of client IPs and paths (Wille Faler, 2026-12-14) → docs/decisions/2026-12-14-logs-only-for-exceptional-events-trace-ids-without-a-collect.md (task foundation/01)
 - A7. At what level is a failing readiness check logged? → Other: warn once when readiness changes to not-ready (naming the dependency) and info once when it is ready again; nothing on repeated probes (Wille asked for a recommendation, 2026-12-14; logs only for exceptional events: "logs should be quiet, only for exceptional events. Tracing is for request level stuff.") (changed from what was built) (Wille Faler, 2026-12-14) → docs/decisions/2026-12-14-logs-only-for-exceptional-events-trace-ids-without-a-collect.md (task foundation/01) (answer task foundation/10)
+- A39. Where do links point in single-workspace mode when CRM_PUBLIC_URL is unset? → https://<CRM_BASE_DOMAIN>, until task foundation/09 makes CRM_PUBLIC_URL required in that mode; crmd admin create-workspace refuses without an origin (Wille Faler, 2026-12-14) → docs/decisions/2026-12-14-configuration-database-required-one-of-base-domain-or-single.md (task foundation/05)

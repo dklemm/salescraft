@@ -16,15 +16,18 @@ this file. Budget: 80 lines. -->
 
 ## Continuation point (start here)
 
-foundation/01–05 committed (05: 9ed99b5). Review unit server-tenancy-auth split into server-store and
-server-auth (too big for one reviewer to read fully; partial reviews stay unmarked). Build loop relaunched
-for 06–10. Next: when it ends, the full gate and `make smoke`, update HISTORY/STATUS, report to Wille.
-Open for Wille: ~36 assumptions (flag A17/A18 secrets in the event log, A39 moot after task 09).
+foundation/01–08 committed (06 630b51c, 07 034581d, 08 80058fa). Task 09 failed verification in build run
+wf_f026f61c-646 (a testutil test outside its paths set both modes): widened its owns to testutil and
+auth, fixed that test, removed the base-domain fallback for self-hosting links (Origin, LinkOrigin.Validate,
+regression case in TestLinkOriginValidate), linked spec markers to A46/A48/A53, settled A39 (confirmed,
+moot after 09). Gate green. Next: review server-auth + server-core, commit 09, build 10, then `make
+check`, `make smoke`, report. Pending Wille: whether to add a Playwright browser e2e task (11);
+~55 assumptions open.
 
 ## In progress
 
-- Build loop (second run) building foundation/06–10. If the session died mid-run: `discipline tasks list`,
-  inspect uncommitted changes, resume with Workflow resumeFromRunId wf_f026f61c-646.
+- Review loop on server-auth, server-core for task 09 (uncommitted: config, auth/origins, testutil
+  logs_test, SPEC, assumptions, task 09), then `discipline build commit foundation/09`.
 
 ## Goal of this branch
 

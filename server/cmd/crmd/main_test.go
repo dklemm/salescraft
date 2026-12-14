@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io/fs"
 	"net"
@@ -18,6 +19,7 @@ import (
 	"github.com/pressly/goose/v3/lock"
 
 	"github.com/chaordic-io/crm/server/internal/app"
+	"github.com/chaordic-io/crm/server/internal/auth"
 	"github.com/chaordic-io/crm/server/internal/config"
 	"github.com/chaordic-io/crm/server/internal/testutil"
 	"github.com/chaordic-io/crm/server/migrations"
@@ -466,5 +468,15 @@ func TestServeWaitsForBackgroundEmails(t *testing.T) {
 	}
 	if _, ok := logs.Find("emails still being sent at shutdown were abandoned"); !ok {
 		t.Error("no error logged for the abandoned emails")
+	}
+}
+
+// The wiring refuses link origins that cannot build a link (a config built in code without passing
+// config.Load's checks), rather than issuing relative invite and reset links.
+func TestNewAuthRefusesOriginWithoutPublicURL(t *testing.T) {
+	cfg := &config.Config{SingleWorkspace: "acme"}
+	_, err := newAuth(t.Context(), cfg, nil, nil, nil, &bytes.Buffer{})
+	if !errors.Is(err, auth.ErrNoOrigin) {
+		t.Fatalf("newAuth without a public URL: %v", err)
 	}
 }

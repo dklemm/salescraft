@@ -99,7 +99,7 @@ a test, as the proposal that builds an area writes them down; until then section
   workspace's is `404 business_line_not_found`.
   `membership.change` sets role and access together in one transaction, under the rules of both
   commands: both apply or neither, so a member demoted and restricted at once never holds all lines
-  in between (assumed 2026-12-14, not confirmed).
+  in between (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a53).
 - **R-2.4** `membership.remove` takes a user out of the workspace: admins remove members and admins,
   only an owner removes an owner. The membership is deleted and the event records it; the user and what
   they did stay (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a20).
@@ -558,8 +558,7 @@ so open source, open core or closed all remain possible.
   `no-reply@` the links' host; assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a32),
   or to stdout without it (§4.6). A `from` that is not one email address is a configuration error:
   crmd refuses to start (§4.6). Links use the workspace's subdomain when hosted and `CRM_PUBLIC_URL`
-  in self-hosting mode (until `CRM_PUBLIC_URL` is required there, links fall back to
-  `https://<CRM_BASE_DOMAIN>`; assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a39).
+  in self-hosting mode, where it is required (§4.6).
 - **R-4.5.15** `POST /v1/auth/password-reset/request` (`email`) always answers `202` with no body,
   whether or not the email is a member's, and sends the email in the background, so neither the answer
   nor its timing tells who has an account; requests over the limits are dropped silently (assumed
@@ -632,7 +631,7 @@ in URLs, the session key) never appear in logs, error messages or the configurat
 | `CRM_DATABASE_OWNER_URL` | yes | the same database as the migration owner, used only to migrate (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a8) |
 | `CRM_BASE_DOMAIN` | one of these two | domain the workspaces are served under, lower case, optional `:port` (hosted mode) |
 | `CRM_SINGLE_WORKSPACE` | one of these two | slug of the only workspace: self-hosting mode (decision "Foundation answers", 3); exactly one of `CRM_BASE_DOMAIN` and `CRM_SINGLE_WORKSPACE` is set |
-| `CRM_PUBLIC_URL` | with `CRM_SINGLE_WORKSPACE` | `https://` (or `http://` for local use) origin that links in emails point to in self-hosting mode: scheme, host and optional port only |
+| `CRM_PUBLIC_URL` | with `CRM_SINGLE_WORKSPACE` | `https://` (or `http://` for local use) origin that links in emails point to in self-hosting mode: scheme, host and optional port only; set in hosted mode it is a configuration error (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a59) |
 | `CRM_SMTP_URL` | no | `smtp://` or `smtps://` URL of the mail server; unset: emails are written to stdout instead (below) |
 | `CRM_SESSION_KEY` | yes | at least 32 random bytes, base64 (standard or URL alphabet) |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | no | base URL of an OTLP/HTTP collector; unset: nothing is exported |
@@ -695,7 +694,7 @@ Modelled on Pipedrive:
   with the version they read when they opened the editor, `If-Match`, as one `membership.change`;
   assumed 2026-12-14, not confirmed), and see and revoke the open invitations. Only owners are
   offered the owner role and an owner's row or invitation (R-2.2, R-4.5.12). Removing a member is not
-  offered yet (assumed 2026-12-14, not confirmed).
+  offered yet (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a48).
 
 ### 5.2 Languages and formats
 
@@ -704,7 +703,7 @@ Modelled on Pipedrive:
 - **R-5.2.1** The web app speaks the signed-in person's own locale (`users.locale`, chosen in the user
   menu: `user.set_locale`); before sign-in, the locale last chosen on this browser, else the first of
   the browser's languages it supports (a bare `de` is de-DE, `en` en-US, en-AU/NZ/IE en-GB, `no`
-  nb), else en-US (assumed 2026-12-14, not confirmed).
+  nb), else en-US (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a46).
 - **R-5.2.2** The web app's texts are ICU messages in `web/src/i18n/locales/<locale>/<area>.json`: every
   locale has the keys and placeholders of en-US, no message of another language is the English one
   unless allow-listed (the product's name), and de-CH never writes "ß". The words for business lines

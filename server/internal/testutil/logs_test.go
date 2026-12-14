@@ -109,8 +109,10 @@ func TestAttrsAndGroupsAreFlattened(t *testing.T) {
 }
 
 func TestConfigAppliesOverrides(t *testing.T) {
-	cfg := testutil.Config(t, map[string]string{config.EnvSingleWorkspace: "acme"})
-	if cfg.SingleWorkspace != "acme" || cfg.HTTPAddr != "127.0.0.1:0" {
+	cfg := testutil.Config(t, map[string]string{
+		config.EnvBaseDomain: "", config.EnvSingleWorkspace: "acme", config.EnvPublicURL: "http://localhost:8080",
+	}) // an empty value counts as unset; one of base domain or single workspace (foundation/09)
+	if cfg.SingleWorkspace != "acme" || cfg.BaseDomain != "" || cfg.HTTPAddr != "127.0.0.1:0" {
 		t.Errorf("config = %v", cfg)
 	}
 }

@@ -97,9 +97,6 @@ func Load(getenv func(string) string) (Config, error) {
 	origin, originErrs := loadLinkOrigin(getenv)
 	errs = append(errs, originErrs...)
 	cfg.BaseDomain, cfg.SingleWorkspace, cfg.PublicURL = origin.BaseDomain, origin.SingleWorkspace, origin.PublicURL
-	if getenv(EnvBaseDomain) == "" {
-		fail(EnvBaseDomain, "is required (the domain workspaces are served under, e.g. crm.example.com)")
-	}
 
 	if cfg.SMTPURL, reason = parseSMTPURL(getenv(EnvSMTPURL)); reason != "" {
 		fail(EnvSMTPURL, reason)
@@ -147,19 +144,44 @@ type LinkOrigin struct {
 	BaseDomain string
 	// SingleWorkspace is the slug of the only workspace (self-hosting mode).
 	SingleWorkspace string
-	// PublicURL is the origin (scheme://host[:port]) links point to in self-hosting mode. When it is
-	// empty there, links use https://<BaseDomain> (until CRM_PUBLIC_URL is required in that mode).
+	// PublicURL is the origin (scheme://host[:port]) links point to in self-hosting mode, where it is
+	// required (checkMode).
 	PublicURL string
+}
+
+// checkMode states which variables links are built from: exactly one of CRM_BASE_DOMAIN (hosted) and
+// CRM_SINGLE_WORKSPACE (self-hosting); CRM_PUBLIC_URL is required with CRM_SINGLE_WORKSPACE and used
+// only there (docs/SPEC.md §4.6; decision 2026-12-14 "Configuration: database required, one of base
+// domain or single workspace, email to stdout without SMTP"). It takes which of the three are set, so
+// an invalid value is reported as invalid, not also as missing.
+func checkMode(base, single, public bool) []error {
+	switch {
+	case !base && !single:
+		return []error{ErrNoLinkOrigin}
+	case base && single:
+		return []error{&FieldError{Var: EnvSingleWorkspace, Reason: "cannot be set together with " + EnvBaseDomain + ": set exactly one (" + EnvBaseDomain + " hosted, " + EnvSingleWorkspace + " self-hosting)"}}
+	case single && !public:
+		return []error{&FieldError{Var: EnvPublicURL, Reason: "is required with " + EnvSingleWorkspace + " (the origin links in emails point to, e.g. https://crm.example.com)"}}
+	case base && public:
+		return []error{&FieldError{Var: EnvPublicURL, Reason: "is used only with " + EnvSingleWorkspace + "; hosted, links point to the workspace's subdomain of " + EnvBaseDomain}}
+	}
+	return nil
 }
 
 // ErrNoLinkOrigin is a LinkOrigin that cannot build a link: no base domain, and no single workspace
 // with a public URL.
 var ErrNoLinkOrigin = &FieldError{Var: EnvBaseDomain, Reason: "is required to build links (or " + EnvSingleWorkspace + " with " + EnvPublicURL + ")"}
 
-// Validate refuses a LinkOrigin that cannot build a link (ErrNoLinkOrigin). It is the one statement of
-// that rule: LoadLinkOrigin and auth.Origins use it.
+// Validate refuses a LinkOrigin that cannot build a link (ErrNoLinkOrigin), for one built in code
+// (auth.Origins uses it). One loaded from the environment has passed the stricter checkMode.
 func (o LinkOrigin) Validate() error {
-	if o.BaseDomain == "" && (o.SingleWorkspace == "" || o.PublicURL == "") {
+	if o.SingleWorkspace != "" {
+		if o.PublicURL == "" {
+			return ErrNoLinkOrigin // self-hosting links point only to CRM_PUBLIC_URL (task foundation/09)
+		}
+		return nil
+	}
+	if o.BaseDomain == "" {
 		return ErrNoLinkOrigin
 	}
 	return nil
@@ -171,23 +193,18 @@ func (c *Config) LinkOrigin() LinkOrigin {
 }
 
 // LoadLinkOrigin reads only CRM_BASE_DOMAIN, CRM_SINGLE_WORKSPACE and CRM_PUBLIC_URL, for `crmd admin
-// create-workspace`, which prints the owner's set-password link. It needs CRM_BASE_DOMAIN, or
-// CRM_SINGLE_WORKSPACE with CRM_PUBLIC_URL.
+// create-workspace`, which prints the owner's set-password link. It applies the same rule as Load
+// (loadLinkOrigin, checkMode): CRM_BASE_DOMAIN, or CRM_SINGLE_WORKSPACE with CRM_PUBLIC_URL.
 func LoadLinkOrigin(getenv func(string) string) (LinkOrigin, error) {
 	o, errs := loadLinkOrigin(getenv)
-	if len(errs) == 0 {
-		if err := o.Validate(); err != nil {
-			errs = append(errs, err)
-		}
-	}
 	if len(errs) > 0 {
 		return LinkOrigin{}, fmt.Errorf("invalid configuration: %w", errors.Join(errs...))
 	}
 	return o, nil
 }
 
-// loadLinkOrigin reads the three variables links are built from and checks each one that is set; Load
-// and LoadLinkOrigin both read them through it.
+// loadLinkOrigin reads the three variables links are built from, checks each one that is set and
+// which of them are set together (checkMode); Load and LoadLinkOrigin both read them through it.
 func loadLinkOrigin(getenv func(string) string) (LinkOrigin, []error) {
 	o := LinkOrigin{BaseDomain: getenv(EnvBaseDomain), SingleWorkspace: getenv(EnvSingleWorkspace)}
 	var errs []error
@@ -201,6 +218,7 @@ func loadLinkOrigin(getenv func(string) string) (LinkOrigin, []error) {
 	if o.PublicURL, reason = parseOrigin(getenv(EnvPublicURL)); reason != "" {
 		errs = append(errs, &FieldError{Var: EnvPublicURL, Reason: reason})
 	}
+	errs = append(errs, checkMode(o.BaseDomain != "", o.SingleWorkspace != "", getenv(EnvPublicURL) != "")...)
 	return o, errs
 }
 
