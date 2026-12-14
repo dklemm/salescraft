@@ -16,18 +16,15 @@ this file. Budget: 80 lines. -->
 
 ## Continuation point (start here)
 
-foundation/01–08 committed (06 630b51c, 07 034581d, 08 80058fa). Task 09 failed verification in build run
-wf_f026f61c-646 (a testutil test outside its paths set both modes): widened its owns to testutil and
-auth, fixed that test, removed the base-domain fallback for self-hosting links (Origin, LinkOrigin.Validate,
-regression case in TestLinkOriginValidate), linked spec markers to A46/A48/A53, settled A39 (confirmed,
-moot after 09). Gate green. Next: review server-auth + server-core, commit 09, build 10, then `make
-check`, `make smoke`, report. Pending Wille: whether to add a Playwright browser e2e task (11);
-~55 assumptions open.
+foundation/01–09 committed (09: 42a3a6b). Next: build 10 (build loop), then `make check`, `make smoke`,
+update HISTORY/STATUS, report. Pending Wille: whether to add a Playwright browser e2e task (11); ~55
+assumptions open (A17/A18 first). Follow-ups: client error reporting endpoint (E9) not built; CI image job
+and Caddy TLS untested.
 
 ## In progress
 
-- Review loop on server-auth, server-core for task 09 (uncommitted: config, auth/origins, testutil
-  logs_test, SPEC, assumptions, task 09), then `discipline build commit foundation/09`.
+- Build loop (third run) building foundation/10. If the session died: `discipline tasks list`, inspect
+  uncommitted changes, resume the run (id in the session output).
 
 ## Goal of this branch
 
