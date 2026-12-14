@@ -10,6 +10,33 @@ import (
 	"github.com/google/uuid"
 )
 
+type Event struct {
+	WorkspaceID uuid.UUID
+	ID          uuid.UUID
+	ActorKind   string
+	ActorID     uuid.UUID
+	ApprovedBy  *uuid.UUID
+	Command     string
+	Arguments   []byte
+	Entities    []byte
+	Result      []byte
+	OccurredAt  time.Time
+}
+
+type IdempotencyKey struct {
+	WorkspaceID uuid.UUID
+	ActorKind   string
+	ActorID     uuid.UUID
+	Key         string
+	Command     string
+	RequestHash []byte
+	EventID     uuid.UUID
+	Result      []byte
+	Entities    []byte
+	CreatedAt   time.Time
+	ExpiresAt   time.Time
+}
+
 type Workspace struct {
 	ID            uuid.UUID
 	Slug          string

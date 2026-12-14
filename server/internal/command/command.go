@@ -1,0 +1,204 @@
+// Package command is the command layer (docs/SPEC.md §3.12, §4.1): every change to the CRM is a
+// command, run here and nowhere else. Run authorises the actor (a chain of checks), honours the
+// idempotency key, runs the command's handler in one tenant transaction, writes exactly one event in
+// that transaction and commits. Adapters (REST, MCP, the UI's API) authenticate and call Run; they
+// never write to the database themselves.
+package command
+
+import (
+	"cmp"
+	"context"
+	"errors"
+	"fmt"
+	"reflect"
+	"regexp"
+	"slices"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/chaordic-io/crm/server/internal/store/db"
+)
+
+// EntityRef names a record a command affected; the event lists them.
+type EntityRef struct {
+	Type string    `json:"type"`
+	ID   uuid.UUID `json:"id"`
+}
+
+// Tx is a handler's access to the command's transaction: the generated queries, and the transaction
+// for the few statements sqlc cannot express. It is scoped to the actor's workspace. Handlers never
+// write events: the layer writes the command's one event itself.
+type Tx struct {
+	Q   *db.Queries
+	SQL pgx.Tx
+
+	expectedVersion *int64
+}
+
+// ExpectedVersion is the record version the caller read before sending the command, if it sent one
+// (Options.ExpectedVersion). An update guarded by it uses `WHERE version = $expected` and passes its
+// row count to CheckVersion.
+func (t Tx) ExpectedVersion() (int64, bool) {
+	if t.expectedVersion == nil {
+		return 0, false
+	}
+	return *t.expectedVersion, true
+}
+
+// CheckVersion turns the outcome of an update guarded by `WHERE version = $expected` into ErrConflict
+// when it changed no row: someone changed the record since the caller read it. rows and err are what
+// an sqlc `:execrows` query (or pgconn.CommandTag.RowsAffected) returns.
+func CheckVersion(rows int64, err error) error {
+	switch {
+	case err != nil:
+		return fmt.Errorf("command: versioned update: %w", err)
+	case rows == 0:
+		return ErrConflict
+	}
+	return nil
+}
+
+// Handler does the work of a command in its transaction and returns its output and the records it
+// affected. An error rolls the transaction back; return an *Error for an expected outcome.
+//
+// actor is the layer's own copy: changing it changes nothing about the run or its event.
+type Handler[In, Out any] func(ctx context.Context, tx Tx, actor *Actor, in In) (Out, []EntityRef, error)
+
+// LineScoped is implemented by inputs that name business lines: the layer refuses the command when
+// the actor has no access to one of them.
+type LineScoped interface {
+	BusinessLines() []uuid.UUID
+}
+
+// Validator is implemented by inputs with rules beyond their schema; Validate runs before the
+// transaction and returns an *Error of KindInvalid.
+type Validator interface {
+	Validate() error
+}
+
+// EventArguments is implemented by inputs whose fields must not all be kept in the event log (a
+// password, a token): the event records what it returns instead of the input.
+type EventArguments interface {
+	EventArguments() any
+}
+
+// EventResult is implemented by outputs holding secrets (a token issued once, an invite link): the
+// event and the idempotency key keep what it returns instead of the output, a value of the output's
+// own type with the secrets removed. The caller gets the full output once; a replay under the
+// idempotency key returns the kept form, never the secret (assumed 2026-12-14, not confirmed;
+// docs/assumptions/foundation.md#a17).
+type EventResult interface {
+	EventResult() any
+}
+
+// Info describes a command: what adapters publish about it.
+type Info struct {
+	// Name is the stable name, `<area>.<verb>` in lower snake case (e.g. workspace.rename).
+	Name       string
+	Permission Permission
+	// Summary is one line for the API reference; Description may say more.
+	Summary     string
+	Description string
+}
+
+// Command is a defined command (from Define), held by a Registry.
+type Command interface {
+	Info() Info
+	// InputType and OutputType are the Go types adapters derive schemas from (huma tags).
+	InputType() reflect.Type
+	OutputType() reflect.Type
+
+	run(ctx context.Context, tx Tx, actor *Actor, in any) (any, []EntityRef, error)
+}
+
+var namePattern = regexp.MustCompile(`^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$`)
+
+// Def is a command with typed input and output.
+type Def[In, Out any] struct {
+	info    Info
+	handler Handler[In, Out]
+}
+
+// Define defines a command. It panics on a malformed name, an unknown permission, a missing handler
+// or input and output types that are not structs: all programming errors caught when the registry
+// is built.
+func Define[In, Out any](info Info, handler Handler[In, Out]) *Def[In, Out] {
+	if !namePattern.MatchString(info.Name) {
+		panic(fmt.Sprintf("command: name %q is not <area>.<verb> in lower snake case", info.Name))
+	}
+	if !info.Permission.known() {
+		panic(fmt.Sprintf("command %s: unknown permission %q", info.Name, info.Permission))
+	}
+	if handler == nil {
+		panic(fmt.Sprintf("command %s: no handler", info.Name))
+	}
+	if reflect.TypeFor[In]().Kind() != reflect.Struct || reflect.TypeFor[Out]().Kind() != reflect.Struct {
+		panic(fmt.Sprintf("command %s: input and output must be structs", info.Name))
+	}
+	return &Def[In, Out]{info: info, handler: handler}
+}
+
+// Info describes the command.
+func (d *Def[In, Out]) Info() Info { return d.info }
+
+// InputType is In.
+func (*Def[In, Out]) InputType() reflect.Type { return reflect.TypeFor[In]() }
+
+// OutputType is Out.
+func (*Def[In, Out]) OutputType() reflect.Type { return reflect.TypeFor[Out]() }
+
+func (d *Def[In, Out]) run(ctx context.Context, tx Tx, actor *Actor, in any) (any, []EntityRef, error) {
+	typed, ok := in.(In)
+	if !ok {
+		return nil, nil, fmt.Errorf("command %s: input is %T, want %s", d.info.Name, in, reflect.TypeFor[In]())
+	}
+	return d.handler(ctx, tx, actor.clone(), typed)
+}
+
+// Registry holds every command the server offers; adapters expose all of them.
+type Registry struct {
+	byName map[string]Command
+}
+
+// ErrDuplicateCommand is returned when two commands share a name.
+var ErrDuplicateCommand = errors.New("command: duplicate name")
+
+// NewRegistry holds the given commands.
+func NewRegistry(cmds ...Command) (*Registry, error) {
+	r := &Registry{byName: make(map[string]Command, len(cmds))}
+	for _, c := range cmds {
+		name := c.Info().Name
+		if _, dup := r.byName[name]; dup {
+			return nil, fmt.Errorf("%w: %s", ErrDuplicateCommand, name)
+		}
+		r.byName[name] = c
+	}
+	return r, nil
+}
+
+// MustRegistry is NewRegistry for the server's fixed set of commands, which is a programming error to
+// get wrong.
+func MustRegistry(cmds ...Command) *Registry {
+	r, err := NewRegistry(cmds...)
+	if err != nil {
+		panic(err)
+	}
+	return r
+}
+
+// Lookup returns the command with this name.
+func (r *Registry) Lookup(name string) (Command, bool) {
+	c, ok := r.byName[name]
+	return c, ok
+}
+
+// All returns every command, ordered by name.
+func (r *Registry) All() []Command {
+	all := make([]Command, 0, len(r.byName))
+	for _, c := range r.byName {
+		all = append(all, c)
+	}
+	slices.SortFunc(all, func(a, b Command) int { return cmp.Compare(a.Info().Name, b.Info().Name) })
+	return all
+}

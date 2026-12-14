@@ -5,3 +5,8 @@
 {"at": 1797256788835, "tree": "179001b76aabd54711c83aa9682daf69a6480cf2", "unit": "server-core"}
 {"at": 1797256788835, "tree": "179001b76aabd54711c83aa9682daf69a6480cf2", "unit": "dependencies"}
 {"at": 1797256788835, "tree": "179001b76aabd54711c83aa9682daf69a6480cf2", "unit": "infra"}
+{"at": 1797264528951, "tree": "61180804a96839632773309d1fecacfcc2776e89", "unit": "server-tenancy-auth"}
+{"at": 1797264528951, "tree": "61180804a96839632773309d1fecacfcc2776e89", "unit": "server-core"}
+{"at": 1797264528951, "tree": "61180804a96839632773309d1fecacfcc2776e89", "unit": "api-contract"}
+{"at": 1797264528951, "tree": "61180804a96839632773309d1fecacfcc2776e89", "unit": "dependencies"}
+{"at": 1797264528951, "tree": "61180804a96839632773309d1fecacfcc2776e89", "unit": "infra"}

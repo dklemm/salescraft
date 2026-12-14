@@ -193,8 +193,30 @@ The motion type decides a deal's fields, how its value is computed, and how it i
   its Event (D5). REST, MCP and the UI are adapters over it.
 - **Event:** append-only; actor (user or agent, and the approver for an approved Proposal), command name,
   arguments, affected entities, result, timestamp. The audit trail and the raw material for analysis.
+- **The command layer** (`server/internal/command`) runs each command as: authorise (a chain of checks:
+  the role's permission from §2, with the agent column as a denylist whatever the agent's role; then
+  access to every business line the input names; agent policy and outreach rules join the chain later)
+  → validate → in one tenant transaction: the idempotency key's stored result if there is one,
+  otherwise the handler, then exactly one event (and the key's result) → commit. A refused, invalid or
+  failed command writes nothing, no event either. Handlers never write events. crmd itself (operator
+  commands, actor kind `system`) holds every permission and every line (assumed 2026-12-14, not
+  confirmed; docs/assumptions/foundation.md#a13).
+- **Event** rows record the actor's kind (`user`, `agent`, `system`) and id, the approver, the command,
+  its input (or, for an input holding secrets, what the command declares instead), the affected
+  entities (type and id) and the output (or, for an output holding secrets, what the command declares
+  instead: the output with its secrets removed; assumed 2026-12-14, not confirmed;
+  docs/assumptions/foundation.md#a17).
 - **Optimistic concurrency:** records carry a version; a write against a stale version fails with a conflict.
-- **Idempotency keys** are accepted on every command.
+  The caller sends the version it read as `If-Match: "<version>"` (assumed 2026-12-14, not confirmed;
+  docs/assumptions/foundation.md#a14); the conflict is `409 version_conflict`.
+- **Idempotency keys** are accepted on every command (`Idempotency-Key`, 1–255 printable ASCII
+  characters). Within 24 hours, the same actor sending the same key with the same command and input
+  gets the first result again (`Idempotent-Replayed: true`) without the command running or a second
+  event; for an output holding secrets the replay returns the kept form, never the secret (assumed
+  2026-12-14, not confirmed; docs/assumptions/foundation.md#a17); the same key with another input or another command is `409 idempotency_key_reused` (assumed
+  2026-12-14, not confirmed; docs/assumptions/foundation.md#a12). Keys belong to the actor. A command
+  that failed keeps no result, so its retry runs again (assumed 2026-12-14, not confirmed;
+  docs/assumptions/foundation.md#a15). Expired keys are deleted when the workspace stores its next key.
 - **Soft-delete** for user-facing records, with restore; hard delete only through the privacy commands (§3.15).
 
 ### 3.13 Agents (bring your own)
@@ -346,6 +368,11 @@ so open source, open core or closed all remain possible.
   §5.2, default `en-US`; assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a10), `created_at`.
   The app role may read, create and update workspaces, not delete them (assumed 2026-12-14, not
   confirmed; docs/assumptions/foundation.md#a11).
+- **Events:** `events` (`workspace_id`, `id` UUIDv7, actor kind and id, `approved_by`, `command`,
+  `arguments`, `entities`, `result` as JSON, `occurred_at`) is append-only: the app role may insert and
+  read rows, never update or delete them. `idempotency_keys` (`workspace_id`, actor kind and id, `key`,
+  `command`, the SHA-256 of command and input, the event, the result and entities, `created_at`,
+  `expires_at`): the app role may insert, read and delete them, never update.
 - **Money:** integer minor units plus an ISO 4217 code; rates as decimals.
 
 ### 4.5 Security
@@ -440,6 +467,28 @@ Modelled on Pipedrive:
 
 - HTTP errors as problem+json with a stable code; MCP errors carry the same code and reason (e.g. the
   outreach rule that denied a command).
+- **REST shape:** every command is `POST /v1/commands/<name>` (e.g. `/v1/commands/workspace.rename`)
+  with its input as the JSON body and its output as the `200` body; queries will be resource-style
+  `GET` routes under `/v1`. The OpenAPI document (`api/openapi.yaml`, OpenAPI 3.1) is generated from the
+  command registry; each operation names its permission in `x-permission`.
+- **Problem body:** `type` (`about:blank`), `title` (the status text), `status`, `code`, `detail` (for
+  a person; omitted when there is nothing to say), `traceId`. Statuses and codes:
+
+  | Status | When | Codes |
+  |---|---|---|
+  | 400 | malformed request | `malformed_json`, `invalid_if_match`, `unreadable_body` |
+  | 401 | no valid credentials | `unauthenticated` |
+  | 403 | refused by authorisation | `forbidden` (role or agent denylist), `business_line_forbidden` |
+  | 404 | a record the input names does not exist | per command (`<thing>_not_found`) |
+  | 409 | conflict | `version_conflict`, `idempotency_key_reused` |
+  | 413 | input over 1 MiB | `body_too_large` |
+  | 415 | the body is not sent as JSON (`application/json` or `application/*+json`) | `unsupported_media_type` |
+  | 422 | invalid input | `invalid_input` (with `errors: [{location, message}]`, every reason), `invalid_idempotency_key`, per command |
+  | 500 | the server failed | `internal` (no detail; logged once at error level with the trace id) |
+
+  Only 500 is logged at error level; every other status is an expected outcome (CLAUDE.md "Observable,
+  with quiet logs"). Invalid input is 422 and a malformed request 400 (assumed 2026-12-14, not
+  confirmed; docs/assumptions/foundation.md#a16).
 
 ## 6. Quality workflow
 

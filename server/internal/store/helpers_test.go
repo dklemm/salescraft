@@ -2,9 +2,7 @@ package store_test
 
 import (
 	"context"
-	"crypto/rand"
 	"errors"
-	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -41,25 +39,13 @@ func newID(t *testing.T) uuid.UUID {
 	return id
 }
 
-// randomSlug is a valid, unique workspace slug.
-func randomSlug() string { return "ws-" + strings.ToLower(rand.Text()[:12]) }
-
-// createWorkspace inserts a workspace with id through q: the transaction must be scoped to id.
-func createWorkspace(ctx context.Context, q *db.Queries, id uuid.UUID) error {
-	_, err := q.CreateWorkspace(ctx, db.CreateWorkspaceParams{ID: id, Slug: randomSlug(), Name: "Workspace", DefaultLocale: "en-US"})
-	return err
-}
-
-// newWorkspace creates a workspace through WithTenant and returns its id.
-func newWorkspace(t *testing.T, s *store.Store) uuid.UUID {
-	t.Helper()
-	id := newID(t)
-	err := s.WithTenant(t.Context(), id, func(q *db.Queries, _ pgx.Tx) error { return createWorkspace(t.Context(), q, id) })
-	if err != nil {
-		t.Fatalf("create workspace: %v", err)
-	}
-	return id
-}
+// randomSlug, createWorkspace and newWorkspace are testutil's workspace setup (WorkspaceSlug,
+// CreateWorkspace, NewWorkspace), shared with every package that needs a workspace.
+var (
+	randomSlug      = testutil.WorkspaceSlug
+	createWorkspace = testutil.CreateWorkspace
+	newWorkspace    = testutil.NewWorkspace
+)
 
 // getWorkspace reads workspace id through a transaction scoped to it.
 func getWorkspace(t *testing.T, s *store.Store, id uuid.UUID) (db.Workspace, error) {

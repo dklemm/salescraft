@@ -1,0 +1,22 @@
+-- The command layer's queries (server/internal/command). Only the command layer calls these: handlers
+-- never write events (a test in the command package enforces it).
+
+-- name: InsertEvent :exec
+INSERT INTO events (workspace_id, id, actor_kind, actor_id, approved_by, command, arguments, entities, result)
+VALUES (@workspace_id, @id, @actor_kind, @actor_id, sqlc.narg(approved_by), @command, @arguments, @entities, @result);
+
+-- name: GetIdempotencyKey :one
+SELECT command, request_hash, event_id, result, entities
+FROM idempotency_keys
+WHERE workspace_id = @workspace_id AND actor_kind = @actor_kind AND actor_id = @actor_id AND key = @key
+  AND expires_at > @now;
+
+-- name: DeleteExpiredIdempotencyKeys :exec
+DELETE FROM idempotency_keys WHERE workspace_id = @workspace_id AND expires_at <= @now;
+
+-- name: InsertIdempotencyKey :execrows
+-- Nothing is inserted when a concurrent command with the same key committed first.
+INSERT INTO idempotency_keys
+    (workspace_id, actor_kind, actor_id, key, command, request_hash, event_id, result, entities, created_at, expires_at)
+VALUES (@workspace_id, @actor_kind, @actor_id, @key, @command, @request_hash, @event_id, @result, @entities, @created_at, @expires_at)
+ON CONFLICT DO NOTHING;

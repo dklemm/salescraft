@@ -1,13 +1,19 @@
 ---
 title: 'Command layer and event log, huma REST adapter, generated OpenAPI, breaking-change check'
 proposal: docs/proposals/foundation.md
-status: ready                # draft | ready | building | built | blocked | dropped
+status: built                # draft | ready | building | built | blocked | dropped
 owns: [server/, api/, Makefile] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [foundation/02]  # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
-spec: ["3.12", "4.1", "4.2", "5.3"]  # the docs/SPEC.md section(s)
-acceptance: [server/internal/command/command_test.go, server/internal/command/idempotency_test.go, server/internal/httpapi/openapi_test.go]  # the tests or spec rules that show it works
+spec: [3.12, 4.1, 4.2, 5.3]  # the docs/SPEC.md section(s)
+acceptance: [server/internal/command/command_test.go, server/internal/command/idempotency_test.go, server/internal/httpapi/openapi_test.go] # the tests or spec rules that show it works
 tracker:                     # the issue in the team's tracker, if any (e.g. LIN-412)
+started: '2026-12-14T15:31:44.626Z'
+base: e33653f30fc73c6f2b2a9048d62e5157fd16118b
+built: '2026-12-14T15:54:16.499Z'
+built-tree: d3acf55c5d5540167dcce7a5506001e3abfb3a42
+units: [api-contract, dependencies, infra, server-core, server-tenancy-auth]
+blocked-by:
 ---
 
 ## Brief
@@ -60,3 +66,42 @@ AGPL/SSPL/BUSL) and pin it. Keep `make check` green; never weaken lint.
 
 <!-- Filled in while building: conventions taken without asking, and each assumption made where the
 spec was silent (its item in docs/assumptions/), so they can be confirmed or changed. -->
+
+Conventions taken without asking (technical, recorded in docs/decisions/2026-12-14-command-layer-*,
+-huma-used-below-*, -oasdiff-pinned-*):
+
+- **REST shape (convention of the brief):** every command is `POST /v1/commands/<name>`, input as the
+  JSON body, output as the 200 body; headers `Idempotency-Key`, `If-Match` (expected version) and, on a
+  replay, `Idempotent-Replayed: true`. Queries will be resource-style `GET` routes under `/v1` (none
+  yet). Recorded in spec §5.3.
+- `command.Define[In, Out](Info, Handler)`; the `Handler` takes `actor *command.Actor` (not `Actor` by
+  value as the brief wrote: the strict lint refuses passing the 104-byte struct by value); the layer
+  deep-copies the actor per run and hands checks and handlers copies of their own.
+- Authorisation chain `[]command.Check` (`RolePermission`, `BusinessLineAccess`); inputs name lines by
+  implementing `LineScoped`; optional `Validator` and `EventArguments` on inputs.
+- Errors: `*command.Error{Kind, Code, Detail}` → problem+json statuses and codes as in spec §5.3; only
+  500 is logged (once, "command failed").
+- Idempotency handled in the command's own transaction (lookup, then `INSERT ... ON CONFLICT DO
+  NOTHING`; a run that loses the race rolls back and replays the winner's result).
+- Migration 2: `events` (INSERT, SELECT for `crm_app`) and `idempotency_keys` (INSERT, SELECT, DELETE),
+  both standard tenant tables with isolation fixtures; sqlc maps nullable `uuid` to `*uuid.UUID`.
+- Handlers cannot write events: `InsertEvent` is called only from `command/layer.go`, enforced by a
+  test that parses the server's Go files.
+- huma v2.41.0 below its generic `Register`: operations built from the registry by reflection,
+  validated in the adapter, OpenAPI 3.1; `server/cmd/openapi` writes `api/openapi.yaml` (`make gen`);
+  `make lint-server` fails when it is stale.
+- oasdiff v1.44.0 as a `go tool` in `server/tools/go.mod`; `make lint-api` runs `oasdiff breaking
+  --fail-on ERR` against `main`'s (or `origin/main`'s) `api/openapi.yaml`, skipped while main has none.
+- `app.Commands()` is the server's registry (empty: no placeholder commands ship); `crmd serve` mounts
+  it with `httpapi.Unauthenticated` until sign-in exists (task foundation/05).
+- Request bodies are limited to 1 MiB; schema validation (422) comes before authorisation (403),
+  after authentication (401).
+
+Assumptions (reported to the workflow for docs/assumptions/foundation.md; the spec marks them #a12–#a16
+in the order reported):
+
+- A12: idempotency keys are scoped to the actor; the same key with another command or input is 409.
+- A13: crmd itself (actor kind `system`) holds every permission and every business line.
+- A14: the expected version travels as `If-Match: "<version>"`.
+- A15: a failed command stores nothing under its key, so a retry runs again.
+- A16: invalid input is 422 `invalid_input` with every reason; malformed requests are 400.

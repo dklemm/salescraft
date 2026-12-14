@@ -36,6 +36,51 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Yes: grant DELETE too
   - [ ] Other:
 
+- [ ] **A12. What is an idempotency key scoped to, and what happens when the same key comes with another command?** — built (task foundation/03 · server/internal/command/idempotency.go (lookupKey); server/migrations/00002_events.sql (primary key); docs/SPEC.md §3.12 (#a12))
+  The brief says same actor + key + command replays and same key with different input is 409. It does not say what reusing a key for another command does. Stripe-style: a key names one request.
+  - [x] Scoped to the actor (kind and id) within the workspace; the same key with another input or another command is 409 idempotency_key_reused _(recommended, built)_
+  - [ ] Scoped to actor + key + command: the same key used for two different commands gives two independent results
+  - [ ] Other:
+
+- [ ] **A13. What may crmd itself (actor kind system, for operator commands such as create-workspace) do?** — built (task foundation/03 · server/internal/command/permission.go (Allowed), actor.go (CanAccessLine); docs/SPEC.md §3.12 (#a13))
+  The brief defines the system actor kind but §2 has no column for it. Operator commands run on the server by someone with shell access.
+  - [x] Every permission and every business line, with no role _(recommended, built)_
+  - [ ] A role given by the operator command, checked like a person's
+  - [ ] Other:
+
+- [ ] **A14. How does a client send the record version it read (optimistic concurrency)?** — built (task foundation/03 · server/internal/httpapi/commands.go (options, ParseVersionTag); docs/SPEC.md §3.12 (#a14))
+  The brief puts the expected version in the run options, not in the input. The HTTP shape is visible to API users and agents.
+  - [x] The If-Match header with the version as an entity tag ("3"; a bare 3 is accepted too) _(recommended, built)_
+  - [ ] A version field in each command's JSON input
+  - [ ] Other:
+
+- [ ] **A15. Is a failed command's outcome stored under its idempotency key?** — built (task foundation/03 · server/internal/command/layer.go (inTx), idempotency.go; docs/SPEC.md §3.12 (#a15))
+  Spec §3.12 only says keys are accepted. Storing failures would answer a retry after a transient failure with that failure for a day.
+  - [x] No: only successful results are stored, so a retry after any failure runs again _(recommended, built)_
+  - [ ] Yes: expected failures (4xx) are stored and replayed for 24 h, as Stripe does
+  - [ ] Other:
+
+- [ ] **A16. Which HTTP status does invalid input get?** — built (task foundation/03 · server/internal/httpapi/commands.go (statusOf, fail); docs/SPEC.md §5.3 (#a16))
+  Spec §5.3 requires problem+json with stable codes but no statuses. huma's own convention is 422 for validation.
+  - [x] 422 invalid_input with every reason (errors: [{location, message}]); malformed JSON or headers 400; bodies over 1 MiB 413 _(recommended, built)_
+  - [ ] 400 for every input or request problem
+  - [ ] Other:
+
+- [ ] **A17. Does a replay under an idempotency key return a secret a command issued (a token, an invite link)?** — built (task foundation/03 · server/internal/command/command.go (EventResult), layer.go (encodeRecord); docs/SPEC.md §3.12)
+  Spec §3.12 says event rows record the output and a replay gets the first result again, but says nothing of outputs holding secrets. Keeping the secret would store it in the database for 24 hours.
+  - [x] No: the event and the key keep the output with its secrets removed (EventResult); the caller gets the secret once and a replay returns the kept form _(recommended, built)_
+  - [ ] Yes: the key's stored result keeps the full output, encrypted, for its 24 hours
+  - [ ] Other:
+
+- [ ] **A18. A command's output goes to the append-only event log and to idempotency_keys in clear, with no way to keep secrets out** — built (server/internal/command/layer.go:258)
+  Review (security): encodeRecord only lets the input hide secrets (EventArguments). The output is always marshalled into events.result, which crm_app can only INSERT and SELECT, never delete, and into idempotency_keys.result for 24 h. SPEC §3.12 says events record 'the output'. SPEC §4.5 says 'API tokens: shown once, stored hashed', and foundation/05 adds invite and session tokens. The first command that returns a freshly issued token (agents' API tokens in v0.1.0, or an invite link) would leave the plaintext secret in the audit log permanently, readable by anyone who can read events and later by the analysis tools. The spec contradicts itself on this, and once a command ships, the rows it wrote cannot be cleaned up through the app role.
+  - [x] Add an output-side counterpart to EventArguments (for example EventResult() any) and use it in encodeRecord for events.result and idempotency_keys.result. Document in SPEC §3.12 that a replay of a secret-issuing command returns the redacted form. Do this before the first token-issuing command lands. _(recommended, built)_
+  - [ ] Current: the event and the idempotency key always store the full output
+  - [ ] Add an EventResult interface on outputs, mirroring EventArguments, that both the event and the idempotency key store instead; a replay of such a command returns the redacted output
+  - [ ] Refuse idempotency keys, or store no result, for commands whose output declares secrets, and keep only the redacted output in the event
+  - [ ] Other:
+  <!-- review: {"file": "server/internal/command/layer.go", "lens": "security", "title": "A command's output goes to the append-only event log and to idempotency_keys in clear, with no way to keep secrets out", "unit": "server-core"} -->
+
 ## Settled
 
 - A1. Which configuration variables are required at start? → Other: "DB password at least. We should also allow email to be piped to stdout/logs if we don't have it configured." (Wille, 2026-12-14) CRM_DATABASE_URL is required; CRM_SMTP_URL is optional: without it, outgoing emails are written to stdout instead of sent, with a warning at start that email is not configured. CRM_SESSION_KEY stays required (sessions can't be signed without it). (changed from what was built) (Wille Faler, 2026-12-14) → docs/decisions/2026-12-14-configuration-database-required-one-of-base-domain-or-single.md (task foundation/01) (answer task foundation/08)

@@ -174,8 +174,19 @@ func TestWithGlobalNeverTouchesTenantTables(t *testing.T) {
 		if err != nil {
 			t.Fatalf("WithGlobal over %s: %v", tbl.name, err)
 		}
+		// A's parent rows exist, made in A; only the row under test comes through WithGlobal.
+		f := fixtureFor(t, tbl.name)
+		var aParents parents
+		err = s.WithTenant(t.Context(), a, func(q *db.Queries, _ pgx.Tx) error {
+			var perr error
+			aParents, perr = f.parents(t.Context(), q, a)
+			return perr
+		})
+		if err != nil {
+			t.Fatalf("parents of %s in A: %v", tbl.name, err)
+		}
 		err = s.WithGlobal(t.Context(), func(q *db.Queries, tx pgx.Tx) error {
-			return fixtureFor(t, tbl.name)(t.Context(), q, tx, a)
+			return f.insert(t.Context(), q, tx, a, aParents)
 		})
 		wantCode(t, err, insufficientPrivilege, "WithGlobal inserting into "+tbl.name)
 	}

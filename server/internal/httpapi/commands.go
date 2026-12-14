@@ -1,0 +1,357 @@
+package httpapi
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
+	"mime"
+	"net/http"
+	"reflect"
+	"strconv"
+	"strings"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/danielgtaylor/huma/v2/adapters/humachi"
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
+
+	"github.com/chaordic-io/crm/server/internal/command"
+)
+
+// CommandPathPrefix is where commands are exposed: POST /v1/commands/<name>.
+const CommandPathPrefix = "/v1/commands/"
+
+// MaxBodyBytes is the largest command input accepted.
+const MaxBodyBytes = 1 << 20
+
+// Request headers a command takes.
+const (
+	// HeaderIdempotencyKey carries the idempotency key (command.Options.IdempotencyKey).
+	HeaderIdempotencyKey = "Idempotency-Key"
+	// HeaderIfMatch carries the expected version of the record the command changes, as an entity tag
+	// ("3") (command.Options.ExpectedVersion).
+	HeaderIfMatch = "If-Match"
+	// HeaderReplayed is "true" on a response stored under the idempotency key: the command did not run again.
+	HeaderReplayed = "Idempotent-Replayed"
+)
+
+// Runner runs commands: the command layer.
+type Runner interface {
+	Registry() *command.Registry
+	Run(ctx context.Context, actor *command.Actor, name string, input any, opts command.Options) (command.Result, error)
+}
+
+// Authenticator returns the actor a request is made as, or an error: command.ErrUnauthenticated when
+// the request carries no valid credentials.
+type Authenticator func(r *http.Request) (command.Actor, error)
+
+// Unauthenticated refuses every request: the authenticator until sign-in exists.
+func Unauthenticated(*http.Request) (command.Actor, error) {
+	return command.Actor{}, command.ErrUnauthenticated
+}
+
+// newAPI is the huma API on the router, with the OpenAPI document's metadata and none of huma's own
+// routes (docs, schemas, the spec): the spec is committed as api/openapi.yaml.
+func newAPI(r chi.Router) huma.API {
+	cfg := huma.DefaultConfig("CRM API", "1")
+	cfg.Info.Description = "Every change to the CRM is a command: POST /v1/commands/<name> with the command's " +
+		"input as JSON. Errors are application/problem+json with a stable code."
+	cfg.OpenAPIPath, cfg.DocsPath, cfg.SchemasPath = "", "", ""
+	cfg.CreateHooks = nil // no $schema links in bodies: the API's bodies are exactly the schemas below
+	cfg.Components.Schemas.RegisterTypeAlias(reflect.TypeFor[uuid.UUID](), reflect.TypeFor[uuidString]())
+	return humachi.New(r, cfg)
+}
+
+// uuidString is how a uuid.UUID appears in the schemas: a string in UUID format (huma would otherwise
+// describe it as a plain string, its text form).
+type uuidString string
+
+// Schema describes a UUID.
+func (uuidString) Schema(huma.Registry) *huma.Schema {
+	return &huma.Schema{Type: huma.TypeString, Format: "uuid"}
+}
+
+// Spec is the OpenAPI document (YAML) of every command in the registry: what `make gen` writes to
+// api/openapi.yaml.
+func Spec(reg *command.Registry) ([]byte, error) {
+	api := newAPI(chi.NewRouter())
+	for _, c := range reg.All() {
+		describe(api, c)
+	}
+	out, err := api.OpenAPI().YAML()
+	if err != nil {
+		return nil, fmt.Errorf("httpapi: encode the OpenAPI document: %w", err)
+	}
+	return out, nil
+}
+
+// Mount exposes every command of the runner's registry on the router.
+func Mount(r chi.Router, run Runner, auth Authenticator, logger *slog.Logger) {
+	api := newAPI(r)
+	for _, c := range run.Registry().All() {
+		h := &commandHandler{cmd: c, run: run, auth: auth, log: logger, registry: api.OpenAPI().Components.Schemas}
+		op := describe(api, c)
+		h.schema = op.RequestBody.Content["application/json"].Schema
+		api.Adapter().Handle(op, func(ctx huma.Context) {
+			req, w := humachi.Unwrap(ctx)
+			h.serve(w, req)
+		})
+	}
+}
+
+// describe adds the command's operation to the API's OpenAPI document.
+func describe(api huma.API, c command.Command) *huma.Operation {
+	info := c.Info()
+	reg := api.OpenAPI().Components.Schemas
+	problem := func(desc string) *huma.Response {
+		return &huma.Response{Description: desc, Content: map[string]*huma.MediaType{
+			ProblemContentType: {Schema: reg.Schema(reflect.TypeFor[Problem](), true, "")},
+		}}
+	}
+	op := &huma.Operation{
+		OperationID: info.Name,
+		Method:      http.MethodPost,
+		Path:        CommandPathPrefix + info.Name,
+		Summary:     info.Summary,
+		Description: info.Description,
+		Tags:        []string{info.Name[:strings.IndexByte(info.Name, '.')]},
+		Extensions:  map[string]any{"x-permission": string(info.Permission)},
+		Parameters: []*huma.Param{
+			{
+				Name: HeaderIdempotencyKey, In: "header",
+				Description: "Retrying with the same key and input within 24 hours returns the first result without running the command again.",
+				Schema:      &huma.Schema{Type: huma.TypeString, MinLength: ptr(1), MaxLength: ptr(255)},
+			},
+			{
+				Name: HeaderIfMatch, In: "header",
+				Description: `The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since.`,
+				Schema:      &huma.Schema{Type: huma.TypeString},
+			},
+		},
+		RequestBody: &huma.RequestBody{Required: true, Content: map[string]*huma.MediaType{
+			"application/json": {Schema: reg.Schema(c.InputType(), true, "")},
+		}},
+		Responses: map[string]*huma.Response{
+			"200": {
+				Description: "The command ran (or, with " + HeaderReplayed + ": true, had already run under this idempotency key).",
+				Headers: map[string]*huma.Param{HeaderReplayed: {
+					Description: "true when the result was stored under the idempotency key and the command did not run again",
+					Schema:      &huma.Schema{Type: huma.TypeString, Enum: []any{"true"}},
+				}},
+				Content: map[string]*huma.MediaType{"application/json": {Schema: reg.Schema(c.OutputType(), true, "")}},
+			},
+			"400": problem("The request is malformed (not JSON, an unreadable body, a bad If-Match header)."),
+			"401": problem("No valid credentials."),
+			"403": problem("The actor may not run this command (role, business line)."),
+			"404": problem("A record the input names does not exist."),
+			"409": problem("The record changed since it was read, or the idempotency key was used for another request."),
+			"413": problem("The input is larger than 1 MiB."),
+			"415": problem("The body is not sent as application/json."),
+			"422": {Description: "The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).", Content: map[string]*huma.MediaType{
+				ProblemContentType: {Schema: reg.Schema(reflect.TypeFor[ValidationProblem](), true, "")},
+			}},
+			"500": problem("The server failed."),
+		},
+	}
+	api.OpenAPI().AddOperation(op)
+	return op
+}
+
+func ptr[T any](v T) *T { return &v }
+
+// commandHandler serves one command.
+type commandHandler struct {
+	cmd      command.Command
+	run      Runner
+	auth     Authenticator
+	log      *slog.Logger
+	registry huma.Registry
+	schema   *huma.Schema
+}
+
+func (h *commandHandler) serve(w http.ResponseWriter, r *http.Request) {
+	actor, err := h.auth(r)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	opts, err := options(r)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	in, err := h.input(w, r)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	res, err := h.run.Run(r.Context(), &actor, h.cmd.Info().Name, in, opts)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	body, err := json.Marshal(res.Output)
+	if err != nil {
+		h.fail(w, r, fmt.Errorf("encode the output: %w", err))
+		return
+	}
+	if res.Replayed {
+		w.Header().Set(HeaderReplayed, "true")
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	// A failed write means the client has gone; there is no one left to tell.
+	_, _ = w.Write(append(body, '\n'))
+}
+
+// badRequest is a request the adapter cannot read.
+type badRequestError struct {
+	status int
+	code   string
+	detail string
+}
+
+func (e *badRequestError) Error() string { return e.code + ": " + e.detail }
+
+// invalidInput is input that fails the command's schema.
+type invalidInputError struct{ errs []FieldError }
+
+func (e *invalidInputError) Error() string {
+	return fmt.Sprintf("invalid input: %d errors", len(e.errs))
+}
+
+// options reads the command options from the request headers. An Idempotency-Key header sent empty or
+// more than once is an invalid key, not a missing one: the client meant to send a key.
+func options(r *http.Request) (command.Options, error) {
+	var opts command.Options
+	if keys, sent := r.Header[http.CanonicalHeaderKey(HeaderIdempotencyKey)]; sent {
+		if len(keys) != 1 || keys[0] == "" {
+			return opts, command.ErrInvalidIdempotencyKey
+		}
+		opts.IdempotencyKey = keys[0]
+	}
+	if v := r.Header.Get(HeaderIfMatch); v != "" {
+		version, ok := ParseVersionTag(v)
+		if !ok {
+			return opts, &badRequestError{http.StatusBadRequest, "invalid_if_match", `If-Match must be a record version as an entity tag, e.g. "3"`}
+		}
+		opts.ExpectedVersion = &version
+	}
+	return opts, nil
+}
+
+// ParseVersionTag reads a record version from an If-Match value: a strong entity tag holding a
+// non-negative integer ("3"), or the bare integer.
+func ParseVersionTag(v string) (int64, bool) {
+	v = strings.TrimSpace(v)
+	if len(v) >= 2 && v[0] == '"' && v[len(v)-1] == '"' {
+		v = v[1 : len(v)-1]
+	}
+	if v == "" || v[0] < '0' || v[0] > '9' {
+		return 0, false
+	}
+	n, err := strconv.ParseInt(v, 10, 64)
+	return n, err == nil
+}
+
+// jsonContentType reports whether a Content-Type names JSON: application/json or an application/*+json type.
+func jsonContentType(v string) bool {
+	mt, _, err := mime.ParseMediaType(v)
+	if err != nil {
+		return false
+	}
+	return mt == "application/json" || (strings.HasPrefix(mt, "application/") && strings.HasSuffix(mt, "+json"))
+}
+
+// input reads the body, validates it against the command's input schema and decodes it. A request
+// that does not declare its body as JSON is refused before it is read: a browser sends text/plain and
+// form bodies across origins without asking first, and those must never run a command.
+func (h *commandHandler) input(w http.ResponseWriter, r *http.Request) (any, error) {
+	if !jsonContentType(r.Header.Get("Content-Type")) {
+		return nil, &badRequestError{http.StatusUnsupportedMediaType, "unsupported_media_type", "send the input as application/json"}
+	}
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, MaxBodyBytes))
+	if err != nil {
+		if _, tooLarge := errors.AsType[*http.MaxBytesError](err); tooLarge {
+			return nil, &badRequestError{http.StatusRequestEntityTooLarge, "body_too_large", "the input is larger than 1 MiB"}
+		}
+		return nil, &badRequestError{http.StatusBadRequest, "unreadable_body", "the request body could not be read"}
+	}
+	if len(bytes.TrimSpace(body)) == 0 {
+		body = []byte("{}")
+	}
+	var parsed any
+	if err := json.Unmarshal(body, &parsed); err != nil {
+		return nil, &badRequestError{http.StatusBadRequest, "malformed_json", "the body is not valid JSON"}
+	}
+	res := &huma.ValidateResult{}
+	huma.Validate(h.registry, h.schema, huma.NewPathBuffer([]byte("body"), len("body")), huma.ModeWriteToServer, parsed, res)
+	if len(res.Errors) > 0 {
+		errs := make([]FieldError, 0, len(res.Errors))
+		for _, e := range res.Errors {
+			fe := FieldError{Message: e.Error()}
+			if d, ok := errors.AsType[*huma.ErrorDetail](e); ok {
+				fe = FieldError{Location: d.Location, Message: d.Message}
+			}
+			errs = append(errs, fe)
+		}
+		return nil, &invalidInputError{errs: errs}
+	}
+	in := reflect.New(h.cmd.InputType())
+	if err := json.Unmarshal(body, in.Interface()); err != nil {
+		// The schema admitted it, so this is a value the type cannot hold (e.g. a malformed uuid).
+		return nil, &invalidInputError{errs: []FieldError{{Location: "body", Message: err.Error()}}}
+	}
+	return in.Interface(), nil
+}
+
+// statusOf is the HTTP status of an expected outcome.
+func statusOf(k command.Kind) int {
+	switch k {
+	case command.KindInvalid:
+		return http.StatusUnprocessableEntity
+	case command.KindUnauthenticated:
+		return http.StatusUnauthorized
+	case command.KindForbidden:
+		return http.StatusForbidden
+	case command.KindNotFound:
+		return http.StatusNotFound
+	case command.KindConflict:
+		return http.StatusConflict
+	}
+	return http.StatusInternalServerError
+}
+
+// fail answers an error: expected outcomes as their problem, quietly; anything else as 500, logged once
+// at error level (CLAUDE.md "Observable, with quiet logs").
+func (h *commandHandler) fail(w http.ResponseWriter, r *http.Request, err error) {
+	if e, ok := errors.AsType[*command.Error](err); ok {
+		status := statusOf(e.Kind)
+		if e.Kind == command.KindInvalid && e.Code == command.CodeInvalidInput {
+			// The input's own rules refused it (Validate): the same shape as a schema refusal, with the
+			// reason as the one error.
+			p := newProblem(r, status, e.Code, "the input breaks the command's rules")
+			writeProblem(w, status, ValidationProblem{Problem: p, Errors: []FieldError{{Location: "body", Message: e.Detail}}})
+			return
+		}
+		if status != http.StatusInternalServerError {
+			WriteProblem(w, r, status, e.Code, e.Detail)
+			return
+		}
+	}
+	if e, ok := errors.AsType[*badRequestError](err); ok {
+		WriteProblem(w, r, e.status, e.code, e.detail)
+		return
+	}
+	if e, ok := errors.AsType[*invalidInputError](err); ok {
+		p := newProblem(r, http.StatusUnprocessableEntity, command.CodeInvalidInput, "the input does not match the command's schema")
+		writeProblem(w, http.StatusUnprocessableEntity, ValidationProblem{Problem: p, Errors: e.errs})
+		return
+	}
+	h.log.ErrorContext(r.Context(), "command failed", "command", h.cmd.Info().Name, "error", err.Error())
+	WriteProblem(w, r, http.StatusInternalServerError, "internal", "")
+}

@@ -1,5 +1,6 @@
-// Package httpapi is the HTTP adapter: it turns requests into commands and queries and their results
-// into responses. For now it holds the error body every HTTP error uses (CLAUDE.md "Errors").
+// Package httpapi is the HTTP adapter: it authenticates requests, turns them into commands and
+// queries and their results into responses. It holds no business rules and writes nothing itself:
+// every write is a command run by the command layer. Errors are problem+json (CLAUDE.md "Errors").
 package httpapi
 
 import (
@@ -15,16 +16,33 @@ const ProblemContentType = "application/problem+json"
 // Problem is an RFC 9457 problem details body. Code is a stable, machine-readable error code; TraceID
 // lets an operator find the request's trace and logs.
 type Problem struct {
-	Type    string `json:"type"`
-	Title   string `json:"title"`
-	Status  int    `json:"status"`
-	Code    string `json:"code"`
-	Detail  string `json:"detail,omitempty"`
-	TraceID string `json:"traceId,omitempty"`
+	Type    string `json:"type" doc:"A URI reference for the problem type; about:blank, as the code identifies it"`
+	Title   string `json:"title" doc:"The HTTP status text"`
+	Status  int    `json:"status" doc:"The HTTP status code"`
+	Code    string `json:"code" doc:"Stable, machine-readable error code"`
+	Detail  string `json:"detail,omitempty" doc:"What went wrong in this occurrence, for a person"`
+	TraceID string `json:"traceId,omitempty" doc:"The request's trace id, for support"`
+}
+
+// FieldError is one reason an input failed validation.
+type FieldError struct {
+	Location string `json:"location" doc:"Where in the request, e.g. body.name"`
+	Message  string `json:"message" doc:"What is wrong there"`
+}
+
+// ValidationProblem is the problem body of a request whose input failed validation: the Problem
+// fields and every reason.
+type ValidationProblem struct {
+	Problem
+	Errors []FieldError `json:"errors,omitempty" nullable:"false" doc:"Every validation failure"`
 }
 
 // WriteProblem writes a problem+json response carrying the trace id of the request's span.
 func WriteProblem(w http.ResponseWriter, r *http.Request, status int, code, detail string) {
+	writeProblem(w, status, newProblem(r, status, code, detail))
+}
+
+func newProblem(r *http.Request, status int, code, detail string) Problem {
 	p := Problem{
 		Type:   "about:blank",
 		Title:  http.StatusText(status),
@@ -35,10 +53,15 @@ func WriteProblem(w http.ResponseWriter, r *http.Request, status int, code, deta
 	if sc := trace.SpanContextFromContext(r.Context()); sc.IsValid() {
 		p.TraceID = sc.TraceID().String()
 	}
+	return p
+}
+
+// writeProblem writes body, a Problem or a ValidationProblem, with its status.
+func writeProblem(w http.ResponseWriter, status int, body any) {
 	w.Header().Set("Content-Type", ProblemContentType)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	body, _ := json.Marshal(p) // strings and an int: cannot fail
+	data, _ := json.Marshal(body) //nolint:errchkjson // a Problem or ValidationProblem: strings, ints and a slice of strings cannot fail
 	w.WriteHeader(status)
 	// A failed write means the client has gone; there is no one left to tell.
-	_, _ = w.Write(append(body, '\n'))
+	_, _ = w.Write(append(data, '\n'))
 }

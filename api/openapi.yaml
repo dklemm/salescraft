@@ -1,0 +1,7 @@
+components:
+  schemas: {}
+info:
+  description: "Every change to the CRM is a command: POST /v1/commands/<name> with the command's input as JSON. Errors are application/problem+json with a stable code."
+  title: CRM API
+  version: "1"
+openapi: 3.1.0

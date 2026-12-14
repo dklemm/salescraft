@@ -14,7 +14,9 @@ import (
 	"time"
 
 	"github.com/chaordic-io/crm/server/internal/app"
+	"github.com/chaordic-io/crm/server/internal/command"
 	"github.com/chaordic-io/crm/server/internal/config"
+	"github.com/chaordic-io/crm/server/internal/httpapi"
 	"github.com/chaordic-io/crm/server/internal/store"
 	"github.com/chaordic-io/crm/server/internal/telemetry"
 )
@@ -116,7 +118,10 @@ func serve(ctx context.Context, getenv func(string) string, stdout, stderr io.Wr
 
 	code := 0
 	ready := app.ReadinessCheck{Name: "database", Check: st.Ping}
-	if err := app.New(&cfg, logger, tel, ready).Run(ctx); err != nil {
+	server := app.New(&cfg, logger, tel, ready)
+	// Until sign-in exists (task foundation/05) no request is authenticated.
+	server.MountCommands(command.NewLayer(st, app.Commands(), command.WithTracerProvider(tel.TracerProvider)), httpapi.Unauthenticated)
+	if err := server.Run(ctx); err != nil {
 		logger.ErrorContext(ctx, "server failed", "error", err.Error())
 		code = 1
 	}

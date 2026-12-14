@@ -23,7 +23,8 @@ Next: commit these records, rerun `/discipline:build-loop` for 03–10, then the
 
 ## In progress
 
-- nothing
+- Build loop run wf_1ea038f1-341 building foundation/03–10. If the session died mid-run: `discipline tasks
+  list`, inspect uncommitted changes, resume with Workflow resumeFromRunId wf_1ea038f1-341.
 
 ## Goal of this branch
 

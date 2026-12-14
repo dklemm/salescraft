@@ -10,6 +10,7 @@ package store_test
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -19,23 +20,71 @@ import (
 	"github.com/chaordic-io/crm/server/internal/testutil"
 )
 
-// fixture inserts one row of its table for the workspace, and whatever rows of other tenant tables
-// that row needs, through a transaction scoped to that workspace. For workspaces itself it creates the
-// workspace with that id.
-type fixture func(ctx context.Context, q *db.Queries, tx pgx.Tx, workspace uuid.UUID) error
+// parents are the rows of other tenant tables a fixture's row refers to, by table.
+type parents map[string]uuid.UUID
+
+// fixture inserts one row of its table for a workspace. parents inserts the rows of other tenant tables
+// that row needs, through a transaction scoped to that workspace; insert then inserts the row itself.
+// The cross-tenant insert check creates the parents in workspace B, scoped to B, and only the row of
+// the table under test from a transaction scoped to A, so its refusal comes from that table's own
+// policy. For workspaces itself insert creates the workspace with that id.
+type fixture struct {
+	parents func(ctx context.Context, q *db.Queries, workspace uuid.UUID) (parents, error)
+	insert  func(ctx context.Context, q *db.Queries, tx pgx.Tx, workspace uuid.UUID, p parents) error
+}
+
+// noParents is the parents of a row that refers to no other tenant row.
+func noParents(context.Context, *db.Queries, uuid.UUID) (parents, error) { return parents{}, nil }
 
 // fixtures has one entry per tenant table. Add one with each migration that adds a tenant table.
 var fixtures = map[string]fixture{
-	"workspaces": func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID) error {
+	"workspaces": {parents: noParents, insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, _ parents) error {
 		return createWorkspace(ctx, q, workspace)
+	}},
+	"events": {parents: noParents, insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, _ parents) error {
+		_, err := insertEvent(ctx, q, workspace)
+		return err
+	}},
+	"idempotency_keys": {
+		parents: func(ctx context.Context, q *db.Queries, workspace uuid.UUID) (parents, error) {
+			event, err := insertEvent(ctx, q, workspace)
+			return parents{"events": event}, err
+		},
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			now := time.Now()
+			_, err := q.InsertIdempotencyKey(ctx, db.InsertIdempotencyKeyParams{
+				WorkspaceID: workspace, ActorKind: "user", ActorID: uuid.Must(uuid.NewV7()), Key: "fixture",
+				Command: "test.fixture", RequestHash: make([]byte, 32), EventID: p["events"], Result: []byte("{}"),
+				Entities: []byte("[]"), CreatedAt: now, ExpiresAt: now.Add(time.Hour),
+			})
+			return err
+		},
 	},
+}
+
+// run inserts the fixture's parents and row for the workspace, in one transaction scoped to it.
+func (f fixture) run(ctx context.Context, q *db.Queries, tx pgx.Tx, workspace uuid.UUID) error {
+	p, err := f.parents(ctx, q, workspace)
+	if err != nil {
+		return err
+	}
+	return f.insert(ctx, q, tx, workspace, p)
+}
+
+// insertEvent inserts an event in the workspace and returns its id.
+func insertEvent(ctx context.Context, q *db.Queries, workspace uuid.UUID) (uuid.UUID, error) {
+	id := uuid.Must(uuid.NewV7())
+	return id, q.InsertEvent(ctx, db.InsertEventParams{
+		WorkspaceID: workspace, ID: id, ActorKind: "system", ActorID: uuid.Nil, Command: "test.fixture",
+		Arguments: []byte("{}"), Entities: []byte("[]"), Result: []byte("{}"),
+	})
 }
 
 // fixtureFor returns the table's fixture, failing the test when it has none.
 func fixtureFor(t *testing.T, name string) fixture {
 	t.Helper()
-	f := fixtures[name]
-	if f == nil {
+	f, ok := fixtures[name]
+	if !ok {
 		t.Fatalf("tenant table %s has no fixture: register one in isolation_test.go", name)
 	}
 	return f
@@ -105,7 +154,7 @@ func TestEveryTenantTableHasAFixture(t *testing.T) {
 	listed := map[string]bool{}
 	for _, tbl := range tenantTables(t, d) {
 		listed[tbl.name] = true
-		if fixtures[tbl.name] == nil {
+		if _, ok := fixtures[tbl.name]; !ok {
 			t.Errorf("tenant table %s has no fixture: register one in isolation_test.go", tbl.name)
 		}
 	}
@@ -177,10 +226,10 @@ func seedTenantRows(t *testing.T, s *store.Store, tables []table, a, b uuid.UUID
 		if tbl.key == "id" {
 			continue // the workspaces themselves
 		}
-		insert := fixtureFor(t, tbl.name)
+		f := fixtureFor(t, tbl.name)
 		for _, w := range []uuid.UUID{a, b} {
 			err := s.WithTenant(t.Context(), w, func(q *db.Queries, tx pgx.Tx) error {
-				return insert(t.Context(), q, tx, w)
+				return f.run(t.Context(), q, tx, w)
 			})
 			if err != nil {
 				t.Fatalf("fixture %s: %v", tbl.name, err)
@@ -224,11 +273,21 @@ func TestTenantIsolation(t *testing.T) {
 
 	for _, tbl := range tables {
 		t.Run(tbl.name, func(t *testing.T) {
-			insert := fixtureFor(t, tbl.name)
+			f := fixtureFor(t, tbl.name)
 			assertWritesStayInWorkspace(t, s, d, tbl, a, b)
 
-			err := s.WithTenant(t.Context(), a, func(q *db.Queries, tx pgx.Tx) error {
-				return insert(t.Context(), q, tx, b)
+			// B's parent rows exist, made in B; only the row under test comes from A.
+			var bParents parents
+			err := s.WithTenant(t.Context(), b, func(q *db.Queries, _ pgx.Tx) error {
+				var perr error
+				bParents, perr = f.parents(t.Context(), q, b)
+				return perr
+			})
+			if err != nil {
+				t.Fatalf("parents of %s in B: %v", tbl.name, err)
+			}
+			err = s.WithTenant(t.Context(), a, func(q *db.Queries, tx pgx.Tx) error {
+				return f.insert(t.Context(), q, tx, b, bParents)
 			})
 			wantCode(t, err, insufficientPrivilege, "workspace A inserting a row of B into "+tbl.name)
 
