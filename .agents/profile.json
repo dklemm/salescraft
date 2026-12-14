@@ -1,0 +1,47 @@
+{
+  "_comment": "The project profile: what kind of product this is. discipline lenses turns it into the review lenses (show / apply / check). Fill it from the bootstrap questions; allowed values are listed in discipline lenses. Re-run `discipline lenses apply` whenever it changes. 'specRules' is null, or switches on the gate check that every business rule in the spec is pinned by a test (see discipline spec-rules). 'ai' lists how the product uses models (rag, assistive, agentic; [] for none); with any mode, 'aiEvals' says where prompts and their eval sets live (see discipline ai-evals). 'decisionsElsewhere' lists folders of decisions recorded before discipline was adopted (e.g. [\"docs/adr\"]), which stay where they are and are searched too. 'overrides' turns a lens on or off by hand, with the reason. 'customLenses' adds the project's own lenses, {name: {checklist, why, secondOpinion?}}: create one with `discipline lenses new`.",
+  "discipline": "0.6.0",
+  "product": "A multi-business-line CRM (consulting, sales-led and product-led SaaS; inbound and outbound) for small teams, AI-native: the team's own agents act through MCP/REST under policies the server enforces",
+  "kinds": [
+    "web-app",
+    "backend-service",
+    "public-api"
+  ],
+  "languages": [
+    "en-US",
+    "en-GB",
+    "de-CH",
+    "de-DE",
+    "fr",
+    "es",
+    "it",
+    "sv",
+    "fi",
+    "nb",
+    "nl",
+    "da"
+  ],
+  "interfaces": [
+    "frontend-backend",
+    "public-api"
+  ],
+  "performance": "normal",
+  "data": "personal data (contacts, consent records) and several tenants' data; no payments until hosted billing",
+  "specRules": {
+    "tests": [
+      "server/**/*_test.go",
+      "web/**/*.test.ts",
+      "web/**/*.test.tsx"
+    ]
+  },
+  "ai": [],
+  "aiEvals": null,
+  "decisionsElsewhere": [],
+  "customLenses": {},
+  "overrides": {
+    "add": {
+      "ai": "The product calls no models, but its main API users are external agents over MCP: tool permissions, server-enforced policy and prompt injection through stored CRM data (e.g. form text an agent later reads) need the AI lens."
+    },
+    "remove": {}
+  }
+}
