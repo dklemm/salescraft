@@ -32,6 +32,11 @@ Step 5 of the foundation proposal: authentication (spec §4.5; foundation answer
 - Password reset: request (always 202, no user enumeration), emailed link (1 h, single use), set a new
   password, all other sessions revoked.
 - Implement the set-password link for `crmd admin create-workspace` from task 04.
+- Email without SMTP and link origins (decision
+  docs/decisions/2026-12-14-configuration-database-required-one-of-base-domain-or-single.md, spec §4.6):
+  when `CRM_SMTP_URL` is unset, the mailer writes each email (recipient, subject, body with links) to
+  stdout as plain text, never through the structured logger or OTLP; links use the workspace subdomain of
+  `CRM_BASE_DOMAIN` in hosted mode and `CRM_PUBLIC_URL` in single-workspace mode. Test both paths.
 - REST endpoints for login, logout, me, invite accept, reset request/confirm via huma; any that change
   data write an event in the workspace.
 - Add rule IDs to docs/SPEC.md for what this task builds, each named by a test.

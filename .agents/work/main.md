@@ -16,10 +16,10 @@ this file. Budget: 80 lines. -->
 
 ## Continuation point (start here)
 
-foundation/01 and 02 built, reviewed and committed (02 after the main session raised testutil coverage to
-81 % with tests for Superuser, NewRole and WithGroup, which the next review run covers). Next: process the 7
-answered assumptions (/discipline:answers: A1, A2, A7 become tasks), then rerun `/discipline:build-loop` for
-03→07, then the full gate and `make smoke`; report to Wille. Open for Wille: A8–A11 (from task 02).
+foundation/01, 02 done and committed. A1–A7 processed (4 decisions; change tasks 08 config, 09 single-
+workspace + CRM_PUBLIC_URL, 10 readiness logging; task 05's brief extended with the stdout mailer).
+Next: commit these records, rerun `/discipline:build-loop` for 03–10, then the full gate and
+`make smoke`; report to Wille. Open for Wille: A8–A11 (from task 02).
 
 ## In progress
 

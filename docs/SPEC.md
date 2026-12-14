@@ -386,24 +386,30 @@ in URLs, the session key) never appear in logs, error messages or the configurat
 | `CRM_HTTP_ADDR` | no, `:8080` | listen address (`host:port`) |
 | `CRM_DATABASE_URL` | yes | `postgres://` or `postgresql://` URL naming a database, as the app role `crm_app` (§4.4) |
 | `CRM_DATABASE_OWNER_URL` | yes | the same database as the migration owner, used only to migrate (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a8) |
-| `CRM_BASE_DOMAIN` | yes | domain the workspaces are served under, lower case, optional `:port` |
-| `CRM_SINGLE_WORKSPACE` | no | slug of the only workspace: self-hosting mode (decision "Foundation answers", 3) |
-| `CRM_SMTP_URL` | yes | `smtp://` or `smtps://` URL of the mail server |
+| `CRM_BASE_DOMAIN` | one of these two | domain the workspaces are served under, lower case, optional `:port` (hosted mode) |
+| `CRM_SINGLE_WORKSPACE` | one of these two | slug of the only workspace: self-hosting mode (decision "Foundation answers", 3); exactly one of `CRM_BASE_DOMAIN` and `CRM_SINGLE_WORKSPACE` is set |
+| `CRM_PUBLIC_URL` | with `CRM_SINGLE_WORKSPACE` | `https://` (or `http://` for local use) origin that links in emails point to in self-hosting mode |
+| `CRM_SMTP_URL` | no | `smtp://` or `smtps://` URL of the mail server; unset: emails are written to stdout instead (below) |
 | `CRM_SESSION_KEY` | yes | at least 32 random bytes, base64 (standard or URL alphabet) |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | no | base URL of an OTLP/HTTP collector; unset: nothing is exported |
 
-Which variables are required, and the session key's form, are assumed (2026-12-14, not confirmed;
-docs/assumptions/foundation.md#a1, #a3).
+**Email without SMTP.** When `CRM_SMTP_URL` is unset, crmd warns once at start that email is not
+configured, and writes each outgoing email (recipient, subject, body with its links) to stdout as plain
+text, never through the structured logger or OTLP, because invite and reset links are secrets. Meant for
+development and self-hosting.
 
 **Health.** `GET /healthz`: liveness, `200 ok` while the process serves. `GET /readyz`: `200 ok` when
-every dependency is ready, otherwise `503` with a problem body naming it (the database, by a ping). On SIGTERM or SIGINT the server stops accepting connections and lets requests in flight finish,
-up to 8 s (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a5), then flushes telemetry and exits.
+every dependency is ready, otherwise `503` with a problem body naming it (the database, by a ping).
+Readiness is logged only when it changes: a warning once when a dependency becomes not ready (naming
+it) and an info line once when all are ready again; repeated probes log nothing. On SIGTERM or SIGINT the server stops accepting connections and lets requests in flight finish,
+up to 8 s, then flushes telemetry and exits.
 
 **Observability.** Every request gets a span named after its route (`GET /healthz`), continuing a W3C
 `traceparent` sent by the caller; the response carries the trace context in a `Traceparent` header, and
 every error body (`application/problem+json`) carries `traceId`. Log lines are JSON on stdout; a line
 logged within a request carries `trace_id` and `span_id`. Trace ids exist even with no collector
-configured (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a4). With `OTEL_EXPORTER_OTLP_ENDPOINT`
+configured. There is no access log: requests are visible in traces and metrics, and logs are only for
+exceptional events. With `OTEL_EXPORTER_OTLP_ENDPOINT`
 set, traces, metrics (otelhttp's HTTP server metrics, labelled by route) and logs are exported over
 OTLP/HTTP. A panic in a request is logged once at error level and answered `500` with code `internal`.
 
