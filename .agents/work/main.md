@@ -16,13 +16,20 @@ this file. Budget: 80 lines. -->
 
 ## Continuation point (start here)
 
-Foundation done: tasks 01–10 committed, `make check` green, `make smoke` 15/15 (2026-12-14). Reported to
-Wille. Next: his answers (Playwright e2e task 11?, assumptions A17/A18 first), then the next proposal
-(pipeline board / CRM core). Follow-ups in STATUS.md.
+Foundation done and verified. Wille saw the app ("literally empty") and asked to build all of v0.1.0
+with discipline, in a crisp & modern design, proposals accepted with recommendations (decisions
+2026-12-14 "Build all of v0.1.0 now…" and "Visual direction: crisp and modern…"). Local preview stopped.
+Five proposals in order: design-system (incl. Playwright `make e2e`), crm-core, inbound, agents, reports.
+Next: when the five writers finish, review each proposal, accept (Q answered with recommendations, open
+points as assumptions), create tasks with `discipline tasks new`, commit, run the build loop repeatedly
+(8 tasks per run) until all are done; then gate, smoke, e2e, local preview on 8081 (recipe in
+ENVIRONMENT.md) with demo data; report.
 
 ## In progress
 
-nothing
+- Five background agents writing docs/proposals/{design-system,crm-core,inbound,agents,reports}.md from
+  the brief in the session scratchpad (proposal-brief.md). If the session died: check which files exist and
+  are complete; rewrite missing ones.
 
 ## Goal of this branch
 
