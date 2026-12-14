@@ -79,8 +79,14 @@ func TestEveryRegisteredCommandIsInTheSpec(t *testing.T) {
 	if doc.OpenAPI != "3.1.0" {
 		t.Errorf("openapi %q", doc.OpenAPI)
 	}
-	if len(doc.Paths) != len(reg.All()) {
-		t.Errorf("%d paths for %d commands", len(doc.Paths), len(reg.All()))
+	commands := 0
+	for path := range doc.Paths {
+		if strings.HasPrefix(path, httpapi.CommandPathPrefix) {
+			commands++
+		}
+	}
+	if commands != len(reg.All()) {
+		t.Errorf("%d command paths for %d commands", commands, len(reg.All()))
 	}
 	for _, c := range reg.All() {
 		info := c.Info()
@@ -131,11 +137,12 @@ func assertSchemaHasFields(t *testing.T, doc document, name string, typ reflect.
 	}
 }
 
-// The routes Mount serves are exactly the operations of the spec.
+// The routes Mount and MountAuth serve are exactly the operations of the spec.
 func TestMountedRoutesMatchTheSpec(t *testing.T) {
 	reg := testRegistry()
 	r := chi.NewRouter()
 	httpapi.Mount(r, command.NewLayer(nil, reg), httpapi.Unauthenticated, nil)
+	httpapi.MountAuth(r, nil, nil)
 	var routes []string
 	err := chi.Walk(r, func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
 		routes = append(routes, method+" "+route)
@@ -164,7 +171,7 @@ func TestMountedRoutesMatchTheSpec(t *testing.T) {
 // The committed api/openapi.yaml is the one generated from the server's commands: `make gen`
 // regenerates it.
 func TestCommittedSpecIsCurrent(t *testing.T) {
-	want, err := httpapi.Spec(app.Commands())
+	want, err := httpapi.Spec(app.Commands(nil))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -174,5 +181,42 @@ func TestCommittedSpecIsCurrent(t *testing.T) {
 	}
 	if !bytes.Equal(got, want) {
 		t.Errorf("%s is stale: run make gen", committedSpec)
+	}
+}
+
+// The sign-in endpoints are in the spec under /v1/auth, with their success status, the session cookie
+// they set, and problem+json for their errors.
+func TestAuthRoutesAreInTheSpec(t *testing.T) {
+	data, err := httpapi.Spec(command.MustRegistry())
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := parseSpec(t, data)
+	for _, tt := range []struct{ method, path, id, ok string }{
+		{"post", "login", "auth.login", "200"},
+		{"post", "logout", "auth.logout", "204"},
+		{"get", "me", "auth.me", "200"},
+		{"post", "invites/accept", "auth.accept_invite", "200"},
+		{"post", "password-reset/request", "auth.request_password_reset", "202"},
+		{"post", "password-reset/confirm", "auth.set_password", "200"},
+	} {
+		op, ok := doc.Paths[httpapi.AuthPathPrefix+tt.path][tt.method]
+		if !ok || op.OperationID != tt.id {
+			t.Errorf("%s %s: %+v", tt.method, tt.path, op)
+			continue
+		}
+		if _, ok := op.Responses[tt.ok]; !ok {
+			t.Errorf("%s: no %s response", tt.id, tt.ok)
+		}
+		if tt.ok == "200" && schemaName(op.Responses["200"].Content["application/json"].Schema.Ref) != "Me" {
+			t.Errorf("%s: 200 is not Me", tt.id)
+		}
+		for status, r := range op.Responses {
+			if status[0] != '2' {
+				if _, ok := r.Content[httpapi.ProblemContentType]; !ok {
+					t.Errorf("%s: %s is not problem+json", tt.id, status)
+				}
+			}
+		}
 	}
 }

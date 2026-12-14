@@ -1,13 +1,19 @@
 ---
 title: 'Auth: passwords, sessions, CSRF, rate limits, invites with line access, password reset by SMTP'
 proposal: docs/proposals/foundation.md
-status: ready                # draft | ready | building | built | blocked | dropped
+status: built                # draft | ready | building | built | blocked | dropped
 owns: [server/, api/, Makefile] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [foundation/04]  # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
-spec: ["2", "4.5"]  # the docs/SPEC.md section(s)
-acceptance: [server/internal/auth/password_test.go, server/internal/auth/session_test.go, server/internal/auth/invite_test.go, server/internal/auth/reset_test.go]  # the tests or spec rules that show it works
+spec: [2, 4.5]               # the docs/SPEC.md section(s)
+acceptance: [server/internal/auth/password_test.go, server/internal/auth/session_test.go, server/internal/auth/invite_test.go, server/internal/auth/reset_test.go] # the tests or spec rules that show it works
 tracker:                     # the issue in the team's tracker, if any (e.g. LIN-412)
+started: '2026-12-14T16:36:49.350Z'
+base: 0c033b4f600b0b04fa3fdfdb4661a3561747c255
+built: '2026-12-14T17:12:20.831Z'
+built-tree: b44337c648f33f747a7127ebf10694ce6be60b43
+units: [api-contract, dependencies, server-core, server-tenancy-auth]
+blocked-by:
 ---
 
 ## Brief
@@ -63,3 +69,20 @@ AGPL/SSPL/BUSL) and pin it. Keep `make check` green; never weaken lint.
 
 <!-- Filled in while building: conventions taken without asking, and each assumption made where the
 spec was silent (its item in docs/assumptions/), so they can be confirmed or changed. -->
+
+- Package `server/internal/auth` (passwords, tokens and cookies, origins, mailer, rate limits, the
+  service with its sign-in commands, invites, reset); `server/internal/i18n` (email templates, 12
+  locales); `server/internal/httpapi/auth.go` (workspace middleware, session authenticator with CSRF,
+  `/v1/auth/*`); migration `00004_auth.sql` (workspace_slugs, sessions, invites, invite_lines,
+  password_tokens); `workspace.Join`; permission `account`; `CRM_PUBLIC_URL` read (optional until
+  foundation/09); `crmd admin create-workspace` prints a real set-password link.
+- Spec: §2 (account row, invites), R-3.1.1, §4.4 tables, §4.5 rules R-4.5.1 to R-4.5.17, §4.6, §5.3
+  codes and 429.
+- Decision: docs/decisions/2026-12-14-sign-in-design-global-sessions-and-workspace-directory-signe.md.
+- Assumptions (docs/assumptions/foundation.md, numbered as listed by the workflow): rate-limit numbers
+  in memory (a26), client address from X-Forwarded-For (a27), Secure/`__Host-` cookies (a28), token in
+  the link's fragment and the link paths (a29), existing users accept with their password (a30), invite
+  locale (a31), sender address (a32), set-password link 7 days (a33), invite and link error codes
+  (a34), permission `account` (a35), sign-in on accept/reset (a36), a failed SMTP send fails
+  invite.create (a37), reset requests over the limit dropped silently (a38), link origin fallback in
+  single mode (a39), password change revokes sessions in every workspace (a40).

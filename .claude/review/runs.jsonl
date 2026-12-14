@@ -4,3 +4,8 @@
 {"agents": 8, "finished": 1797256818277, "flakes": [], "loop": "build", "repairs": 0, "run": "build-2026-12-14T13:23:57.108Z", "started": 1797254637108, "tasks": ["foundation/02"]}
 {"agents": 16, "finished": 1797264528895, "flakes": [], "loop": "review", "repairs": 1, "run": "review-2026-12-14T15:54:22.932Z", "started": 1797263662932, "units": ["api-contract", "server-tenancy-auth", "server-core", "dependencies", "infra"]}
 {"agents": 11, "finished": 1797266149263, "flakes": [], "loop": "review", "repairs": 0, "run": "review-2026-12-14T16:27:10.693Z", "started": 1797265630693, "units": ["server-tenancy-auth", "server-core", "api-contract"]}
+{"agents": 14, "finished": 1797269489466, "flakes": [], "loop": "review", "repairs": 1, "run": "review-2026-12-14T17:12:27.571Z", "started": 1797268347571, "units": ["server-tenancy-auth", "server-core", "api-contract", "dependencies"]}
+{"agents": 22, "finished": 1797269499025, "flakes": [], "loop": "build", "repairs": 0, "run": "build-2026-12-14T15:31:23.368Z", "started": 1797262283368, "tasks": ["foundation/03", "foundation/04", "foundation/05"]}
+{"agents": 8, "finished": 1797269979995, "flakes": [], "loop": "review", "repairs": 0, "run": "review-2026-12-14T17:31:52.768Z", "started": 1797269512768, "units": ["server-tenancy-auth"]}
+{"agents": 7, "finished": 1797270660081, "flakes": [], "loop": "review", "repairs": 0, "run": "review-2026-12-14T17:40:06.622Z", "started": 1797270006622, "units": ["server-tenancy-auth"]}
+{"agents": 9, "finished": 1797271277749, "flakes": [], "loop": "review", "repairs": 0, "run": "review-2026-12-14T17:51:22.840Z", "started": 1797270682840, "units": ["server-store", "server-auth"]}

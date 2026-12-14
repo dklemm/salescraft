@@ -169,13 +169,45 @@ func TestCreateWorkspaceArguments(t *testing.T) {
 	}
 }
 
-// crmd dispatches create-workspace from the command line.
+// R-3.1.1: crmd dispatches create-workspace from the command line and prints the owner's set-password
+// link to the workspace's host (hosted) or to CRM_PUBLIC_URL (self-hosting); without either it refuses
+// and creates nothing.
 func TestCreateWorkspaceFromRun(t *testing.T) {
 	a := newAdminDB(t)
-	var stdout, stderr bytes.Buffer
-	code := run(t.Context(), []string{"admin", "create-workspace", "--slug", "solo", "--name", "Solo", "--owner-email", "solo@example.com"},
-		getenv(a.env), &stdout, &stderr)
-	if code != 0 || !strings.Contains(stdout.String(), "created workspace solo") || !strings.Contains(stdout.String(), "no set-password link") {
-		t.Errorf("exit %d, stdout %q, stderr %q", code, stdout.String(), stderr.String())
+	createWith := func(env map[string]string, slug string) (int, string, string) {
+		var stdout, stderr bytes.Buffer
+		for k, v := range a.env {
+			env[k] = v
+		}
+		code := run(t.Context(), []string{"admin", "create-workspace", "--slug", slug, "--name", "Solo", "--owner-email", slug + "@example.com"},
+			getenv(env), &stdout, &stderr)
+		return code, stdout.String(), stderr.String()
+	}
+	code, stdout, stderr := createWith(map[string]string{config.EnvBaseDomain: "crm.test"}, "solo")
+	if code != 0 || !strings.Contains(stdout, "created workspace solo") || !strings.Contains(stdout, "\nhttps://solo.crm.test/set-password#token=") {
+		t.Errorf("hosted: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+	code, stdout, stderr = createWith(map[string]string{config.EnvSingleWorkspace: "duo", config.EnvPublicURL: "http://localhost:8080"}, "duo")
+	if code != 0 || !strings.Contains(stdout, "\nhttp://localhost:8080/set-password#token=") {
+		t.Errorf("single workspace: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+	// In self-hosting mode every request goes to CRM_SINGLE_WORKSPACE (R-4.5.9), so a workspace with
+	// another slug could never be reached: refused, nothing created.
+	code, stdout, stderr = createWith(map[string]string{config.EnvSingleWorkspace: "duo", config.EnvPublicURL: "http://localhost:8080"}, "quattro")
+	if code != 1 || stdout != "" || !strings.Contains(stderr, "--slug must be CRM_SINGLE_WORKSPACE (duo) in self-hosting mode") {
+		t.Errorf("another slug in self-hosting mode: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+	if n := a.count(t, "SELECT count(*) FROM workspaces WHERE slug = 'quattro'"); n != 0 {
+		t.Error("a workspace other than the single one was created")
+	}
+	if n := a.count(t, "SELECT count(*) FROM password_tokens WHERE purpose = 'set'"); n != 2 {
+		t.Errorf("%d set-password links stored, want 2", n)
+	}
+	code, stdout, stderr = createWith(map[string]string{}, "trio")
+	if code != 1 || stdout != "" || !strings.Contains(stderr, "CRM_BASE_DOMAIN: is required to build links") {
+		t.Errorf("no origin: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+	if n := a.count(t, "SELECT count(*) FROM workspaces WHERE slug = 'trio'"); n != 0 {
+		t.Error("a workspace was created without a link origin")
 	}
 }

@@ -190,8 +190,8 @@ type RemoveMembershipOutput struct {
 }
 
 // RemoveMembership takes a user out of the workspace (members permission: owners and admins). Only an
-// owner removes an owner, and never the last one. The user and what they did stay; the event records
-// the removal.
+// owner removes an owner, and never the last one. The user and what they did stay, their sessions in
+// the workspace end; the event records the removal.
 var RemoveMembership = command.Define(command.Info{
 	Name: "membership.remove", Permission: command.PermMembers,
 	Summary:     "Remove a member from the workspace",
@@ -223,6 +223,12 @@ func removeMembership(ctx context.Context, tx command.Tx, actor *command.Actor, 
 	err = tx.Q.DeleteMembership(ctx, db.DeleteMembershipParams{WorkspaceID: m.WorkspaceID, ID: m.ID})
 	if err != nil {
 		return RemoveMembershipOutput{}, nil, fmt.Errorf("remove the membership: %w", err)
+	}
+	// Their sessions in the workspace end with the membership (R-4.5.5), so none comes back to life
+	// if they are added again.
+	_, err = tx.Q.DeleteMemberSessions(ctx, db.DeleteMemberSessionsParams{UserID: m.UserID, WorkspaceID: m.WorkspaceID})
+	if err != nil {
+		return RemoveMembershipOutput{}, nil, fmt.Errorf("end the member's sessions: %w", err)
 	}
 	return RemoveMembershipOutput{Removed: removed}, []command.EntityRef{{Type: "membership", ID: m.ID}}, nil
 }

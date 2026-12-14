@@ -68,13 +68,15 @@ a test, as the proposal that builds an area writes them down; until then section
 | Work with CRM data (people, organisations, leads, deals, activities, notes, lists) in lines they can access | ✓ | ✓ | ✓ | per policy |
 | Override a denied outreach command, with a reason | ✓ | ✓ | ✓ | never |
 | Approve or reject Proposals, accept or dismiss Insights | ✓ | ✓ | ✓ | never |
+| Their own account: sign in and out, accept an invite, reset or set their password (permission `account`; assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a35) | ✓ | ✓ | ✓ | never |
 
 - **Access per business line** for members and agents: either **all business lines** (including ones
   created later) or a **chosen set** of one or more. Shared people and organisations stay visible, but
   deals, leads and relationships in other lines are hidden. Owners and admins always have all lines.
 - **Invites carry the access:** an invite names the role and the line access (all, or a chosen set); the
   membership created on acceptance gets exactly that. Admins can change a member's access later; every
-  change is an event.
+  change is an event. Invites are `invite.create` and `invite.revoke` (permission `members`), accepted
+  by the invitee (R-4.5.10 to R-4.5.13).
 - An **Agent** is created by an admin, with a role (as a member), optional line restrictions and an
   autonomy policy (§3.13). The "never" column is the agent denylist.
 - The table lives in one place, `server/internal/command/permission.go`, read by the command layer's
@@ -125,7 +127,13 @@ a test, as the proposal that builds an area writes them down; until then section
   transaction with one event (`workspace.create`, actor `system`), and prints the owner's one-time link
   to set their password; the link is never stored in the event (assumed 2026-12-14, not confirmed;
   docs/assumptions/foundation.md#a25 for `--owner-name`). A slug that is taken fails with
-  `workspace_slug_taken` and writes nothing.
+  `workspace_slug_taken` and writes nothing. The link points to the workspace's host
+  (`https://<slug>.<CRM_BASE_DOMAIN>/set-password#token=…`), or to `CRM_PUBLIC_URL` in self-hosting
+  mode, works once and lasts 7 days (assumed 2026-12-14, not confirmed;
+  docs/assumptions/foundation.md#a33); without a base domain or public URL the command refuses and
+  creates nothing (R-4.5.17). In self-hosting mode `--slug` must be the `CRM_SINGLE_WORKSPACE` slug,
+  since every request goes to that workspace (R-4.5.9); another slug is refused (status 1) and nothing
+  is created.
 
 ### 3.2 Business lines, products, pipelines, stages
 
@@ -394,7 +402,7 @@ so open source, open core or closed all remain possible.
   table shows no rows and takes no writes. `workspaces` itself is keyed by `id`. A tenant table that
   others reference has `UNIQUE (workspace_id, id)`, and foreign keys between tenant tables are composite
   `(workspace_id, <x>_id)`, so a row can never point into another workspace. Every other table is
-  declared global (users, the session lookup).
+  declared global, with the reason, in the isolation test (users, sessions, the workspace directory).
 - **One way in:** `store.WithTenant(ctx, workspaceID, fn)` runs `fn` in one transaction with
   `app.workspace_id` set for that transaction only (`SET LOCAL`), committing when `fn` succeeds and
   rolling back otherwise; `store.WithGlobal` runs one without a workspace, for global tables only, and
@@ -423,6 +431,18 @@ so open source, open core or closed all remain possible.
   chosen set (one to 100 lines; the limits of names and chosen lines are from
   docs/decisions/2026-12-14-workspace-commands-crmd-only-operator-permission-per-workspa.md).
   Workspaces carry a `version` too (`workspace.rename`).
+- **Workspace directory** (global): `workspace_slugs` (`slug`, `workspace_id`) maps a request's host to
+  its workspace before any workspace is set; a trigger on `workspaces` keeps it in step (created,
+  slug changed), and the app role may only read it.
+- **Sessions** (global, looked up before the workspace's transaction): `id`, `token_hash` (SHA-256 of
+  the 256-bit token; the token itself is never stored), `user_id`, `workspace_id`, `created_at`,
+  `last_seen`, `expires_at`. Expired sessions are deleted when the user signs in again.
+- **Invites:** `workspace_id`, `id`, `email` (lower-cased), `role`, `all_lines`, `token_hash`,
+  `invited_by`, `created_at`, `expires_at` (7 days), `accepted_at` and `accepted_by`, or `revoked_at`;
+  CHECKs keep owners and admins on all lines and an invite from being both accepted and revoked.
+  `invite_lines` holds a member invite's chosen set, like `membership_lines`.
+- **Password links:** `password_tokens` (`workspace_id`, `id`, `user_id`, `purpose` `reset|set`,
+  `token_hash`, `created_at`, `expires_at`, `used_at`), single-use.
 - **Events:** `events` (`workspace_id`, `id` UUIDv7, actor kind and id, `approved_by`, `command`,
   `arguments`, `entities`, `result` as JSON, `occurred_at`) is append-only: the app role may insert and
   read rows, never update or delete them. `idempotency_keys` (`workspace_id`, actor kind and id, `key`,
@@ -433,11 +453,96 @@ so open source, open core or closed all remain possible.
 ### 4.5 Security
 
 - Passwords hashed with argon2id; invites by link; sessions in HTTP-only cookies. OIDC/SSO later.
+  Sign-in is package `server/internal/auth`, its REST routes `/v1/auth/...` (§5.3); every sign-in,
+  sign-out, invite acceptance, reset request and password change is a command with its event
+  (`session.create`, `session.revoke`, `invite.accept`, `password_reset.request`, `password.set`, run by
+  the auth service as the person concerned; never by agents), and no event holds a password, a hash or
+  a token.
 - API tokens: shown once, stored hashed, scoped, with expiry and revocation.
 - Rate limits per user and per agent.
 - Every request authorised in the command layer (role, line access, agent policy, outreach rules).
 - Ingest: HMAC signatures, a replay window, a key per product.
 - Agents never get credentials or user secrets through tools.
+
+**Rules** (package `server/internal/auth`; tests in `server/internal/auth/*_test.go`):
+
+- **R-4.5.1** Passwords are hashed with argon2id at the OWASP Password Storage Cheat Sheet's minimum
+  (m=19456 KiB, t=2, p=1, 16-byte salt, 32-byte key), in the PHC string format; verification compares
+  in constant time and refuses malformed or out-of-bounds hashes. Signing in as an unknown email costs
+  the same hash as a known one.
+- **R-4.5.2** A password has 12 to 128 characters (Unicode code points); no composition rules
+  (`422 invalid_input`).
+- **R-4.5.3** The session cookie holds a random 256-bit token (base64url, 43 characters); it is
+  `HttpOnly`, `SameSite=Lax`, `Path=/` without `Domain` (the workspace's host only), and `Secure`
+  except when links are `http://` (local self-hosting), where its name drops the `__Host-` prefix
+  (`__Host-crm_session`, `crm_session`; assumed 2026-12-14, not confirmed;
+  docs/assumptions/foundation.md#a28). A cookie that is no such token is no session.
+- **R-4.5.4** A session lasts 30 days after it was last used: using it slides the expiry (written at
+  most every 5 minutes); an expired session is `401 unauthenticated`.
+- **R-4.5.5** A session belongs to the workspace it was made in and is never valid on another, even for
+  a user who is a member of both; a session whose membership was removed is no longer valid:
+  `membership.remove` deletes the user's sessions in that workspace in its transaction, so none of them
+  works again if the person is added back, and a session whose user is no member never slides.
+- **R-4.5.6** `POST /v1/auth/login` (`email`, `password`) signs in: it sets the session cookie and the
+  CSRF cookie and answers who is signed in (`Me`: the user, the workspace, the role, the line access,
+  the CSRF token); a wrong email or password, or a non-member, is the same `401 invalid_credentials`.
+  `GET /v1/auth/me` answers the same for the current session; `POST /v1/auth/logout` deletes the
+  session and clears the cookies (`204`). Signing in, accepting an invite and setting a password sign
+  the person in at once (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a36).
+- **R-4.5.7** Sign-in attempts are limited per client address and per email (failed attempts), and
+  password-reset requests per client address and per email: over a limit, sign-in is `429
+  too_many_attempts`. Accepting an invite with an existing account's password (R-4.5.13) is a sign-in
+  attempt and counts against the same limits (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a26 for the
+  limits, docs/assumptions/foundation.md#a27 for the client address). Sign-in, accepting an invite and
+  setting a password are also `429 too_many_attempts` when every password-hashing slot of the server
+  stays taken for 2 seconds (2 × GOMAXPROCS slots); such an attempt does not count against the email's
+  limit (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a42). A failed sign-in is an
+  expected outcome, never an error log.
+- **R-4.5.8** A cookie-authenticated request that changes something (any method but GET, HEAD and
+  OPTIONS) needs the session's CSRF token in the `X-CSRF-Token` header (`403 csrf_token_invalid`). The
+  token is a signed double-submit token: an HMAC of the session under `CRM_SESSION_KEY`, also in the
+  CSRF cookie the page reads (`__Host-crm_csrf`, or `crm_csrf` over `http://`).
+- **R-4.5.9** The workspace of a request is the subdomain of `CRM_BASE_DOMAIN` (any case, any port), or
+  the `CRM_SINGLE_WORKSPACE` slug for every host; a host that names no workspace is `404
+  workspace_not_found` for every `/v1` route.
+- **R-4.5.10** `invite.create` (`email`, `role`, `allLines` or `businessLines`) emails the invitee a link
+  to the workspace's host (`/accept-invite#token=…`, the token in the fragment so it never reaches a
+  server log; assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a29), in the
+  invitee's locale if they have an account, else the workspace's (assumed 2026-12-14, not confirmed;
+  docs/assumptions/foundation.md#a31), from the templates in `server/internal/i18n`. The token is
+  single-use, stored hashed, and expires after 7 days. A mail server that refuses the email fails the
+  command and stores nothing (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a37).
+  `POST /v1/auth/invites/accept` (`token`, `password`, optional `name`) creates the membership with
+  exactly the invite's role and access.
+- **R-4.5.11** An invite that was accepted is `409 invite_accepted`, revoked `409 invite_revoked`,
+  expired `409 invite_expired`, and an unknown token `404 invite_not_found` (assumed 2026-12-14, not
+  confirmed; docs/assumptions/foundation.md#a34). An existing member cannot be invited again (`409
+  already_member`).
+- **R-4.5.12** Owners and admins invite and revoke (permission `members`); only an owner invites, or
+  revokes the invite of, an owner (`403 forbidden`).
+- **R-4.5.13** An invitee who already has an account with a password accepts with that password (a
+  wrong one is `401 invalid_credentials`) and keeps it; one without sets it (assumed 2026-12-14, not
+  confirmed; docs/assumptions/foundation.md#a30). If the invitee's email gets an account, or that
+  account a password, while the invite is being accepted, the acceptance is `409 version_conflict`
+  and changes nothing; accepting again then takes that account's password.
+- **R-4.5.14** Emails go over SMTP (`CRM_SMTP_URL`; the sender is its `from` query parameter, else
+  `no-reply@` the links' host; assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a32),
+  or to stdout without it (§4.6). A `from` that is not one email address is a configuration error:
+  crmd refuses to start (§4.6). Links use the workspace's subdomain when hosted and `CRM_PUBLIC_URL`
+  in self-hosting mode (until `CRM_PUBLIC_URL` is required there, links fall back to
+  `https://<CRM_BASE_DOMAIN>`; assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a39).
+- **R-4.5.15** `POST /v1/auth/password-reset/request` (`email`) always answers `202` with no body,
+  whether or not the email is a member's, and sends the email in the background, so neither the answer
+  nor its timing tells who has an account; requests over the limits are dropped silently (assumed
+  2026-12-14, not confirmed; docs/assumptions/foundation.md#a38).
+- **R-4.5.16** `POST /v1/auth/password-reset/confirm` (`token`, `password`) sets a new password with a
+  reset link once, within 1 hour (`404 password_link_invalid` otherwise, for any invalid link), and
+  only while the user's password has not changed since the link was issued: any password change ends
+  every earlier set or reset link of the user (assumed 2026-12-14, not confirmed;
+  docs/assumptions/foundation.md#a41); it
+  ends every other session of the user, in every workspace (assumed 2026-12-14, not confirmed;
+  docs/assumptions/foundation.md#a40).
+- **R-4.5.17** The same route takes the set-password link of `crmd admin create-workspace` (R-3.1.1).
 
 ### 4.6 Operations and deployment
 
@@ -457,7 +562,8 @@ SIGINT) before then, for instance while another instance holds the migration loc
 info level, flushes telemetry and exits with status 0. `crmd admin
 <command>` holds the operator commands: `migrate` applies the pending migrations and prints how many it
 applied (it needs only `CRM_DATABASE_OWNER_URL`); `create-workspace` creates a workspace and its first
-owner (R-3.1.1; it needs only `CRM_DATABASE_URL` and does not migrate; missing or unknown flags exit
+owner (R-3.1.1; it needs only `CRM_DATABASE_URL` and the links' origin, `CRM_BASE_DOMAIN` or
+`CRM_SINGLE_WORKSPACE` with `CRM_PUBLIC_URL`, and does not migrate; missing or unknown flags exit
 with status 2, a refusal with status 1 and the refusal's code).
 `crmd help`.
 
@@ -472,7 +578,7 @@ in URLs, the session key) never appear in logs, error messages or the configurat
 | `CRM_DATABASE_OWNER_URL` | yes | the same database as the migration owner, used only to migrate (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a8) |
 | `CRM_BASE_DOMAIN` | one of these two | domain the workspaces are served under, lower case, optional `:port` (hosted mode) |
 | `CRM_SINGLE_WORKSPACE` | one of these two | slug of the only workspace: self-hosting mode (decision "Foundation answers", 3); exactly one of `CRM_BASE_DOMAIN` and `CRM_SINGLE_WORKSPACE` is set |
-| `CRM_PUBLIC_URL` | with `CRM_SINGLE_WORKSPACE` | `https://` (or `http://` for local use) origin that links in emails point to in self-hosting mode |
+| `CRM_PUBLIC_URL` | with `CRM_SINGLE_WORKSPACE` | `https://` (or `http://` for local use) origin that links in emails point to in self-hosting mode: scheme, host and optional port only |
 | `CRM_SMTP_URL` | no | `smtp://` or `smtps://` URL of the mail server; unset: emails are written to stdout instead (below) |
 | `CRM_SESSION_KEY` | yes | at least 32 random bytes, base64 (standard or URL alphabet) |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | no | base URL of an OTLP/HTTP collector; unset: nothing is exported |
@@ -526,7 +632,7 @@ Modelled on Pipedrive:
   outreach rule that denied a command).
 - **REST shape:** every command is `POST /v1/commands/<name>` (e.g. `/v1/commands/workspace.rename`)
   with its input as the JSON body and its output as the `200` body; queries will be resource-style
-  `GET` routes under `/v1`. The OpenAPI document (`api/openapi.yaml`, OpenAPI 3.1) is generated from the
+  `GET` routes under `/v1`. Sign-in lives under `/v1/auth/` (R-4.5.6 to R-4.5.17). The OpenAPI document (`api/openapi.yaml`, OpenAPI 3.1) is generated from the
   command registry; each operation names its permission in `x-permission`.
 - **Problem body:** `type` (`about:blank`), `title` (the status text), `status`, `code`, `detail` (for
   a person; omitted when there is nothing to say), `traceId`. Statuses and codes:
@@ -534,13 +640,14 @@ Modelled on Pipedrive:
   | Status | When | Codes |
   |---|---|---|
   | 400 | malformed request | `malformed_json`, `invalid_if_match`, `unreadable_body` |
-  | 401 | no valid credentials | `unauthenticated` |
-  | 403 | refused by authorisation | `forbidden` (role or agent denylist), `business_line_forbidden` |
-  | 404 | a record the input names does not exist | per command (`<thing>_not_found`: `membership_not_found`, `business_line_not_found`, `workspace_not_found`) |
-  | 409 | conflict | `version_conflict`, `idempotency_key_reused`, `last_owner`, `business_line_name_taken`, `workspace_slug_taken` |
+  | 401 | no valid credentials | `unauthenticated`, `invalid_credentials` (sign-in) |
+  | 403 | refused by authorisation | `forbidden` (role or agent denylist), `business_line_forbidden`, `csrf_token_invalid` |
+  | 404 | a record the input names does not exist | per command (`<thing>_not_found`: `membership_not_found`, `business_line_not_found`, `workspace_not_found`, `invite_not_found`), `password_link_invalid` |
+  | 409 | conflict | `version_conflict`, `idempotency_key_reused`, `last_owner`, `business_line_name_taken`, `workspace_slug_taken`, `already_member`, `invite_accepted`, `invite_revoked`, `invite_expired` |
   | 413 | input over 1 MiB | `body_too_large` |
   | 415 | the body is not sent as JSON (`application/json` or `application/*+json`) | `unsupported_media_type` |
   | 422 | invalid input | `invalid_input` (with `errors: [{location, message}]`, every reason), `invalid_idempotency_key`, per command (`access_fixed_for_role`) |
+  | 429 | too many attempts | `too_many_attempts` (sign-in, invite acceptance, password set; R-4.5.7) |
   | 500 | the server failed | `internal` (no detail; logged once at error level with the trace id) |
 
   Only 500 is logged at error level; every other status is an expected outcome (CLAUDE.md "Observable,

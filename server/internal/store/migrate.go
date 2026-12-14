@@ -17,6 +17,11 @@ import (
 // ownerURL. A session lock lets several crmd processes start at once: one migrates, the others wait
 // and then find nothing to do. It returns the versions it applied (none when the database is current).
 func Migrate(ctx context.Context, ownerURL string) ([]int64, error) {
+	return migrate(ownerURL, func(p *goose.Provider) ([]*goose.MigrationResult, error) { return p.Up(ctx) })
+}
+
+// migrate applies migrations with up, under Migrate's lock.
+func migrate(ownerURL string, up func(*goose.Provider) ([]*goose.MigrationResult, error)) ([]int64, error) {
 	cfg, err := pgx.ParseConfig(ownerURL)
 	if err != nil {
 		// The parse error can quote the URL, password included.
@@ -35,7 +40,7 @@ func Migrate(ctx context.Context, ownerURL string) ([]int64, error) {
 	if err != nil {
 		return nil, fmt.Errorf("store: migrations: %w", err)
 	}
-	results, err := p.Up(ctx)
+	results, err := up(p)
 	if err != nil {
 		return nil, fmt.Errorf("store: migrate: %w", err)
 	}

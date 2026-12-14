@@ -75,13 +75,14 @@ func (uuidString) Schema(huma.Registry) *huma.Schema {
 	return &huma.Schema{Type: huma.TypeString, Format: "uuid"}
 }
 
-// Spec is the OpenAPI document (YAML) of every command in the registry: what `make gen` writes to
-// api/openapi.yaml.
+// Spec is the OpenAPI document (YAML) of every command in the registry and the sign-in endpoints
+// (MountAuth): what `make gen` writes to api/openapi.yaml.
 func Spec(reg *command.Registry) ([]byte, error) {
 	api := newAPI(chi.NewRouter())
 	for _, c := range reg.All() {
 		describe(api, c)
 	}
+	describeAuth(api)
 	out, err := api.OpenAPI().YAML()
 	if err != nil {
 		return nil, fmt.Errorf("httpapi: encode the OpenAPI document: %w", err)
@@ -131,6 +132,7 @@ func describe(api huma.API, c command.Command) *huma.Operation {
 				Description: `The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since.`,
 				Schema:      &huma.Schema{Type: huma.TypeString},
 			},
+			csrfParam(),
 		},
 		RequestBody: &huma.RequestBody{Required: true, Content: map[string]*huma.MediaType{
 			"application/json": {Schema: reg.Schema(c.InputType(), true, "")},
@@ -146,8 +148,8 @@ func describe(api huma.API, c command.Command) *huma.Operation {
 			},
 			"400": problem("The request is malformed (not JSON, an unreadable body, a bad If-Match header)."),
 			"401": problem("No valid credentials."),
-			"403": problem("The actor may not run this command (role, business line)."),
-			"404": problem("A record the input names does not exist."),
+			"403": problem("The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid)."),
+			"404": problem("The host names no workspace (workspace_not_found), or a record the input names does not exist."),
 			"409": problem("A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken)."),
 			"413": problem("The input is larger than 1 MiB."),
 			"415": problem("The body is not sent as application/json."),
@@ -184,7 +186,7 @@ func (h *commandHandler) serve(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, err)
 		return
 	}
-	in, err := h.input(w, r)
+	in, err := decodeInput(w, r, h.registry, h.schema, h.cmd.InputType())
 	if err != nil {
 		h.fail(w, r, err)
 		return
@@ -202,8 +204,19 @@ func (h *commandHandler) serve(w http.ResponseWriter, r *http.Request) {
 	if res.Replayed {
 		w.Header().Set(HeaderReplayed, "true")
 	}
+	writeBody(w, http.StatusOK, body)
+}
+
+// writeJSON answers v, a value of a schema type whose encoding cannot fail, as JSON.
+func writeJSON(w http.ResponseWriter, status int, v any) {
+	body, _ := json.Marshal(v) //nolint:errchkjson // the API's own output types: strings, numbers, uuids, times and slices of them
+	writeBody(w, status, body)
+}
+
+// writeBody answers an encoded JSON body.
+func writeBody(w http.ResponseWriter, status int, body []byte) {
 	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
+	w.WriteHeader(status)
 	// A failed write means the client has gone; there is no one left to tell.
 	_, _ = w.Write(append(body, '\n'))
 }
@@ -267,10 +280,11 @@ func jsonContentType(v string) bool {
 	return mt == "application/json" || (strings.HasPrefix(mt, "application/") && strings.HasSuffix(mt, "+json"))
 }
 
-// input reads the body, validates it against the command's input schema and decodes it. A request
-// that does not declare its body as JSON is refused before it is read: a browser sends text/plain and
-// form bodies across origins without asking first, and those must never run a command.
-func (h *commandHandler) input(w http.ResponseWriter, r *http.Request) (any, error) {
+// decodeInput reads the body, validates it against the input schema and decodes it into a new value
+// of typ (returned as a pointer). A request that does not declare its body as JSON is refused before
+// it is read: a browser sends text/plain and form bodies across origins without asking first, and
+// those must never run a command.
+func decodeInput(w http.ResponseWriter, r *http.Request, registry huma.Registry, schema *huma.Schema, typ reflect.Type) (any, error) {
 	if !jsonContentType(r.Header.Get("Content-Type")) {
 		return nil, &badRequestError{http.StatusUnsupportedMediaType, "unsupported_media_type", "send the input as application/json"}
 	}
@@ -289,7 +303,7 @@ func (h *commandHandler) input(w http.ResponseWriter, r *http.Request) (any, err
 		return nil, &badRequestError{http.StatusBadRequest, "malformed_json", "the body is not valid JSON"}
 	}
 	res := &huma.ValidateResult{}
-	huma.Validate(h.registry, h.schema, huma.NewPathBuffer([]byte("body"), len("body")), huma.ModeWriteToServer, parsed, res)
+	huma.Validate(registry, schema, huma.NewPathBuffer([]byte("body"), len("body")), huma.ModeWriteToServer, parsed, res)
 	if len(res.Errors) > 0 {
 		errs := make([]FieldError, 0, len(res.Errors))
 		for _, e := range res.Errors {
@@ -301,7 +315,7 @@ func (h *commandHandler) input(w http.ResponseWriter, r *http.Request) (any, err
 		}
 		return nil, &invalidInputError{errs: errs}
 	}
-	in := reflect.New(h.cmd.InputType())
+	in := reflect.New(typ)
 	if err := json.Unmarshal(body, in.Interface()); err != nil {
 		// The schema admitted it, so this is a value the type cannot hold (e.g. a malformed uuid).
 		return nil, &invalidInputError{errs: []FieldError{{Location: "body", Message: err.Error()}}}
@@ -322,6 +336,8 @@ func statusOf(k command.Kind) int {
 		return http.StatusNotFound
 	case command.KindConflict:
 		return http.StatusConflict
+	case command.KindRateLimited:
+		return http.StatusTooManyRequests
 	}
 	return http.StatusInternalServerError
 }
@@ -329,6 +345,13 @@ func statusOf(k command.Kind) int {
 // fail answers an error: expected outcomes as their problem, quietly; anything else as 500, logged once
 // at error level (CLAUDE.md "Observable, with quiet logs").
 func (h *commandHandler) fail(w http.ResponseWriter, r *http.Request, err error) {
+	writeError(w, r, h.log, "command failed", err, "command", h.cmd.Info().Name)
+}
+
+// writeError answers err: an expected outcome (*command.Error, a request the adapter cannot read, an
+// input that fails its schema) as its problem, quietly; anything else as 500, logged once at error
+// level as msg with the attributes given.
+func writeError(w http.ResponseWriter, r *http.Request, logger *slog.Logger, msg string, err error, attrs ...any) {
 	if e, ok := errors.AsType[*command.Error](err); ok {
 		status := statusOf(e.Kind)
 		if e.Kind == command.KindInvalid && e.Code == command.CodeInvalidInput {
@@ -352,6 +375,6 @@ func (h *commandHandler) fail(w http.ResponseWriter, r *http.Request, err error)
 		writeProblem(w, http.StatusUnprocessableEntity, ValidationProblem{Problem: p, Errors: e.errs})
 		return
 	}
-	h.log.ErrorContext(r.Context(), "command failed", "command", h.cmd.Info().Name, "error", err.Error())
+	logger.ErrorContext(r.Context(), msg, append(attrs, "error", err.Error())...)
 	WriteProblem(w, r, http.StatusInternalServerError, "internal", "")
 }

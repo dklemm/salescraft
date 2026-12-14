@@ -178,7 +178,7 @@ func startServer(ctx context.Context) (*server, error) {
 	if err != nil {
 		return nil, fmt.Errorf("start container: %w", err)
 	}
-	addr, err := reachableAddr(ctx, ctr)
+	addr, err := reachableAddr(ctx, ctr, "5432/tcp")
 	if err != nil {
 		return nil, err
 	}
@@ -253,23 +253,19 @@ func reaperRefs(hubPrefix string) (byDigest, tag string) {
 // (TESTCONTAINERS_RYUK_DISABLED, as in the agent sandbox) nothing would remove it, so every run reuses
 // one container per image instead of leaving one behind each time.
 func containerName(getenv func(string) string) string {
-	if ryukDisabled(getenv) {
-		digest := PostgresImage[strings.LastIndex(PostgresImage, ":")+1:]
-		return "crm-test-postgres-" + digest[:12]
-	}
-	return "crm-test-postgres-" + testcontainers.SessionID()
+	return reuseName("postgres", PostgresImage, getenv)
 }
 
 // reachableAddr is the container's published port when this process can reach it, otherwise the
 // container's own address on its network: a test process running in a container on the same
 // (rootless) daemon reaches published ports only through the network's gateway, which testcontainers
 // detects only in Docker containers (/.dockerenv), not in Podman ones.
-func reachableAddr(ctx context.Context, ctr *tcpostgres.PostgresContainer) (string, error) {
+func reachableAddr(ctx context.Context, ctr testcontainers.Container, port string) (string, error) {
 	host, err := ctr.Host(ctx)
 	if err != nil {
 		return "", fmt.Errorf("container host: %w", err)
 	}
-	mapped, err := ctr.MappedPort(ctx, "5432/tcp")
+	mapped, err := ctr.MappedPort(ctx, port)
 	if err != nil {
 		return "", fmt.Errorf("container port: %w", err)
 	}
@@ -277,7 +273,8 @@ func reachableAddr(ctx context.Context, ctr *tcpostgres.PostgresContainer) (stri
 	if err != nil {
 		return "", fmt.Errorf("container address: %w", err)
 	}
-	return firstDialable(ctx, net.JoinHostPort(host, mapped.Port()), net.JoinHostPort(ip, "5432"))
+	inner, _, _ := strings.Cut(port, "/")
+	return firstDialable(ctx, net.JoinHostPort(host, mapped.Port()), net.JoinHostPort(ip, inner))
 }
 
 // firstDialable returns the first address that accepts a TCP connection.

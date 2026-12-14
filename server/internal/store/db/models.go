@@ -45,6 +45,27 @@ type IdempotencyKey struct {
 	ExpiresAt   time.Time
 }
 
+type Invite struct {
+	WorkspaceID uuid.UUID
+	ID          uuid.UUID
+	Email       string
+	Role        string
+	AllLines    bool
+	TokenHash   []byte
+	InvitedBy   uuid.UUID
+	CreatedAt   time.Time
+	ExpiresAt   time.Time
+	AcceptedAt  *time.Time
+	AcceptedBy  *uuid.UUID
+	RevokedAt   *time.Time
+}
+
+type InviteLine struct {
+	WorkspaceID    uuid.UUID
+	InviteID       uuid.UUID
+	BusinessLineID uuid.UUID
+}
+
 type Membership struct {
 	WorkspaceID uuid.UUID
 	ID          uuid.UUID
@@ -61,13 +82,36 @@ type MembershipLine struct {
 	BusinessLineID uuid.UUID
 }
 
+type PasswordToken struct {
+	WorkspaceID     uuid.UUID
+	ID              uuid.UUID
+	UserID          uuid.UUID
+	Purpose         string
+	TokenHash       []byte
+	CreatedAt       time.Time
+	ExpiresAt       time.Time
+	UsedAt          *time.Time
+	PasswordVersion int32
+}
+
+type Session struct {
+	ID          uuid.UUID
+	TokenHash   []byte
+	UserID      uuid.UUID
+	WorkspaceID uuid.UUID
+	CreatedAt   time.Time
+	LastSeen    time.Time
+	ExpiresAt   time.Time
+}
+
 type User struct {
-	ID           uuid.UUID
-	Email        string
-	Name         string
-	PasswordHash *string
-	Locale       string
-	CreatedAt    time.Time
+	ID              uuid.UUID
+	Email           string
+	Name            string
+	PasswordHash    *string
+	Locale          string
+	CreatedAt       time.Time
+	PasswordVersion int32
 }
 
 type Workspace struct {
@@ -77,4 +121,9 @@ type Workspace struct {
 	DefaultLocale string
 	CreatedAt     time.Time
 	Version       int64
+}
+
+type WorkspaceSlug struct {
+	Slug        string
+	WorkspaceID uuid.UUID
 }

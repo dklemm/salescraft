@@ -1,0 +1,7 @@
+{
+  "invite.subject": "{inviter} ti ha invitato in {workspace}",
+  "invite.body": "Ciao,\n\n{inviter} ti ha invitato a entrare nello spazio di lavoro {workspace}.\n\nPer accettare l'invito e scegliere la tua password, apri questo link:\n{link}\n\nIl link scade tra 7 giorni e si può usare una sola volta. Se non ti aspettavi questo invito, puoi ignorare questa email.\n",
+  "invite.body.account": "Ciao,\n\n{inviter} ti ha invitato a entrare nello spazio di lavoro {workspace}.\n\nHai già un account: per accettare l'invito, apri questo link e inserisci la password che usi di solito:\n{link}\n\nIl link scade tra 7 giorni e si può usare una sola volta. Se non ti aspettavi questo invito, puoi ignorare questa email.\n",
+  "reset.subject": "Reimposta la tua password per {workspace}",
+  "reset.body": "Ciao,\n\nabbiamo ricevuto una richiesta di reimpostazione della tua password dallo spazio di lavoro {workspace}. Per sceglierne una nuova, apri questo link:\n{link}\n\nIl link scade tra un'ora e si può usare una sola volta. Quando imposti la nuova password, tutte le altre sessioni vengono chiuse.\n\nSe la richiesta non è partita da te, ignora questa email: la tua password resta invariata.\n"
+}

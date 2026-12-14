@@ -16,15 +16,19 @@ this file. Budget: 80 lines. -->
 
 ## Continuation point (start here)
 
-foundation/01, 02 done and committed. A1–A7 processed (4 decisions; change tasks 08 config, 09 single-
-workspace + CRM_PUBLIC_URL, 10 readiness logging; task 05's brief extended with the stdout mailer).
-Next: commit these records, rerun `/discipline:build-loop` for 03–10, then the full gate and
-`make smoke`; report to Wille. Open for Wille: A8–A11 (from task 02).
+foundation/01–04 committed (03 4a915e2, 04 cafd480). Build loop run wf_1ea038f1-341 is on 05 (auth:
+built, under review, uncommitted in server/ and docs/); 06, 07, 08–10 still to build. Next: let the run
+finish, then the full gate and `make smoke`, update HISTORY/STATUS, report to Wille (ETA ~20:30–21:00).
+Open for Wille: 34 assumptions (foundation A8–A40, general A1); flag A17/A18 (secrets in event log and
+idempotency store) and A39 (moot once task 09 lands).
 
 ## In progress
 
-- Build loop run wf_1ea038f1-341 building foundation/03–10. If the session died mid-run: `discipline tasks
-  list`, inspect uncommitted changes, resume with Workflow resumeFromRunId wf_1ea038f1-341.
+- Getting foundation/05 committed. Reviews wf_0802f7e1-fc8 and wf_6084d35f-157 fixed 15 findings, but
+  server-tenancy-auth (~12k lines) stayed unmarked: one reviewer could not read every changed file. Split
+  it in .claude/review/units.json into server-store (store, migrations) and server-auth (auth); reviewing
+  both now (wf_bd1d1983-9f3). Then `make check`, `discipline build commit foundation/05`, relaunch the
+  build loop for 06–10.
 
 ## Goal of this branch
 
@@ -35,7 +39,7 @@ Next: commit these records, rerun `/discipline:build-loop` for 03–10, then the
 - **Done on this branch:** batches 0–3 answered (all recommendations, plus shared Caddy); spec draft committed (c446669); `discipline init` run; `.agents/profile.json`
   filled (12 locales, web-app/backend-service/public-api, AI lens on by override); `discipline lenses apply`
   shows all 11 lenses on.
-- **Uncommitted:** nothing.
+- **Uncommitted:** task 05's work (build loop owns it until it commits).
 - **Open questions (this branch only):** none.
 
 ## Assumptions to confirm

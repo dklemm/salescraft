@@ -1,0 +1,7 @@
+{
+  "invite.subject": "{inviter} har bjudit in dig till {workspace}",
+  "invite.body": "Hej!\n\n{inviter} har bjudit in dig till arbetsytan {workspace}.\n\nÖppna länken för att tacka ja och välja ditt lösenord:\n{link}\n\nLänken gäller i 7 dagar och kan bara användas en gång. Om du inte väntade dig inbjudan kan du bortse från det här mejlet.\n",
+  "invite.body.account": "Hej!\n\n{inviter} har bjudit in dig till arbetsytan {workspace}.\n\nDu har redan ett konto. För att tacka ja öppnar du länken och loggar in med ditt nuvarande lösenord:\n{link}\n\nLänken gäller i 7 dagar och kan bara användas en gång. Om du inte väntade dig inbjudan kan du bortse från det här mejlet.\n",
+  "reset.subject": "Återställ ditt lösenord för {workspace}",
+  "reset.body": "Hej!\n\nNågon har bett om att få återställa ditt lösenord via arbetsytan {workspace}. Öppna länken för att välja ett nytt lösenord:\n{link}\n\nLänken gäller i en timme och kan bara användas en gång. När du väljer ett nytt lösenord loggas du ut från alla andra sessioner.\n\nOm det inte var du som bad om det kan du bortse från det här mejlet. Ditt lösenord förblir oförändrat.\n"
+}

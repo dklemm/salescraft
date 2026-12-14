@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"net/mail"
 	"net/url"
 	"regexp"
 	"strconv"
@@ -21,6 +22,7 @@ const (
 	EnvDatabaseOwner   = "CRM_DATABASE_OWNER_URL"
 	EnvBaseDomain      = "CRM_BASE_DOMAIN"
 	EnvSingleWorkspace = "CRM_SINGLE_WORKSPACE"
+	EnvPublicURL       = "CRM_PUBLIC_URL"
 	EnvSMTPURL         = "CRM_SMTP_URL"
 	EnvSessionKey      = "CRM_SESSION_KEY"
 	EnvOTLPEndpoint    = "OTEL_EXPORTER_OTLP_ENDPOINT"
@@ -48,6 +50,8 @@ type Config struct {
 	BaseDomain string
 	// SingleWorkspace, when set, is the slug of the only workspace (self-hosting mode).
 	SingleWorkspace string
+	// PublicURL is the origin (scheme://host[:port]) links in emails point to in self-hosting mode.
+	PublicURL string
 	// SMTPURL is the mail server for invites and password resets; it may hold a password.
 	SMTPURL SecretURL
 	// SessionKey signs session and CSRF tokens.
@@ -89,20 +93,14 @@ func Load(getenv func(string) string) (Config, error) {
 		fail(EnvDatabaseOwner, reason)
 	}
 
-	cfg.BaseDomain = getenv(EnvBaseDomain)
-	switch {
-	case cfg.BaseDomain == "":
+	origin, originErrs := loadLinkOrigin(getenv)
+	errs = append(errs, originErrs...)
+	cfg.BaseDomain, cfg.SingleWorkspace, cfg.PublicURL = origin.BaseDomain, origin.SingleWorkspace, origin.PublicURL
+	if getenv(EnvBaseDomain) == "" {
 		fail(EnvBaseDomain, "is required (the domain workspaces are served under, e.g. crm.example.com)")
-	case !validHostPort(cfg.BaseDomain):
-		fail(EnvBaseDomain, fmt.Sprintf("%q is not a lower-case domain name with an optional :port", cfg.BaseDomain))
 	}
 
-	cfg.SingleWorkspace = getenv(EnvSingleWorkspace)
-	if cfg.SingleWorkspace != "" && !slugPattern.MatchString(cfg.SingleWorkspace) {
-		fail(EnvSingleWorkspace, fmt.Sprintf("%q is not a workspace slug (lower-case letters, digits and hyphens, 1-63 characters, no leading or trailing hyphen)", cfg.SingleWorkspace))
-	}
-
-	if cfg.SMTPURL, reason = parseURL(getenv(EnvSMTPURL), true, "smtp", "smtps"); reason != "" {
+	if cfg.SMTPURL, reason = parseSMTPURL(getenv(EnvSMTPURL)); reason != "" {
 		fail(EnvSMTPURL, reason)
 	}
 
@@ -140,6 +138,90 @@ func loadDatabaseURL(getenv func(string) string, name string) (SecretURL, error)
 	return u, nil
 }
 
+// LinkOrigin is where links in emails point: the workspace subdomains of BaseDomain (hosted), or
+// PublicURL for the single workspace (self-hosting mode). auth.Origins is this type, with the
+// behaviour built on it.
+type LinkOrigin struct {
+	// BaseDomain is the domain workspaces are served under, optionally with a port (hosted mode).
+	BaseDomain string
+	// SingleWorkspace is the slug of the only workspace (self-hosting mode).
+	SingleWorkspace string
+	// PublicURL is the origin (scheme://host[:port]) links point to in self-hosting mode. When it is
+	// empty there, links use https://<BaseDomain> (until CRM_PUBLIC_URL is required in that mode).
+	PublicURL string
+}
+
+// ErrNoLinkOrigin is a LinkOrigin that cannot build a link: no base domain, and no single workspace
+// with a public URL.
+var ErrNoLinkOrigin = &FieldError{Var: EnvBaseDomain, Reason: "is required to build links (or " + EnvSingleWorkspace + " with " + EnvPublicURL + ")"}
+
+// Validate refuses a LinkOrigin that cannot build a link (ErrNoLinkOrigin). It is the one statement of
+// that rule: LoadLinkOrigin and auth.Origins use it.
+func (o LinkOrigin) Validate() error {
+	if o.BaseDomain == "" && (o.SingleWorkspace == "" || o.PublicURL == "") {
+		return ErrNoLinkOrigin
+	}
+	return nil
+}
+
+// LinkOrigin is the configuration's link origin.
+func (c *Config) LinkOrigin() LinkOrigin {
+	return LinkOrigin{BaseDomain: c.BaseDomain, SingleWorkspace: c.SingleWorkspace, PublicURL: c.PublicURL}
+}
+
+// LoadLinkOrigin reads only CRM_BASE_DOMAIN, CRM_SINGLE_WORKSPACE and CRM_PUBLIC_URL, for `crmd admin
+// create-workspace`, which prints the owner's set-password link. It needs CRM_BASE_DOMAIN, or
+// CRM_SINGLE_WORKSPACE with CRM_PUBLIC_URL.
+func LoadLinkOrigin(getenv func(string) string) (LinkOrigin, error) {
+	o, errs := loadLinkOrigin(getenv)
+	if len(errs) == 0 {
+		if err := o.Validate(); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	if len(errs) > 0 {
+		return LinkOrigin{}, fmt.Errorf("invalid configuration: %w", errors.Join(errs...))
+	}
+	return o, nil
+}
+
+// loadLinkOrigin reads the three variables links are built from and checks each one that is set; Load
+// and LoadLinkOrigin both read them through it.
+func loadLinkOrigin(getenv func(string) string) (LinkOrigin, []error) {
+	o := LinkOrigin{BaseDomain: getenv(EnvBaseDomain), SingleWorkspace: getenv(EnvSingleWorkspace)}
+	var errs []error
+	if o.BaseDomain != "" && !validHostPort(o.BaseDomain) {
+		errs = append(errs, &FieldError{Var: EnvBaseDomain, Reason: fmt.Sprintf("%q is not a lower-case domain name with an optional :port", o.BaseDomain)})
+	}
+	if o.SingleWorkspace != "" && !ValidSlug(o.SingleWorkspace) {
+		errs = append(errs, &FieldError{Var: EnvSingleWorkspace, Reason: fmt.Sprintf("%q is not a workspace slug (lower-case letters, digits and hyphens, 1-63 characters, no leading or trailing hyphen)", o.SingleWorkspace)})
+	}
+	var reason string
+	if o.PublicURL, reason = parseOrigin(getenv(EnvPublicURL)); reason != "" {
+		errs = append(errs, &FieldError{Var: EnvPublicURL, Reason: reason})
+	}
+	return o, errs
+}
+
+// parseOrigin reads an http:// or https:// origin: a scheme and a host with an optional port, and
+// nothing else (a trailing slash is dropped). Empty is unset.
+func parseOrigin(raw string) (origin, reason string) {
+	if raw == "" {
+		return "", ""
+	}
+	u, err := url.Parse(raw)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return "", fmt.Sprintf("%q is not an http:// or https:// URL with a host", raw)
+	}
+	if u.User != nil || (u.Path != "" && u.Path != "/") || u.RawQuery != "" || u.Fragment != "" {
+		return "", fmt.Sprintf("%q is not an origin: give only the scheme, host and port (https://crm.example.com)", raw)
+	}
+	if !validHostPort(u.Host) {
+		return "", fmt.Sprintf("%q has a host that is not a lower-case domain name with an optional :port", raw)
+	}
+	return u.Scheme + "://" + u.Host, ""
+}
+
 // String is the configuration with every secret redacted.
 func (c Config) String() string {
 	var b strings.Builder
@@ -173,6 +255,7 @@ func (c *Config) fields() []slog.Attr {
 		slog.String("database_owner_url", c.DatabaseOwnerURL.String()),
 		slog.String("base_domain", c.BaseDomain),
 		slog.String("single_workspace", c.SingleWorkspace),
+		slog.String("public_url", c.PublicURL),
 		slog.String("smtp_url", c.SMTPURL.String()),
 		slog.String("session_key", c.SessionKey.String()),
 		slog.String("otlp_endpoint", c.OTLPEndpoint.String()),
@@ -275,6 +358,21 @@ func parseURL(raw string, required bool, schemes ...string) (_ SecretURL, reason
 	return SecretURL{u: u}, ""
 }
 
+// parseSMTPURL reads CRM_SMTP_URL: an smtp:// or smtps:// URL whose optional `from` query parameter,
+// the sender, is one email address on one line (R-4.5.14).
+func parseSMTPURL(raw string) (_ SecretURL, reason string) {
+	u, reason := parseURL(raw, true, "smtp", "smtps")
+	if reason != "" {
+		return SecretURL{}, reason
+	}
+	if from := u.u.Query().Get("from"); from != "" {
+		if _, err := mail.ParseAddress(from); err != nil || strings.ContainsAny(from, "\r\n") {
+			return SecretURL{}, "has a from parameter that is not one email address (from=CRM%20%3Ccrm%40example.com%3E)"
+		}
+	}
+	return u, ""
+}
+
 func parseDatabaseURL(raw string) (_ SecretURL, reason string) {
 	u, reason := parseURL(raw, true, "postgres", "postgresql")
 	if reason == "" && strings.Trim(u.u.Path, "/") == "" {
@@ -309,10 +407,13 @@ func checkListenAddr(addr string) string {
 	return ""
 }
 
-var (
-	slugPattern  = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$`)
-	labelPattern = slugPattern
-)
+// slugPattern is a workspace slug, and a domain label: lower-case letters, digits and hyphens, 1 to 63
+// characters, no leading or trailing hyphen (docs/SPEC.md §4.4; the database checks slugs too).
+var slugPattern = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$`)
+
+// ValidSlug reports whether s is a workspace slug. It is the one statement of the rule: the
+// configuration, workspace creation and the resolution of a request's host all use it.
+func ValidSlug(s string) bool { return slugPattern.MatchString(s) }
 
 func validHostPort(s string) bool {
 	host := s
@@ -327,7 +428,7 @@ func validHostPort(s string) bool {
 		return false
 	}
 	for label := range strings.SplitSeq(host, ".") {
-		if !labelPattern.MatchString(label) {
+		if !slugPattern.MatchString(label) {
 			return false
 		}
 	}

@@ -2,7 +2,7 @@ package command
 
 // Kind classifies an expected outcome of a command: the client's to fix, never a failure of the
 // server, so never logged at error level. Adapters map it to their status (HTTP: 422, 401, 403, 404,
-// 409).
+// 409, 429).
 type Kind uint8
 
 // The kinds of expected outcome.
@@ -12,6 +12,8 @@ const (
 	KindForbidden
 	KindNotFound
 	KindConflict
+	// KindRateLimited: too many attempts in a short time; the caller may try again later.
+	KindRateLimited
 )
 
 // Error is an expected outcome with a stable, machine-readable code (docs/SPEC.md §5.3). Two Errors

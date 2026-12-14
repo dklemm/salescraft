@@ -18,7 +18,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		_, _ = fmt.Fprintln(stderr, "usage: openapi [output file]")
 		return 2
 	}
-	spec, err := httpapi.Spec(app.Commands())
+	spec, err := httpapi.Spec(app.Commands(nil))
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "openapi: %v\n", err)
 		return 1

@@ -38,11 +38,31 @@
   ],
   "units": [
     {
-      "id": "server-tenancy-auth",
+      "id": "server-store",
       "include": [
-        "server/internal/auth/**",
         "server/internal/store/**",
         "server/migrations/**"
+      ],
+      "lenses": [
+        "security",
+        "behaviour",
+        "tests",
+        "architecture",
+        "duplication",
+        "simplicity",
+        "performance",
+        "contracts"
+      ],
+      "context": {
+        "contracts": [
+          "api/**"
+        ]
+      }
+    },
+    {
+      "id": "server-auth",
+      "include": [
+        "server/internal/auth/**"
       ],
       "lenses": [
         "security",

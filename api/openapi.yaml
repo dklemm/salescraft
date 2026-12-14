@@ -1,5 +1,25 @@
 components:
   schemas:
+    AcceptInviteInput:
+      additionalProperties: false
+      properties:
+        name:
+          description: The invitee's name, if they are new.
+          maxLength: 200
+          type: string
+        password:
+          description: The password to set (12 to 128 characters); if the invitee has an account with a password, that password.
+          maxLength: 128
+          minLength: 12
+          type: string
+        token:
+          description: The token from the invitation link (#token=…).
+          maxLength: 64
+          type: string
+      required:
+        - token
+        - password
+      type: object
     Access:
       additionalProperties: false
       properties:
@@ -96,6 +116,116 @@ components:
         - location
         - message
       type: object
+    Invite:
+      additionalProperties: false
+      properties:
+        access:
+          $ref: "#/components/schemas/Access"
+        createdAt:
+          format: date-time
+          type: string
+        email:
+          type: string
+        expiresAt:
+          format: date-time
+          type: string
+        id:
+          format: uuid
+          type: string
+        revokedAt:
+          format: date-time
+          type: string
+        role:
+          enum:
+            - owner
+            - admin
+            - member
+          type: string
+      required:
+        - id
+        - email
+        - role
+        - access
+        - createdAt
+        - expiresAt
+      type: object
+    InviteCreateInput:
+      additionalProperties: false
+      properties:
+        allLines:
+          description: Every business line, including lines created later. Owners and admins always have all lines.
+          type: boolean
+        businessLines:
+          description: "The chosen lines, when allLines is false: one or more."
+          items:
+            format: uuid
+            type: string
+          maxItems: 100
+          type:
+            - array
+            - "null"
+        email:
+          description: The invitee's email address; the invitation is sent there.
+          maxLength: 254
+          type: string
+        role:
+          enum:
+            - owner
+            - admin
+            - member
+          type: string
+      required:
+        - email
+        - role
+        - allLines
+      type: object
+    InviteRevokeInput:
+      additionalProperties: false
+      properties:
+        inviteId:
+          format: uuid
+          type: string
+      required:
+        - inviteId
+      type: object
+    LoginInput:
+      additionalProperties: false
+      properties:
+        email:
+          maxLength: 254
+          type: string
+        password:
+          maxLength: 128
+          type: string
+      required:
+        - email
+        - password
+      type: object
+    Me:
+      additionalProperties: false
+      properties:
+        access:
+          $ref: "#/components/schemas/Access"
+        csrfToken:
+          description: Send it in the X-CSRF-Token header of every write made with the session cookie.
+          type: string
+        role:
+          enum:
+            - owner
+            - admin
+            - member
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+        workspace:
+          $ref: "#/components/schemas/Workspace"
+      required:
+        - user
+        - workspace
+        - role
+        - access
+        - csrfToken
+      type: object
     Membership:
       additionalProperties: false
       properties:
@@ -183,6 +313,49 @@ components:
       required:
         - name
       type: object
+    ResetRequestInput:
+      additionalProperties: false
+      properties:
+        email:
+          maxLength: 254
+          type: string
+      required:
+        - email
+      type: object
+    SetPasswordInput:
+      additionalProperties: false
+      properties:
+        password:
+          description: The new password, 12 to 128 characters.
+          maxLength: 128
+          minLength: 12
+          type: string
+        token:
+          description: The token from the reset or set-password link (#token=…).
+          maxLength: 64
+          type: string
+      required:
+        - token
+        - password
+      type: object
+    User:
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+        id:
+          format: uuid
+          type: string
+        locale:
+          type: string
+        name:
+          type: string
+      required:
+        - id
+        - email
+        - name
+        - locale
+      type: object
     ValidationProblem:
       additionalProperties: false
       properties:
@@ -248,6 +421,359 @@ info:
   version: "1"
 openapi: 3.1.0
 paths:
+  /v1/auth/invites/accept:
+    post:
+      description: "Accepts the invite of the link's token and signs in: creates the user if new with the password chosen (or checks the password of an existing account), and the membership with exactly the invite's role and business-line access. The token works once, for 7 days."
+      operationId: auth.accept_invite
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AcceptInviteInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+          description: Accepted and signed in.
+          headers:
+            Set-Cookie:
+              description: The session cookie (HttpOnly, SameSite=Lax; __Host- prefixed and Secure over HTTPS) and the CSRF cookie.
+              schema:
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is not valid JSON or could not be read.
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The invitee has an account and the password is not theirs (invalid_credentials).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found), or no invite of this workspace has the token (invite_not_found).
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "The invite was accepted already (invite_accepted), revoked (invite_revoked) or has expired (invite_expired), the invitee is a member already (already_member), or the invitee's email got an account, or its account a password, while accepting (version_conflict: accept again, with that account's password)."
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is larger than 1 MiB.
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is not sent as application/json.
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: The body does not match the schema, or breaks its rules (invalid_input).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The invitee has an account and too many sign-in attempts came from this address or for this email, or every password-hashing slot of the server is taken (too_many_attempts).
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      summary: Accept an invite
+      tags:
+        - auth
+  /v1/auth/login:
+    post:
+      description: Signs in to the workspace of the request's host with email and password and sets the session cookie. A wrong email, a wrong password and a user who is no member of the workspace get the same answer.
+      operationId: auth.login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+          description: Signed in.
+          headers:
+            Set-Cookie:
+              description: The session cookie (HttpOnly, SameSite=Lax; __Host- prefixed and Secure over HTTPS) and the CSRF cookie.
+              schema:
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is not valid JSON or could not be read.
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The email or password is wrong (invalid_credentials).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found).
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is larger than 1 MiB.
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is not sent as application/json.
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: The body does not match the schema, or breaks its rules (invalid_input).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Too many sign-in attempts from this address or for this email, or every password-hashing slot of the server is taken (too_many_attempts).
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      summary: Sign in
+      tags:
+        - auth
+  /v1/auth/logout:
+    post:
+      description: Ends the session of the request's cookie and clears the cookies. Needs the X-CSRF-Token header.
+      operationId: auth.logout
+      parameters:
+        - description: "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid."
+          in: header
+          name: X-CSRF-Token
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Signed out.
+          headers:
+            Set-Cookie:
+              description: The session cookie (HttpOnly, SameSite=Lax; __Host- prefixed and Secure over HTTPS) and the CSRF cookie.
+              schema:
+                type: string
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: No valid session (unauthenticated).
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The X-CSRF-Token header is missing or wrong (csrf_token_invalid).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found).
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      summary: Sign out
+      tags:
+        - auth
+  /v1/auth/me:
+    get:
+      description: The user, workspace, role and business-line access of the session, and its CSRF token. Renews the session cookie.
+      operationId: auth.me
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+          description: The session's user.
+          headers:
+            Set-Cookie:
+              description: The session cookie (HttpOnly, SameSite=Lax; __Host- prefixed and Secure over HTTPS) and the CSRF cookie.
+              schema:
+                type: string
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: No valid session (unauthenticated).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found).
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      summary: Who is signed in
+      tags:
+        - auth
+  /v1/auth/password-reset/confirm:
+    post:
+      description: Sets a new password with the token of a reset link (or the first owner's set-password link) and signs in. Every other session of the user ends.
+      operationId: auth.set_password
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetPasswordInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+          description: The password is set; signed in.
+          headers:
+            Set-Cookie:
+              description: The session cookie (HttpOnly, SameSite=Lax; __Host- prefixed and Secure over HTTPS) and the CSRF cookie.
+              schema:
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is not valid JSON or could not be read.
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found), or the link is unknown here, used, expired or older than the user's last password change (password_link_invalid).
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is larger than 1 MiB.
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is not sent as application/json.
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: The body does not match the schema, or breaks its rules (invalid_input).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: Every password-hashing slot of the server is taken; try again shortly (too_many_attempts).
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      summary: Set a new password with a link
+      tags:
+        - auth
+  /v1/auth/password-reset/request:
+    post:
+      description: Always 202, whether or not the email has an account here. A member of the workspace gets an email with a link that works once, for 1 hour.
+      operationId: auth.request_password_reset
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResetRequestInput"
+        required: true
+      responses:
+        "202":
+          description: Accepted. If the email belongs to a member of this workspace, a reset link is on its way.
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is not valid JSON or could not be read.
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found).
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is larger than 1 MiB.
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is not sent as application/json.
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: The body does not match the schema, or breaks its rules (invalid_input).
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      summary: Request a password reset
+      tags:
+        - auth
   /v1/commands/business_line.create:
     post:
       operationId: business_line.create
@@ -262,6 +788,11 @@ paths:
         - description: The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since.
           in: header
           name: If-Match
+          schema:
+            type: string
+        - description: "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid."
+          in: header
+          name: X-CSRF-Token
           schema:
             type: string
       requestBody:
@@ -301,13 +832,13 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: The actor may not run this command (role, business line).
+          description: The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid).
         "404":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: A record the input names does not exist.
+          description: The host names no workspace (workspace_not_found), or a record the input names does not exist.
         "409":
           content:
             application/problem+json:
@@ -342,6 +873,206 @@ paths:
       tags:
         - business_line
       x-permission: settings
+  /v1/commands/invite.create:
+    post:
+      description: Emails the invitee a link to join with exactly this role and business-line access. The link works once and expires after 7 days. Only an owner can invite an owner.
+      operationId: invite.create
+      parameters:
+        - description: Retrying with the same key and input within 24 hours returns the first result without running the command again.
+          in: header
+          name: Idempotency-Key
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+        - description: The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since.
+          in: header
+          name: If-Match
+          schema:
+            type: string
+        - description: "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid."
+          in: header
+          name: X-CSRF-Token
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InviteCreateInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invite"
+          description: "The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key)."
+          headers:
+            Idempotent-Replayed:
+              description: true when the result was stored under the idempotency key and the command did not run again
+              schema:
+                enum:
+                  - "true"
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The request is malformed (not JSON, an unreadable body, a bad If-Match header).
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: No valid credentials.
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found), or a record the input names does not exist.
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken)."
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The input is larger than 1 MiB.
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is not sent as application/json.
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      summary: Invite someone to the workspace
+      tags:
+        - invite
+      x-permission: members
+  /v1/commands/invite.revoke:
+    post:
+      description: The invitation link stops working. An accepted invite cannot be revoked; remove the membership instead.
+      operationId: invite.revoke
+      parameters:
+        - description: Retrying with the same key and input within 24 hours returns the first result without running the command again.
+          in: header
+          name: Idempotency-Key
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+        - description: The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since.
+          in: header
+          name: If-Match
+          schema:
+            type: string
+        - description: "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid."
+          in: header
+          name: X-CSRF-Token
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InviteRevokeInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invite"
+          description: "The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key)."
+          headers:
+            Idempotent-Replayed:
+              description: true when the result was stored under the idempotency key and the command did not run again
+              schema:
+                enum:
+                  - "true"
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The request is malformed (not JSON, an unreadable body, a bad If-Match header).
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: No valid credentials.
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found), or a record the input names does not exist.
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken)."
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The input is larger than 1 MiB.
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is not sent as application/json.
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      summary: Revoke an invite
+      tags:
+        - invite
+      x-permission: members
   /v1/commands/membership.change_access:
     post:
       description: All lines (including lines created later) or a chosen set of one or more. Owners and admins always have all lines.
@@ -357,6 +1088,11 @@ paths:
         - description: The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since.
           in: header
           name: If-Match
+          schema:
+            type: string
+        - description: "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid."
+          in: header
+          name: X-CSRF-Token
           schema:
             type: string
       requestBody:
@@ -396,13 +1132,13 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: The actor may not run this command (role, business line).
+          description: The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid).
         "404":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: A record the input names does not exist.
+          description: The host names no workspace (workspace_not_found), or a record the input names does not exist.
         "409":
           content:
             application/problem+json:
@@ -454,6 +1190,11 @@ paths:
           name: If-Match
           schema:
             type: string
+        - description: "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid."
+          in: header
+          name: X-CSRF-Token
+          schema:
+            type: string
       requestBody:
         content:
           application/json:
@@ -491,13 +1232,13 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: The actor may not run this command (role, business line).
+          description: The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid).
         "404":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: A record the input names does not exist.
+          description: The host names no workspace (workspace_not_found), or a record the input names does not exist.
         "409":
           content:
             application/problem+json:
@@ -549,6 +1290,11 @@ paths:
           name: If-Match
           schema:
             type: string
+        - description: "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid."
+          in: header
+          name: X-CSRF-Token
+          schema:
+            type: string
       requestBody:
         content:
           application/json:
@@ -586,13 +1332,13 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: The actor may not run this command (role, business line).
+          description: The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid).
         "404":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: A record the input names does not exist.
+          description: The host names no workspace (workspace_not_found), or a record the input names does not exist.
         "409":
           content:
             application/problem+json:
@@ -643,6 +1389,11 @@ paths:
           name: If-Match
           schema:
             type: string
+        - description: "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid."
+          in: header
+          name: X-CSRF-Token
+          schema:
+            type: string
       requestBody:
         content:
           application/json:
@@ -680,13 +1431,13 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: The actor may not run this command (role, business line).
+          description: The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid).
         "404":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: A record the input names does not exist.
+          description: The host names no workspace (workspace_not_found), or a record the input names does not exist.
         "409":
           content:
             application/problem+json:

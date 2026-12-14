@@ -126,6 +126,117 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] No name flag; names are set when the password is set
   - [ ] Other:
 
+- [ ] **A26. What are the login and reset rate limits, and where are they counted?** — built (task foundation/05 · server/internal/auth/ratelimit.go, docs/SPEC.md R-4.5.7 (#a26))
+  The brief asks for per-IP and per-email limits but gives no numbers. The deployment is a single instance.
+  - [x] In memory per crmd process, fixed windows: login 50 attempts per IP per 15 min and 10 failed attempts per email per 15 min; reset 20 per IP per hour and 5 per email per hour _(recommended, built)_
+  - [ ] Stored in Postgres so several instances share the counts
+  - [ ] Different numbers
+  - [ ] Other:
+
+- [ ] **A27. Which client address do the rate limits use?** — built (task foundation/05 · server/internal/httpapi/auth.go ClientIP, R-4.5.7 (#a27))
+  crmd runs behind the shared Caddy. Earlier X-Forwarded-For entries can be spoofed by the client.
+  - [x] The last X-Forwarded-For entry (the one the shared Caddy appends), else the connection's peer _(recommended, built)_
+  - [ ] The first X-Forwarded-For entry
+  - [ ] Always the peer address
+  - [ ] Other:
+
+- [ ] **A28. Are cookies always Secure in hosted mode, and do they take the __Host- prefix?** — built (task foundation/05 · server/internal/auth/token.go, R-4.5.3 (#a28))
+  Hosted workspaces are always served over HTTPS. The prefix stops sibling subdomains from setting or shadowing the cookies.
+  - [x] Secure, with names __Host-crm_session and __Host-crm_csrf, except when links are http:// (local self-hosting), where they are plain crm_session and crm_csrf _(recommended, built)_
+  - [ ] Always Secure, with no prefix
+  - [ ] Other:
+
+- [ ] **A29. What do email links look like?** — built (task foundation/05 · server/internal/auth/origins.go, R-4.5.10 (#a29))
+  A token in the fragment never reaches server logs or Referer headers. The web app will read it from the fragment.
+  - [x] <origin>/accept-invite, /reset-password or /set-password, followed by #token=<43-character token> in the URL fragment _(recommended, built)_
+  - [ ] The token in a query parameter
+  - [ ] Other:
+
+- [ ] **A30. How does an invitee who already has an account with a password accept an invite?** — built (task foundation/05 · server/internal/auth/invite.go AcceptInvite, R-4.5.13 (#a30))
+  Users are global and can belong to several workspaces.
+  - [x] They give their existing password, which they keep; a wrong one is 401 invalid_credentials _(recommended, built)_
+  - [ ] They may set a new password
+  - [ ] They must sign in first
+  - [ ] Other:
+
+- [ ] **A31. Which locale does the invite email use?** — built (task foundation/05 · server/internal/auth/invite.go sendInvite, R-4.5.10 (#a31))
+  The brief says the invitee's locale, but a new invitee has no locale yet.
+  - [x] The invitee's own locale if they already have an account, else the workspace's default locale _(recommended, built)_
+  - [ ] Always the workspace default
+  - [ ] A locale chosen by the inviter
+  - [ ] Other:
+
+- [ ] **A32. What sender address do emails use?** — built (task foundation/05 · server/internal/auth/mail.go and origins.go DefaultFrom, R-4.5.14 (#a32))
+  The spec names no sender.
+  - [x] The `from` query parameter of CRM_SMTP_URL, else no-reply@<host the links point to> _(recommended, built)_
+  - [ ] A new CRM_MAIL_FROM variable
+  - [ ] Other:
+
+- [ ] **A33. How long does the owner's set-password link from crmd admin create-workspace last?** — built (task foundation/05 · server/internal/auth/service.go SetPasswordLifetime, R-3.1.1 (#a33))
+  The operator hands this link over to the owner, which can take a while.
+  - [x] 7 days, single use _(recommended, built)_
+  - [ ] 1 hour, like a reset link
+  - [ ] No expiry
+  - [ ] Other:
+
+- [ ] **A34. Which error codes and statuses do invite and password-link failures use?** — built (task foundation/05 · server/internal/auth/service.go, docs/SPEC.md §5.3 and R-4.5.11 (#a34))
+  A single code for password links reveals nothing about the link.
+  - [x] 409 invite_accepted, 409 invite_revoked, 409 invite_expired, 404 invite_not_found; one 404 password_link_invalid for any unusable password link; 409 already_member _(recommended, built)_
+  - [ ] Separate codes for expired and used password links
+  - [ ] 410 Gone for expired invites
+  - [ ] Other:
+
+- [ ] **A35. Is there a separate permission for a person's own account actions?** — built (task foundation/05 · server/internal/command/permission.go, docs/SPEC.md §2 (#a35))
+  Every change is a command and needs a permission. Agents must never act on accounts.
+  - [x] A new permission `account` (sign in, sign out, accept an invite, reset or set a password) for owner, admin and member, never for agents _(recommended, built)_
+  - [ ] Reuse the `data` permission
+  - [ ] Other:
+
+- [ ] **A36. Do accepting an invite and setting a password sign the person in?** — built (task foundation/05 · server/internal/httpapi/auth.go, R-4.5.6 (#a36))
+  This is user-visible flow; the spec does not say.
+  - [x] Yes: login, invite acceptance and password set/reset all create a session and return Me _(recommended, built)_
+  - [ ] No: after accepting or resetting, the person goes to the login page
+  - [ ] Other:
+
+- [ ] **A37. What happens when the mail server refuses an invite email?** — built (task foundation/05 · server/internal/auth/invite.go, R-4.5.10 (#a37))
+  There is no job queue yet.
+  - [x] invite.create fails with 500 and stores nothing (the send happens inside the transaction) _(recommended, built)_
+  - [ ] Store the invite anyway and retry the send later
+  - [ ] Other:
+
+- [ ] **A38. What happens to reset requests over the rate limit?** — built (task foundation/05 · server/internal/auth/reset.go RequestReset, R-4.5.15 (#a38))
+  A 429 that appears only for some emails would reveal which accounts exist.
+  - [x] They still get 202 but are silently dropped (no email is sent) _(recommended, built)_
+  - [ ] They get 429 too_many_attempts
+  - [ ] Other:
+
+- [ ] **A39. Where do links point in single-workspace mode when CRM_PUBLIC_URL is unset?** — built (task foundation/05 · server/internal/auth/origins.go Origin, server/internal/config/config.go, R-4.5.14 (#a39))
+  Task 09 owns the requirement change in config; this task added CRM_PUBLIC_URL as optional.
+  - [x] https://<CRM_BASE_DOMAIN>, until task foundation/09 makes CRM_PUBLIC_URL required in that mode; crmd admin create-workspace refuses without an origin _(recommended, built)_
+  - [ ] crmd serve refuses to start
+  - [ ] Other:
+
+- [ ] **A40. Which sessions does a password reset or set end?** — built (task foundation/05 · server/internal/auth/reset.go password.set, R-4.5.16 (#a40))
+  The password belongs to the global user, not to one workspace.
+  - [x] All of the user's sessions, in every workspace, then a new session is created for the current one _(recommended, built)_
+  - [ ] Only the sessions in the current workspace
+  - [ ] Other:
+
+- [ ] **A41. A password change leaves the user's other password links live, including the first owner's 7-day set-password link** — built (server/internal/auth/reset.go:218)
+  Review (security): Nothing in the spec, decisions or assumptions says whether a password change should end the one-time password links issued before it. I built it so that it does: users.password_version counts password changes, each link records the count it was issued at, and SetPasswordAtVersion is an atomic check. The fix is in server/migrations/00004_auth.sql, queries/auth.sql, queries/users.sql and auth/reset.go. The user sees the effect: old set and reset links answer 404 password_link_invalid.
+  - [x] Any password change, through a link or by accepting an invite, in any workspace, ends every earlier set or reset link (OWASP Forgot Password Cheat Sheet) _(recommended, built)_
+  - [ ] Only the link that was used stops working; the user's other links stay live until they expire
+  - [ ] Other:
+  <!-- review: {"file": "server/internal/auth/reset.go", "lens": "security", "title": "A password change leaves the user's other password links live, including the first owner's 7-day set-password link", "unit": "server-tenancy-auth"} -->
+
+- [ ] **A42. Nothing bounds concurrent argon2id hashing: each sign-in allocates 19 MiB, so a burst of logins can exhaust the VPS's memory** — built (server/internal/auth/session.go:160)
+  Review (performance): The spec says nothing about what a sign-in, invite acceptance or password set should answer when every argon2id hashing slot in the process is busy. It also gives no slot count and no wait time. I built 2 x GOMAXPROCS slots (auth.Config.MaxConcurrentHashes) and a 2-second wait (DefaultHashWait, auth.Config.HashWait). After that wait the request gets 429 too_many_attempts, which is already in SPEC §5.3, and the attempt does not count against the email's limit.
+  - [x] 429 too_many_attempts after a 2 s wait, with 2 x GOMAXPROCS slots _(recommended, built)_
+  - [ ] 503 with a new server_busy code
+  - [ ] Queue without any limit (the current behaviour, which risks running out of memory)
+  - [ ] Other:
+  <!-- review: {"file": "server/internal/auth/session.go", "lens": "performance", "title": "Nothing bounds concurrent argon2id hashing: each sign-in allocates 19 MiB, so a burst of logins can exhaust the VPS's memory", "unit": "server-tenancy-auth"} -->
+
 ## Settled
 
 - A1. Which configuration variables are required at start? → Other: "DB password at least. We should also allow email to be piped to stdout/logs if we don't have it configured." (Wille, 2026-12-14) CRM_DATABASE_URL is required; CRM_SMTP_URL is optional: without it, outgoing emails are written to stdout instead of sent, with a warning at start that email is not configured. CRM_SESSION_KEY stays required (sessions can't be signed without it). (changed from what was built) (Wille Faler, 2026-12-14) → docs/decisions/2026-12-14-configuration-database-required-one-of-base-domain-or-single.md (task foundation/01) (answer task foundation/08)

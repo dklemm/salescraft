@@ -11,8 +11,28 @@ import (
 	"github.com/google/uuid"
 )
 
+const getUser = `-- name: GetUser :one
+SELECT id, email, name, password_hash, locale, created_at, password_version FROM users
+WHERE id = $1
+`
+
+func (q *Queries) GetUser(ctx context.Context, id uuid.UUID) (User, error) {
+	row := q.db.QueryRow(ctx, getUser, id)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Name,
+		&i.PasswordHash,
+		&i.Locale,
+		&i.CreatedAt,
+		&i.PasswordVersion,
+	)
+	return i, err
+}
+
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, name, password_hash, locale, created_at FROM users
+SELECT id, email, name, password_hash, locale, created_at, password_version FROM users
 WHERE email = lower($1)
 `
 
@@ -26,32 +46,36 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.PasswordHash,
 		&i.Locale,
 		&i.CreatedAt,
+		&i.PasswordVersion,
 	)
 	return i, err
 }
 
 const insertUserIfNew = `-- name: InsertUserIfNew :one
 
-INSERT INTO users (id, email, name, locale)
-VALUES ($1, lower($2), $3, $4)
+INSERT INTO users (id, email, name, password_hash, locale)
+VALUES ($1, lower($2), $3, $4, $5)
 ON CONFLICT (email) DO NOTHING
-RETURNING id, email, name, password_hash, locale, created_at
+RETURNING id, email, name, password_hash, locale, created_at, password_version
 `
 
 type InsertUserIfNewParams struct {
-	ID     uuid.UUID
-	Email  string
-	Name   string
-	Locale string
+	ID           uuid.UUID
+	Email        string
+	Name         string
+	PasswordHash *string
+	Locale       string
 }
 
 // Users are global (docs/SPEC.md §4.4): no workspace scopes them. Emails are lower-cased by Postgres.
-// The new user, or no row when a user with this email exists already.
+// The new user, or no row when a user with this email exists already. password_hash is NULL for a
+// user created by an operator, the hash of the password they chose for one accepting an invite.
 func (q *Queries) InsertUserIfNew(ctx context.Context, arg InsertUserIfNewParams) (User, error) {
 	row := q.db.QueryRow(ctx, insertUserIfNew,
 		arg.ID,
 		arg.Email,
 		arg.Name,
+		arg.PasswordHash,
 		arg.Locale,
 	)
 	var i User
@@ -62,6 +86,64 @@ func (q *Queries) InsertUserIfNew(ctx context.Context, arg InsertUserIfNewParams
 		&i.PasswordHash,
 		&i.Locale,
 		&i.CreatedAt,
+		&i.PasswordVersion,
 	)
 	return i, err
+}
+
+const setFirstUserPassword = `-- name: SetFirstUserPassword :execrows
+UPDATE users SET password_hash = $1, password_version = password_version + 1
+WHERE id = $2 AND password_hash IS NULL
+`
+
+type SetFirstUserPasswordParams struct {
+	PasswordHash *string
+	ID           uuid.UUID
+}
+
+// The first password of a user who had none (an invitee accepting): no row when the user set a
+// password meanwhile. Every one-time password link issued before it stops working.
+func (q *Queries) SetFirstUserPassword(ctx context.Context, arg SetFirstUserPasswordParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setFirstUserPassword, arg.PasswordHash, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const setUserNameIfBlank = `-- name: SetUserNameIfBlank :exec
+UPDATE users SET name = $1
+WHERE id = $2 AND name = ''
+`
+
+type SetUserNameIfBlankParams struct {
+	Name string
+	ID   uuid.UUID
+}
+
+// A user without a name (created by an operator without --owner-name) takes the one they give.
+func (q *Queries) SetUserNameIfBlank(ctx context.Context, arg SetUserNameIfBlankParams) error {
+	_, err := q.db.Exec(ctx, setUserNameIfBlank, arg.Name, arg.ID)
+	return err
+}
+
+const setUserPasswordAtVersion = `-- name: SetUserPasswordAtVersion :execrows
+UPDATE users SET password_hash = $1, password_version = password_version + 1
+WHERE id = $2 AND password_version = $3
+`
+
+type SetUserPasswordAtVersionParams struct {
+	PasswordHash    *string
+	ID              uuid.UUID
+	PasswordVersion int32
+}
+
+// A new password set with a one-time link issued at this password version; no row when the password
+// changed since the link was issued.
+func (q *Queries) SetUserPasswordAtVersion(ctx context.Context, arg SetUserPasswordAtVersionParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setUserPasswordAtVersion, arg.PasswordHash, arg.ID, arg.PasswordVersion)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

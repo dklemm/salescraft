@@ -7,8 +7,12 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/chaordic-io/crm/server/internal/auth"
 	"github.com/chaordic-io/crm/server/internal/command"
 	"github.com/chaordic-io/crm/server/internal/httpapi"
+	"github.com/chaordic-io/crm/server/internal/store"
+	"github.com/chaordic-io/crm/server/internal/testutil"
+	"github.com/chaordic-io/crm/server/internal/workspace"
 )
 
 type pingInput struct{}
@@ -17,7 +21,7 @@ type pingOutput struct{}
 
 // No placeholder command ships: the server's registry holds only real commands, and each is exposed.
 func TestCommandsAreMountedUnderV1(t *testing.T) {
-	if Commands() == nil {
+	if Commands(nil) == nil {
 		t.Fatal("no registry")
 	}
 	ping := command.Define(command.Info{Name: "test.ping", Permission: command.PermData},
@@ -46,14 +50,64 @@ func TestCommandsAreMountedUnderV1(t *testing.T) {
 	}
 }
 
-// The workspace commands are exposed; the operator command that creates workspaces is not.
+// The workspace and invite commands are exposed; the operator command that creates workspaces and
+// the sign-in commands (run by the auth service as the person signing in) are not.
 func TestCommandsHoldTheWorkspaceCommands(t *testing.T) {
 	var names []string
-	for _, c := range Commands().All() {
+	for _, c := range Commands(nil).All() {
 		names = append(names, c.Info().Name)
 	}
-	want := []string{"business_line.create", "membership.change_access", "membership.change_role", "membership.remove", "workspace.rename"}
+	want := []string{"business_line.create", "invite.create", "invite.revoke", "membership.change_access", "membership.change_role", "membership.remove", "workspace.rename"}
 	if !slices.Equal(names, want) {
 		t.Errorf("commands %v, want %v", names, want)
+	}
+}
+
+// MountAPI serves /v1 for the workspace the host names: a host that names none is 404
+// workspace_not_found; on a workspace's host, commands and sign-in need a session. Health checks need
+// no workspace.
+func TestMountAPI(t *testing.T) {
+	d := testutil.NewDB(t)
+	st := store.New(d.App)
+	svc := auth.New(&auth.Config{Store: st, Origins: auth.Origins{BaseDomain: "crm.test"}, SessionKey: make([]byte, 32)})
+	out, err := workspace.Create(t.Context(), st, svc, workspace.CreateInput{Slug: testutil.WorkspaceSlug(), Name: "Acme", OwnerEmail: "olive@example.com"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := newFixture(t)
+	f.app.MountAPI(command.NewLayer(st, Commands(svc)), svc)
+	srv := f.server(t)
+	send := func(method, host, path string) (int, string) {
+		t.Helper()
+		req, err := http.NewRequestWithContext(t.Context(), method, srv.URL+path, http.NoBody)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Host = host
+		req.Header.Set("Content-Type", "application/json")
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = resp.Body.Close() }()
+		var p httpapi.Problem
+		_ = json.NewDecoder(resp.Body).Decode(&p) // a body that is no problem leaves the code empty
+		return resp.StatusCode, p.Code
+	}
+	host := out.Workspace.Slug + ".crm.test"
+	for _, tt := range []struct {
+		method, host, path string
+		status             int
+		code               string
+	}{
+		{http.MethodGet, "nowhere.crm.test", "/v1/auth/me", 404, "workspace_not_found"},
+		{http.MethodPost, "crm.test", httpapi.CommandPathPrefix + "workspace.rename", 404, "workspace_not_found"},
+		{http.MethodGet, host, "/v1/auth/me", 401, "unauthenticated"},
+		{http.MethodPost, host, httpapi.CommandPathPrefix + "workspace.rename", 401, "unauthenticated"},
+		{http.MethodGet, "nowhere.crm.test", "/healthz", 200, ""},
+	} {
+		if status, code := send(tt.method, tt.host, tt.path); status != tt.status || code != tt.code {
+			t.Errorf("%s %s%s = %d %q, want %d %q", tt.method, tt.host, tt.path, status, code, tt.status, tt.code)
+		}
 	}
 }

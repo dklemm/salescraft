@@ -9,6 +9,7 @@ package store_test
 
 import (
 	"context"
+	"slices"
 	"testing"
 	"time"
 
@@ -97,6 +98,65 @@ var fixtures = map[string]fixture{
 			})
 		},
 	},
+	"invites": {
+		parents: func(ctx context.Context, q *db.Queries, _ uuid.UUID) (parents, error) {
+			user, err := insertUser(ctx, q)
+			return parents{"users": user}, err
+		},
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			_, err := insertInvite(ctx, q, workspace, p["users"])
+			return err
+		},
+	},
+	"invite_lines": {
+		parents: func(ctx context.Context, q *db.Queries, workspace uuid.UUID) (parents, error) {
+			user, err := insertUser(ctx, q)
+			if err != nil {
+				return nil, err
+			}
+			invite, err := insertInvite(ctx, q, workspace, user)
+			if err != nil {
+				return nil, err
+			}
+			line, err := insertBusinessLine(ctx, q, workspace)
+			return parents{"invites": invite, "business_lines": line}, err
+		},
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			return q.InsertInviteLines(ctx, db.InsertInviteLinesParams{
+				WorkspaceID: workspace, InviteID: p["invites"], Lines: []uuid.UUID{p["business_lines"]},
+			})
+		},
+	},
+	"password_tokens": {
+		parents: func(ctx context.Context, q *db.Queries, _ uuid.UUID) (parents, error) {
+			user, err := insertUser(ctx, q)
+			return parents{"users": user}, err
+		},
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			now := time.Now()
+			return q.InsertPasswordToken(ctx, db.InsertPasswordTokenParams{
+				WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), UserID: p["users"], Purpose: "reset",
+				TokenHash: randomHash(), CreatedAt: now, ExpiresAt: now.Add(time.Hour),
+			})
+		},
+	},
+}
+
+// randomHash is a token hash for a fixture: 32 random bytes.
+func randomHash() []byte {
+	id1, id2 := uuid.Must(uuid.NewRandom()), uuid.Must(uuid.NewRandom())
+	return append(id1[:], id2[:]...)
+}
+
+// insertInvite inserts an invite to the member role (chosen lines) and returns its id.
+func insertInvite(ctx context.Context, q *db.Queries, workspace, invitedBy uuid.UUID) (uuid.UUID, error) {
+	id := uuid.Must(uuid.NewV7())
+	now := time.Now()
+	_, err := q.InsertInvite(ctx, db.InsertInviteParams{
+		WorkspaceID: workspace, ID: id, Email: id.String() + "@example.com", Role: "member", AllLines: false,
+		TokenHash: randomHash(), InvitedBy: invitedBy, CreatedAt: now, ExpiresAt: now.Add(time.Hour),
+	})
+	return id, err
 }
 
 // insertBusinessLine inserts a business line with a unique name in the workspace and returns its id.
@@ -141,10 +201,16 @@ func fixtureFor(t *testing.T, name string) fixture {
 	return f
 }
 
-// globalTables are the tables without workspace data (users, the session lookup); only WithGlobal
-// uses them. Each needs a reason.
+// globalTables are the tables without row-level security (users, the session lookup); only WithGlobal
+// uses them. Each needs a reason. A global table may name a workspace (workspace_id) when it is read
+// before the request's workspace is known; its queries then match the workspace themselves, and a test
+// of its own shows that.
 var globalTables = map[string]string{
 	"users": "a person signs in once and belongs to workspaces through memberships (docs/SPEC.md §1, §4.4)",
+	"sessions": "a session is found by its token before anything else about the request is known; the lookup names the host's workspace too, " +
+		"so a session of A is never valid on B (auth TestSessionOfAnotherWorkspaceIsRejected), and a password reset ends a user's sessions in every workspace",
+	"workspace_slugs": "the directory that resolves a request's host to its workspace, read before the workspace is known: slug and id only, " +
+		"written only by the trigger on workspaces (auth TestWorkspaceDirectory)",
 }
 
 // notAppTables are the tables of the migration tooling, which the app role has no access to.
@@ -190,9 +256,10 @@ func tenantTables(t *testing.T, d *testutil.DB) []table {
 	var tenant []table
 	for _, tbl := range all {
 		switch _, global := globalTables[tbl.name]; {
+		case global:
 		case tbl.key != "":
 			tenant = append(tenant, tbl)
-		case !global && !notAppTables[tbl.name]:
+		case !notAppTables[tbl.name]:
 			t.Errorf("table %s has no workspace_id and is not in globalTables: every table is tenant data or declared global", tbl.name)
 		}
 	}
@@ -216,9 +283,17 @@ func TestEveryTenantTableHasAFixture(t *testing.T) {
 			t.Errorf("fixture %s names no tenant table", name)
 		}
 	}
+	var exists []string
+	rows, err := d.Owner.Query(t.Context(), "SELECT relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relkind = 'r'")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if exists, err = pgx.CollectRows(rows, pgx.RowTo[string]); err != nil {
+		t.Fatal(err)
+	}
 	for name := range globalTables {
-		if listed[name] {
-			t.Errorf("table %s is listed as global but has workspace_id", name)
+		if !slices.Contains(exists, name) {
+			t.Errorf("globalTables lists %s, which does not exist", name)
 		}
 	}
 }

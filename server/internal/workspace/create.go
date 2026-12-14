@@ -5,13 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"net/mail"
-	"regexp"
 	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/chaordic-io/crm/server/internal/command"
+	"github.com/chaordic-io/crm/server/internal/config"
 	"github.com/chaordic-io/crm/server/internal/store"
 	"github.com/chaordic-io/crm/server/internal/store/db"
 )
@@ -21,9 +21,6 @@ const DefaultLocale = "en-US"
 
 // MaxEmail is the longest email address accepted, in bytes (RFC 5321's path limit less the brackets).
 const MaxEmail = 254
-
-// slugPattern is a workspace slug, the subdomain (docs/SPEC.md §4.4; the database checks it too).
-var slugPattern = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$`)
 
 // User is a user as the operator command shows them.
 type User struct {
@@ -63,7 +60,7 @@ type CreateInput struct {
 
 // Validate refuses a malformed slug, a blank name or an owner email that is not a plain address.
 func (in CreateInput) Validate() error {
-	if !slugPattern.MatchString(in.Slug) {
+	if !config.ValidSlug(in.Slug) {
 		return command.Invalid(command.CodeInvalidInput, fmt.Sprintf("slug %q is not lower-case letters, digits and hyphens, 1-63 characters, with no leading or trailing hyphen", in.Slug))
 	}
 	if err := checkName("the workspace name", in.Name, MaxWorkspaceName); err != nil {

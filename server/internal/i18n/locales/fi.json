@@ -1,0 +1,7 @@
+{
+  "invite.subject": "{inviter} kutsui sinut työtilaan {workspace}",
+  "invite.body": "Hei,\n\n{inviter} kutsui sinut liittymään työtilaan {workspace}.\n\nHyväksy kutsu ja valitse salasanasi tämän linkin kautta:\n{link}\n\nLinkki on voimassa 7 päivää, ja sitä voi käyttää vain kerran. Jos et odottanut kutsua, voit jättää tämän viestin huomiotta.\n",
+  "invite.body.account": "Hei,\n\n{inviter} kutsui sinut liittymään työtilaan {workspace}.\n\nSinulla on jo tili, joten hyväksy kutsu avaamalla tämä linkki ja kirjautumalla nykyisellä salasanallasi:\n{link}\n\nLinkki on voimassa 7 päivää, ja sitä voi käyttää vain kerran. Jos et odottanut kutsua, voit jättää tämän viestin huomiotta.\n",
+  "reset.subject": "Salasanan vaihto: {workspace}",
+  "reset.body": "Hei,\n\nTyötilan {workspace} kautta on pyydetty salasanasi vaihtamista. Valitse uusi salasana tämän linkin kautta:\n{link}\n\nLinkki on voimassa tunnin, ja sitä voi käyttää vain kerran. Kun asetat uuden salasanan, kaikki muut istuntosi kirjataan ulos.\n\nJos et itse pyytänyt vaihtoa, voit jättää tämän viestin huomiotta – salasanasi pysyy ennallaan.\n"
+}

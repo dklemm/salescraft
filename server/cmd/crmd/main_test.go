@@ -223,6 +223,20 @@ func TestServeFailsOnBadAddress(t *testing.T) {
 	lastLine(t, stdout.String(), "server failed")
 }
 
+// docs/SPEC.md §4.6: an invalid sender in CRM_SMTP_URL is a configuration problem, reported on stderr
+// naming the variable before anything starts (no log line, no database touched).
+func TestServeRefusesInvalidSender(t *testing.T) {
+	env := testutil.TestEnv()
+	env[config.EnvSMTPURL] = "smtp://mail.example.com:587?from=not-an-address"
+	var stdout, stderr bytes.Buffer
+	if code := run(t.Context(), nil, getenv(env), &stdout, &stderr); code != 1 {
+		t.Errorf("exit code %d, want 1", code)
+	}
+	if !strings.Contains(stderr.String(), config.EnvSMTPURL+": has a from parameter") || stdout.String() != "" {
+		t.Errorf("stdout %q, stderr %q", stdout.String(), stderr.String())
+	}
+}
+
 func TestServeReportsLostTelemetry(t *testing.T) {
 	collector := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusBadRequest) // rejected: the export fails without retries
@@ -360,5 +374,59 @@ func TestStopFitsDockersGracePeriod(t *testing.T) {
 	}
 	if got := flushTimeout(stopped, stopped.Add(time.Second)); got != stopBudget-time.Second {
 		t.Errorf("flushTimeout 1 s after the stop = %s, want %s", got, stopBudget-time.Second)
+	}
+}
+
+// slowSender is an emailSender whose background emails take until done is closed.
+type slowSender struct {
+	done     chan struct{}
+	deadline time.Time // the deadline WaitContext was given
+}
+
+func (s *slowSender) WaitContext(ctx context.Context) bool {
+	s.deadline, _ = ctx.Deadline()
+	select {
+	case <-s.done:
+		return true
+	case <-ctx.Done():
+		return false
+	}
+}
+
+// Emails being sent in the background at the stop (password-reset links answered 202 just before it)
+// are waited for before the store closes and telemetry is flushed, within the stop budget less what
+// the flush keeps for itself (docs/decisions/2026-12-14-sign-in-design-...: "waited for at shutdown").
+func TestServeWaitsForBackgroundEmails(t *testing.T) {
+	logger, logs := testutil.CaptureLogs(t)
+	sent := &slowSender{done: make(chan struct{})}
+	go func() {
+		time.Sleep(50 * time.Millisecond)
+		close(sent.done)
+	}()
+	stopped := time.Now()
+	waitForEmails(t.Context(), logger, sent, stopped)
+	select {
+	case <-sent.done:
+	default:
+		t.Error("returned before the emails were sent")
+	}
+	if want := stopped.Add(stopBudget - flushReserve); sent.deadline.Sub(want).Abs() > 100*time.Millisecond {
+		t.Errorf("waited until %s, want %s", sent.deadline, want)
+	}
+	if len(logs.Records()) != 0 {
+		t.Errorf("logged %v", logs.Records())
+	}
+
+	// An email still unsent when the budget runs out is abandoned, with the one error log.
+	logs.ExpectError("emails still being sent at shutdown were abandoned")
+	stuck := &slowSender{done: make(chan struct{})}
+	stopped = time.Now().Add(-(stopBudget - flushReserve - 100*time.Millisecond))
+	start := time.Now()
+	waitForEmails(t.Context(), logger, stuck, stopped)
+	if took := time.Since(start); took > 2*time.Second {
+		t.Errorf("waited %s past the stop budget", took)
+	}
+	if _, ok := logs.Find("emails still being sent at shutdown were abandoned"); !ok {
+		t.Error("no error logged for the abandoned emails")
 	}
 }

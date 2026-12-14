@@ -23,6 +23,9 @@ const (
 	PermOutreachOverride Permission = "outreach_override"
 	// PermReview: approve or reject Proposals, accept or dismiss Insights.
 	PermReview Permission = "review"
+	// PermAccount: a person's own sign-in: signing in and out, accepting an invite, setting or
+	// resetting their password. Every role holds it; agents never (they use API tokens).
+	PermAccount Permission = "account"
 	// PermOperator: the operator commands of `crmd admin` (create a workspace). No role and no agent
 	// holds it, only crmd itself (ActorSystem); no adapter exposes these commands.
 	PermOperator Permission = "operator"
@@ -31,7 +34,7 @@ const (
 // permissions is every permission a command may require.
 var permissions = map[Permission]bool{
 	PermBilling: true, PermMembers: true, PermAgents: true, PermSettings: true, PermOutreachRules: true,
-	PermData: true, PermOutreachOverride: true, PermReview: true, PermOperator: true,
+	PermData: true, PermOutreachOverride: true, PermReview: true, PermAccount: true, PermOperator: true,
 }
 
 // rolePermissions is the table of docs/SPEC.md §2 for people: the one place it lives. The command
@@ -40,13 +43,13 @@ var permissions = map[Permission]bool{
 var rolePermissions = map[Role]map[Permission]bool{
 	RoleOwner: {
 		PermBilling: true, PermMembers: true, PermAgents: true, PermSettings: true, PermOutreachRules: true,
-		PermData: true, PermOutreachOverride: true, PermReview: true,
+		PermData: true, PermOutreachOverride: true, PermReview: true, PermAccount: true,
 	},
 	RoleAdmin: {
 		PermMembers: true, PermAgents: true, PermSettings: true, PermOutreachRules: true,
-		PermData: true, PermOutreachOverride: true, PermReview: true,
+		PermData: true, PermOutreachOverride: true, PermReview: true, PermAccount: true,
 	},
-	RoleMember: {PermData: true, PermOutreachOverride: true, PermReview: true},
+	RoleMember: {PermData: true, PermOutreachOverride: true, PermReview: true, PermAccount: true},
 }
 
 // agentPermissions is the agent column of docs/SPEC.md §2: everything marked "never" there is the

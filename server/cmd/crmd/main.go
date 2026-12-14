@@ -19,9 +19,9 @@ import (
 	tracenoop "go.opentelemetry.io/otel/trace/noop"
 
 	"github.com/chaordic-io/crm/server/internal/app"
+	"github.com/chaordic-io/crm/server/internal/auth"
 	"github.com/chaordic-io/crm/server/internal/command"
 	"github.com/chaordic-io/crm/server/internal/config"
-	"github.com/chaordic-io/crm/server/internal/httpapi"
 	"github.com/chaordic-io/crm/server/internal/store"
 	"github.com/chaordic-io/crm/server/internal/telemetry"
 	"github.com/chaordic-io/crm/server/internal/workspace"
@@ -46,7 +46,8 @@ Commands:
   help    show this help
 
 Configuration comes from environment variables only: CRM_HTTP_ADDR, CRM_DATABASE_URL,
-CRM_DATABASE_OWNER_URL, CRM_BASE_DOMAIN, CRM_SINGLE_WORKSPACE, CRM_SMTP_URL, CRM_SESSION_KEY, OTEL_EXPORTER_OTLP_ENDPOINT.
+CRM_DATABASE_OWNER_URL, CRM_BASE_DOMAIN, CRM_SINGLE_WORKSPACE, CRM_PUBLIC_URL, CRM_SMTP_URL, CRM_SESSION_KEY,
+OTEL_EXPORTER_OTLP_ENDPOINT.
 `
 
 const adminUsage = `usage: crmd admin <command>
@@ -55,7 +56,8 @@ Commands:
   migrate   apply the pending database migrations (needs only CRM_DATABASE_OWNER_URL)
   create-workspace --slug <slug> --name <name> --owner-email <email> [--owner-name <name>]
             create a workspace and its first owner, and print the owner's one-time link to set
-            their password (needs only CRM_DATABASE_URL)
+            their password (needs CRM_DATABASE_URL, and CRM_BASE_DOMAIN or CRM_SINGLE_WORKSPACE
+            with CRM_PUBLIC_URL for the link)
 `
 
 func main() {
@@ -82,7 +84,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stdout,
 		}
 		return serve(ctx, getenv, stdout, stderr)
 	case "admin":
-		return admin(ctx, args, getenv, stdout, stderr, workspace.NoSetPasswordLinks{})
+		return admin(ctx, args, getenv, stdout, stderr, nil)
 	case "help", "-h", "--help":
 		_, _ = fmt.Fprint(stdout, usage)
 		return 0
@@ -128,8 +130,13 @@ func serve(ctx context.Context, getenv func(string) string, stdout, stderr io.Wr
 	code := 0
 	ready := app.ReadinessCheck{Name: "database", Check: st.Ping}
 	server := app.New(&cfg, logger, tel, ready)
-	// Until sign-in exists (task foundation/05) no request is authenticated.
-	server.MountCommands(command.NewLayer(st, app.Commands(), command.WithTracerProvider(tel.TracerProvider)), httpapi.Unauthenticated)
+	authSvc, err := newAuth(ctx, &cfg, st, logger, tel, stdout)
+	if err != nil {
+		logger.ErrorContext(ctx, "email not ready", "error", err.Error())
+		flush(ctx, logger, tel, time.Now())
+		return 1
+	}
+	server.MountAPI(command.NewLayer(st, app.Commands(authSvc), command.WithTracerProvider(tel.TracerProvider)), authSvc)
 	if err := server.Run(ctx); err != nil {
 		logger.ErrorContext(ctx, "server failed", "error", err.Error())
 		code = 1
@@ -139,10 +146,45 @@ func serve(ctx context.Context, getenv func(string) string, stdout, stderr io.Wr
 	if !notStopped() {
 		stopped = <-stoppedAt
 	}
+	waitForEmails(ctx, logger, authSvc, stopped)
 	if !flush(ctx, logger, tel, stopped) {
 		code = 1
 	}
 	return code
+}
+
+// newAuth is sign-in: sessions signed with the session key, links to the workspaces' origins, and
+// email over SMTP, or written to stdout when CRM_SMTP_URL is unset.
+func newAuth(ctx context.Context, cfg *config.Config, st *store.Store, logger *slog.Logger, tel *telemetry.Telemetry, stdout io.Writer) (*auth.Service, error) {
+	origins := auth.Origins(cfg.LinkOrigin())
+	mailer, err := auth.NewMailer(ctx, cfg.SMTPURL.Reveal(), origins.DefaultFrom(), stdout, logger)
+	if err != nil {
+		return nil, fmt.Errorf("email: %w", err)
+	}
+	return auth.New(&auth.Config{
+		Store: st, Origins: origins, Mailer: mailer, SessionKey: cfg.SessionKey.Bytes(),
+		Logger: logger, TracerProvider: tel.TracerProvider,
+	}), nil
+}
+
+// flushReserve is the part of the stop budget kept for the telemetry flush: the emails still being sent
+// in the background get what the graceful shutdown left, less this.
+const flushReserve = time.Second
+
+// emailSender sends emails in the background (auth.Service: password-reset links).
+type emailSender interface {
+	WaitContext(ctx context.Context) bool
+}
+
+// waitForEmails waits for the emails still being sent in the background, before the store closes and
+// telemetry is flushed, within the stop budget less flushReserve. Emails still unsent then are lost: a
+// real failure, logged at error level so that it is exported with the flush.
+func waitForEmails(ctx context.Context, logger *slog.Logger, sender emailSender, stopped time.Time) {
+	waitCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), flushTimeout(stopped, time.Now())-flushReserve)
+	defer cancel()
+	if !sender.WaitContext(waitCtx) {
+		logger.ErrorContext(ctx, "emails still being sent at shutdown were abandoned")
+	}
 }
 
 // flush exports what telemetry holds, within what is left of the stop budget; false when that fails.
@@ -171,7 +213,8 @@ func startStore(ctx context.Context, cfg *config.Config, logger *slog.Logger, te
 	return st, nil
 }
 
-// admin runs an operator command. links issues the new owner's set-password link (create-workspace).
+// admin runs an operator command. links issues the new owner's set-password link (create-workspace);
+// nil means the auth package's, to the origin the environment configures.
 func admin(ctx context.Context, args []string, getenv func(string) string, stdout, stderr io.Writer, links workspace.SetPasswordLinks) int {
 	if len(args) == 0 {
 		_, _ = fmt.Fprint(stderr, adminUsage)
@@ -227,6 +270,12 @@ func createWorkspace(ctx context.Context, args []string, getenv func(string) str
 		_, _ = fmt.Fprintf(stderr, "crmd admin create-workspace: %s required, and nothing else\n\n%s", strings.Join(missing, ", "), adminUsage)
 		return 2
 	}
+	if single := getenv(config.EnvSingleWorkspace); single != "" && in.Slug != single {
+		// Every request goes to the single workspace (R-4.5.9): another one could never be reached,
+		// nor its owner's set-password link used.
+		_, _ = fmt.Fprintf(stderr, "crmd: --slug must be %s (%s) in self-hosting mode\n", config.EnvSingleWorkspace, single)
+		return 1
+	}
 	dbURL, err := config.LoadDatabaseURL(getenv)
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "crmd: %v\n", err)
@@ -238,6 +287,12 @@ func createWorkspace(ctx context.Context, args []string, getenv func(string) str
 		return 1
 	}
 	defer st.Close()
+	if links == nil {
+		if links, err = authLinks(getenv, st); err != nil {
+			_, _ = fmt.Fprintf(stderr, "crmd: %v\n", err)
+			return 1
+		}
+	}
 	out, err := workspace.Create(ctx, st, links, in)
 	if expected, ok := errors.AsType[*command.Error](err); ok {
 		_, _ = fmt.Fprintf(stderr, "crmd: %v\n", expected)
@@ -249,6 +304,15 @@ func createWorkspace(ctx context.Context, args []string, getenv func(string) str
 	}
 	printCreated(stdout, &out)
 	return 0
+}
+
+// authLinks issues set-password links to the origin the environment configures (config.LoadLinkOrigin).
+func authLinks(getenv func(string) string, st *store.Store) (workspace.SetPasswordLinks, error) {
+	origin, err := config.LoadLinkOrigin(getenv)
+	if err != nil {
+		return nil, err //nolint:wrapcheck // a configuration error, reported as it is
+	}
+	return auth.New(&auth.Config{Store: st, Origins: auth.Origins(origin)}), nil
 }
 
 // printCreated reports a created workspace. The set-password link is a secret for the owner alone.
@@ -265,6 +329,6 @@ func printCreated(w io.Writer, out *workspace.CreateOutput) {
 	case out.Owner.HasPassword:
 		_, _ = fmt.Fprintln(w, "the owner signs in with the password they already have")
 	default:
-		_, _ = fmt.Fprintln(w, "no set-password link was issued: this build has no password sign-in yet")
+		_, _ = fmt.Fprintln(w, "no set-password link was issued")
 	}
 }

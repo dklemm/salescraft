@@ -1,0 +1,45 @@
+package auth
+
+import (
+	"context"
+
+	"github.com/google/uuid"
+
+	"github.com/chaordic-io/crm/server/internal/command"
+)
+
+// DummyPassword is the password dummyHash hashes.
+const DummyPassword = dummyPassword
+
+// RunPasswordSet runs password.set directly, past SetPassword's checks, for the tests of the command's
+// own refusals.
+func (s *Service) RunPasswordSet(ctx context.Context, actor *command.Actor, tokenID uuid.UUID, hash string) error {
+	_, err := run[sessionOutput](ctx, s, actor, "password.set", passwordSetInput{TokenID: tokenID, PasswordHash: hash})
+	return err
+}
+
+// RunInviteAcceptAsNewUser runs invite.accept directly as a new user with this id, past AcceptInvite's
+// lookup of the email, as when the email got an account between the lookup and the command.
+func (s *Service) RunInviteAcceptAsNewUser(ctx context.Context, actor *command.Actor, inviteID, userID uuid.UUID, hash string) error {
+	_, err := run[sessionOutput](ctx, s, actor, "invite.accept", acceptInput{InviteID: inviteID, UserID: userID, NewUser: true, PasswordHash: hash})
+	return err
+}
+
+// RunInviteAcceptAsExistingUser runs invite.accept directly as the existing user with this id, setting
+// this password hash, past AcceptInvite's lookup, as when the user had no password at the lookup.
+func (s *Service) RunInviteAcceptAsExistingUser(ctx context.Context, actor *command.Actor, inviteID, userID uuid.UUID, hash string) error {
+	_, err := run[sessionOutput](ctx, s, actor, "invite.accept", acceptInput{InviteID: inviteID, UserID: userID, PasswordHash: hash})
+	return err
+}
+
+// HoldHashSlots takes every hashing slot, as a burst of sign-ins would, until release is called.
+func (s *Service) HoldHashSlots() (release func()) {
+	for range cap(s.hashSlots) {
+		s.hashSlots <- struct{}{}
+	}
+	return func() {
+		for range cap(s.hashSlots) {
+			<-s.hashSlots
+		}
+	}
+}

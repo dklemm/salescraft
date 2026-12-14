@@ -112,6 +112,8 @@ func TestLoadErrors(t *testing.T) {
 		{"single workspace trailing hyphen", config.EnvSingleWorkspace, "acme-", "not a workspace slug"},
 		{"smtp missing", config.EnvSMTPURL, "", "is required"},
 		{"smtp wrong scheme", config.EnvSMTPURL, "http://mail.example.com", "smtp or smtps URL"},
+		{"smtp sender not an address", config.EnvSMTPURL, "smtp://mail:587?from=not-an-address", "from parameter"},
+		{"smtp sender with a line break", config.EnvSMTPURL, "smtp://mail:587?from=a%40b.c%0d%0aBcc:%20d%40e.f", "from parameter"},
 		{"session key missing", config.EnvSessionKey, "", "is required"},
 		{"session key not base64", config.EnvSessionKey, "not base64 !!", "is not base64"},
 		{"session key too short", config.EnvSessionKey, base64.StdEncoding.EncodeToString([]byte("short")), "too short"},
@@ -162,7 +164,7 @@ func TestRedactedForms(t *testing.T) {
 	}
 	want := "config{http_addr=:8080 database_url=postgres://crm_app:xxxxx@db:5432/crm?[REDACTED] " +
 		"database_owner_url=postgres://crm_owner:xxxxx@db:5432/crm " +
-		"base_domain=crm.example.com single_workspace= smtp_url=smtp://mailer:xxxxx@mail.example.com:587 " +
+		"base_domain=crm.example.com single_workspace= public_url= smtp_url=smtp://mailer:xxxxx@mail.example.com:587 " +
 		"session_key=[REDACTED] otlp_endpoint=}"
 	if got := cfg.String(); got != want {
 		t.Errorf("String() =\n%s\nwant\n%s", got, want)
@@ -328,5 +330,106 @@ func TestLoadDatabaseURL(t *testing.T) {
 	var fe *config.FieldError
 	if !errors.As(err, &fe) || fe.Var != config.EnvDatabaseURL {
 		t.Errorf("LoadDatabaseURL without CRM_DATABASE_URL: %v", err)
+	}
+}
+
+// CRM_PUBLIC_URL is an http:// or https:// origin (docs/SPEC.md §4.6): scheme, host and port only.
+func TestLoadPublicURL(t *testing.T) {
+	for raw, want := range map[string]string{
+		"":                         "",
+		"https://crm.example.com":  "https://crm.example.com",
+		"https://crm.example.com/": "https://crm.example.com",
+		"http://localhost:8080":    "http://localhost:8080",
+		"http://127.0.0.1:8080":    "http://127.0.0.1:8080",
+	} {
+		env := validEnv()
+		env[config.EnvPublicURL] = raw
+		cfg, err := config.Load(getenv(env))
+		if err != nil || cfg.PublicURL != want {
+			t.Errorf("%q: %q, %v; want %q", raw, cfg.PublicURL, err, want)
+		}
+	}
+	for _, raw := range []string{"crm.example.com", "ftp://crm.example.com", "https://", "https://crm.example.com/app", "https://u:p@crm.example.com", "https://crm.example.com?x=1", "https://CRM.example.com", "https://crm.example.com#x"} {
+		env := validEnv()
+		env[config.EnvPublicURL] = raw
+		var fe *config.FieldError
+		if _, err := config.Load(getenv(env)); !errors.As(err, &fe) || fe.Var != config.EnvPublicURL {
+			t.Errorf("%q: %v", raw, err)
+		}
+	}
+}
+
+// crmd admin create-workspace needs the origin of the set-password link: the base domain, or the
+// single workspace with its public URL.
+func TestLoadLinkOrigin(t *testing.T) {
+	ok := []map[string]string{
+		{config.EnvBaseDomain: "crm.example.com"},
+		{config.EnvSingleWorkspace: "acme", config.EnvPublicURL: "https://crm.example.com/"},
+	}
+	for _, env := range ok {
+		o, err := config.LoadLinkOrigin(getenv(env))
+		if err != nil || o.BaseDomain != env[config.EnvBaseDomain] || o.SingleWorkspace != env[config.EnvSingleWorkspace] {
+			t.Errorf("%v: %+v, %v", env, o, err)
+		}
+	}
+	for _, env := range []map[string]string{
+		{},
+		{config.EnvSingleWorkspace: "acme"},
+		{config.EnvBaseDomain: "Not A Domain"},
+		{config.EnvSingleWorkspace: "-acme", config.EnvPublicURL: "https://crm.example.com"},
+		{config.EnvBaseDomain: "crm.example.com", config.EnvPublicURL: "crm.example.com"},
+	} {
+		if _, err := config.LoadLinkOrigin(getenv(env)); err == nil {
+			t.Errorf("%v accepted", env)
+		}
+	}
+}
+
+// CRM_SMTP_URL's from parameter, the sender, is checked at start with everything else (docs/SPEC.md
+// §4.6): a valid one is accepted, an invalid one is reported naming the variable and never the URL,
+// which can hold a password.
+func TestLoadSMTPSender(t *testing.T) {
+	env := validEnv()
+	env[config.EnvSMTPURL] = "smtp://u:smtp-secret@mail:587?from=CRM%20%3Ccrm%40example.com%3E"
+	if _, err := config.Load(getenv(env)); err != nil {
+		t.Errorf("a valid sender: %v", err)
+	}
+	env[config.EnvSMTPURL] = "smtp://u:smtp-secret@mail:587?from=nobody"
+	_, err := config.Load(getenv(env))
+	var fe *config.FieldError
+	if !errors.As(err, &fe) || fe.Var != config.EnvSMTPURL || strings.Contains(err.Error(), "smtp-secret") || strings.Contains(err.Error(), "nobody") {
+		t.Errorf("an invalid sender: %v", err)
+	}
+}
+
+// The slug rule (docs/SPEC.md §4.4), shared by the configuration, workspace creation and host
+// resolution: 1 to 63 lower-case letters, digits and hyphens, no hyphen at either end.
+func TestValidSlug(t *testing.T) {
+	rapid.Check(t, func(t *rapid.T) {
+		s := rapid.StringMatching(`[a-z0-9-]{0,70}`).Draw(t, "s")
+		want := len(s) >= 1 && len(s) <= 63 && s[0] != '-' && s[len(s)-1] != '-'
+		if got := config.ValidSlug(s); got != want {
+			t.Fatalf("ValidSlug(%q) = %v, want %v", s, got, want)
+		}
+	})
+	for _, bad := range []string{"Acme", "acme corp", "acme.corp", "ac_me"} {
+		if config.ValidSlug(bad) {
+			t.Errorf("%q accepted", bad)
+		}
+	}
+}
+
+// The link-origin rule: a base domain, or a single workspace with a public URL.
+func TestLinkOriginValidate(t *testing.T) {
+	for o, want := range map[config.LinkOrigin]error{
+		{BaseDomain: "crm.example.com"}:                                 nil,
+		{SingleWorkspace: "acme", PublicURL: "https://crm.example.com"}: nil,
+		{SingleWorkspace: "acme"}:                                       config.ErrNoLinkOrigin,
+		{PublicURL: "https://crm.example.com"}:                          config.ErrNoLinkOrigin,
+		{}:                                                              config.ErrNoLinkOrigin,
+	} {
+		if err := o.Validate(); !errors.Is(err, want) || (want == nil) != (err == nil) {
+			t.Errorf("%+v: %v, want %v", o, err, want)
+		}
 	}
 }
