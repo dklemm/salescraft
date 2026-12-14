@@ -367,6 +367,86 @@ func (q *Queries) ListInviteLines(ctx context.Context, arg ListInviteLinesParams
 	return items, nil
 }
 
+const listLinesOfInvites = `-- name: ListLinesOfInvites :many
+SELECT invite_id, business_line_id FROM invite_lines
+WHERE workspace_id = $1 AND invite_id = ANY ($2::uuid[])
+ORDER BY invite_id, business_line_id
+`
+
+type ListLinesOfInvitesParams struct {
+	WorkspaceID uuid.UUID
+	InviteIds   []uuid.UUID
+}
+
+type ListLinesOfInvitesRow struct {
+	InviteID       uuid.UUID
+	BusinessLineID uuid.UUID
+}
+
+// The chosen lines of the given invites (those ListOpenInvites returned). By id, not by the open state
+// again: an invite revoked or accepted between the two statements (each sees its own snapshot) still
+// finds its lines, so no invite is listed with chosen access and no lines.
+func (q *Queries) ListLinesOfInvites(ctx context.Context, arg ListLinesOfInvitesParams) ([]ListLinesOfInvitesRow, error) {
+	rows, err := q.db.Query(ctx, listLinesOfInvites, arg.WorkspaceID, arg.InviteIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListLinesOfInvitesRow
+	for rows.Next() {
+		var i ListLinesOfInvitesRow
+		if err := rows.Scan(&i.InviteID, &i.BusinessLineID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOpenInvites = `-- name: ListOpenInvites :many
+SELECT workspace_id, id, email, role, all_lines, token_hash, invited_by, created_at, expires_at, accepted_at, accepted_by, revoked_at FROM invites
+WHERE workspace_id = $1 AND accepted_at IS NULL AND revoked_at IS NULL
+ORDER BY created_at DESC, id DESC
+`
+
+// The workspace's invites that were neither accepted nor revoked, expired ones included (they can
+// still be revoked), newest first.
+func (q *Queries) ListOpenInvites(ctx context.Context, workspaceID uuid.UUID) ([]Invite, error) {
+	rows, err := q.db.Query(ctx, listOpenInvites, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Invite
+	for rows.Next() {
+		var i Invite
+		if err := rows.Scan(
+			&i.WorkspaceID,
+			&i.ID,
+			&i.Email,
+			&i.Role,
+			&i.AllLines,
+			&i.TokenHash,
+			&i.InvitedBy,
+			&i.CreatedAt,
+			&i.ExpiresAt,
+			&i.AcceptedAt,
+			&i.AcceptedBy,
+			&i.RevokedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockInvite = `-- name: LockInvite :one
 SELECT workspace_id, id, email, role, all_lines, token_hash, invited_by, created_at, expires_at, accepted_at, accepted_by, revoked_at FROM invites
 WHERE workspace_id = $1 AND id = $2

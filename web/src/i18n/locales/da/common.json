@@ -1,0 +1,25 @@
+{
+  "appName": "CRM",
+  "loading": "Indlæser …",
+  "save": "Gem",
+  "cancel": "Annuller",
+  "errors": {
+    "generic": "Noget gik galt. Prøv igen.",
+    "genericWithReference": "Noget gik galt. Prøv igen. Reference: {traceId}",
+    "invalidInput": "Tjek dine oplysninger, og prøv igen.",
+    "network": "Serveren kan ikke nås. Tjek din forbindelse, og prøv igen.",
+    "forbidden": "Du har ikke tilladelse til at gøre det.",
+    "versionConflict": "En anden har ændret dette i mellemtiden. Genindlæs siden, og prøv igen.",
+    "workspaceNotFound": "Der er ikke noget arbejdsområde på denne adresse.",
+    "unauthenticated": "Din session er udløbet. Log ind igen."
+  },
+  "roles": {
+    "owner": "Ejer",
+    "admin": "Administrator",
+    "member": "Medlem"
+  },
+  "access": {
+    "allLines": "Alle forretningsområder",
+    "lineCount": "{count, plural, one {# forretningsområde} other {# forretningsområder}}"
+  }
+}

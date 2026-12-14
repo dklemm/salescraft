@@ -1,0 +1,46 @@
+{
+  "title": "Medlemmer",
+  "list": {
+    "title": "Teamet",
+    "role": "Rolle",
+    "roleLabel": "Rolle:",
+    "access": "Forretningsområder",
+    "accessLabel": "Forretningsområder:",
+    "you": "(deg)"
+  },
+  "edit": {
+    "button": "Rediger",
+    "label": "Rediger {name}",
+    "title": "Rolle og tilgang for {name}"
+  },
+  "invite": {
+    "title": "Inviter noen",
+    "email": "E-postadresse",
+    "role": "Rolle",
+    "submit": "Send invitasjon",
+    "sent": "Invitasjonen er sendt til {email}.",
+    "alreadyMember": "{email} er allerede medlem."
+  },
+  "access": {
+    "legend": "Forretningsområder",
+    "all": "Alle forretningsområder, også fremtidige",
+    "chosen": "Bare valgte forretningsområder",
+    "noLines": "Det finnes ingen forretningsområder ennå.",
+    "fixedForRole": "Eiere og administratorer har alltid tilgang til alle forretningsområder."
+  },
+  "invites": {
+    "title": "Åpne invitasjoner",
+    "empty": "Ingen åpne invitasjoner.",
+    "expires": "Utløper {date}",
+    "expired": "Utløpt",
+    "revoke": "Trekk tilbake",
+    "revokeLabel": "Trekk tilbake invitasjonen til {email}",
+    "revoked": "Invitasjonen til {email} er trukket tilbake."
+  },
+  "errors": {
+    "lastOwner": "Et arbeidsområde må ha minst én eier. Gjør noen andre til eier først.",
+    "lineNotFound": "Et av de valgte forretningsområdene finnes ikke lenger.",
+    "memberGone": "Denne personen er ikke lenger medlem.",
+    "inviteGone": "Invitasjonen er ikke lenger åpen."
+  }
+}

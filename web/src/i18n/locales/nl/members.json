@@ -1,0 +1,46 @@
+{
+  "title": "Leden",
+  "list": {
+    "title": "Je team",
+    "role": "Rol",
+    "roleLabel": "Rol:",
+    "access": "Bedrijfsonderdelen",
+    "accessLabel": "Bedrijfsonderdelen:",
+    "you": "(jij)"
+  },
+  "edit": {
+    "button": "Bewerken",
+    "label": "{name} bewerken",
+    "title": "Rol en toegang van {name}"
+  },
+  "invite": {
+    "title": "Iemand uitnodigen",
+    "email": "E-mailadres",
+    "role": "Rol",
+    "submit": "Uitnodiging versturen",
+    "sent": "Uitnodiging verstuurd naar {email}.",
+    "alreadyMember": "{email} is al lid."
+  },
+  "access": {
+    "legend": "Bedrijfsonderdelen",
+    "all": "Alle bedrijfsonderdelen, ook toekomstige",
+    "chosen": "Alleen gekozen bedrijfsonderdelen",
+    "noLines": "Er zijn nog geen bedrijfsonderdelen.",
+    "fixedForRole": "Eigenaren en beheerders hebben altijd toegang tot alle bedrijfsonderdelen."
+  },
+  "invites": {
+    "title": "Openstaande uitnodigingen",
+    "empty": "Geen openstaande uitnodigingen.",
+    "expires": "Verloopt op {date}",
+    "expired": "Verlopen",
+    "revoke": "Intrekken",
+    "revokeLabel": "Uitnodiging voor {email} intrekken",
+    "revoked": "Uitnodiging voor {email} ingetrokken."
+  },
+  "errors": {
+    "lastOwner": "Een werkruimte heeft minstens één eigenaar nodig. Maak eerst iemand anders eigenaar.",
+    "lineNotFound": "Een van de gekozen bedrijfsonderdelen bestaat niet meer.",
+    "memberGone": "Deze persoon is geen lid meer.",
+    "inviteGone": "Deze uitnodiging staat niet meer open."
+  }
+}

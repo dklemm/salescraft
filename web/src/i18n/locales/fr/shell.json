@@ -1,0 +1,25 @@
+{
+  "lineSwitcher": {
+    "label": "Pôle d’activité",
+    "all": "Tous les pôles d’activité",
+    "none": "Aucun pôle d’activité pour l’instant"
+  },
+  "userMenu": {
+    "label": "Menu du compte",
+    "language": "Langue",
+    "logout": "Se déconnecter"
+  },
+  "nav": {
+    "label": "Navigation principale",
+    "home": "Accueil",
+    "members": "Membres"
+  },
+  "home": {
+    "title": "Bienvenue, {name}",
+    "empty": "Il n’y a encore rien ici."
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "home": "Retour à l’accueil"
+  }
+}

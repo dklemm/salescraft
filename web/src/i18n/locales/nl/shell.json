@@ -1,0 +1,25 @@
+{
+  "lineSwitcher": {
+    "label": "Bedrijfsonderdeel",
+    "all": "Alle onderdelen",
+    "none": "Nog geen bedrijfsonderdelen"
+  },
+  "userMenu": {
+    "label": "Accountmenu",
+    "language": "Taal",
+    "logout": "Uitloggen"
+  },
+  "nav": {
+    "label": "Hoofdmenu",
+    "home": "Start",
+    "members": "Leden"
+  },
+  "home": {
+    "title": "Welkom, {name}",
+    "empty": "Hier staat nog niets."
+  },
+  "notFound": {
+    "title": "Pagina niet gevonden",
+    "home": "Naar de startpagina"
+  }
+}

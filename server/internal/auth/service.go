@@ -128,10 +128,10 @@ func New(cfg *Config) *Service {
 	return s
 }
 
-// Commands are the auth commands adapters expose (invite.create, invite.revoke). s may be nil where
-// only their definitions are needed (the OpenAPI document).
+// Commands are the auth commands adapters expose (invite.create, invite.revoke, user.set_locale). s
+// may be nil where only their definitions are needed (the OpenAPI document).
 func Commands(s *Service) []command.Command {
-	return []command.Command{inviteCreate(s), inviteRevoke(s)}
+	return []command.Command{inviteCreate(s), inviteRevoke(s), userSetLocale}
 }
 
 // ownCommands are the commands only the service runs, each as the person signing in.

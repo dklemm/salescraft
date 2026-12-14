@@ -1,0 +1,25 @@
+{
+  "lineSwitcher": {
+    "label": "Forretningsområde",
+    "all": "Alle områder",
+    "none": "Ingen forretningsområder ennå"
+  },
+  "userMenu": {
+    "label": "Kontomeny",
+    "language": "Språk",
+    "logout": "Logg ut"
+  },
+  "nav": {
+    "label": "Hovedmeny",
+    "home": "Start",
+    "members": "Medlemmer"
+  },
+  "home": {
+    "title": "Velkommen, {name}",
+    "empty": "Det er ingenting her ennå."
+  },
+  "notFound": {
+    "title": "Fant ikke siden",
+    "home": "Gå til startsiden"
+  }
+}

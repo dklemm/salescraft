@@ -24,7 +24,7 @@ Open for Wille: ~36 assumptions (flag A17/A18 secrets in the event log, A39 moot
 ## In progress
 
 - Build loop (second run) building foundation/06–10. If the session died mid-run: `discipline tasks list`,
-  inspect uncommitted changes, resume with Workflow resumeFromRunId (the run id is in the session's output).
+  inspect uncommitted changes, resume with Workflow resumeFromRunId wf_f026f61c-646.
 
 ## Goal of this branch
 

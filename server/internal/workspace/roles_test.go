@@ -16,7 +16,7 @@ func TestRoleEnumsListTheRoles(t *testing.T) {
 	for i, r := range command.Roles {
 		want[i] = string(r)
 	}
-	for _, typ := range []reflect.Type{reflect.TypeFor[workspace.Membership](), reflect.TypeFor[workspace.ChangeRoleInput]()} {
+	for _, typ := range []reflect.Type{reflect.TypeFor[workspace.Membership](), reflect.TypeFor[workspace.ChangeRoleInput](), reflect.TypeFor[workspace.ChangeInput]()} {
 		f, ok := typ.FieldByName("Role")
 		if !ok {
 			t.Fatalf("%s has no Role field", typ)

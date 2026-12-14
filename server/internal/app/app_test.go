@@ -348,3 +348,31 @@ func TestRun(t *testing.T) {
 		t.Errorf("Run on a bad address = %v", err)
 	}
 }
+
+// R-4.2.1: the web app answers every GET the server has no route for; /v1 paths and the health checks keep
+// their own answers.
+func TestMountWebUI(t *testing.T) {
+	f := newFixture(t)
+	f.app.MountWebUI(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = io.WriteString(w, "the app")
+	}))
+	srv := f.server(t)
+	for _, tt := range []struct {
+		path   string
+		status int
+		body   string
+	}{
+		{"/login", http.StatusOK, "the app"},
+		{"/", http.StatusOK, "the app"},
+		{"/v1extra", http.StatusOK, "the app"},
+		{"/healthz", http.StatusOK, "ok"},
+		{"/v1", http.StatusNotFound, `"code":"not_found"`},
+		{"/v1/nothing", http.StatusNotFound, `"code":"not_found"`},
+	} {
+		resp := get(t, srv.URL+tt.path, nil)
+		if resp.StatusCode != tt.status || !strings.Contains(resp.Body, tt.body) {
+			t.Errorf("GET %s = %d %q, want %d %q", tt.path, resp.StatusCode, resp.Body, tt.status, tt.body)
+		}
+	}
+}

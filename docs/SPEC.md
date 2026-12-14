@@ -68,7 +68,7 @@ a test, as the proposal that builds an area writes them down; until then section
 | Work with CRM data (people, organisations, leads, deals, activities, notes, lists) in lines they can access | ✓ | ✓ | ✓ | per policy |
 | Override a denied outreach command, with a reason | ✓ | ✓ | ✓ | never |
 | Approve or reject Proposals, accept or dismiss Insights | ✓ | ✓ | ✓ | never |
-| Their own account: sign in and out, accept an invite, reset or set their password (permission `account`; assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a35) | ✓ | ✓ | ✓ | never |
+| Their own account: sign in and out, accept an invite, reset or set their password, choose their language (`user.set_locale`; assumed 2026-12-14, not confirmed) (permission `account`; assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a35) | ✓ | ✓ | ✓ | never |
 
 - **Access per business line** for members and agents: either **all business lines** (including ones
   created later) or a **chosen set** of one or more. Shared people and organisations stay visible, but
@@ -83,7 +83,8 @@ a test, as the proposal that builds an area writes them down; until then section
   authorisation chain (§3.12).
 
 **Rules** (commands `workspace.rename`, `business_line.create`, `membership.change_role`,
-`membership.change_access`, `membership.remove`; package `server/internal/workspace`):
+`membership.change_access`, `membership.change`, `membership.remove`; package
+`server/internal/workspace`):
 
 - **R-2.1** Workspace settings and business lines (permission `settings`) and users, memberships, roles
   and line access (`members`) are for owners and admins. Members, and agents whatever their role, are
@@ -96,6 +97,9 @@ a test, as the proposal that builds an area writes them down; until then section
   set of one or more of the workspace's lines (`membership.change_access`). Only a member's access can
   be narrowed: for owners and admins it is `422 access_fixed_for_role`; a line that is not the
   workspace's is `404 business_line_not_found`.
+  `membership.change` sets role and access together in one transaction, under the rules of both
+  commands: both apply or neither, so a member demoted and restricted at once never holds all lines
+  in between (assumed 2026-12-14, not confirmed).
 - **R-2.4** `membership.remove` takes a user out of the workspace: admins remove members and admins,
   only an owner removes an owner. The membership is deleted and the event records it; the user and what
   they did stay (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a20).
@@ -113,7 +117,14 @@ a test, as the proposal that builds an area writes them down; until then section
 - Queries (Go, `workspace.Reader`): the current workspace; the members with their role and access,
   readable by every member and agent of the workspace (assumed 2026-12-14, not confirmed;
   docs/assumptions/foundation.md#a21); the business lines the reader may work in. Their REST routes
-  come with sign-in (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a24).
+  come with sign-in (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a24):
+  `GET /v1/members` (`{members}`), `GET /v1/business-lines` (`{businessLines}`) and `GET /v1/invites`
+  (`{invites}`: the invites neither accepted nor revoked, expired ones included, newest first; owners
+  and admins only, others `403 forbidden`; assumed 2026-12-14, not
+  confirmed). Their answers carry `Cache-Control: no-store`.
+- `user.set_locale` (`locale`, one of §5.2) sets the signed-in person's own locale, in every
+  workspace: the web app's language and that of the emails sent to them (R-4.5.10). The event is
+  written in the workspace of the request.
 
 ## 3. Domain rules
 
@@ -363,12 +374,30 @@ See `docs/decisions/2026-12-14-working-method-set-up-with-discipline-0-6-0.md` f
 
 - **Server:** Go; chi + huma (OpenAPI from code); pgx + sqlc; goose migrations; River (jobs on Postgres);
   the official Go MCP SDK. One binary (`crmd`): HTTP API, MCP, ingest, jobs, the SPA embedded.
-- **Web:** React + Vite + strict TypeScript; generated client (openapi-typescript + openapi-fetch);
+- **Web:** React + Vite + strict TypeScript; generated client (openapi-typescript + openapi-fetch,
+  `web/src/api/generated/`, `make gen`);
   TanStack Query; dnd-kit; i18next with ICU messages; Radix primitives.
 - **Data:** Postgres (data, event log, job queue); SMTP for invites and password resets.
 - **One source of truth for contracts:** commands and queries are defined once in Go; the OpenAPI spec
   and the MCP tool schemas are generated from them; the TypeScript client from the OpenAPI spec. The
   public API is versioned (`/v1`) and changes only compatibly; the gate checks for breaking changes.
+
+**The embedded web app** (package `server/internal/webui`; `make build-web` builds `web/` and copies
+`web/dist` into `server/internal/webui/dist`, which crmd embeds):
+
+- **R-4.2.1** crmd answers every `GET` and `HEAD` it has no route for, outside `/v1`, with the web app:
+  a file of the build by its path, otherwise `index.html`, so the app's own paths (`/login`,
+  `/members`) load it. A path under `/assets/` that the build lacks is `404` (never the index served
+  as script), and other methods are `404`; `/v1` paths keep their problem answers. A crmd built
+  without the web app answers `503` saying so, and warns once at start.
+- **R-4.2.2** Hashed build files (`/assets/…`) are cached for a year (`public, max-age=31536000,
+  immutable`); everything else, `index.html` above all, is `no-cache` with an `ETag` (`304` when
+  unchanged).
+- **R-4.2.3** Every answer of the web app carries a strict Content Security Policy (`default-src
+  'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src
+  'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`: no inline
+  script or style, no eval), and `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`,
+  `X-Frame-Options: DENY` and `Cross-Origin-Opener-Policy: same-origin`.
 
 ### 4.3 Repository layout
 
@@ -620,20 +649,52 @@ Modelled on Pipedrive:
 - **Insights** feed.
 - **Keyboard first:** command palette, quick add, shortcuts.
 - **Attribution** visible everywhere: whether a change came from a person or an agent, and which one.
+- Keyboard accessible (labelled fields, Radix menus, errors announced) and usable at phone width.
+
+**Rules** (the web skeleton, `web/src/features/`; tests next to each screen):
+
+- **R-5.1.1** The pages before sign-in: `/login` (email and password; a wrong one, too many attempts
+  and an unreachable server each say so), `/forgot-password` (always the same answer, R-4.5.15),
+  `/reset-password#token=…` and `/set-password#token=…` (a new password with the link, R-4.5.16,
+  R-4.5.17), `/accept-invite#token=…` (a name and a password, or an existing account's password,
+  R-4.5.10 to R-4.5.13). The token is read from the fragment and dropped from the address bar.
+  Signing in, setting a password and accepting sign the person in and open the workspace; anyone
+  not signed in is sent to `/login`.
+- **R-5.1.2** The workspace shell: a top bar with the workspace's name, the business-line switcher
+  ("All lines" and the lines the reader may see, R-2.6; the choice lasts while the page is open,
+  assumed 2026-12-14, not confirmed), navigation (Home, Members)
+  and the user menu (their email, the language, sign out). Home is empty until the CRM's views come.
+- **R-5.1.3** The members page (`/members`): everyone sees the members with their role and business
+  lines. Owners and admins also invite (email, role, and for members all lines, including later ones,
+  or chosen lines; owners and admins always get all lines), change a member's role and access (sent
+  with the version they read when they opened the editor, `If-Match`, as one `membership.change`;
+  assumed 2026-12-14, not confirmed), and see and revoke the open invitations. Only owners are
+  offered the owner role and an owner's row or invitation (R-2.2, R-4.5.12). Removing a member is not
+  offered yet (assumed 2026-12-14, not confirmed).
 
 ### 5.2 Languages and formats
 
 - Locales: en-US (default), en-GB, de-CH, de-DE, fr, es, it, sv, fi, nb, nl, da.
 - Dates, numbers and money formatted per locale with `Intl`.
+- **R-5.2.1** The web app speaks the signed-in person's own locale (`users.locale`, chosen in the user
+  menu: `user.set_locale`); before sign-in, the locale last chosen on this browser, else the first of
+  the browser's languages it supports (a bare `de` is de-DE, `en` en-US, en-AU/NZ/IE en-GB, `no`
+  nb), else en-US (assumed 2026-12-14, not confirmed).
+- **R-5.2.2** The web app's texts are ICU messages in `web/src/i18n/locales/<locale>/<area>.json`: every
+  locale has the keys and placeholders of en-US, no message of another language is the English one
+  unless allow-listed (the product's name), and de-CH never writes "ß". The words for business lines
+  and roles in each language are assumed 2026-12-14, not confirmed.
 
 ### 5.3 Errors
 
 - HTTP errors as problem+json with a stable code; MCP errors carry the same code and reason (e.g. the
   outreach rule that denied a command).
 - **REST shape:** every command is `POST /v1/commands/<name>` (e.g. `/v1/commands/workspace.rename`)
-  with its input as the JSON body and its output as the `200` body; queries will be resource-style
-  `GET` routes under `/v1`. Sign-in lives under `/v1/auth/` (R-4.5.6 to R-4.5.17). The OpenAPI document (`api/openapi.yaml`, OpenAPI 3.1) is generated from the
-  command registry; each operation names its permission in `x-permission`.
+  with its input as the JSON body and its output as the `200` body; queries are resource-style
+  `GET` routes under `/v1` (`/v1/members`, `/v1/business-lines`, `/v1/invites`, §2). Sign-in lives under `/v1/auth/` (R-4.5.6 to R-4.5.17). The web app reports its own failures (a page that fails to render, an error nothing caught, an answer that is no answer of the API) to `POST /v1/client-errors`, which needs no session, is limited per client address and logs each report once at error level (CLAUDE.md "Observable, with quiet logs"). The OpenAPI document (`api/openapi.yaml`, OpenAPI 3.1) is generated from the
+  command registry and the queries; an operation that needs a permission names it in `x-permission`,
+  and one every member may call (the members and business-line lists) has none. Each operation is
+  tagged with its resource as the command names give it (`membership`, `business_line`, `invite`).
 - **Problem body:** `type` (`about:blank`), `title` (the status text), `status`, `code`, `detail` (for
   a person; omitted when there is nothing to say), `traceId`. Statuses and codes:
 

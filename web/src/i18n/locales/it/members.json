@@ -1,0 +1,46 @@
+{
+  "title": "Membri",
+  "list": {
+    "title": "Il tuo team",
+    "role": "Ruolo",
+    "roleLabel": "Ruolo:",
+    "access": "Linee di business",
+    "accessLabel": "Linee di business:",
+    "you": "(tu)"
+  },
+  "edit": {
+    "button": "Modifica",
+    "label": "Modifica {name}",
+    "title": "Ruolo e accesso di {name}"
+  },
+  "invite": {
+    "title": "Invita qualcuno",
+    "email": "Indirizzo email",
+    "role": "Ruolo",
+    "submit": "Invia l’invito",
+    "sent": "Invito inviato a {email}.",
+    "alreadyMember": "{email} fa già parte del team."
+  },
+  "access": {
+    "legend": "Linee di business",
+    "all": "Tutte le linee di business, anche quelle future",
+    "chosen": "Solo le linee di business selezionate",
+    "noLines": "Non ci sono ancora linee di business.",
+    "fixedForRole": "Proprietari e amministratori hanno sempre accesso a tutte le linee di business."
+  },
+  "invites": {
+    "title": "Inviti in sospeso",
+    "empty": "Nessun invito in sospeso.",
+    "expires": "Scade il {date}",
+    "expired": "Scaduto",
+    "revoke": "Ritira",
+    "revokeLabel": "Ritira l’invito per {email}",
+    "revoked": "Invito per {email} ritirato."
+  },
+  "errors": {
+    "lastOwner": "Uno spazio di lavoro deve avere almeno un proprietario. Prima rendi proprietaria un’altra persona.",
+    "lineNotFound": "Una delle linee di business selezionate non esiste più.",
+    "memberGone": "Questa persona non è più un membro.",
+    "inviteGone": "Questo invito non è più in sospeso."
+  }
+}

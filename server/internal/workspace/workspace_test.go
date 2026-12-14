@@ -54,6 +54,7 @@ func TestSettingsAndMembersCommandsAreForOwnersAndAdmins(t *testing.T) {
 		"business_line.create":     workspace.CreateBusinessLineInput{Name: "Refused"},
 		"membership.change_role":   workspace.ChangeRoleInput{MembershipID: r.membM, Role: command.RoleAdmin},
 		"membership.change_access": workspace.ChangeAccessInput{MembershipID: r.membM, AllLines: true},
+		"membership.change":        workspace.ChangeInput{MembershipID: r.membM, Role: command.RoleAdmin, AllLines: true},
 		"membership.remove":        workspace.RemoveMembershipInput{MembershipID: r.membM},
 	}
 	before := len(e.events(t, r.ws))
@@ -262,6 +263,83 @@ func TestChangeAccess(t *testing.T) {
 	}
 	_, err = e.run(r.owner, "membership.change_access", workspace.ChangeAccessInput{MembershipID: r.membM, AllLines: true}, 1)
 	wantError(t, err, command.ErrConflict)
+}
+
+// membership.change sets role and access in one transaction (assumed 2026-12-14, not confirmed): a
+// member demoted and restricted at once never holds all lines, and a refusal changes neither.
+func TestChange(t *testing.T) {
+	e := newEnv(t)
+	r := newRoles(t, e)
+	a, b := e.newLine(t, r.owner, "Consulting"), e.newLine(t, r.owner, "Product X")
+	change := func(actor *command.Actor, in workspace.ChangeInput, version ...int64) (workspace.Membership, error) {
+		res, err := e.run(actor, "membership.change", in, version...)
+		if err != nil {
+			return workspace.Membership{}, err
+		}
+		out, _ := res.Output.(workspace.Membership)
+		return out, nil
+	}
+
+	// The admin is made a member restricted to one line: one command, one new version, one event.
+	before := len(e.events(t, r.ws))
+	m, err := change(r.owner, workspace.ChangeInput{MembershipID: r.adminM, Role: command.RoleMember, Lines: []uuid.UUID{a}}, 1)
+	if err != nil || m.Role != command.RoleMember || m.Access.AllLines || !slices.Equal(m.Access.BusinessLines, []uuid.UUID{a}) || m.Version != 2 {
+		t.Fatalf("admin to restricted member = %+v, %v", m, err)
+	}
+	if n := len(e.events(t, r.ws)) - before; n != 1 {
+		t.Errorf("%d events, want 1", n)
+	}
+	if got := e.actorFor(t, r.ws, r.admin.ID); got.Role != command.RoleMember || got.HasAllLines() {
+		t.Errorf("actor after the change = %+v", got)
+	}
+	// Back to admin: all lines, the chosen ones dropped.
+	if m, err = change(r.owner, workspace.ChangeInput{MembershipID: r.adminM, Role: command.RoleAdmin, AllLines: true}); err != nil ||
+		m.Role != command.RoleAdmin || !m.Access.AllLines || len(m.Access.BusinessLines) != 0 {
+		t.Errorf("back to admin = %+v, %v", m, err)
+	}
+	// Access alone, the role unchanged.
+	if m, err = change(r.admin, workspace.ChangeInput{MembershipID: r.membM, Role: command.RoleMember, Lines: []uuid.UUID{b, a, b}}); err != nil ||
+		m.Role != command.RoleMember || len(m.Access.BusinessLines) != 2 {
+		t.Errorf("access only = %+v, %v", m, err)
+	}
+
+	// Refusals change neither the role nor the access.
+	unchanged := func(id uuid.UUID, want workspace.Member) {
+		t.Helper()
+		if got, _ := e.membership(t, r.owner, id); got.Role != want.Role || got.Version != want.Version || got.Access.AllLines != want.Access.AllLines {
+			t.Errorf("after a refusal %+v, want %+v", got, want)
+		}
+	}
+	admin, _ := e.membership(t, r.owner, r.adminM)
+	_, err = change(r.owner, workspace.ChangeInput{MembershipID: r.adminM, Role: command.RoleMember, Lines: []uuid.UUID{uuid.Must(uuid.NewV7())}})
+	wantError(t, err, workspace.ErrBusinessLineNotFound)
+	unchanged(r.adminM, admin)
+	_, err = change(r.owner, workspace.ChangeInput{MembershipID: r.adminM, Role: command.RoleAdmin, Lines: []uuid.UUID{a}})
+	wantError(t, err, workspace.ErrAccessFixedForRole)
+	unchanged(r.adminM, admin)
+	_, err = change(r.owner, workspace.ChangeInput{MembershipID: r.adminM, Role: command.RoleMember, Lines: []uuid.UUID{a}}, admin.Version-1)
+	wantError(t, err, command.ErrConflict)
+	unchanged(r.adminM, admin)
+
+	// The role rules of membership.change_role hold.
+	_, err = change(r.admin, workspace.ChangeInput{MembershipID: r.membM, Role: command.RoleOwner, AllLines: true})
+	wantError(t, err, workspace.ErrOwnerRoleForbidden)
+	_, err = change(r.admin, workspace.ChangeInput{MembershipID: r.ownerM, Role: command.RoleMember, Lines: []uuid.UUID{a}})
+	wantError(t, err, workspace.ErrOwnerRoleForbidden)
+	_, err = change(r.owner, workspace.ChangeInput{MembershipID: r.ownerM, Role: command.RoleMember, Lines: []uuid.UUID{a}})
+	wantError(t, err, workspace.ErrLastOwner)
+	_, err = change(r.owner, workspace.ChangeInput{MembershipID: uuid.Must(uuid.NewV7()), Role: command.RoleMember, AllLines: true})
+	wantError(t, err, workspace.ErrMembershipNotFound)
+
+	for _, bad := range []workspace.ChangeInput{
+		{MembershipID: r.membM, Role: "boss", AllLines: true},
+		{MembershipID: r.membM, Role: command.RoleMember},
+		{MembershipID: r.membM, Role: command.RoleMember, AllLines: true, Lines: []uuid.UUID{a}},
+		{MembershipID: r.membM, Role: command.RoleMember, Lines: []uuid.UUID{uuid.Nil}},
+	} {
+		_, err = e.run(r.owner, "membership.change", bad)
+		wantError(t, err, command.Invalid(command.CodeInvalidInput, ""))
+	}
 }
 
 // R-2.4: admins remove members and admins; only owners remove owners, and never the last one.

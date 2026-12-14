@@ -75,14 +75,18 @@ func (uuidString) Schema(huma.Registry) *huma.Schema {
 	return &huma.Schema{Type: huma.TypeString, Format: "uuid"}
 }
 
-// Spec is the OpenAPI document (YAML) of every command in the registry and the sign-in endpoints
-// (MountAuth): what `make gen` writes to api/openapi.yaml.
-func Spec(reg *command.Registry) ([]byte, error) {
+// Spec is the OpenAPI document (YAML) of every command in the registry, the queries and the sign-in
+// endpoints (MountAuth): what `make gen` writes to api/openapi.yaml.
+func Spec(reg *command.Registry, queries ...Query) ([]byte, error) {
 	api := newAPI(chi.NewRouter())
 	for _, c := range reg.All() {
 		describe(api, c)
 	}
+	for i := range queries {
+		describeQuery(api, &queries[i])
+	}
 	describeAuth(api)
+	describeClientErrors(api)
 	out, err := api.OpenAPI().YAML()
 	if err != nil {
 		return nil, fmt.Errorf("httpapi: encode the OpenAPI document: %w", err)
@@ -108,11 +112,7 @@ func Mount(r chi.Router, run Runner, auth Authenticator, logger *slog.Logger) {
 func describe(api huma.API, c command.Command) *huma.Operation {
 	info := c.Info()
 	reg := api.OpenAPI().Components.Schemas
-	problem := func(desc string) *huma.Response {
-		return &huma.Response{Description: desc, Content: map[string]*huma.MediaType{
-			ProblemContentType: {Schema: reg.Schema(reflect.TypeFor[Problem](), true, "")},
-		}}
-	}
+	problem := problemResponse(reg)
 	op := &huma.Operation{
 		OperationID: info.Name,
 		Method:      http.MethodPost,

@@ -1,0 +1,46 @@
+{
+  "title": "Jäsenet",
+  "list": {
+    "title": "Tiimi",
+    "role": "Rooli",
+    "roleLabel": "Rooli:",
+    "access": "Liiketoiminta-alueet",
+    "accessLabel": "Liiketoiminta-alueet:",
+    "you": "(sinä)"
+  },
+  "edit": {
+    "button": "Muokkaa",
+    "label": "Muokkaa: {name}",
+    "title": "Käyttäjän {name} rooli ja käyttöoikeudet"
+  },
+  "invite": {
+    "title": "Kutsu jäsen",
+    "email": "Sähköpostiosoite",
+    "role": "Rooli",
+    "submit": "Lähetä kutsu",
+    "sent": "Kutsu lähetetty osoitteeseen {email}.",
+    "alreadyMember": "{email} on jo jäsen."
+  },
+  "access": {
+    "legend": "Liiketoiminta-alueet",
+    "all": "Kaikki liiketoiminta-alueet, myös tulevat",
+    "chosen": "Vain valitut liiketoiminta-alueet",
+    "noLines": "Liiketoiminta-alueita ei ole vielä.",
+    "fixedForRole": "Omistajilla ja ylläpitäjillä on aina pääsy kaikille liiketoiminta-alueille."
+  },
+  "invites": {
+    "title": "Avoimet kutsut",
+    "empty": "Ei avoimia kutsuja.",
+    "expires": "Vanhenee {date}",
+    "expired": "Vanhentunut",
+    "revoke": "Peru",
+    "revokeLabel": "Peru kutsu: {email}",
+    "revoked": "Kutsu peruttu: {email}."
+  },
+  "errors": {
+    "lastOwner": "Työtilalla on oltava vähintään yksi omistaja. Tee ensin joku toinen omistajaksi.",
+    "lineNotFound": "Jotakin valituista liiketoiminta-alueista ei enää ole.",
+    "memberGone": "Henkilö ei ole enää jäsen.",
+    "inviteGone": "Kutsu ei ole enää avoin."
+  }
+}

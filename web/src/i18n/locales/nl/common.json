@@ -1,0 +1,25 @@
+{
+  "appName": "CRM",
+  "loading": "Laden…",
+  "save": "Opslaan",
+  "cancel": "Annuleren",
+  "errors": {
+    "generic": "Er is iets misgegaan. Probeer het opnieuw.",
+    "genericWithReference": "Er is iets misgegaan. Probeer het opnieuw. Referentie: {traceId}",
+    "invalidInput": "Controleer wat je hebt ingevuld en probeer het opnieuw.",
+    "network": "De server is niet bereikbaar. Controleer je verbinding en probeer het opnieuw.",
+    "forbidden": "Je hebt geen toestemming om dit te doen.",
+    "versionConflict": "Iemand anders heeft dit intussen gewijzigd. Laad de pagina opnieuw en probeer het nog eens.",
+    "workspaceNotFound": "Er is geen werkruimte op dit adres.",
+    "unauthenticated": "Je sessie is verlopen. Log opnieuw in."
+  },
+  "roles": {
+    "owner": "Eigenaar",
+    "admin": "Beheerder",
+    "member": "Lid"
+  },
+  "access": {
+    "allLines": "Alle bedrijfsonderdelen",
+    "lineCount": "{count, plural, one {# bedrijfsonderdeel} other {# bedrijfsonderdelen}}"
+  }
+}

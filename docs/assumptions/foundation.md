@@ -237,6 +237,76 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "server/internal/auth/session.go", "lens": "performance", "title": "Nothing bounds concurrent argon2id hashing: each sign-in allocates 19 MiB, so a burst of logins can exhaust the VPS's memory", "unit": "server-tenancy-auth"} -->
 
+- [ ] **A43. How does the web app read members, business lines and open invites?** — built (task foundation/06 · docs/SPEC.md §2 (Queries), server/internal/app/commands.go)
+  The spec said these REST routes come with sign-in but named none, and nothing listed invites.
+  - [x] New GET routes /v1/members, /v1/business-lines and /v1/invites answering objects; open invites only for owners and admins (permission members) _(recommended, built)_
+  - [ ] Fold the lists into /v1/auth/me
+  - [ ] Leave the members page without invites until a later task
+  - [ ] Other:
+
+- [ ] **A44. Which invites are open?** — built (task foundation/06 · docs/SPEC.md §2; server/internal/store/queries/auth.sql ListOpenInvites)
+  An expired invite can no longer be accepted but still shows that the person was invited.
+  - [x] Neither accepted nor revoked, expired ones included (so admins can revoke and re-invite), newest first _(recommended, built)_
+  - [ ] Leave out expired invites
+  - [ ] Other:
+
+- [ ] **A45. Is the language chosen in the user menu saved on the account?** — built (task foundation/06 · docs/SPEC.md §2 account row and R-5.2.1; server/internal/auth/account.go)
+  users.locale existed but no command changed it; the brief says the locale comes from the user's setting.
+  - [x] Yes: new command user.set_locale (permission account, never agents) updates users.locale, which also sets the language of emails sent to the person _(recommended, built)_
+  - [ ] Keep it only in this browser (localStorage)
+  - [ ] Other:
+
+- [ ] **A46. In what order is the web app's locale picked?** — built (task foundation/06 · docs/SPEC.md R-5.2.1; web/src/i18n/locales.ts)
+  The brief says 'user setting, then browser'; once signed in, the browser is no longer consulted because every account has a locale (default en-US).
+  - [x] Signed in: the account's locale; before sign-in: the last locale chosen on this browser, then the browser's languages (bare de is de-DE, en is en-US, en-AU/NZ/IE is en-GB, no is nb), then en-US _(recommended, built)_
+  - [ ] Always prefer the browser's language over the account setting
+  - [ ] Other:
+
+- [ ] **A47. Does the business-line switcher remember its selection?** — built (task foundation/06 · docs/SPEC.md R-5.1.2; web/src/features/shell/selectedLine.tsx)
+  No view is scoped by line yet, so persisting the choice can wait.
+  - [x] Kept in memory while the page is open, starting at 'All lines' _(recommended, built)_
+  - [ ] Saved per user on the server or in localStorage
+  - [ ] Other:
+
+- [ ] **A48. Can admins remove a member from the members page?** — built (task foundation/06 · docs/SPEC.md R-5.1.3; web/src/features/members/Members.tsx)
+  The brief lists invite, change role/access and revoke invites; removal would need its own confirmation flow.
+  - [x] Not offered yet: invite, change role and access, and revoke invites only _(recommended, built)_
+  - [ ] Add a remove action
+  - [ ] Other:
+
+- [ ] **A49. Which words do the translations use for business line, workspace and the roles?** — built (task foundation/06 · web/src/i18n/locales/*/*.json; docs/SPEC.md R-5.2.2)
+  The product's terminology per market is not settled; a native reviewer should confirm it.
+  - [x] de: Arbeitsbereich and Geschäftsbereich (de-CH: Geschäftsbereich); fr: espace de travail and pôle d’activité (not activité, which French CRMs use for Activities, §3.7); similar idiomatic terms in the other locales _(recommended, built)_
+  - [ ] Keep the English product terms
+  - [ ] Other:
+
+- [ ] **A50. How are languages named in the language menu?** — built (task foundation/06 · web/src/i18n/format.ts languageName; web/src/features/shell/UserMenu.tsx)
+  Endonyms let a person find their language even when the UI is in a language they cannot read.
+  - [x] Each in its own language (endonym, e.g. Deutsch (Schweiz)) via Intl.DisplayNames _(recommended, built)_
+  - [ ] Named in the current UI language
+  - [ ] Other:
+
+- [ ] **A51. What does crmd answer for paths outside the API?** — built (task foundation/06 · docs/SPEC.md R-4.2.1; server/internal/webui/webui.go)
+  Serving index.html as a script for a stale asset hides errors after a deploy.
+  - [x] index.html for any GET/HEAD path outside /v1 that is not a file; 404 for a missing /assets file and for other methods; 503 when crmd was built without the web app _(recommended, built)_
+  - [ ] Serve index.html for missing /assets files too
+  - [ ] Other:
+
+- [ ] **A52. Does the CSP allow inline styles?** — built (task foundation/06 · docs/SPEC.md R-4.2.3; server/internal/webui/webui.go ContentSecurityPolicy)
+  The brief asks for a strict CSP; nothing in the app needs modal menus yet.
+  - [x] No: style-src 'self' only, with Radix menus non-modal so they inject no <style>; revisit with a nonce when dialogs come _(recommended, built)_
+  - [ ] Allow 'unsafe-inline' styles so Radix modal scroll-lock works
+  - [ ] Other:
+
+- [ ] **A53. One 'Save' of role and access runs two commands in two transactions; a failure in between leaves a demoted member with all lines** — built (web/src/api/queries.ts:166)
+  Review (behaviour): useChangeMembership sends membership.change_role and then membership.change_access as separate commands. Under R-2.2, someone demoted from owner or admin keeps all lines until their access is changed. An owner demotes admin Ann to member and restricts her to line A. change_role succeeds. change_access then fails: a network drop, the tab closing, 404 business_line_not_found, or a 409 because of the per-workspace membership lock. Ann is now a member with ALL lines, which is broader access than the owner chose. The editor shows only a generic error and does not say that the role part was applied. R-5.1.3 describes one change of role and access, but neither it nor any decision says whether the two must apply atomically.
+  - [x] Add one server command that sets role and access in one transaction (the more restrictive option for access). Until that exists, at least report a partial failure explicitly. _(recommended, built)_
+  - [ ] Keep the two commands as now (non-atomic, partial result possible)
+  - [ ] Keep two commands, but on a partial failure refetch and tell the person that the role changed while the access did not
+  - [ ] Add one server command (e.g. membership.change with role and access) that applies both in one transaction, and have the editor call only that
+  - [ ] Other:
+  <!-- review: {"file": "web/src/api/queries.ts", "lens": "behaviour", "title": "One 'Save' of role and access runs two commands in two transactions; a failure in between leaves a demoted member with all lines", "unit": "web"} -->
+
 ## Settled
 
 - A1. Which configuration variables are required at start? → Other: "DB password at least. We should also allow email to be piped to stdout/logs if we don't have it configured." (Wille, 2026-12-14) CRM_DATABASE_URL is required; CRM_SMTP_URL is optional: without it, outgoing emails are written to stdout instead of sent, with a warning at start that email is not configured. CRM_SESSION_KEY stays required (sessions can't be signed without it). (changed from what was built) (Wille Faler, 2026-12-14) → docs/decisions/2026-12-14-configuration-database-required-one-of-base-domain-or-single.md (task foundation/01) (answer task foundation/08)

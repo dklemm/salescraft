@@ -160,6 +160,60 @@ func changeAccess(ctx context.Context, tx command.Tx, actor *command.Actor, in C
 	return membershipFrom(&m, lines), []command.EntityRef{{Type: "membership", ID: m.ID}}, nil
 }
 
+// ChangeInput is the input of membership.change: the member's role and business-line access, both as
+// they should be afterwards.
+type ChangeInput struct {
+	MembershipID uuid.UUID    `json:"membershipId"`
+	Role         command.Role `json:"role" enum:"owner,admin,member"`
+	AllLines     bool         `json:"allLines" doc:"Every business line, including lines created later. Always true for owners and admins."`
+	Lines        []uuid.UUID  `json:"businessLines,omitempty" maxItems:"100" doc:"The chosen lines, when allLines is false (members only): one or more."`
+}
+
+// Validate refuses an unknown role, and access that is neither all lines nor a chosen set of one or
+// more.
+func (in ChangeInput) Validate() error {
+	if err := (ChangeRoleInput{Role: in.Role}).Validate(); err != nil {
+		return err
+	}
+	return ChangeAccessInput{AllLines: in.AllLines, Lines: in.Lines}.Validate()
+}
+
+// BusinessLines are the lines the input names: the actor must have access to each (the command layer
+// checks it).
+func (in ChangeInput) BusinessLines() []uuid.UUID { return in.Lines }
+
+// Change sets a member's role and access in one transaction (members permission: owners and admins),
+// with the rules of membership.change_role and membership.change_access together: a member demoted
+// and restricted at once never holds all lines in between, and either both change or neither does.
+var Change = command.Define(command.Info{
+	Name: "membership.change", Permission: command.PermMembers,
+	Summary:     "Change a member's role and business-line access together",
+	Description: "Both apply, or neither. Only an owner can give or take the owner role, and the last owner keeps it. Owners and admins always have all business lines; only a member's access can be a chosen set.",
+}, change)
+
+func change(ctx context.Context, tx command.Tx, actor *command.Actor, in ChangeInput) (Membership, []command.EntityRef, error) {
+	m, err := roleChangeTarget(ctx, tx, actor, in.MembershipID, in.Role)
+	if err != nil {
+		return Membership{}, nil, err
+	}
+	if in.Role != command.RoleMember && !in.AllLines {
+		return Membership{}, nil, ErrAccessFixedForRole
+	}
+	lines, err := workspaceLines(ctx, tx, m.WorkspaceID, in.Lines)
+	if err != nil {
+		return Membership{}, nil, err
+	}
+	err = replaceLines(ctx, tx, &m, lines)
+	if err != nil {
+		return Membership{}, nil, err
+	}
+	m, err = tx.Q.UpdateMembership(ctx, db.UpdateMembershipParams{WorkspaceID: m.WorkspaceID, ID: m.ID, Role: string(in.Role), AllLines: in.AllLines})
+	if err != nil {
+		return Membership{}, nil, fmt.Errorf("change the role and access: %w", err)
+	}
+	return membershipFrom(&m, lines), []command.EntityRef{{Type: "membership", ID: m.ID}}, nil
+}
+
 // workspaceLines is ids sorted without duplicates, refused with ErrBusinessLineNotFound unless each
 // is a business line of the workspace.
 func workspaceLines(ctx context.Context, tx command.Tx, ws uuid.UUID, ids []uuid.UUID) ([]uuid.UUID, error) {

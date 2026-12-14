@@ -1,0 +1,4 @@
+# The built SPA (make build-web copies web/dist here); only the placeholder that lets the package
+# compile without it is committed.
+/dist/*
+!/dist/.gitkeep

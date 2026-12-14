@@ -172,6 +172,14 @@ func TestServeRunsUntilStopped(t *testing.T) {
 	if status, _ := get(t, s.addr, "/readyz"); status != http.StatusOK {
 		t.Errorf("GET /readyz = %d, want 200 with the database up", status)
 	}
+	// The web app answers its own routes (its page, or that it is not built into this binary); /v1 never
+	// answers with it.
+	if status, _ := get(t, s.addr, "/login"); status != http.StatusOK && status != http.StatusServiceUnavailable {
+		t.Errorf("GET /login = %d, want the web app", status)
+	}
+	if status, _ := get(t, s.addr, "/v1/nothing"); status != http.StatusNotFound {
+		t.Errorf("GET /v1/nothing = %d, want 404", status)
+	}
 	s.stop()
 	if code := <-s.done; code != 0 {
 		t.Errorf("exit code %d; stdout %s stderr %s", code, s.stdout.String(), s.stderr.String())

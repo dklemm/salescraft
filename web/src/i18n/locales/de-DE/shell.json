@@ -1,0 +1,25 @@
+{
+  "lineSwitcher": {
+    "label": "Geschäftsbereich",
+    "all": "Alle Bereiche",
+    "none": "Noch keine Geschäftsbereiche"
+  },
+  "userMenu": {
+    "label": "Kontomenü",
+    "language": "Sprache",
+    "logout": "Abmelden"
+  },
+  "nav": {
+    "label": "Hauptnavigation",
+    "home": "Startseite",
+    "members": "Mitglieder"
+  },
+  "home": {
+    "title": "Willkommen, {name}",
+    "empty": "Hier gibt es noch nichts zu sehen."
+  },
+  "notFound": {
+    "title": "Seite nicht gefunden",
+    "home": "Zur Startseite"
+  }
+}

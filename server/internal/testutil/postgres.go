@@ -165,16 +165,18 @@ func startServer(ctx context.Context) (*server, error) {
 	if err := pinReaper(ctx, os.Getenv, testcontainers.ReadConfig().Config.HubImageNamePrefix); err != nil {
 		return nil, err
 	}
-	ctr, err := tcpostgres.Run(ctx, PostgresImage,
-		tcpostgres.WithDatabase("postgres"),
-		tcpostgres.WithUsername(superUser),
-		tcpostgres.WithPassword(superPassword),
-		tcpostgres.BasicWaitStrategies(),
-		testcontainers.WithReuseByName(containerName(os.Getenv)),
-		// Durability is not needed for a throwaway database; speed is.
-		testcontainers.WithCmdArgs("-c", "fsync=off", "-c", "synchronous_commit=off",
-			"-c", "full_page_writes=off", "-c", "max_connections=500"),
-	)
+	ctr, err := runContainer(ctx, func(ctx context.Context) (*tcpostgres.PostgresContainer, error) {
+		return tcpostgres.Run(ctx, PostgresImage,
+			tcpostgres.WithDatabase("postgres"),
+			tcpostgres.WithUsername(superUser),
+			tcpostgres.WithPassword(superPassword),
+			tcpostgres.BasicWaitStrategies(),
+			testcontainers.WithReuseByName(containerName(os.Getenv)),
+			// Durability is not needed for a throwaway database; speed is.
+			testcontainers.WithCmdArgs("-c", "fsync=off", "-c", "synchronous_commit=off",
+				"-c", "full_page_writes=off", "-c", "max_connections=500"),
+		)
+	}, nil) // shared by name: never removed between attempts
 	if err != nil {
 		return nil, fmt.Errorf("start container: %w", err)
 	}

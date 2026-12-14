@@ -5,7 +5,9 @@ import (
 	"encoding/json"
 	"net/http"
 	"slices"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/chaordic-io/crm/server/internal/auth"
 	"github.com/chaordic-io/crm/server/internal/command"
@@ -57,7 +59,7 @@ func TestCommandsHoldTheWorkspaceCommands(t *testing.T) {
 	for _, c := range Commands(nil).All() {
 		names = append(names, c.Info().Name)
 	}
-	want := []string{"business_line.create", "invite.create", "invite.revoke", "membership.change_access", "membership.change_role", "membership.remove", "workspace.rename"}
+	want := []string{"business_line.create", "invite.create", "invite.revoke", "membership.change", "membership.change_access", "membership.change_role", "membership.remove", "user.set_locale", "workspace.rename"}
 	if !slices.Equal(names, want) {
 		t.Errorf("commands %v, want %v", names, want)
 	}
@@ -75,7 +77,7 @@ func TestMountAPI(t *testing.T) {
 		t.Fatal(err)
 	}
 	f := newFixture(t)
-	f.app.MountAPI(command.NewLayer(st, Commands(svc)), svc)
+	f.app.MountAPI(command.NewLayer(st, Commands(svc)), svc, Queries(st, svc))
 	srv := f.server(t)
 	send := func(method, host, path string) (int, string) {
 		t.Helper()
@@ -104,10 +106,78 @@ func TestMountAPI(t *testing.T) {
 		{http.MethodPost, "crm.test", httpapi.CommandPathPrefix + "workspace.rename", 404, "workspace_not_found"},
 		{http.MethodGet, host, "/v1/auth/me", 401, "unauthenticated"},
 		{http.MethodPost, host, httpapi.CommandPathPrefix + "workspace.rename", 401, "unauthenticated"},
+		{http.MethodGet, host, "/v1/members", 401, "unauthenticated"},
+		{http.MethodGet, "nowhere.crm.test", "/v1/invites", 404, "workspace_not_found"},
 		{http.MethodGet, "nowhere.crm.test", "/healthz", 200, ""},
 	} {
 		if status, code := send(tt.method, tt.host, tt.path); status != tt.status || code != tt.code {
 			t.Errorf("%s %s%s = %d %q, want %d %q", tt.method, tt.host, tt.path, status, code, tt.status, tt.code)
+		}
+	}
+}
+
+// The server's queries over REST with a session: every member reads the members and their own lines;
+// only owners and admins read the open invites.
+func TestQueriesOverREST(t *testing.T) {
+	d := testutil.NewDB(t)
+	st := store.New(d.App)
+	svc := auth.New(&auth.Config{Store: st, Origins: auth.Origins{BaseDomain: "crm.test"}, SessionKey: make([]byte, 32)})
+	out, err := workspace.Create(t.Context(), st, svc, workspace.CreateInput{Slug: testutil.WorkspaceSlug(), Name: "Acme", OwnerEmail: "olive@example.com", OwnerName: "Olive"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, token, _ := strings.Cut(out.SetPasswordLink, "#token=")
+	signed, err := svc.SetPassword(t.Context(), out.Workspace.ID, token, "a long enough password")
+	if err != nil {
+		t.Fatal(err)
+	}
+	f := newFixture(t)
+	f.app.MountAPI(command.NewLayer(st, Commands(svc)), svc, Queries(st, svc))
+	srv := f.server(t)
+	host := out.Workspace.Slug + ".crm.test"
+	query := func(path string) (int, map[string]any) {
+		t.Helper()
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL+path, http.NoBody)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Host = host
+		req.AddCookie(svc.Cookies().Session(signed.Token, signed.Session.ExpiresAt, time.Now()))
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = resp.Body.Close() }()
+		var body map[string]any
+		_ = json.NewDecoder(resp.Body).Decode(&body) // an empty body leaves it nil
+		return resp.StatusCode, body
+	}
+	status, body := query("/v1/members")
+	members, _ := body["members"].([]any)
+	if status != http.StatusOK || len(members) != 1 {
+		t.Fatalf("members: %d %v", status, body)
+	}
+	if m, _ := members[0].(map[string]any); m["email"] != "olive@example.com" || m["role"] != "owner" {
+		t.Errorf("member %v", m)
+	}
+	if status, body := query("/v1/business-lines"); status != http.StatusOK || body["businessLines"] == nil {
+		t.Errorf("business lines: %d %v", status, body)
+	}
+	if status, body := query("/v1/invites"); status != http.StatusOK || body["invites"] == nil {
+		t.Errorf("invites: %d %v", status, body)
+	}
+}
+
+// Each query is tagged with the resource as its commands name it (the prefix of their names), so the
+// contract has one tag per resource, never invite and invites side by side.
+func TestQueriesShareTheirCommandsTags(t *testing.T) {
+	tags := map[string]bool{}
+	for _, c := range Commands(nil).All() {
+		tags[strings.SplitN(c.Info().Name, ".", 2)[0]] = true
+	}
+	for _, q := range Queries(nil, nil) {
+		if !tags[q.Tag] {
+			t.Errorf("%s is tagged %q, which no command uses", q.ID, q.Tag)
 		}
 	}
 }

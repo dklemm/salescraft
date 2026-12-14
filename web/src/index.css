@@ -1,0 +1,291 @@
+/* The app's styles: plain CSS, mobile first; the layout widens from 40rem. */
+:root {
+  --fg: #1d2330;
+  --muted: #5b6475;
+  --bg: #f6f7f9;
+  --card: #ffffff;
+  --line: #d9dde4;
+  --accent: #1f6feb;
+  --accent-fg: #ffffff;
+  --error: #b42318;
+  --ok: #067647;
+  font-family:
+    system-ui,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  color: var(--fg);
+  background: var(--bg);
+  line-height: 1.5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h1 {
+  font-size: 1.5rem;
+  margin: 0 0 1rem;
+}
+
+h2 {
+  font-size: 1.15rem;
+  margin: 0 0 0.75rem;
+}
+
+a {
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+button,
+select,
+input {
+  font: inherit;
+}
+
+button {
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 6px;
+  padding: 0.4rem 0.8rem;
+  cursor: pointer;
+  min-height: 2.25rem;
+}
+
+button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-fg);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+input[type='email'],
+input[type='password'],
+input[type='text'],
+input:not([type]),
+select {
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+}
+
+.field {
+  margin-bottom: 0.9rem;
+}
+
+.field label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.hint,
+.muted {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.hint {
+  margin: 0.25rem 0 0.75rem;
+}
+
+.error {
+  color: var(--error);
+}
+
+.notice {
+  color: var(--ok);
+}
+
+.auth {
+  max-width: 26rem;
+  margin: 3rem auto;
+  padding: 1.5rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.brand {
+  font-weight: 700;
+  color: var(--muted);
+  margin: 0 0 0.5rem;
+}
+
+.loading {
+  padding: 2rem;
+  text-align: center;
+}
+
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: 0.5rem 1rem;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+
+.topbar .workspace {
+  font-weight: 700;
+}
+
+.topbar nav {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.topbar nav a[aria-current='page'] {
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.topbar .spacer {
+  flex: 1;
+}
+
+.page {
+  padding: 1rem;
+  max-width: 64rem;
+  margin: 0 auto;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  display: grid;
+  gap: 0.25rem 1rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.row:first-child {
+  border-top: 0;
+}
+
+.row .label {
+  color: var(--muted);
+}
+
+.editor {
+  border-left: 3px solid var(--accent);
+  padding-left: 0.75rem;
+}
+
+.access {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  margin: 0 0 0.9rem;
+  padding: 0.5rem 0.75rem;
+}
+
+.access label {
+  display: block;
+  padding: 0.2rem 0;
+}
+
+.lines {
+  padding-left: 1.5rem;
+}
+
+.actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.menu-trigger {
+  background: var(--card);
+}
+
+.menu {
+  min-width: 12rem;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 0.25rem;
+  box-shadow: 0 6px 20px rgb(0 0 0 / 12%);
+  z-index: 10;
+}
+
+.menu-label {
+  padding: 0.35rem 0.6rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.menu-item {
+  padding: 0.45rem 0.6rem;
+  border-radius: 4px;
+  cursor: pointer;
+  outline: none;
+}
+
+.menu-item[data-highlighted] {
+  background: var(--accent);
+  color: var(--accent-fg);
+}
+
+.menu-item[data-state='checked'] {
+  font-weight: 700;
+}
+
+.menu-item[data-disabled] {
+  color: var(--muted);
+  cursor: default;
+}
+
+.menu-separator {
+  height: 1px;
+  background: var(--line);
+  margin: 0.25rem 0;
+}
+
+@media (min-width: 40rem) {
+  .row {
+    grid-template-columns: 2fr 1fr 2fr auto;
+    align-items: start;
+  }
+
+  /* The labels stay for screen readers; the columns speak for themselves on screen. */
+  .row .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .row .editor {
+    grid-column: 1 / -1;
+  }
+}

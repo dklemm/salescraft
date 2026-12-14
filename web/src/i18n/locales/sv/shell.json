@@ -1,0 +1,25 @@
+{
+  "lineSwitcher": {
+    "label": "Affärsområde",
+    "all": "Alla områden",
+    "none": "Inga affärsområden ännu"
+  },
+  "userMenu": {
+    "label": "Kontomeny",
+    "language": "Språk",
+    "logout": "Logga ut"
+  },
+  "nav": {
+    "label": "Huvudmeny",
+    "home": "Start",
+    "members": "Medlemmar"
+  },
+  "home": {
+    "title": "Välkommen, {name}",
+    "empty": "Här finns inget ännu."
+  },
+  "notFound": {
+    "title": "Sidan hittades inte",
+    "home": "Gå till startsidan"
+  }
+}

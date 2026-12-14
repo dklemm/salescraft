@@ -1,0 +1,25 @@
+{
+  "lineSwitcher": {
+    "label": "Linea di business",
+    "all": "Tutte le linee",
+    "none": "Ancora nessuna linea di business"
+  },
+  "userMenu": {
+    "label": "Menu dell’account",
+    "language": "Lingua",
+    "logout": "Esci"
+  },
+  "nav": {
+    "label": "Navigazione principale",
+    "home": "Pagina iniziale",
+    "members": "Membri"
+  },
+  "home": {
+    "title": "Ti diamo il benvenuto, {name}",
+    "empty": "Qui non c’è ancora niente."
+  },
+  "notFound": {
+    "title": "Pagina non trovata",
+    "home": "Vai alla pagina iniziale"
+  }
+}

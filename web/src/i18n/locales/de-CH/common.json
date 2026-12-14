@@ -1,0 +1,25 @@
+{
+  "appName": "CRM",
+  "loading": "Wird geladen …",
+  "save": "Speichern",
+  "cancel": "Abbrechen",
+  "errors": {
+    "generic": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
+    "genericWithReference": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut. Referenz: {traceId}",
+    "invalidInput": "Bitte prüfen Sie Ihre Eingaben und versuchen Sie es erneut.",
+    "network": "Der Server ist nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+    "forbidden": "Dazu fehlt Ihnen die Berechtigung.",
+    "versionConflict": "Jemand anderes hat dies inzwischen geändert. Laden Sie die Seite neu und versuchen Sie es noch einmal.",
+    "workspaceNotFound": "Unter dieser Adresse gibt es keinen Arbeitsbereich.",
+    "unauthenticated": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an."
+  },
+  "roles": {
+    "owner": "Inhaber",
+    "admin": "Administrator",
+    "member": "Mitglied"
+  },
+  "access": {
+    "allLines": "Alle Geschäftsbereiche",
+    "lineCount": "{count, plural, one {# Geschäftsbereich} other {# Geschäftsbereiche}}"
+  }
+}

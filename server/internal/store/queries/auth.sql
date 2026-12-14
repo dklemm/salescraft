@@ -96,3 +96,18 @@ FOR UPDATE;
 -- name: UsePasswordToken :exec
 UPDATE password_tokens SET used_at = @now
 WHERE workspace_id = @workspace_id AND id = @id;
+
+-- name: ListOpenInvites :many
+-- The workspace's invites that were neither accepted nor revoked, expired ones included (they can
+-- still be revoked), newest first.
+SELECT * FROM invites
+WHERE workspace_id = @workspace_id AND accepted_at IS NULL AND revoked_at IS NULL
+ORDER BY created_at DESC, id DESC;
+
+-- name: ListLinesOfInvites :many
+-- The chosen lines of the given invites (those ListOpenInvites returned). By id, not by the open state
+-- again: an invite revoked or accepted between the two statements (each sees its own snapshot) still
+-- finds its lines, so no invite is listed with chosen access and no lines.
+SELECT invite_id, business_line_id FROM invite_lines
+WHERE workspace_id = @workspace_id AND invite_id = ANY (@invite_ids::uuid[])
+ORDER BY invite_id, business_line_id;

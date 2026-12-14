@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"runtime/debug"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -52,9 +53,7 @@ func New(cfg *config.Config, logger *slog.Logger, tel *telemetry.Telemetry, chec
 	a := &App{cfg: cfg, log: logger, tel: tel, checks: checks, ShutdownTimeout: DefaultShutdownTimeout}
 	r := chi.NewRouter()
 	r.Use(a.traceResponse, a.recoverer)
-	r.NotFound(func(w http.ResponseWriter, r *http.Request) {
-		httpapi.WriteProblem(w, r, http.StatusNotFound, "not_found", "")
-	})
+	r.NotFound(NotFound)
 	r.MethodNotAllowed(func(w http.ResponseWriter, r *http.Request) {
 		httpapi.WriteProblem(w, r, http.StatusMethodNotAllowed, "method_not_allowed", "")
 	})
@@ -68,6 +67,24 @@ func New(cfg *config.Config, logger *slog.Logger, tel *telemetry.Telemetry, chec
 		otelhttp.WithSpanNameFormatter(func(_ string, r *http.Request) string { return r.Method }),
 	)
 	return a
+}
+
+// NotFound answers a request for which the server has nothing: 404 not_found as problem+json.
+func NotFound(w http.ResponseWriter, r *http.Request) {
+	httpapi.WriteProblem(w, r, http.StatusNotFound, "not_found", "")
+}
+
+// MountWebUI serves the web app (webui.Handler) for every GET the server has no route for, so the
+// app's own paths (/login, /members) load it. Paths under /v1 keep their problem answers: an API
+// client never gets a page.
+func (a *App) MountWebUI(web http.Handler) {
+	a.router.NotFound(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/v1" || strings.HasPrefix(r.URL.Path, "/v1/") {
+			NotFound(w, r)
+			return
+		}
+		web.ServeHTTP(w, r)
+	})
 }
 
 // Handler is the server's HTTP handler, instrumented.

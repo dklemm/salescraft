@@ -1,0 +1,46 @@
+{
+  "title": "Membres",
+  "list": {
+    "title": "Équipe",
+    "role": "Rôle",
+    "roleLabel": "Rôle :",
+    "access": "Pôles d’activité",
+    "accessLabel": "Pôles d’activité :",
+    "you": "(vous)"
+  },
+  "edit": {
+    "button": "Modifier",
+    "label": "Modifier {name}",
+    "title": "Rôle et accès de {name}"
+  },
+  "invite": {
+    "title": "Inviter quelqu’un",
+    "email": "Adresse e-mail",
+    "role": "Rôle",
+    "submit": "Envoyer l’invitation",
+    "sent": "Invitation envoyée à {email}.",
+    "alreadyMember": "{email} est déjà membre."
+  },
+  "access": {
+    "legend": "Pôles d’activité",
+    "all": "Tous les pôles d’activité, y compris les futurs",
+    "chosen": "Uniquement les pôles d’activité sélectionnés",
+    "noLines": "Il n’existe encore aucun pôle d’activité.",
+    "fixedForRole": "Les propriétaires et les administrateurs ont toujours accès à tous les pôles d’activité."
+  },
+  "invites": {
+    "title": "Invitations en attente",
+    "empty": "Aucune invitation en attente.",
+    "expires": "Expire le {date}",
+    "expired": "Expirée",
+    "revoke": "Retirer",
+    "revokeLabel": "Retirer l’invitation de {email}",
+    "revoked": "Invitation de {email} retirée."
+  },
+  "errors": {
+    "lastOwner": "Un espace de travail doit compter au moins un propriétaire. Désignez d’abord une autre personne comme propriétaire.",
+    "lineNotFound": "L’un des pôles d’activité sélectionnés n’existe plus.",
+    "memberGone": "Cette personne n’est plus membre.",
+    "inviteGone": "Cette invitation n’est plus en attente."
+  }
+}

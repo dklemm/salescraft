@@ -1,0 +1,25 @@
+{
+  "lineSwitcher": {
+    "label": "Business line",
+    "all": "All lines",
+    "none": "No business lines yet"
+  },
+  "userMenu": {
+    "label": "Account menu",
+    "language": "Language",
+    "logout": "Sign out"
+  },
+  "nav": {
+    "label": "Main",
+    "home": "Home",
+    "members": "Members"
+  },
+  "home": {
+    "title": "Welcome, {name}",
+    "empty": "There's nothing here yet."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "home": "Go to the home page"
+  }
+}

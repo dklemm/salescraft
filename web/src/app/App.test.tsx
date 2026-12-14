@@ -1,0 +1,234 @@
+import { act, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import { fakeServer, json, LINE_A, LINE_B, me, problem, type FakeServer } from '../test/fakeApi';
+import { App } from './App';
+
+function signedIn(who = me('owner')): FakeServer {
+  return fakeServer({
+    'GET /v1/auth/me': json(200, who),
+    'GET /v1/business-lines': json(200, { businessLines: [LINE_A, LINE_B] }),
+    'GET /v1/members': json(200, { members: [] }),
+    'GET /v1/invites': json(200, { invites: [] }),
+  });
+}
+
+function open(path: string, s: FakeServer) {
+  window.history.replaceState(null, '', path);
+  return render(<App api={s.api} locale="en-US" />);
+}
+
+// R-5.1.1 (signed out goes to /login), R-5.1.2 (the shell), R-5.2.1 (the person's own locale).
+describe('App', () => {
+  it('sends someone who is not signed in to the sign-in page', async () => {
+    open('/members', fakeServer({ 'GET /v1/auth/me': problem(401, 'unauthenticated') }));
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/login');
+  });
+
+  it('shows the workspace shell to someone signed in', async () => {
+    open('/', signedIn());
+    expect(await screen.findByRole('heading', { name: 'Welcome, Olive Owner' })).toBeInTheDocument();
+    const bar = screen.getByRole('banner');
+    expect(within(bar).getByText('Acme')).toBeInTheDocument();
+    expect(within(bar).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
+    expect(document.documentElement.lang).toBe('en-US');
+  });
+
+  it('navigates without reloading, and back', async () => {
+    open('/', signedIn());
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('link', { name: 'Members' }));
+    expect(await screen.findByRole('heading', { name: 'Members', level: 1 })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/members');
+    window.history.back();
+    expect(await screen.findByRole('heading', { name: 'Welcome, Olive Owner' })).toBeInTheDocument();
+  });
+
+  it('has a page for paths it does not know', async () => {
+    open('/nowhere', signedIn());
+    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+  });
+
+  it('says when the address names no workspace', async () => {
+    open('/', fakeServer({ 'GET /v1/auth/me': problem(404, 'workspace_not_found') }));
+    expect(await screen.findByRole('alert')).toHaveTextContent("There's no workspace at this address.");
+  });
+
+  it("speaks the signed-in person's own language", async () => {
+    open('/', signedIn(me('owner', { locale: 'de-DE' })));
+    expect(await screen.findByRole('heading', { name: 'Willkommen, Olive Owner' })).toBeInTheDocument();
+    expect(document.documentElement.lang).toBe('de-DE');
+  });
+
+  it('switches the language from the user menu and saves it as their setting', async () => {
+    const s = signedIn();
+    s.on('POST /v1/commands/user.set_locale', json(200, { ...me().user, locale: 'fr' }));
+    open('/', s);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Account menu' }));
+    // By keyboard: jsdom has no layout for the pointer's path into the submenu.
+    const language = await screen.findByRole('menuitem', { name: 'Language' });
+    act(() => {
+      language.focus();
+    });
+    await user.keyboard('{ArrowRight}');
+    const french = await screen.findByRole('menuitemradio', { name: 'français' });
+    act(() => {
+      french.focus();
+    });
+    await user.keyboard('{Enter}');
+    expect(await screen.findByRole('heading', { name: 'Bienvenue, Olive Owner' })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(s.to('POST /v1/commands/user.set_locale').map((r) => r.body)).toEqual([{ locale: 'fr' }]);
+    });
+    expect(window.localStorage.getItem('crm.locale')).toBe('fr');
+  });
+
+  it('signs out from the user menu', async () => {
+    const s = signedIn();
+    s.on('POST /v1/auth/logout', json(204));
+    open('/', s);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Account menu' }));
+    s.on('GET /v1/auth/me', problem(401, 'unauthenticated'));
+    await user.click(await screen.findByRole('menuitem', { name: 'Sign out' }));
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+    expect(s.to('POST /v1/auth/logout')).toHaveLength(1);
+  });
+
+  it('switches the business line from the lines the person may see', async () => {
+    open('/', signedIn());
+    const user = userEvent.setup();
+    const switcher = await screen.findByRole('button', { name: 'Business line' });
+    expect(switcher).toHaveTextContent('All lines');
+    await user.click(switcher);
+    const items = await screen.findAllByRole('menuitemradio');
+    expect(items.map((i) => i.textContent)).toEqual(['All lines', 'Consulting', 'Product X']);
+    await user.click(screen.getByRole('menuitemradio', { name: 'Product X' }));
+    expect(await screen.findByRole('button', { name: 'Business line' })).toHaveTextContent('Product X');
+  });
+
+  it('says so when there are no business lines yet', async () => {
+    const s = signedIn();
+    s.on('GET /v1/business-lines', json(200, { businessLines: [] }));
+    open('/', s);
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Business line' }));
+    expect(await screen.findByRole('menuitem', { name: 'No business lines yet' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+  });
+
+  it('serves the pages before sign-in without asking who is signed in first', async () => {
+    const s = fakeServer({ 'GET /v1/auth/me': problem(401, 'unauthenticated') });
+    open('/forgot-password', s);
+    expect(screen.getByRole('heading', { name: 'Reset your password' })).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('link', { name: 'Back to sign in' }));
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+  });
+
+  // R-5.1.1: a session that ends while a page is open (expired, or ended by a password reset
+  // elsewhere) answers 401 to the next request, whatever it is; the app then goes to sign-in.
+  it('goes to sign-in when any request finds the session ended', async () => {
+    const s = signedIn();
+    s.on(
+      'GET /v1/invites',
+      json(200, {
+        invites: [
+          {
+            id: 'inv-1',
+            email: 'ivy@example.com',
+            role: 'member',
+            access: { allLines: true, businessLines: [] },
+            createdAt: '2026-12-14T10:00:00Z',
+            expiresAt: '2099-12-21T10:00:00Z',
+          },
+        ],
+      }),
+    );
+    s.on('POST /v1/commands/invite.revoke', problem(401, 'unauthenticated'));
+    open('/members', s);
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole('button', { name: 'Revoke the invitation for ivy@example.com' }),
+    );
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/login');
+  });
+
+  it('says when the language could not be saved', async () => {
+    const s = signedIn();
+    s.on('POST /v1/commands/user.set_locale', problem(500, 'internal'));
+    open('/', s);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Account menu' }));
+    const language = await screen.findByRole('menuitem', { name: 'Language' });
+    act(() => {
+      language.focus();
+    });
+    await user.keyboard('{ArrowRight}');
+    const french = await screen.findByRole('menuitemradio', { name: 'français' });
+    act(() => {
+      french.focus();
+    });
+    await user.keyboard('{Enter}');
+    // The setting was not saved: the person is told, and the page keeps their saved language.
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong. Please try again.');
+    expect(screen.getByRole('heading', { name: 'Welcome, Olive Owner' })).toBeInTheDocument();
+  });
+
+  it('says when signing out failed, and stays', async () => {
+    const s = signedIn();
+    s.on('POST /v1/auth/logout', problem(500, 'internal', { traceId: 't-9' }));
+    open('/', s);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Account menu' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Sign out' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Reference: t-9');
+    expect(window.location.pathname).toBe('/');
+    expect(screen.getByRole('heading', { name: 'Welcome, Olive Owner' })).toBeInTheDocument();
+  });
+
+  // CLAUDE.md "Observable, with quiet logs": failures no server log has seen are reported.
+  it('reports errors nothing caught', async () => {
+    const s = signedIn();
+    s.on('POST /v1/client-errors', json(204));
+    open('/', s);
+    await screen.findByRole('heading', { name: 'Welcome, Olive Owner' });
+    window.dispatchEvent(new ErrorEvent('error', { error: new TypeError('x is undefined'), message: 'x' }));
+    // The same error again, and an event without its error (the browser's ResizeObserver notice),
+    // send nothing more.
+    window.dispatchEvent(new ErrorEvent('error', { error: new TypeError('x is undefined'), message: 'x' }));
+    window.dispatchEvent(
+      new ErrorEvent('error', { message: 'ResizeObserver loop completed with undelivered notifications.' }),
+    );
+    const rejected = new Event('unhandledrejection') as Event & { reason: unknown };
+    rejected.reason = new Error('lost');
+    window.dispatchEvent(rejected);
+    await waitFor(() => {
+      expect(s.to('POST /v1/client-errors').map((r) => r.body)).toEqual([
+        { kind: 'unhandled', name: 'TypeError', message: 'x is undefined', path: '/' },
+        { kind: 'unhandled', name: 'Error', message: 'lost', path: '/' },
+      ]);
+    });
+  });
+
+  it('reports an answer that is no answer of the API, not the problems the server logged', async () => {
+    const s = signedIn();
+    s.on('POST /v1/client-errors', json(204));
+    s.on('GET /v1/members', new Response('<html>bad gateway</html>', { status: 502 }));
+    s.on('GET /v1/invites', problem(500, 'internal', { traceId: 't-1' }));
+    open('/members', s);
+    await waitFor(
+      () => {
+        expect(screen.getAllByRole('alert')).toHaveLength(2);
+      },
+      { timeout: 10_000 },
+    );
+    const reports = s.to('POST /v1/client-errors').map((r) => r.body);
+    expect(reports).toEqual([
+      { kind: 'network', name: 'ApiError', message: '502 network', path: '/members', status: 502 },
+    ]);
+  }, 15_000);
+});

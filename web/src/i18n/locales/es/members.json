@@ -1,0 +1,46 @@
+{
+  "title": "Miembros",
+  "list": {
+    "title": "Equipo",
+    "role": "Rol",
+    "roleLabel": "Rol:",
+    "access": "Líneas de negocio",
+    "accessLabel": "Líneas de negocio:",
+    "you": "(tú)"
+  },
+  "edit": {
+    "button": "Editar",
+    "label": "Editar a {name}",
+    "title": "Rol y acceso de {name}"
+  },
+  "invite": {
+    "title": "Invitar a alguien",
+    "email": "Correo electrónico",
+    "role": "Rol",
+    "submit": "Enviar invitación",
+    "sent": "Invitación enviada a {email}.",
+    "alreadyMember": "{email} ya es miembro."
+  },
+  "access": {
+    "legend": "Líneas de negocio",
+    "all": "Todas las líneas de negocio, también las futuras",
+    "chosen": "Solo las líneas de negocio seleccionadas",
+    "noLines": "Todavía no hay líneas de negocio.",
+    "fixedForRole": "Los propietarios y administradores siempre tienen acceso a todas las líneas de negocio."
+  },
+  "invites": {
+    "title": "Invitaciones pendientes",
+    "empty": "No hay invitaciones pendientes.",
+    "expires": "Caduca el {date}",
+    "expired": "Caducada",
+    "revoke": "Retirar",
+    "revokeLabel": "Retirar la invitación de {email}",
+    "revoked": "Se ha retirado la invitación de {email}."
+  },
+  "errors": {
+    "lastOwner": "Un espacio de trabajo necesita al menos un propietario. Primero haz propietaria a otra persona.",
+    "lineNotFound": "Una de las líneas de negocio seleccionadas ya no existe.",
+    "memberGone": "Esta persona ya no es miembro.",
+    "inviteGone": "Esta invitación ya no está pendiente."
+  }
+}

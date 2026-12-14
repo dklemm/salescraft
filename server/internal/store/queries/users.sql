@@ -32,3 +32,9 @@ WHERE id = @id AND password_version = @password_version;
 -- A user without a name (created by an operator without --owner-name) takes the one they give.
 UPDATE users SET name = @name
 WHERE id = @id AND name = '';
+
+-- name: SetUserLocale :one
+-- The user's own choice of language for the web app and the emails sent to them.
+UPDATE users SET locale = @locale
+WHERE id = @id
+RETURNING *;

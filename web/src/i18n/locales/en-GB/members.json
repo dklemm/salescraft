@@ -1,0 +1,46 @@
+{
+  "title": "Members",
+  "list": {
+    "title": "Team",
+    "role": "Role",
+    "roleLabel": "Role:",
+    "access": "Business lines",
+    "accessLabel": "Business lines:",
+    "you": "(you)"
+  },
+  "edit": {
+    "button": "Edit",
+    "label": "Edit {name}",
+    "title": "Role and access for {name}"
+  },
+  "invite": {
+    "title": "Invite someone",
+    "email": "Email",
+    "role": "Role",
+    "submit": "Send invitation",
+    "sent": "Invitation sent to {email}.",
+    "alreadyMember": "{email} is already a member."
+  },
+  "access": {
+    "legend": "Business lines",
+    "all": "All business lines, including future ones",
+    "chosen": "Only selected business lines",
+    "noLines": "There are no business lines yet.",
+    "fixedForRole": "Owners and admins always have access to all business lines."
+  },
+  "invites": {
+    "title": "Open invitations",
+    "empty": "No open invitations.",
+    "expires": "Expires {date}",
+    "expired": "Expired",
+    "revoke": "Revoke",
+    "revokeLabel": "Revoke the invitation for {email}",
+    "revoked": "Invitation for {email} revoked."
+  },
+  "errors": {
+    "lastOwner": "A workspace needs at least one owner. Make someone else an owner first.",
+    "lineNotFound": "One of the selected business lines no longer exists.",
+    "memberGone": "This person is no longer a member.",
+    "inviteGone": "This invitation is no longer open."
+  }
+}

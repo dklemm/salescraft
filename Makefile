@@ -1,6 +1,7 @@
 # The gate: `make check` must pass before any work is declared done.
 # Each build task that adds a part (server, web, cli) adds its lint/test/gen targets here.
-# Tool versions (Go, golangci-lint, govulncheck) are pinned in mise.toml: `mise install`.
+# Tool versions (Go, golangci-lint, govulncheck, Node) are pinned in mise.toml: `mise install`; the web
+# app's dependencies in web/package-lock.json.
 
 SHELL := bash
 .SHELLFLAGS := -o pipefail -ec
@@ -22,21 +23,30 @@ OASDIFF := go tool -modfile=tools/go.mod oasdiff
 # or last change.
 OPENAPI := api/openapi.yaml
 
+# The web app (web/): installed from its lockfile with install scripts off (web/.npmrc); the stamp
+# reinstalls when the lockfile changes. Its API client is generated from the contract into WEB_SCHEMA.
+WEB_DEPS := web/node_modules/.installed
+WEB_SCHEMA := src/api/generated/schema.ts
+# crmd embeds the built web app from here (server/internal/webui); only dist/.gitkeep is committed.
+WEBUI_DIST := server/internal/webui/dist
+
 # The generated sqlc package has no tests of its own (the store's tests exercise it), so it stays out
 # of the coverage gate.
 GENERATED_PKG := /internal/store/db$$
 
-.PHONY: check lint test vuln gen discipline-check lint-server lint-api test-server vuln-server gen-server
+.PHONY: check lint test vuln gen dup discipline-check lint-server lint-api lint-web test-server test-web vuln-server vuln-web gen-server gen-web build-web
 
-check: lint test vuln discipline-check
+# build-web first: the production build is checked on every run, and the server's tests then see the
+# real build embedded (the CSP check in server/internal/webui).
+check: build-web lint test vuln dup discipline-check
 
-lint: lint-server lint-api
+lint: lint-server lint-api lint-web
 
-test: test-server
+test: test-server test-web
 
-vuln: vuln-server
+vuln: vuln-server vuln-web
 
-gen: gen-server
+gen: gen-server gen-web
 
 discipline-check:
 	$(DISCIPLINE) check
@@ -72,3 +82,39 @@ vuln-server:
 gen-server:
 	cd server && $(SQLC) generate
 	cd server && go run ./cmd/openapi ../$(OPENAPI)
+
+$(WEB_DEPS): web/package.json web/package-lock.json web/.npmrc
+	cd web && npm ci
+	touch $@
+
+# tsc (strict), ESLint (strict-type-checked, react-hooks, jsx-a11y), Prettier, and the generated client
+# current with the API contract (generated again next to the dependencies and compared).
+lint-web: $(WEB_DEPS)
+	cd web && npm run lint
+	cd web && npm exec --no -- openapi-typescript ../$(OPENAPI) -o node_modules/.tmp/schema.ts >/dev/null
+	diff -u web/$(WEB_SCHEMA) web/node_modules/.tmp/schema.ts || { echo "web/$(WEB_SCHEMA) is stale: run make gen" >&2; exit 1; }
+
+# Gate tools run from web/node_modules only (npm exec --no, npm run): a missing one fails instead of
+# being fetched unpinned from the registry.
+
+# Vitest with coverage thresholds (web/vite.config.ts).
+test-web: $(WEB_DEPS)
+	cd web && npm run test:coverage
+
+vuln-web: $(WEB_DEPS)
+	cd web && npm audit --omit=dev --audit-level=high
+
+# After gen-server: the client follows the contract it writes.
+gen-web: $(WEB_DEPS) gen-server
+	cd web && npm run gen
+
+# Builds the web app (Vite empties web/dist first) and copies it to where crmd embeds it from; build
+# crmd after this. Hashed files of earlier local builds stay in WEBUI_DIST until it is cleaned; a
+# fresh checkout, as in CI and the image, has none.
+build-web: $(WEB_DEPS)
+	cd web && npm run build
+	cp -R web/dist/. $(WEBUI_DIST)/
+
+# Copy-paste detection over the server and the web app (web/.jscpd.json: the threshold, what is left out).
+dup: $(WEB_DEPS)
+	cd web && npm run dup

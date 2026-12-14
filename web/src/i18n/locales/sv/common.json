@@ -1,0 +1,25 @@
+{
+  "appName": "CRM",
+  "loading": "Laddar…",
+  "save": "Spara",
+  "cancel": "Avbryt",
+  "errors": {
+    "generic": "Något gick fel. Försök igen.",
+    "genericWithReference": "Något gick fel. Försök igen. Referens: {traceId}",
+    "invalidInput": "Kontrollera uppgifterna och försök igen.",
+    "network": "Det går inte att nå servern. Kontrollera anslutningen och försök igen.",
+    "forbidden": "Du har inte behörighet att göra det.",
+    "versionConflict": "Någon annan har ändrat det här under tiden. Ladda om sidan och försök igen.",
+    "workspaceNotFound": "Det finns ingen arbetsyta på den här adressen.",
+    "unauthenticated": "Din session har gått ut. Logga in igen."
+  },
+  "roles": {
+    "owner": "Ägare",
+    "admin": "Administratör",
+    "member": "Medlem"
+  },
+  "access": {
+    "allLines": "Alla affärsområden",
+    "lineCount": "{count, plural, one {# affärsområde} other {# affärsområden}}"
+  }
+}

@@ -137,12 +137,13 @@ func assertSchemaHasFields(t *testing.T, doc document, name string, typ reflect.
 	}
 }
 
-// The routes Mount and MountAuth serve are exactly the operations of the spec.
+// The routes Mount, MountAuth and MountClientErrors serve are exactly the operations of the spec.
 func TestMountedRoutesMatchTheSpec(t *testing.T) {
 	reg := testRegistry()
 	r := chi.NewRouter()
 	httpapi.Mount(r, command.NewLayer(nil, reg), httpapi.Unauthenticated, nil)
 	httpapi.MountAuth(r, nil, nil)
+	httpapi.MountClientErrors(r, nil, nil)
 	var routes []string
 	err := chi.Walk(r, func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
 		routes = append(routes, method+" "+route)
@@ -168,10 +169,10 @@ func TestMountedRoutesMatchTheSpec(t *testing.T) {
 	}
 }
 
-// The committed api/openapi.yaml is the one generated from the server's commands: `make gen`
-// regenerates it.
+// The committed api/openapi.yaml is the one generated from the server's commands and queries: `make
+// gen` regenerates it.
 func TestCommittedSpecIsCurrent(t *testing.T) {
-	want, err := httpapi.Spec(app.Commands(nil))
+	want, err := app.OpenAPI()
 	if err != nil {
 		t.Fatal(err)
 	}

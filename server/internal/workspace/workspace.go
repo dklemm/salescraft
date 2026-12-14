@@ -142,5 +142,5 @@ func checkVersion(tx command.Tx, current int64) error {
 // Commands are this package's commands that adapters expose (REST, and later MCP). The operator
 // command that creates a workspace is not among them (CreateCommand).
 func Commands() []command.Command {
-	return []command.Command{Rename, CreateBusinessLine, ChangeRole, ChangeAccess, RemoveMembership}
+	return []command.Command{Rename, CreateBusinessLine, ChangeRole, ChangeAccess, Change, RemoveMembership}
 }

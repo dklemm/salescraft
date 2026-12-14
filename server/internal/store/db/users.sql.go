@@ -111,6 +111,33 @@ func (q *Queries) SetFirstUserPassword(ctx context.Context, arg SetFirstUserPass
 	return result.RowsAffected(), nil
 }
 
+const setUserLocale = `-- name: SetUserLocale :one
+UPDATE users SET locale = $1
+WHERE id = $2
+RETURNING id, email, name, password_hash, locale, created_at, password_version
+`
+
+type SetUserLocaleParams struct {
+	Locale string
+	ID     uuid.UUID
+}
+
+// The user's own choice of language for the web app and the emails sent to them.
+func (q *Queries) SetUserLocale(ctx context.Context, arg SetUserLocaleParams) (User, error) {
+	row := q.db.QueryRow(ctx, setUserLocale, arg.Locale, arg.ID)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.Name,
+		&i.PasswordHash,
+		&i.Locale,
+		&i.CreatedAt,
+		&i.PasswordVersion,
+	)
+	return i, err
+}
+
 const setUserNameIfBlank = `-- name: SetUserNameIfBlank :exec
 UPDATE users SET name = $1
 WHERE id = $2 AND name = ''

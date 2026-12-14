@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net/http"
 	"os"
 	"os/signal"
 	"strings"
@@ -24,6 +25,7 @@ import (
 	"github.com/chaordic-io/crm/server/internal/config"
 	"github.com/chaordic-io/crm/server/internal/store"
 	"github.com/chaordic-io/crm/server/internal/telemetry"
+	"github.com/chaordic-io/crm/server/internal/webui"
 	"github.com/chaordic-io/crm/server/internal/workspace"
 )
 
@@ -136,7 +138,12 @@ func serve(ctx context.Context, getenv func(string) string, stdout, stderr io.Wr
 		flush(ctx, logger, tel, time.Now())
 		return 1
 	}
-	server.MountAPI(command.NewLayer(st, app.Commands(authSvc), command.WithTracerProvider(tel.TracerProvider)), authSvc)
+	server.MountAPI(command.NewLayer(st, app.Commands(authSvc), command.WithTracerProvider(tel.TracerProvider)), authSvc, app.Queries(st, authSvc))
+	web := webui.Embedded(http.HandlerFunc(app.NotFound))
+	if !web.Built() {
+		logger.WarnContext(ctx, "the web app is not built into this binary: run make build-web before building crmd")
+	}
+	server.MountWebUI(web)
 	if err := server.Run(ctx); err != nil {
 		logger.ErrorContext(ctx, "server failed", "error", err.Error())
 		code = 1

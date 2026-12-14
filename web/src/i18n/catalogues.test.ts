@@ -1,0 +1,110 @@
+// R-5.2.2: the catalogues of the 12 locales (docs/SPEC.md §5.2) stay in step with en-US: the same keys, the
+// same ICU placeholders, every message parses, nothing left in English by accident, and de-CH writes
+// "ss", never "ß" (CLAUDE.md "Translations are written for the market").
+import { parse, TYPE, type MessageFormatElement } from '@formatjs/icu-messageformat-parser';
+
+import { NAMESPACES, resources } from '.';
+import { DEFAULT_LOCALE, LOCALES } from './locales';
+
+/** A catalogue as key path → message. */
+function flatten(catalogue: unknown, prefix = ''): Map<string, string> {
+  const out = new Map<string, string>();
+  if (typeof catalogue !== 'object' || catalogue === null) return out;
+  for (const [key, value] of Object.entries(catalogue)) {
+    const path = prefix === '' ? key : `${prefix}.${key}`;
+    if (typeof value === 'string') out.set(path, value);
+    else for (const [k, v] of flatten(value, path)) out.set(k, v);
+  }
+  return out;
+}
+
+/** The names of a message's arguments, with their ICU types ("count:plural", "name:argument"). */
+function placeholders(elements: MessageFormatElement[], into = new Set<string>()): Set<string> {
+  for (const el of elements) {
+    switch (el.type) {
+      case TYPE.argument:
+        into.add(`${el.value}:argument`);
+        break;
+      case TYPE.number:
+      case TYPE.date:
+      case TYPE.time:
+        into.add(`${el.value}:${TYPE[el.type]}`);
+        break;
+      case TYPE.plural:
+      case TYPE.select:
+        into.add(`${el.value}:${TYPE[el.type]}`);
+        for (const option of Object.values(el.options)) placeholders(option.value, into);
+        break;
+      case TYPE.tag:
+        into.add(`<${el.value}>`);
+        placeholders(el.children, into);
+        break;
+      default:
+        break;
+    }
+  }
+  return into;
+}
+
+const english = (ns: string) => flatten(resources[DEFAULT_LOCALE]?.[ns]);
+
+/** Messages that are the same in a language as in English on purpose, with the reason. */
+const sameAsEnglish: Record<string, string> = {
+  'common:appName': "the product's name",
+  'it/auth:login.password': 'Italian says "password"',
+  'it/auth:invite.password': 'Italian says "password"',
+};
+
+describe('catalogues', () => {
+  it('exist for exactly the supported locales and namespaces', () => {
+    expect(Object.keys(resources).sort()).toEqual([...LOCALES].sort());
+    for (const locale of LOCALES) {
+      expect(Object.keys(resources[locale] ?? {}).sort(), locale).toEqual([...NAMESPACES].sort());
+    }
+  });
+
+  describe.each(LOCALES.filter((l) => l !== DEFAULT_LOCALE))('%s', (locale) => {
+    it.each(NAMESPACES)('%s has the keys and placeholders of en-US', (ns) => {
+      const ours = flatten(resources[locale]?.[ns]);
+      const theirs = english(ns);
+      expect([...ours.keys()].sort()).toEqual([...theirs.keys()].sort());
+      for (const [key, message] of ours) {
+        const want = placeholders(parse(theirs.get(key) ?? ''));
+        expect(placeholders(parse(message)), `${locale}/${ns}:${key}`).toEqual(want);
+      }
+    });
+
+    it.each(NAMESPACES)('%s is written in the language, not left in English', (ns) => {
+      if (locale.startsWith('en-')) return; // English for another market
+      const theirs = english(ns);
+      for (const [key, message] of flatten(resources[locale]?.[ns])) {
+        if (`${ns}:${key}` in sameAsEnglish || `${locale}/${ns}:${key}` in sameAsEnglish) continue;
+        expect(message, `${locale}/${ns}:${key} is the English text`).not.toBe(theirs.get(key));
+      }
+    });
+  });
+
+  it.each(NAMESPACES)('en-US %s messages parse as ICU', (ns) => {
+    for (const [key, message] of english(ns)) {
+      expect(() => parse(message), key).not.toThrow();
+      expect(message.trim(), key).not.toBe('');
+    }
+  });
+
+  it('de-CH never writes ß', () => {
+    for (const ns of NAMESPACES) {
+      for (const [key, message] of flatten(resources['de-CH']?.[ns])) {
+        expect(message, `de-CH/${ns}:${key}`).not.toContain('ß');
+      }
+    }
+  });
+
+  it('formal German and French address the reader formally', () => {
+    const all = (locale: string) =>
+      NAMESPACES.flatMap((ns) => [...flatten(resources[locale]?.[ns]).values()]).join('\n');
+    const word = (words: string) => new RegExp(`(?<!\\p{L})(${words})(?!\\p{L})`, 'iu');
+    expect(all('de-DE')).not.toMatch(word('du|dich|dir|dein|deine|deinen|deinem|deiner'));
+    expect(all('de-CH')).not.toMatch(word('du|dich|dir|dein|deine|deinen|deinem|deiner'));
+    expect(all('fr')).not.toMatch(word('tu|toi|ton|ta|tes'));
+  });
+});

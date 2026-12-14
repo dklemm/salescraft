@@ -1,0 +1,25 @@
+{
+  "lineSwitcher": {
+    "label": "Liiketoiminta-alue",
+    "all": "Kaikki alueet",
+    "none": "Ei vielä liiketoiminta-alueita"
+  },
+  "userMenu": {
+    "label": "Tilivalikko",
+    "language": "Kieli",
+    "logout": "Kirjaudu ulos"
+  },
+  "nav": {
+    "label": "Päävalikko",
+    "home": "Etusivu",
+    "members": "Jäsenet"
+  },
+  "home": {
+    "title": "Tervetuloa, {name}",
+    "empty": "Täällä ei ole vielä mitään."
+  },
+  "notFound": {
+    "title": "Sivua ei löydy",
+    "home": "Siirry etusivulle"
+  }
+}

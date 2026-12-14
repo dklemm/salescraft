@@ -1,0 +1,25 @@
+{
+  "appName": "CRM",
+  "loading": "Cargando…",
+  "save": "Guardar",
+  "cancel": "Cancelar",
+  "errors": {
+    "generic": "Algo ha salido mal. Inténtalo de nuevo.",
+    "genericWithReference": "Algo ha salido mal. Inténtalo de nuevo. Referencia: {traceId}",
+    "invalidInput": "Revisa los datos e inténtalo de nuevo.",
+    "network": "No se puede conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo.",
+    "forbidden": "No tienes permiso para hacer esto.",
+    "versionConflict": "Otra persona ha cambiado esto mientras tanto. Recarga la página e inténtalo de nuevo.",
+    "workspaceNotFound": "No hay ningún espacio de trabajo en esta dirección.",
+    "unauthenticated": "Tu sesión ha caducado. Vuelve a iniciar sesión."
+  },
+  "roles": {
+    "owner": "Propietario",
+    "admin": "Administrador",
+    "member": "Miembro"
+  },
+  "access": {
+    "allLines": "Todas las líneas de negocio",
+    "lineCount": "{count, plural, one {# línea de negocio} other {# líneas de negocio}}"
+  }
+}

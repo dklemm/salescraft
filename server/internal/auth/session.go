@@ -286,7 +286,7 @@ func (s *Service) Me(ctx context.Context, actor *command.Actor, sess *Session) (
 		access.BusinessLines = slices.Clone(actor.Lines.Lines)
 	}
 	return Me{
-		User:      User{ID: u.ID, Email: u.Email, Name: u.Name, Locale: u.Locale},
+		User:      userFrom(&u),
 		Workspace: w, Role: actor.Role, Access: access, CSRFToken: s.CSRFToken(sess),
 	}, nil
 }

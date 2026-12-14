@@ -6,6 +6,9 @@ package httpapi
 import (
 	"encoding/json"
 	"net/http"
+	"reflect"
+
+	"github.com/danielgtaylor/huma/v2"
 
 	"go.opentelemetry.io/otel/trace"
 )
@@ -64,4 +67,13 @@ func writeProblem(w http.ResponseWriter, status int, body any) {
 	w.WriteHeader(status)
 	// A failed write means the client has gone; there is no one left to tell.
 	_, _ = w.Write(append(data, '\n'))
+}
+
+// problemResponse makes the OpenAPI responses whose body is a Problem, with their description.
+func problemResponse(reg huma.Registry) func(desc string) *huma.Response {
+	return func(desc string) *huma.Response {
+		return &huma.Response{Description: desc, Content: map[string]*huma.MediaType{
+			ProblemContentType: {Schema: reg.Schema(reflect.TypeFor[Problem](), true, "")},
+		}}
+	}
 }

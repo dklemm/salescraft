@@ -1,4 +1,4 @@
-// Command openapi writes the API's OpenAPI document, generated from the server's command registry, to
+// Command openapi writes the API's OpenAPI document, generated from the server's commands and queries, to
 // the file named by its argument (or stdout): `make gen` writes api/openapi.yaml with it.
 package main
 
@@ -8,7 +8,6 @@ import (
 	"os"
 
 	"github.com/chaordic-io/crm/server/internal/app"
-	"github.com/chaordic-io/crm/server/internal/httpapi"
 )
 
 func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr)) }
@@ -18,7 +17,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		_, _ = fmt.Fprintln(stderr, "usage: openapi [output file]")
 		return 2
 	}
-	spec, err := httpapi.Spec(app.Commands(nil))
+	spec, err := app.OpenAPI()
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "openapi: %v\n", err)
 		return 1

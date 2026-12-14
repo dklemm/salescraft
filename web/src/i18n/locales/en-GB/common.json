@@ -1,0 +1,25 @@
+{
+  "appName": "CRM",
+  "loading": "Loading…",
+  "save": "Save",
+  "cancel": "Cancel",
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "genericWithReference": "Something went wrong. Please try again. Reference: {traceId}",
+    "invalidInput": "Check your entries and try again.",
+    "network": "We can't reach the server. Check your connection and try again.",
+    "forbidden": "You don't have permission to do that.",
+    "versionConflict": "Someone else changed this in the meantime. Reload the page and try again.",
+    "workspaceNotFound": "There's no workspace at this address.",
+    "unauthenticated": "Your session has ended. Please sign in again."
+  },
+  "roles": {
+    "owner": "Owner",
+    "admin": "Admin",
+    "member": "Member"
+  },
+  "access": {
+    "allLines": "All business lines",
+    "lineCount": "{count, plural, one {# business line} other {# business lines}}"
+  }
+}

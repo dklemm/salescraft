@@ -1,11 +1,15 @@
 package app
 
 import (
+	"context"
+	"time"
+
 	"github.com/go-chi/chi/v5"
 
 	"github.com/chaordic-io/crm/server/internal/auth"
 	"github.com/chaordic-io/crm/server/internal/command"
 	"github.com/chaordic-io/crm/server/internal/httpapi"
+	"github.com/chaordic-io/crm/server/internal/store"
 	"github.com/chaordic-io/crm/server/internal/workspace"
 )
 
@@ -22,12 +26,66 @@ func (a *App) MountCommands(run httpapi.Runner, authn httpapi.Authenticator) {
 	httpapi.Mount(a.router, run, authn, a.log)
 }
 
+// OpenAPI is the API's OpenAPI document: every command and query, and sign-in. `make gen` writes it to
+// api/openapi.yaml.
+func OpenAPI() ([]byte, error) {
+	return httpapi.Spec(Commands(nil), Queries(nil, nil)...) //nolint:wrapcheck // httpapi says what failed
+}
+
+// MembersOutput is the answer of GET /v1/members.
+type MembersOutput struct {
+	Members []workspace.Member `json:"members" nullable:"false"`
+}
+
+// BusinessLinesOutput is the answer of GET /v1/business-lines.
+type BusinessLinesOutput struct {
+	BusinessLines []workspace.BusinessLine `json:"businessLines" nullable:"false"`
+}
+
+// InvitesOutput is the answer of GET /v1/invites.
+type InvitesOutput struct {
+	Invites []auth.Invite `json:"invites" nullable:"false"`
+}
+
+// Queries is every query the server offers, as GET /v1/<path>. st and svc may be nil where only the
+// definitions are needed (the OpenAPI document).
+func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
+	reader := workspace.NewReader(st)
+	return []httpapi.Query{
+		httpapi.DefineQuery(&httpapi.QueryInfo{
+			ID: "members.list", Path: "members", Tag: "membership", Summary: "List the members",
+			Description: "The workspace's members with their role and business-line access, oldest membership first. Every member may read it.",
+		}, func(ctx context.Context, actor *command.Actor) (MembersOutput, error) {
+			m, err := reader.Members(ctx, actor)
+			return MembersOutput{Members: m}, err //nolint:wrapcheck // wrapped by the reader
+		}),
+		httpapi.DefineQuery(&httpapi.QueryInfo{
+			ID: "business_lines.list", Path: "business-lines", Tag: "business_line", Summary: "List the business lines you may work in",
+			Description: "Every line for owners, admins and members with all lines (including lines created later); otherwise the member's chosen lines. By name.",
+		}, func(ctx context.Context, actor *command.Actor) (BusinessLinesOutput, error) {
+			l, err := reader.BusinessLines(ctx, actor)
+			return BusinessLinesOutput{BusinessLines: l}, err //nolint:wrapcheck // wrapped by the reader
+		}),
+		httpapi.DefineQuery(&httpapi.QueryInfo{
+			ID: "invites.list", Path: "invites", Tag: "invite", Permission: command.PermMembers, Summary: "List the open invites",
+			Description: "The invites that were neither accepted nor revoked, expired ones included, newest first. Owners and admins only.",
+		}, func(ctx context.Context, actor *command.Actor) (InvitesOutput, error) {
+			i, err := svc.OpenInvites(ctx, actor)
+			return InvitesOutput{Invites: i}, err //nolint:wrapcheck // wrapped by the service
+		}),
+	}
+}
+
 // MountAPI exposes the API under /v1: every request is for the workspace its host names; commands
-// run for the session cookie's user (with the CSRF token for writes), and sign-in is under /v1/auth.
-func (a *App) MountAPI(run httpapi.Runner, svc *auth.Service) {
+// and queries run for the session cookie's user (with the CSRF token for writes), and sign-in is
+// under /v1/auth.
+func (a *App) MountAPI(run httpapi.Runner, svc *auth.Service, queries []httpapi.Query) {
 	a.router.Group(func(r chi.Router) {
 		r.Use(httpapi.ResolveWorkspace(svc.ResolveWorkspace, a.log))
-		httpapi.Mount(r, run, httpapi.SessionAuthenticator(svc), a.log)
+		authn := httpapi.SessionAuthenticator(svc)
+		httpapi.Mount(r, run, authn, a.log)
+		httpapi.MountQueries(r, queries, authn, a.log)
 		httpapi.MountAuth(r, svc, a.log)
+		httpapi.MountClientErrors(r, auth.NewLimiter(auth.ClientErrorsPerIP, time.Now), a.log)
 	})
 }

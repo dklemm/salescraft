@@ -1,0 +1,46 @@
+{
+  "title": "Mitglieder",
+  "list": {
+    "title": "Ihr Team",
+    "role": "Rolle",
+    "roleLabel": "Rolle:",
+    "access": "Geschäftsbereiche",
+    "accessLabel": "Geschäftsbereiche:",
+    "you": "(Sie)"
+  },
+  "edit": {
+    "button": "Bearbeiten",
+    "label": "{name} bearbeiten",
+    "title": "Rolle und Zugriff von {name}"
+  },
+  "invite": {
+    "title": "Jemanden einladen",
+    "email": "E-Mail-Adresse",
+    "role": "Rolle",
+    "submit": "Einladung senden",
+    "sent": "Einladung an {email} gesendet.",
+    "alreadyMember": "{email} ist bereits Mitglied."
+  },
+  "access": {
+    "legend": "Geschäftsbereiche",
+    "all": "Alle Geschäftsbereiche, auch künftige",
+    "chosen": "Nur ausgewählte Geschäftsbereiche",
+    "noLines": "Es gibt noch keine Geschäftsbereiche.",
+    "fixedForRole": "Inhaber und Administratoren haben immer Zugriff auf alle Geschäftsbereiche."
+  },
+  "invites": {
+    "title": "Offene Einladungen",
+    "empty": "Keine offenen Einladungen.",
+    "expires": "Gültig bis {date}",
+    "expired": "Abgelaufen",
+    "revoke": "Zurückziehen",
+    "revokeLabel": "Einladung an {email} zurückziehen",
+    "revoked": "Einladung an {email} zurückgezogen."
+  },
+  "errors": {
+    "lastOwner": "Ein Arbeitsbereich braucht mindestens einen Inhaber. Machen Sie zuerst eine andere Person zum Inhaber.",
+    "lineNotFound": "Einer der ausgewählten Geschäftsbereiche existiert nicht mehr.",
+    "memberGone": "Diese Person ist kein Mitglied mehr.",
+    "inviteGone": "Diese Einladung ist nicht mehr offen."
+  }
+}

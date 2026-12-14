@@ -23,7 +23,20 @@ var (
 	ResetPerIP = Limit{Max: 20, Window: time.Hour}
 	// ResetPerEmail counts the password-reset requests for one email address.
 	ResetPerEmail = Limit{Max: 5, Window: time.Hour}
+	// ClientErrorsPerIP counts the client error reports (POST /v1/client-errors) from one client
+	// address, so no one can flood the logs with them.
+	ClientErrorsPerIP = Limit{Max: 30, Window: 15 * time.Minute}
 )
+
+// Limiter counts events per key within a Limit, for limits kept outside the service (the client error
+// reports).
+type Limiter struct{ l *limiter }
+
+// NewLimiter is a Limiter for l; now is the clock (time.Now outside tests).
+func NewLimiter(l Limit, now func() time.Time) *Limiter { return &Limiter{l: newLimiter(l, now)} }
+
+// Allow counts one event for the key and reports whether it was within the limit.
+func (l *Limiter) Allow(key string) bool { return l.l.take(key) }
 
 // limiter counts events per key in fixed windows: a key that reached Max is refused until its window,
 // which starts at its first event, ends.

@@ -1,0 +1,25 @@
+{
+  "appName": "CRM",
+  "loading": "Chargement…",
+  "save": "Enregistrer",
+  "cancel": "Annuler",
+  "errors": {
+    "generic": "Une erreur s’est produite. Veuillez réessayer.",
+    "genericWithReference": "Une erreur s’est produite. Veuillez réessayer. Référence : {traceId}",
+    "invalidInput": "Vérifiez votre saisie, puis réessayez.",
+    "network": "Impossible de joindre le serveur. Vérifiez votre connexion, puis réessayez.",
+    "forbidden": "Vous n’avez pas l’autorisation d’effectuer cette action.",
+    "versionConflict": "Quelqu’un d’autre a modifié cet élément entre-temps. Rechargez la page, puis réessayez.",
+    "workspaceNotFound": "Aucun espace de travail ne se trouve à cette adresse.",
+    "unauthenticated": "Votre session a expiré. Veuillez vous reconnecter."
+  },
+  "roles": {
+    "owner": "Propriétaire",
+    "admin": "Administrateur",
+    "member": "Membre"
+  },
+  "access": {
+    "allLines": "Tous les pôles d’activité",
+    "lineCount": "{count, plural, one {# pôle d’activité} other {# pôles d’activité}}"
+  }
+}

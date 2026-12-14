@@ -1,0 +1,46 @@
+{
+  "title": "Medlemmar",
+  "list": {
+    "title": "Teamet",
+    "role": "Roll",
+    "roleLabel": "Roll:",
+    "access": "Affärsområden",
+    "accessLabel": "Affärsområden:",
+    "you": "(du)"
+  },
+  "edit": {
+    "button": "Redigera",
+    "label": "Redigera {name}",
+    "title": "Roll och åtkomst för {name}"
+  },
+  "invite": {
+    "title": "Bjud in någon",
+    "email": "E-postadress",
+    "role": "Roll",
+    "submit": "Skicka inbjudan",
+    "sent": "Inbjudan har skickats till {email}.",
+    "alreadyMember": "{email} är redan medlem."
+  },
+  "access": {
+    "legend": "Affärsområden",
+    "all": "Alla affärsområden, även framtida",
+    "chosen": "Bara valda affärsområden",
+    "noLines": "Det finns inga affärsområden ännu.",
+    "fixedForRole": "Ägare och administratörer har alltid åtkomst till alla affärsområden."
+  },
+  "invites": {
+    "title": "Öppna inbjudningar",
+    "empty": "Inga öppna inbjudningar.",
+    "expires": "Går ut {date}",
+    "expired": "Har gått ut",
+    "revoke": "Dra tillbaka",
+    "revokeLabel": "Dra tillbaka inbjudan till {email}",
+    "revoked": "Inbjudan till {email} har dragits tillbaka."
+  },
+  "errors": {
+    "lastOwner": "En arbetsyta måste ha minst en ägare. Gör någon annan till ägare först.",
+    "lineNotFound": "Ett av de valda affärsområdena finns inte längre.",
+    "memberGone": "Personen är inte längre medlem.",
+    "inviteGone": "Inbjudan är inte längre öppen."
+  }
+}

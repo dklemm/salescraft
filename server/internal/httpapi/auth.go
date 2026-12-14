@@ -147,11 +147,7 @@ type authRoute struct {
 // authRoutes are the sign-in endpoints, described for the OpenAPI document.
 func authRoutes(api huma.API) []authRoute {
 	reg := api.OpenAPI().Components.Schemas
-	problem := func(desc string) *huma.Response {
-		return &huma.Response{Description: desc, Content: map[string]*huma.MediaType{
-			ProblemContentType: {Schema: reg.Schema(reflect.TypeFor[Problem](), true, "")},
-		}}
-	}
+	problem := problemResponse(reg)
 	validation := &huma.Response{Description: "The body does not match the schema, or breaks its rules (invalid_input).", Content: map[string]*huma.MediaType{
 		ProblemContentType: {Schema: reg.Schema(reflect.TypeFor[ValidationProblem](), true, "")},
 	}}

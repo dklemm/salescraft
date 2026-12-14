@@ -61,11 +61,13 @@ func startMailpit(ctx context.Context) (*Mailpit, error) {
 	if err := pinReaper(ctx, os.Getenv, testcontainers.ReadConfig().Config.HubImageNamePrefix); err != nil {
 		return nil, err
 	}
-	ctr, err := testcontainers.Run(ctx, MailpitImage,
-		testcontainers.WithExposedPorts("1025/tcp", "8025/tcp"),
-		testcontainers.WithWaitStrategy(wait.ForLog("accessible via http")),
-		testcontainers.WithReuseByName(reuseName("mailpit", MailpitImage, os.Getenv)),
-	)
+	ctr, err := runContainer(ctx, func(ctx context.Context) (*testcontainers.DockerContainer, error) {
+		return testcontainers.Run(ctx, MailpitImage,
+			testcontainers.WithExposedPorts("1025/tcp", "8025/tcp"),
+			testcontainers.WithWaitStrategy(wait.ForLog("accessible via http")),
+			testcontainers.WithReuseByName(reuseName("mailpit", MailpitImage, os.Getenv)),
+		)
+	}, nil) // shared by name: never removed between attempts
 	if err != nil {
 		return nil, fmt.Errorf("start container: %w", err)
 	}
@@ -200,20 +202,22 @@ func NewSecureMailpit(tb testing.TB) *SecureMailpit {
 		tb.Fatalf("secure Mailpit: %v", err)
 	}
 	s := &SecureMailpit{ServerName: serverName, RootCAs: roots, User: "crm", Password: "pw-" + rand.Text()}
-	ctr, err := testcontainers.Run(ctx, MailpitImage,
-		testcontainers.WithExposedPorts("1025/tcp", "8025/tcp"),
-		testcontainers.WithFiles(
-			testcontainers.ContainerFile{Reader: bytes.NewReader(certPEM), ContainerFilePath: "/certs/cert.pem", FileMode: 0o644},
-			testcontainers.ContainerFile{Reader: bytes.NewReader(keyPEM), ContainerFilePath: "/certs/key.pem", FileMode: 0o644},
-		),
-		testcontainers.WithEnv(map[string]string{
-			"MP_SMTP_TLS_CERT":         "/certs/cert.pem",
-			"MP_SMTP_TLS_KEY":          "/certs/key.pem",
-			"MP_SMTP_REQUIRE_STARTTLS": "true",
-			"MP_SMTP_AUTH":             s.User + ":" + s.Password,
-		}),
-		testcontainers.WithWaitStrategy(wait.ForLog("accessible via http")),
-	)
+	ctr, err := runContainer(ctx, func(ctx context.Context) (*testcontainers.DockerContainer, error) {
+		return testcontainers.Run(ctx, MailpitImage,
+			testcontainers.WithExposedPorts("1025/tcp", "8025/tcp"),
+			testcontainers.WithFiles(
+				testcontainers.ContainerFile{Reader: bytes.NewReader(certPEM), ContainerFilePath: "/certs/cert.pem", FileMode: 0o644},
+				testcontainers.ContainerFile{Reader: bytes.NewReader(keyPEM), ContainerFilePath: "/certs/key.pem", FileMode: 0o644},
+			),
+			testcontainers.WithEnv(map[string]string{
+				"MP_SMTP_TLS_CERT":         "/certs/cert.pem",
+				"MP_SMTP_TLS_KEY":          "/certs/key.pem",
+				"MP_SMTP_REQUIRE_STARTTLS": "true",
+				"MP_SMTP_AUTH":             s.User + ":" + s.Password,
+			}),
+			testcontainers.WithWaitStrategy(wait.ForLog("accessible via http")),
+		)
+	}, terminate[*testcontainers.DockerContainer])
 	testcontainers.CleanupContainer(tb, ctr)
 	if err != nil {
 		tb.Fatalf("secure Mailpit: start container: %v", err)

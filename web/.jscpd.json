@@ -1,0 +1,14 @@
+{
+  "path": ["src", "../server"],
+  "format": ["go", "typescript", "tsx", "javascript", "css", "sql"],
+  "ignore": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/coverage/**",
+    "**/src/api/generated/**",
+    "**/internal/store/db/**"
+  ],
+  "minTokens": 70,
+  "threshold": 2,
+  "reporters": ["console"]
+}

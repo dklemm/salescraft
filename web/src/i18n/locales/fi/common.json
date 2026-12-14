@@ -1,0 +1,25 @@
+{
+  "appName": "CRM",
+  "loading": "Ladataan…",
+  "save": "Tallenna",
+  "cancel": "Peruuta",
+  "errors": {
+    "generic": "Jokin meni vikaan. Yritä uudelleen.",
+    "genericWithReference": "Jokin meni vikaan. Yritä uudelleen. Viitetunnus: {traceId}",
+    "invalidInput": "Tarkista tiedot ja yritä uudelleen.",
+    "network": "Palvelimeen ei saada yhteyttä. Tarkista yhteys ja yritä uudelleen.",
+    "forbidden": "Sinulla ei ole oikeutta tähän.",
+    "versionConflict": "Joku muu on muuttanut tätä sillä välin. Päivitä sivu ja yritä uudelleen.",
+    "workspaceNotFound": "Tästä osoitteesta ei löydy työtilaa.",
+    "unauthenticated": "Istuntosi on päättynyt. Kirjaudu uudelleen sisään."
+  },
+  "roles": {
+    "owner": "Omistaja",
+    "admin": "Ylläpitäjä",
+    "member": "Jäsen"
+  },
+  "access": {
+    "allLines": "Kaikki liiketoiminta-alueet",
+    "lineCount": "{count, plural, one {# liiketoiminta-alue} other {# liiketoiminta-aluetta}}"
+  }
+}
