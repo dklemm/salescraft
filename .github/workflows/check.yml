@@ -32,3 +32,23 @@ jobs:
           # `before` too (the PR's previous head), so pull requests leave it empty and compare with
           # where they left main.
           OPENAPI_BASE: ${{ github.event_name == 'push' && github.event.before || '' }}
+
+  # The image crmd ships in, built as `make image` builds it, and the deployment files checked:
+  # deploy/compose.yml resolves with the names in deploy/.env.example filled in. Publishing to GHCR
+  # comes with the first release; the end-to-end smoke test (make smoke) is run on demand.
+  image:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # git describe names the version crmd reports
+      - run: make image IMAGE=crm:ci
+      - run: docker run --rm crm:ci help
+      - name: Compose file resolves
+        run: |
+          sed -e 's/^CRM_IMAGE=$/CRM_IMAGE=crm:ci/' \
+              -e 's/^\(POSTGRES_PASSWORD\|CRM_OWNER_PASSWORD\|CRM_APP_PASSWORD\)=$/\1=ci-password/' \
+              -e 's/^CRM_BASE_DOMAIN=$/CRM_BASE_DOMAIN=crm.example.com/' \
+              -e 's/^CRM_SESSION_KEY=$/CRM_SESSION_KEY=Y2ktc2Vzc2lvbi1rZXktb2YtYXQtbGVhc3QtMzItYnl0ZXM=/' \
+              deploy/.env.example > "$RUNNER_TEMP/ci.env"
+          scripts/compose.sh --env-file "$RUNNER_TEMP/ci.env" -f deploy/compose.yml --profile smoke config --quiet

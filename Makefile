@@ -34,15 +34,21 @@ WEBUI_DIST := server/internal/webui/dist
 # of the coverage gate.
 GENERATED_PKG := /internal/store/db$$
 
-.PHONY: check lint test vuln gen dup discipline-check lint-server lint-api lint-web test-server test-web vuln-server vuln-web gen-server gen-web build-web
+# The image and its checks (Dockerfile, deploy/, scripts/). IMAGE is the tag `make image` builds.
+IMAGE ?= crm:dev
+# ShellCheck, pinned by digest, runs in a container: it lints every shell script of the repository.
+SHELLCHECK_IMAGE := koalaman/shellcheck-alpine:v0.12.0@sha256:6c27438a73fe4eefccc8ec6043f212f3fa13c29d7588abc24338ecd11c4245dd
+SHELL_SCRIPTS := $(wildcard scripts/*.sh server/scripts/*.sh)
+
+.PHONY: check lint test vuln gen dup discipline-check lint-server lint-api lint-web lint-scripts test-server test-web test-deploy vuln-server vuln-web gen-server gen-web build-web image smoke
 
 # build-web first: the production build is checked on every run, and the server's tests then see the
 # real build embedded (the CSP check in server/internal/webui).
 check: build-web lint test vuln dup discipline-check
 
-lint: lint-server lint-api lint-web
+lint: lint-server lint-api lint-web lint-scripts
 
-test: test-server test-web
+test: test-server test-web test-deploy
 
 vuln: vuln-server vuln-web
 
@@ -118,3 +124,25 @@ build-web: $(WEB_DEPS)
 # Copy-paste detection over the server and the web app (web/.jscpd.json: the threshold, what is left out).
 dup: $(WEB_DEPS)
 	cd web && npm run dup
+
+# The scripts go in on stdin (tar), not as a bind mount: a rootless or remote Docker daemon resolves
+# bind mounts against its own filesystem (.agents/ENVIRONMENT.md).
+lint-scripts:
+	tar -c $(SHELL_SCRIPTS) | docker run --rm -i --network none $(SHELLCHECK_IMAGE) \
+		sh -ec 'mkdir /src && cd /src && tar -x && shellcheck --external-sources --severity=style $(SHELL_SCRIPTS)'
+
+# The deployment files' rules (scripts/deploy_test.sh): pinned images, non-root, no published ports,
+# .env.example matching compose.yml, the Caddy site block. Fast and needs no Docker; `make smoke` runs
+# the deployment itself.
+test-deploy:
+	scripts/deploy_test.sh
+
+# The image crmd ships in (Dockerfile): the web app, crmd with it embedded, on distroless.
+image:
+	docker build --build-arg VERSION="$$(git describe --always --dirty)" -t $(IMAGE) .
+
+# The deployment end to end (scripts/smoke.sh): builds the image, starts deploy/compose.yml with Mailpit
+# and drives sign-in, invites, line access, workspace isolation, backup and restore over HTTP. Slow and
+# needs Docker: run on demand and before a release, not part of `check`.
+smoke:
+	scripts/smoke.sh

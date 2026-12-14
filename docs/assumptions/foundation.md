@@ -307,6 +307,38 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "web/src/api/queries.ts", "lens": "behaviour", "title": "One 'Save' of role and access runs two commands in two transactions; a failure in between leaves a demoted member with all lines", "unit": "web"} -->
 
+- [ ] **A54. How long are nightly backups kept, and where?** — built (task foundation/07 · scripts/backup.sh; deploy/README.md section 3)
+  Spec §4.6 asks only for nightly pg_dump backups with a documented restore.
+  - [x] Kept 14 days by default (CRM_BACKUP_KEEP_DAYS) in a directory the operator names; copying them off the server is documented, not automated _(recommended, built)_
+  - [ ] Kept 7 or 30 days
+  - [ ] An off-site upload (S3 or similar) built into backup.sh
+  - [ ] Other:
+
+- [ ] **A55. Which image does deploy/compose.yml run before releases go to GHCR?** — built (task foundation/07 · deploy/compose.yml (crmd.image); deploy/.env.example)
+  The GHCR repository name and owner are not settled; publishing comes with the first release (convention).
+  - [x] CRM_IMAGE is required in deploy/.env with no default (`make image` builds crm:dev locally) _(recommended, built)_
+  - [ ] A default of ghcr.io/<org>/crm:latest
+  - [ ] Other:
+
+- [ ] **A56. Which security headers does the Caddy site block add?** — built (task foundation/07 · deploy/caddy/crm.caddy)
+  The brief says 'security headers'. crmd already sets its own CSP and headers on the web app (R-4.2.3).
+  - [x] HSTS for one year with includeSubDomains, plus nosniff, Referrer-Policy no-referrer and X-Frame-Options DENY only where crmd set none; no CSP in Caddy _(recommended, built)_
+  - [ ] HSTS without includeSubDomains, or with preload
+  - [ ] Caddy also sets the CSP
+  - [ ] Other:
+
+- [ ] **A57. Where is the DNS-challenge provider for the wildcard certificate set?** — built (task foundation/07 · deploy/caddy/crm.caddy; deploy/README.md section 1)
+  The decision on the shared Caddy requires a DNS challenge but names no provider. Setting it globally keeps the provider out of the CRM's files.
+  - [x] Once, globally, in the shared Caddyfile (acme_dns); the CRM's site block names no provider _(recommended, built)_
+  - [ ] Inside the CRM's site block (tls { dns <provider> ... })
+  - [ ] Other:
+
+- [ ] **A58. Does the smoke test also cover backup and restore, and is restore a script?** — built (task foundation/07 · scripts/restore.sh; scripts/smoke.sh steps 14-15)
+  The brief lists the smoke steps without backup; with this, the restore the spec asks to document is actually tested.
+  - [x] Yes: scripts/restore.sh --yes restores into a separate database and swaps it in, and smoke runs a backup and a restore _(recommended, built)_
+  - [ ] Restore documented as manual steps only, and smoke stops after the isolation check
+  - [ ] Other:
+
 ## Settled
 
 - A1. Which configuration variables are required at start? → Other: "DB password at least. We should also allow email to be piped to stdout/logs if we don't have it configured." (Wille, 2026-12-14) CRM_DATABASE_URL is required; CRM_SMTP_URL is optional: without it, outgoing emails are written to stdout instead of sent, with a warning at start that email is not configured. CRM_SESSION_KEY stays required (sessions can't be signed without it). (changed from what was built) (Wille Faler, 2026-12-14) → docs/decisions/2026-12-14-configuration-database-required-one-of-base-domain-or-single.md (task foundation/01) (answer task foundation/08)

@@ -1,13 +1,19 @@
 ---
 title: 'Deployment: Dockerfile, Compose, Caddy site block, CI with Docker, make smoke'
 proposal: docs/proposals/foundation.md
-status: ready                # draft | ready | building | built | blocked | dropped
+status: built                # draft | ready | building | built | blocked | dropped
 owns: [Dockerfile, deploy/, scripts/, .github/, Makefile, .dockerignore] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [foundation/06]  # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
-spec: ["4.6"]  # the docs/SPEC.md section(s)
-acceptance: [scripts/smoke.sh]  # the tests or spec rules that show it works
+spec: [4.6]                  # the docs/SPEC.md section(s)
+acceptance: [scripts/smoke.sh] # the tests or spec rules that show it works
 tracker:                     # the issue in the team's tracker, if any (e.g. LIN-412)
+started: '2026-12-14T19:06:36.573Z'
+base: 7a9017143c13188c466f8f76909a25751d5a9de0
+built: '2026-12-14T19:27:14.725Z'
+built-tree: 5ac71030e3ae2de908f4d810c02ebb35221f1eea
+units: [dependencies, infra]
+blocked-by:
 ---
 
 ## Brief
@@ -48,3 +54,24 @@ AGPL/SSPL/BUSL) and pin it. Keep `make check` green; never weaken lint.
 
 <!-- Filled in while building: conventions taken without asking, and each assumption made where the
 spec was silent (its item in docs/assumptions/), so they can be confirmed or changed. -->
+
+- Built: `Dockerfile`, `.dockerignore`, `deploy/` (compose.yml with db-init, compose.smoke.yml,
+  .env.example, .gitignore, caddy/crm.caddy, README.md), `scripts/` (smoke.sh, backup.sh, restore.sh,
+  compose.sh), Makefile targets `image`, `smoke`, `lint-scripts` (in `lint`), CI job `image`.
+  `make smoke` passes end to end (15 steps, ~35 s with a cached build).
+- Tests: `scripts/smoke.sh` (slow, `make smoke`) and `scripts/deploy_test.sh` (fast, no Docker,
+  `make test-deploy`, part of `make test`): base images pinned by digest, runtime non-root, Node/Go
+  images following mise.toml, crmd with no published ports and on the external `edge` network,
+  `deploy/.env.example` listing exactly the variables compose.yml reads, the smoke overlay bound to
+  loopback, the Caddy block's wildcard, proxy and headers, scripts strict and executable; a self-test
+  shows each rule fails on a mutated copy that breaks it.
+- Decisions (technical, by agent): database-roles-created-by-a-one-shot-db-init-compose-service,
+  deployment-tooling-pinned-compose-fallback-shellcheck-in-a-c, restore-into-a-separate-database-then-swap.
+- Assumptions (for the workflow to list): backup retention 14 days by default (`CRM_BACKUP_KEEP_DAYS`);
+  `CRM_IMAGE` required with no default until the GHCR name is settled; HSTS one year with
+  includeSubDomains; DNS provider set globally in the shared Caddyfile (`acme_dns`), so the CRM's block
+  names none; the smoke test also runs backup and restore.
+- Not done (outside this task's paths): `.agents/ENVIRONMENT.md` "Deployment"/"Gotchas" and `CLAUDE.md`
+  "Commands" still need the real commands (`make image`, `make smoke`, `make lint-scripts`,
+  `scripts/backup.sh`, `scripts/restore.sh`; no Compose plugin in the sandbox: scripts/compose.sh
+  fetches the pinned binary).

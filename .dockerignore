@@ -1,0 +1,16 @@
+# The image builds from web/ and server/ only (Dockerfile); everything else stays out of the build
+# context, and so do local builds, dependencies and test output, so the image is the same from any
+# checkout.
+*
+!web/
+!server/
+
+web/node_modules/
+web/dist/
+web/coverage/
+server/internal/webui/dist/*
+!server/internal/webui/dist/.gitkeep
+server/coverage.out
+server/test-output.txt
+server/test-packages.txt
+**/*.test

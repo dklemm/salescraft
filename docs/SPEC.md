@@ -585,6 +585,31 @@ so open source, open core or closed all remain possible.
 - JSON logs (`slog`) and OpenTelemetry traces and metrics to a configurable OTLP endpoint; `/healthz`.
 - Migrations run on start, forward only (§4.4).
 
+**Deployment files** (operator's guide: `deploy/README.md`):
+
+- **The image** (`Dockerfile`, `make image`): the web app built with Node, crmd built with Go with it
+  embedded, and the binary alone on distroless static, run as the non-root user 65532; entrypoint
+  `crmd`, command `serve`. Base images are pinned by digest, at the Node and Go versions of `mise.toml`.
+  CI builds it on every push (publishing to GHCR comes with the first release).
+- **Compose** (`deploy/compose.yml`, settings in `deploy/.env`, names in `deploy/.env.example`):
+  `postgres` (pinned, data in a volume, health-checked); `db-init`, run at every start, which creates
+  the migration owner `crm_owner`, the app role `crm_app` (§4.4) and the database `crm`, and sets the
+  roles' passwords from the settings; `crmd`, started after it, joined to the external network of the
+  shared Caddy (`edge`, or `CRM_EDGE_NETWORK`) under an alias of its deployment's own
+  (`CRM_EDGE_ALIAS`, default `crm-crmd`) and publishing no ports
+  (docs/decisions/2026-12-14-database-roles-created-by-a-one-shot-db-init-compose-service.md).
+- **The site block** (`deploy/caddy/crm.caddy`): `*.<CRM_BASE_DOMAIN>`, reverse proxy to crmd's edge alias on port 8080,
+  HSTS, and `nosniff`, `Referrer-Policy` and `X-Frame-Options` where crmd set none; the DNS provider for
+  the wildcard certificate is set once in the shared Caddyfile.
+- **Backups**: `scripts/backup.sh <dir>` (nightly by cron) writes a custom-format `pg_dump`, checked
+  readable; `scripts/restore.sh --yes <dump>` restores into a separate database and replaces `crm` only
+  when that succeeded (docs/decisions/2026-12-14-restore-into-a-separate-database-then-swap.md).
+- **Smoke test** (`make smoke`, `scripts/smoke.sh`; not part of `make check`): builds the image, starts
+  Compose with Mailpit (profile `smoke`, overlay `deploy/compose.smoke.yml`), creates two workspaces,
+  sets the owner's password through the printed link, signs in, invites a member to one line through
+  Mailpit, checks the member sees only that line and that workspace B's session is refused on A, then
+  backs up and restores and finds the data again. It stops at the first failed step and names it.
+
 **The `crmd` binary.** `crmd serve` (the default) migrates the database, then runs the server; it exits
 with status 1, after one error log, when the database cannot be migrated or reached; stopped (SIGTERM or
 SIGINT) before then, for instance while another instance holds the migration lock, it logs the stop at

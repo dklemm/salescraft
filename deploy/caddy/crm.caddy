@@ -1,0 +1,35 @@
+# The CRM's site block for the server's shared Caddy (docs/SPEC.md §4.6;
+# docs/decisions/2026-12-14-shared-caddy-for-several-apps-on-one-vps.md). The shared Caddyfile imports
+# it (`import sites/*.caddy`); deploy/README.md shows that Caddyfile and how this file gets there.
+#
+# Workspaces are served at <slug>.{$CRM_BASE_DOMAIN}, so the certificate is a wildcard, which only the
+# ACME DNS challenge can get: the shared Caddy is a build with the DNS provider's module, pinned to a
+# version like the images (for example `xcaddy build --with github.com/caddy-dns/cloudflare@v0.2.4`),
+# and sets the provider once, globally (`acme_dns <provider> ...`), so this block names no provider. CRM_BASE_DOMAIN is set in the shared
+# Caddy's environment to the same value as crmd's, and CRM_EDGE_ALIAS to the one in deploy/.env.
+#
+# Self-hosting with one workspace (CRM_SINGLE_WORKSPACE): replace the address below with the host of
+# CRM_PUBLIC_URL (crm.example.com); a single name needs no DNS challenge.
+
+*.{$CRM_BASE_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		# HTTPS only, for a year, on every workspace's subdomain.
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		# Defaults for answers that do not set their own (crmd sets these, and its Content Security
+		# Policy, on the web app: docs/SPEC.md R-4.2.3); `?` never overrides crmd's.
+		?X-Content-Type-Options "nosniff"
+		?Referrer-Policy "no-referrer"
+		?X-Frame-Options "DENY"
+		-Server
+	}
+
+	# crmd on the edge network, by this deployment's alias there (CRM_EDGE_ALIAS in deploy/.env; never
+	# the bare name crmd, which another project's crmd on edge would also answer to). Caddy replaces any X-Forwarded-For a client sends with the client's
+	# address (no trusted_proxies), the last entry crmd's rate limits use (docs/assumptions/foundation.md#a27).
+	reverse_proxy {$CRM_EDGE_ALIAS:crm-crmd}:8080 {
+		# While crmd restarts, a request waits up to 10 s for it instead of failing at once.
+		lb_try_duration 10s
+	}
+}

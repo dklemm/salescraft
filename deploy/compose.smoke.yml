@@ -1,0 +1,10 @@
+# Overlay for scripts/smoke.sh only: publishes crmd and Mailpit's API on random ports of the loopback
+# interface, so the test can reach them from the host. Production uses deploy/compose.yml alone, where
+# crmd publishes nothing.
+services:
+  crmd:
+    ports:
+      - "127.0.0.1::8080"
+  mailpit:
+    ports:
+      - "127.0.0.1::8025"

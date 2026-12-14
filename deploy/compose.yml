@@ -1,0 +1,106 @@
+# The CRM on one server (docs/SPEC.md §4.6; deploy/README.md): crmd and Postgres. No Caddy and no
+# published ports: crmd joins the shared Caddy's external network (`edge`), and that Caddy serves it
+# through deploy/caddy/crm.caddy. Settings come from deploy/.env (names in deploy/.env.example).
+#
+#   docker compose -f deploy/compose.yml up -d
+#
+# The `smoke` profile adds Mailpit for scripts/smoke.sh (make smoke); production never starts it.
+
+name: crm
+
+services:
+  postgres:
+    image: postgres:19.0-alpine3.25@sha256:5ff02674c0b20dbb699e58729e56619dec69c9f3f691f303b629c0326f552c89
+    restart: unless-stopped
+    environment:
+      # The cluster's superuser: used only by db-init, backups and restores, never by crmd.
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+      POSTGRES_DB: postgres
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    networks: [default]
+
+  # Creates what migrations do not (docs/SPEC.md §4.4): the migration owner crm_owner, the app role
+  # crm_app (no superuser, no BYPASSRLS) and the database crm owned by crm_owner. Runs at every start,
+  # idempotent; it also sets the roles' passwords from deploy/.env, so changing one there and running
+  # `up -d` again rotates it.
+  db-init:
+    image: postgres:19.0-alpine3.25@sha256:5ff02674c0b20dbb699e58729e56619dec69c9f3f691f303b629c0326f552c89
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGUSER: postgres
+      PGDATABASE: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+      CRM_OWNER_PASSWORD: ${CRM_OWNER_PASSWORD:?set CRM_OWNER_PASSWORD in deploy/.env}
+      CRM_APP_PASSWORD: ${CRM_APP_PASSWORD:?set CRM_APP_PASSWORD in deploy/.env}
+    # psql reads the passwords from the environment (\getenv), never from its command line, which any
+    # user on the host could read in the process list; psql variables (:'name') quote them as
+    # literals; \gexec runs a CREATE only when the role or database is missing.
+    entrypoint: ["sh", "-ec"]
+    command:
+      - |
+        psql -X -q -v ON_ERROR_STOP=1 <<'SQL'
+        \getenv owner_pw CRM_OWNER_PASSWORD
+        \getenv app_pw CRM_APP_PASSWORD
+        SELECT 'CREATE ROLE crm_owner' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'crm_owner') \gexec
+        SELECT 'CREATE ROLE crm_app' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'crm_app') \gexec
+        ALTER ROLE crm_owner WITH LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB PASSWORD :'owner_pw';
+        ALTER ROLE crm_app WITH LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB PASSWORD :'app_pw';
+        SELECT 'CREATE DATABASE crm OWNER crm_owner' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'crm') \gexec
+        SQL
+        echo "db-init: roles crm_owner and crm_app and database crm are in place"
+    networks: [default]
+
+  crmd:
+    image: ${CRM_IMAGE:?set CRM_IMAGE in deploy/.env}
+    restart: unless-stopped
+    depends_on:
+      db-init:
+        condition: service_completed_successfully
+    environment:
+      # Inside this project's network only; the passwords must be URL-safe (deploy/.env.example).
+      CRM_DATABASE_URL: postgres://crm_app:${CRM_APP_PASSWORD:?set CRM_APP_PASSWORD in deploy/.env}@postgres:5432/crm?sslmode=disable
+      CRM_DATABASE_OWNER_URL: postgres://crm_owner:${CRM_OWNER_PASSWORD:?set CRM_OWNER_PASSWORD in deploy/.env}@postgres:5432/crm?sslmode=disable
+      CRM_HTTP_ADDR: :8080
+      CRM_BASE_DOMAIN: ${CRM_BASE_DOMAIN:-}
+      CRM_SINGLE_WORKSPACE: ${CRM_SINGLE_WORKSPACE:-}
+      CRM_PUBLIC_URL: ${CRM_PUBLIC_URL:-}
+      CRM_SMTP_URL: ${CRM_SMTP_URL:-}
+      CRM_SESSION_KEY: ${CRM_SESSION_KEY:?set CRM_SESSION_KEY in deploy/.env}
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+    # crmd exits within 9.5 s of SIGTERM (graceful stop, then the telemetry flush).
+    stop_grace_period: 10s
+    # No ports: the shared Caddy reaches crmd over the edge network by an alias of this deployment's
+    # own (CRM_EDGE_ALIAS, the name the site block proxies to), never by the bare service name, which
+    # every other Compose project with a crmd service would also answer to on edge.
+    networks:
+      default:
+      edge:
+        aliases: ["${CRM_EDGE_ALIAS:-crm-crmd}"]
+
+  # Smoke tests only (scripts/smoke.sh): catches the invitation emails.
+  mailpit:
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
+    profiles: [smoke]
+    networks: [default]
+
+volumes:
+  pgdata:
+
+networks:
+  default:
+  # Created once on the server with the shared Caddy (deploy/README.md); the smoke test uses its own.
+  edge:
+    external: true
+    name: ${CRM_EDGE_NETWORK:-edge}

@@ -185,3 +185,9 @@
 {"at": 1797275111512, "hash": "42f52ac0f1e84ccb", "lens": "architecture", "unit": "infra"}
 {"at": 1797275111512, "hash": "42f52ac0f1e84ccb", "lens": "duplication", "unit": "infra"}
 {"at": 1797275111512, "hash": "42f52ac0f1e84ccb", "lens": "supply-chain", "unit": "infra"}
+{"at": 1797276779498, "hash": "4dd4c13a31395504", "lens": "supply-chain", "unit": "dependencies"}
+{"at": 1797276779498, "hash": "4dd4c13a31395504", "lens": "security", "unit": "dependencies"}
+{"at": 1797276779498, "hash": "d0e17ad59b6c8a4c", "lens": "security", "unit": "infra"}
+{"at": 1797276779498, "hash": "d0e17ad59b6c8a4c", "lens": "architecture", "unit": "infra"}
+{"at": 1797276779498, "hash": "d0e17ad59b6c8a4c", "lens": "duplication", "unit": "infra"}
+{"at": 1797276779498, "hash": "d0e17ad59b6c8a4c", "lens": "supply-chain", "unit": "infra"}
