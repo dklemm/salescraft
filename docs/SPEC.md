@@ -1128,10 +1128,25 @@ Modelled on Pipedrive:
   R-4.5.10 to R-4.5.13). The token is read from the fragment and dropped from the address bar.
   Signing in, setting a password and accepting sign the person in and open the workspace; anyone
   not signed in is sent to `/login`.
-- **R-5.1.2** The workspace shell: a top bar with the workspace's name, the business-line switcher
+- **R-5.1.2** The workspace shell: a 240 px left sidebar (assumed 2026-12-14, not confirmed;
+  docs/assumptions/design-system.md#a1) with the workspace's name, the business-line switcher
   ("All lines" and the lines the reader may see, R-2.6; the choice lasts while the page is open,
-  assumed 2026-12-14, not confirmed), navigation (Home, Members)
-  and the user menu (their email, the language, sign out). Home is empty until the CRM's views come.
+  assumed 2026-12-14, not confirmed), a "Search or jump to…" button showing the palette's keys
+  (R-5.1.5), the navigation with icons (Home, Members; the list is `web/src/features/shell/nav.ts`,
+  which later screens extend; a page is current on its own path and the paths below it, Home only on
+  `/`) and, at its foot, the user menu (their name and email, the language, the theme, sign out).
+  Below 48 rem the sidebar gives way to a slim top bar with the workspace's name and a menu button
+  that opens the same sidebar as a drawer, closed again when a page is chosen or the palette opened.
+  The page sits beside the sidebar; a failed language change or sign-out is said above it, whether the
+  menu or the palette started it. The toasts and the command palette belong to the shell. Home is a
+  getting-started page until the CRM's own views come (assumed 2026-12-14, not confirmed;
+  docs/assumptions/design-system.md#a7): a welcome, then the first steps: for owners and admins
+  "Invite your team", done once someone besides the reader is a member or invited, leading to the
+  members page (assumed 2026-12-15, not confirmed; see docs/assumptions/design-system.md); an expired
+  invitation does not count as invited (assumed 2026-12-15, not confirmed; see
+  docs/assumptions/design-system.md); for
+  everyone, the palette's keys with buttons that open it and the shortcut list. A path the app does
+  not have shows "Page not found" with a link home.
 - **R-5.1.3** The members page (`/members`): everyone sees the members with their role and business
   lines. Owners and admins also invite (email, role, and for members all lines, including later ones,
   or chosen lines; owners and admins always get all lines), change a member's role and access (sent
@@ -1140,8 +1155,8 @@ Modelled on Pipedrive:
   offered the owner role and an owner's row or invitation (R-2.2, R-4.5.12). Removing a member is not
   offered yet (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a48).
 - **R-5.1.4** Light and dark: the web app follows the operating system's light or dark setting, live,
-  unless a theme is chosen (the switch comes with the new shell, docs/proposals/design-system.md
-  step 8); a choice (light or dark; choosing "system" again forgets it) is kept in this
+  unless a theme is chosen (System, Light or Dark, in the user menu's Theme submenu and the palette,
+  R-5.1.5); a choice (light or dark; choosing "system" again forgets it) is kept in this
   browser (`localStorage` `crm.theme`), not on the account, and applies to the browser's other open tabs
   (assumed 2026-12-14, not confirmed; docs/assumptions/design-system.md#a3). A stored choice applies
   before the first paint: `/theme.js`, a script of its own in the page's head ahead of the stylesheet
@@ -1150,6 +1165,14 @@ Modelled on Pipedrive:
   4.5:1, input borders, solid fills and the focus ring at least 3:1 against the backgrounds
   (`web/src/ui/theme/contrast.test.ts`). The accent colour is indigo (assumed 2026-12-14, not
   confirmed; docs/assumptions/design-system.md#a2).
+- **R-5.1.5** Keyboard first in the shell: ⌘K (Apple) or Ctrl+K (elsewhere) opens the command palette
+  (§4.2) from anywhere, as does the sidebar's search button; `?` lists every shortcut (assumed
+  2026-12-14, not confirmed; docs/assumptions/design-system.md#a5). The shell's commands: "Go to"
+  each page of the navigation, with `g` then the page's letter as its shortcut (`g h` Home, `g m`
+  Members; the letters are the same in every language); show all business lines or switch to one of
+  the lines the reader may see; use the system's, the light or the dark theme (R-5.1.4); change the
+  language to any of the 12 (saved as their setting, as in the user menu, R-5.2.1); sign out. Screens
+  add their own commands while they are shown.
 
 ### 5.2 Languages and formats
 

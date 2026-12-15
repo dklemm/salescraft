@@ -26,13 +26,37 @@ describe('App', () => {
     expect(window.location.pathname).toBe('/login');
   });
 
+  // R-5.1.2 (rewritten by docs/proposals/design-system.md step 8): the shell is a left sidebar, no
+  // longer a top bar.
   it('shows the workspace shell to someone signed in', async () => {
     open('/', signedIn());
-    expect(await screen.findByRole('heading', { name: 'Welcome, Olive Owner' })).toBeInTheDocument();
-    const bar = screen.getByRole('banner');
-    expect(within(bar).getByText('Acme')).toBeInTheDocument();
-    expect(within(bar).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
+    expect(
+      await screen.findByRole('heading', { name: 'Welcome, Olive Owner', level: 1 }),
+    ).toBeInTheDocument();
+    const sidebar = screen.getByRole('complementary', { name: 'Workspace' });
+    expect(within(sidebar).getByText('Acme')).toBeInTheDocument();
+    expect(within(sidebar).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('main')).toHaveTextContent('Getting started');
     expect(document.documentElement.lang).toBe('en-US');
+  });
+
+  it('goes to a page with its shortcut, g then the letter', async () => {
+    open('/', signedIn());
+    await screen.findByRole('heading', { name: 'Welcome, Olive Owner' });
+    await userEvent.setup().keyboard('gm');
+    expect(await screen.findByRole('heading', { name: 'Members', level: 1 })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/members');
+  });
+
+  it('runs the shell commands from the palette', async () => {
+    open('/nowhere', signedIn());
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: /Search or jump to/ }));
+    const palette = await screen.findByRole('dialog', { name: 'Search or jump to' });
+    await user.type(within(palette).getByRole('combobox'), 'go to home');
+    await user.click(await within(palette).findByRole('option', { name: /^Go to Home/ }));
+    expect(await screen.findByRole('heading', { name: 'Welcome, Olive Owner' })).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/');
   });
 
   it('navigates without reloading, and back', async () => {

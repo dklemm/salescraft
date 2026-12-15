@@ -7,19 +7,59 @@
   "userMenu": {
     "label": "Account menu",
     "language": "Language",
+    "theme": "Theme",
     "logout": "Sign out"
   },
+  "theme": {
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "sidebar": {
+    "label": "Workspace",
+    "open": "Open the menu"
+  },
+  "search": "Search or jump to…",
   "nav": {
     "label": "Main",
     "home": "Home",
     "members": "Members"
   },
+  "commands": {
+    "pages": "Pages",
+    "goTo": "Go to {page}",
+    "showAll": "Show all business lines",
+    "showLine": "Switch to {line}",
+    "theme": {
+      "system": "Use the system's theme",
+      "light": "Use the light theme",
+      "dark": "Use the dark theme"
+    },
+    "language": "Change the language to {language}",
+    "account": "Account"
+  },
   "home": {
     "title": "Welcome, {name}",
-    "empty": "There's nothing here yet."
+    "description": "A few first steps to get {workspace} going.",
+    "gettingStarted": "Getting started",
+    "done": "Done",
+    "invite": {
+      "title": "Invite your team",
+      "text": "Add the people you work with and choose which business lines each of them sees.",
+      "done": "Someone besides you has joined or been invited.",
+      "action": "Invite people",
+      "more": "See members"
+    },
+    "palette": {
+      "title": "Get around with the keyboard",
+      "text": "Press these keys anywhere to search or jump to a page:",
+      "action": "Open search",
+      "shortcuts": "All shortcuts"
+    }
   },
   "notFound": {
     "title": "Page not found",
+    "text": "The address may be mistyped, or the page has moved.",
     "home": "Go to the home page"
   }
 }

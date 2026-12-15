@@ -1,70 +1,75 @@
-import * as Menu from '@radix-ui/react-dropdown-menu';
 import { useTranslation } from 'react-i18next';
 
 import type { Me } from '../../api/client';
-import { useLogout, useSetLocale } from '../../api/queries';
-import { useRouter } from '../../app/router';
 import { languageName } from '../../i18n/format';
 import { isLocale, LOCALES } from '../../i18n/locales';
 import { useLocale } from '../../i18n/useLocale';
-import { ErrorMessage } from '../../ui/messages';
+import { Avatar, Button } from '../../ui/base';
+import {
+  Menu,
+  MenuItem,
+  MenuLabel,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuSeparator,
+  MenuSub,
+} from '../../ui/overlay';
 import { displayName } from '../../ui/people';
+import { parseTheme, THEMES, useTheme } from '../../ui/theme/theme';
+import { useAccount } from './account';
+import styles from './Shell.module.css';
 
-/** The user menu: who is signed in, the language (their own setting), and signing out. */
+/**
+ * The user menu at the foot of the sidebar: who is signed in, the language (their own setting), the
+ * theme (this browser's, R-5.1.4) and signing out.
+ */
 export function UserMenu({ me }: { me: Me }) {
   const { t } = useTranslation('shell');
-  const { locale, setLocale } = useLocale();
-  const { navigate } = useRouter();
-  const saveLocale = useSetLocale();
-  const logout = useLogout();
+  const { locale } = useLocale();
+  const [theme, setTheme] = useTheme();
+  const { changeLanguage, signOut } = useAccount();
+  const name = displayName(me.user);
   return (
-    <>
-      <Menu.Root modal={false}>
-        <Menu.Trigger className="menu-trigger" aria-label={t('userMenu.label')}>
-          {displayName(me.user)}
-        </Menu.Trigger>
-        <Menu.Portal>
-          <Menu.Content className="menu" align="end" sideOffset={4}>
-            <Menu.Label className="menu-label">{me.user.email}</Menu.Label>
-            <Menu.Sub>
-              <Menu.SubTrigger className="menu-item">{t('userMenu.language')}</Menu.SubTrigger>
-              <Menu.Portal>
-                <Menu.SubContent className="menu" sideOffset={4}>
-                  <Menu.RadioGroup
-                    value={locale}
-                    onValueChange={(value) => {
-                      if (!isLocale(value)) return;
-                      setLocale(value);
-                      saveLocale.mutate({ locale: value });
-                    }}
-                  >
-                    {LOCALES.map((l) => (
-                      <Menu.RadioItem className="menu-item" key={l} value={l} lang={l}>
-                        {languageName(l)}
-                      </Menu.RadioItem>
-                    ))}
-                  </Menu.RadioGroup>
-                </Menu.SubContent>
-              </Menu.Portal>
-            </Menu.Sub>
-            <Menu.Separator className="menu-separator" />
-            <Menu.Item
-              className="menu-item"
-              onSelect={() => {
-                logout.mutate(undefined, {
-                  onSuccess: () => {
-                    navigate('/login', { replace: true });
-                  },
-                });
-              }}
-            >
-              {t('userMenu.logout')}
-            </Menu.Item>
-          </Menu.Content>
-        </Menu.Portal>
-      </Menu.Root>
-      {saveLocale.isError ? <ErrorMessage error={saveLocale.error} /> : null}
-      {logout.isError ? <ErrorMessage error={logout.error} /> : null}
-    </>
+    <Menu
+      side="top"
+      trigger={
+        <Button variant="ghost" fullWidth className={styles['account']} aria-label={t('userMenu.label')}>
+          <Avatar name={name} size="sm" decorative />
+          <span className={styles['accountName']}>{name}</span>
+        </Button>
+      }
+    >
+      <MenuLabel>{me.user.email}</MenuLabel>
+      <MenuSub label={t('userMenu.language')}>
+        <MenuRadioGroup
+          value={locale}
+          onValueChange={(value) => {
+            if (isLocale(value)) changeLanguage(value);
+          }}
+        >
+          {LOCALES.map((l) => (
+            <MenuRadioItem key={l} value={l} lang={l}>
+              {languageName(l)}
+            </MenuRadioItem>
+          ))}
+        </MenuRadioGroup>
+      </MenuSub>
+      <MenuSub label={t('userMenu.theme')}>
+        <MenuRadioGroup
+          value={theme}
+          onValueChange={(value) => {
+            setTheme(parseTheme(value));
+          }}
+        >
+          {THEMES.map((th) => (
+            <MenuRadioItem key={th} value={th}>
+              {t(`theme.${th}`)}
+            </MenuRadioItem>
+          ))}
+        </MenuRadioGroup>
+      </MenuSub>
+      <MenuSeparator />
+      <MenuItem onSelect={signOut}>{t('userMenu.logout')}</MenuItem>
+    </Menu>
   );
 }

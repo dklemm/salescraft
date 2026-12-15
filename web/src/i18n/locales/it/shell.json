@@ -7,19 +7,59 @@
   "userMenu": {
     "label": "Menu dell’account",
     "language": "Lingua",
+    "theme": "Tema",
     "logout": "Esci"
   },
+  "theme": {
+    "system": "Sistema",
+    "light": "Chiaro",
+    "dark": "Scuro"
+  },
+  "sidebar": {
+    "label": "Spazio di lavoro",
+    "open": "Apri il menu"
+  },
+  "search": "Cerca o vai a…",
   "nav": {
     "label": "Navigazione principale",
     "home": "Pagina iniziale",
     "members": "Membri"
   },
+  "commands": {
+    "pages": "Pagine",
+    "goTo": "Vai a {page}",
+    "showAll": "Mostra tutte le linee di business",
+    "showLine": "Passa a {line}",
+    "theme": {
+      "system": "Usa il tema di sistema",
+      "light": "Usa il tema chiaro",
+      "dark": "Usa il tema scuro"
+    },
+    "language": "Cambia lingua: {language}",
+    "account": "Il tuo account"
+  },
   "home": {
     "title": "Ti diamo il benvenuto, {name}",
-    "empty": "Qui non c’è ancora niente."
+    "description": "Pochi passi per avviare {workspace}.",
+    "gettingStarted": "Per iniziare",
+    "done": "Fatto",
+    "invite": {
+      "title": "Invita il tuo team",
+      "text": "Aggiungi le persone con cui lavori e scegli quali linee di business può vedere ciascuna.",
+      "done": "Qualcun altro oltre a te è già entrato o ha ricevuto un invito.",
+      "action": "Invita persone",
+      "more": "Vedi i membri"
+    },
+    "palette": {
+      "title": "Muoviti con la tastiera",
+      "text": "Premi questi tasti ovunque per cercare o aprire una pagina:",
+      "action": "Apri la ricerca",
+      "shortcuts": "Tutte le scorciatoie"
+    }
   },
   "notFound": {
     "title": "Pagina non trovata",
+    "text": "Forse l’indirizzo contiene un errore di battitura, oppure la pagina è stata spostata.",
     "home": "Vai alla pagina iniziale"
   }
 }

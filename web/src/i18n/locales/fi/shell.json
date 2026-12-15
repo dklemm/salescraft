@@ -7,19 +7,59 @@
   "userMenu": {
     "label": "Tilivalikko",
     "language": "Kieli",
+    "theme": "Teema",
     "logout": "Kirjaudu ulos"
   },
+  "theme": {
+    "system": "Järjestelmän mukaan",
+    "light": "Vaalea",
+    "dark": "Tumma"
+  },
+  "sidebar": {
+    "label": "Työtila",
+    "open": "Avaa valikko"
+  },
+  "search": "Hae tai siirry…",
   "nav": {
     "label": "Päävalikko",
     "home": "Etusivu",
     "members": "Jäsenet"
   },
+  "commands": {
+    "pages": "Sivut",
+    "goTo": "Siirry: {page}",
+    "showAll": "Näytä kaikki liiketoiminta-alueet",
+    "showLine": "Vaihda alue: {line}",
+    "theme": {
+      "system": "Käytä järjestelmän teemaa",
+      "light": "Käytä vaaleaa teemaa",
+      "dark": "Käytä tummaa teemaa"
+    },
+    "language": "Vaihda kieli: {language}",
+    "account": "Tili"
+  },
   "home": {
     "title": "Tervetuloa, {name}",
-    "empty": "Täällä ei ole vielä mitään."
+    "description": "Muutama ensimmäinen askel, niin {workspace} pääsee alkuun.",
+    "gettingStarted": "Aloitus",
+    "done": "Valmis",
+    "invite": {
+      "title": "Kutsu tiimisi",
+      "text": "Lisää ihmiset, joiden kanssa teet töitä, ja valitse, mitkä liiketoiminta-alueet kukin näkee.",
+      "done": "Joku muukin on jo mukana tai kutsuttu.",
+      "action": "Kutsu ihmisiä",
+      "more": "Näytä jäsenet"
+    },
+    "palette": {
+      "title": "Liiku näppäimistöllä",
+      "text": "Paina näitä näppäimiä missä tahansa, niin voit hakea tai siirtyä sivulle:",
+      "action": "Avaa haku",
+      "shortcuts": "Kaikki pikanäppäimet"
+    }
   },
   "notFound": {
     "title": "Sivua ei löydy",
+    "text": "Osoitteessa voi olla kirjoitusvirhe, tai sivu on siirretty.",
     "home": "Siirry etusivulle"
   }
 }

@@ -7,19 +7,59 @@
   "userMenu": {
     "label": "Accountmenu",
     "language": "Taal",
+    "theme": "Thema",
     "logout": "Uitloggen"
   },
+  "theme": {
+    "system": "Systeem",
+    "light": "Licht",
+    "dark": "Donker"
+  },
+  "sidebar": {
+    "label": "Werkruimte",
+    "open": "Menu openen"
+  },
+  "search": "Zoeken of openen…",
   "nav": {
     "label": "Hoofdmenu",
     "home": "Start",
     "members": "Leden"
   },
+  "commands": {
+    "pages": "Pagina’s",
+    "goTo": "Naar {page}",
+    "showAll": "Alle bedrijfsonderdelen tonen",
+    "showLine": "Overschakelen naar {line}",
+    "theme": {
+      "system": "Systeemthema gebruiken",
+      "light": "Licht thema gebruiken",
+      "dark": "Donker thema gebruiken"
+    },
+    "language": "Taal wijzigen naar {language}",
+    "account": "Je account"
+  },
   "home": {
     "title": "Welkom, {name}",
-    "empty": "Hier staat nog niets."
+    "description": "Een paar eerste stappen om met {workspace} aan de slag te gaan.",
+    "gettingStarted": "Aan de slag",
+    "done": "Klaar",
+    "invite": {
+      "title": "Nodig je team uit",
+      "text": "Voeg de mensen toe met wie je werkt en kies welke bedrijfsonderdelen ieder van hen ziet.",
+      "done": "Er is al iemand anders bij of uitgenodigd.",
+      "action": "Mensen uitnodigen",
+      "more": "Leden bekijken"
+    },
+    "palette": {
+      "title": "Snel op weg met het toetsenbord",
+      "text": "Druk overal op deze toetsen om te zoeken of een pagina te openen:",
+      "action": "Zoeken openen",
+      "shortcuts": "Alle sneltoetsen"
+    }
   },
   "notFound": {
     "title": "Pagina niet gevonden",
+    "text": "Misschien zit er een typfout in het adres, of is de pagina verplaatst.",
     "home": "Naar de startpagina"
   }
 }

@@ -7,19 +7,59 @@
   "userMenu": {
     "label": "Menu du compte",
     "language": "Langue",
+    "theme": "Thème",
     "logout": "Se déconnecter"
   },
+  "theme": {
+    "system": "Système",
+    "light": "Clair",
+    "dark": "Sombre"
+  },
+  "sidebar": {
+    "label": "Espace de travail",
+    "open": "Ouvrir le menu"
+  },
+  "search": "Rechercher ou ouvrir…",
   "nav": {
     "label": "Navigation principale",
     "home": "Accueil",
     "members": "Membres"
   },
+  "commands": {
+    "pages": "Aller à",
+    "goTo": "Aller à la page {page}",
+    "showAll": "Afficher tous les pôles d’activité",
+    "showLine": "Passer au pôle {line}",
+    "theme": {
+      "system": "Utiliser le thème du système",
+      "light": "Utiliser le thème clair",
+      "dark": "Utiliser le thème sombre"
+    },
+    "language": "Changer de langue : {language}",
+    "account": "Compte"
+  },
   "home": {
     "title": "Bienvenue, {name}",
-    "empty": "Il n’y a encore rien ici."
+    "description": "Quelques premières étapes pour bien démarrer avec {workspace}.",
+    "gettingStarted": "Pour bien démarrer",
+    "done": "Terminé",
+    "invite": {
+      "title": "Invitez votre équipe",
+      "text": "Ajoutez les personnes avec qui vous travaillez et choisissez les pôles d’activité que chacune peut voir.",
+      "done": "Quelqu’un d’autre que vous a déjà rejoint l’espace ou a été invité.",
+      "action": "Inviter des personnes",
+      "more": "Voir les membres"
+    },
+    "palette": {
+      "title": "Naviguez au clavier",
+      "text": "Où que vous soyez, ces touches vous permettent de rechercher ou d’ouvrir une page :",
+      "action": "Ouvrir la recherche",
+      "shortcuts": "Tous les raccourcis"
+    }
   },
   "notFound": {
     "title": "Page introuvable",
+    "text": "L’adresse comporte peut-être une faute de frappe, ou la page a été déplacée.",
     "home": "Retour à l’accueil"
   }
 }

@@ -7,19 +7,59 @@
   "userMenu": {
     "label": "Kontomenu",
     "language": "Sprog",
+    "theme": "Tema",
     "logout": "Log ud"
   },
+  "theme": {
+    "system": "Følg systemet",
+    "light": "Lyst",
+    "dark": "Mørkt"
+  },
+  "sidebar": {
+    "label": "Arbejdsområde",
+    "open": "Åbn menuen"
+  },
+  "search": "Søg eller gå til…",
   "nav": {
     "label": "Hovedmenu",
     "home": "Forside",
     "members": "Medlemmer"
   },
+  "commands": {
+    "pages": "Sider",
+    "goTo": "Gå til {page}",
+    "showAll": "Vis alle forretningsområder",
+    "showLine": "Skift til {line}",
+    "theme": {
+      "system": "Følg systemets tema",
+      "light": "Brug lyst tema",
+      "dark": "Brug mørkt tema"
+    },
+    "language": "Skift sprog til {language}",
+    "account": "Konto"
+  },
   "home": {
     "title": "Velkommen, {name}",
-    "empty": "Der er ikke noget her endnu."
+    "description": "Et par første skridt til at komme i gang med {workspace}.",
+    "gettingStarted": "Kom i gang",
+    "done": "Færdig",
+    "invite": {
+      "title": "Inviter dit team",
+      "text": "Tilføj dem, du arbejder sammen med, og vælg, hvilke forretningsområder hver af dem kan se.",
+      "done": "En anden end dig er allerede med eller inviteret.",
+      "action": "Inviter personer",
+      "more": "Se medlemmer"
+    },
+    "palette": {
+      "title": "Kom rundt med tastaturet",
+      "text": "Tryk på disse taster hvor som helst for at søge eller gå til en side:",
+      "action": "Åbn søgningen",
+      "shortcuts": "Alle tastaturgenveje"
+    }
   },
   "notFound": {
     "title": "Siden blev ikke fundet",
+    "text": "Adressen kan være stavet forkert, eller siden er flyttet.",
     "home": "Gå til forsiden"
   }
 }

@@ -8,6 +8,7 @@ decisions that concern you with `discipline decisions list --area <area>` (or `-
 
 | Date | Decision | Kind | Decided by | Area | |
 |---|---|---|---|---|---|
+| 2026-12-15 | [Shell: one sidebar body for the sidebar and the phone drawer, account actions shared by menu and palette](decisions/2026-12-15-shell-one-sidebar-body-for-the-sidebar-and-the-phone-drawer-.md) | technical | agent | ux |  |
 | 2026-12-15 | [Overlay components: modal menus, a provider per tooltip, a confirmation that awaits its action](decisions/2026-12-15-overlay-components-modal-menus-a-provider-per-tooltip-a-conf.md) | technical | agent | ux |  |
 | 2026-12-15 | [Kanban primitives: dnd-kit for the pointer only, keyboard moves on the board's model, optimistic moves laid over the server's board](decisions/2026-12-15-kanban-primitives-dnd-kit-for-the-pointer-only-keyboard-move.md) | technical | agent | ux |  |
 | 2026-12-15 | [FormField wires its control through React context](decisions/2026-12-15-formfield-wires-its-control-through-react-context.md) | technical | agent | ux |  |

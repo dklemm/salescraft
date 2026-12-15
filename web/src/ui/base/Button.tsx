@@ -21,6 +21,24 @@ export type ButtonProps = ComponentPropsWithRef<'button'> & {
   fullWidth?: boolean;
 };
 
+/**
+ * Button's look as a class name, for an element that is not a button but acts like one: a link that
+ * reads as an action (`<Link className={buttonClass({ variant: 'primary' })}>`). Button uses it too,
+ * so the two never drift apart.
+ */
+export function buttonClass({
+  variant = 'secondary',
+  size = 'md',
+  fullWidth = false,
+}: { variant?: ButtonVariant; size?: ButtonSize; fullWidth?: boolean } = {}): string {
+  return cx(
+    styles['button'],
+    styles[variant],
+    size === 'sm' && styles['sm'],
+    fullWidth && styles['fullWidth'],
+  );
+}
+
 /** A button, in one of four variants. `type` is "button" unless given ("submit" for forms). */
 export function Button({
   variant = 'secondary',
@@ -46,14 +64,7 @@ export function Button({
     <button
       {...props}
       type={type}
-      className={cx(
-        styles['button'],
-        styles[variant],
-        size === 'sm' && styles['sm'],
-        fullWidth && styles['fullWidth'],
-        loading && styles['loading'],
-        className,
-      )}
+      className={cx(buttonClass({ variant, size, fullWidth }), loading && styles['loading'], className)}
       aria-busy={loading || undefined}
       aria-disabled={loading ? true : props['aria-disabled']}
       onClick={handleClick}

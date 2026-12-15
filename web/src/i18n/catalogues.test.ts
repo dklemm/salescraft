@@ -99,6 +99,14 @@ describe('catalogues', () => {
     }
   });
 
+  it('de-CH quotes with guillemets «…», never the German „…“', () => {
+    for (const ns of NAMESPACES) {
+      for (const [key, message] of flatten(resources['de-CH']?.[ns])) {
+        expect(message, `de-CH/${ns}:${key}`).not.toMatch(/[„“]/);
+      }
+    }
+  });
+
   // The British counterpart of the ß check: en-GB is skipped by "not left in English", so this keeps
   // American-only spellings out of it (.agents/review-context.md "localisation": en-GB spelling distinct
   // from en-US). Only forms British English never uses; -ize is left alone (Oxford spelling takes it).

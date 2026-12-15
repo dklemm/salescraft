@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
 
-import { Button, IconButton } from './Button';
+import { Button, buttonClass, IconButton } from './Button';
 import { Check } from './Icon';
 
 describe('Button', () => {
@@ -115,5 +115,31 @@ describe('IconButton', () => {
     render(<IconButton label="Bold" icon={<Check />} aria-pressed loading />);
     const button = screen.getByRole('button', { name: 'Bold', pressed: true });
     expect(button).toHaveAttribute('aria-busy', 'true');
+  });
+});
+
+describe('buttonClass', () => {
+  it.each(['primary', 'secondary', 'ghost', 'danger'] as const)(
+    'gives a link the same classes as a button (%s)',
+    (variant) => {
+      render(
+        <>
+          <Button variant={variant} size="sm">
+            Save
+          </Button>
+          <a href="/x" className={buttonClass({ variant, size: 'sm' })}>
+            Go
+          </a>
+        </>,
+      );
+      expect(screen.getByRole('link', { name: 'Go' }).className).toBe(
+        screen.getByRole('button', { name: 'Save' }).className,
+      );
+    },
+  );
+
+  it('is the secondary, medium look by default', () => {
+    expect(buttonClass()).toBe(buttonClass({ variant: 'secondary', size: 'md' }));
+    expect(buttonClass()).not.toBe(buttonClass({ variant: 'primary' }));
   });
 });

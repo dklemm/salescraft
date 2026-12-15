@@ -1,0 +1,141 @@
+/* The workspace shell (docs/SPEC.md R-5.1.2): a 240 px sidebar beside the page; below 48 rem a slim
+   top bar whose button opens the sidebar as a drawer. Tokens only. */
+
+.shell {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  height: 100vh;
+  padding: var(--space-4) var(--space-3);
+  border-right: 1px solid var(--border);
+  background: var(--bg-subtle);
+  overflow-y: auto;
+}
+
+.topbar {
+  display: none;
+}
+
+.workspace {
+  margin: 0;
+  padding: 0 var(--space-2);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+  overflow-wrap: anywhere;
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+}
+
+.switcher,
+.search,
+.account {
+  justify-content: flex-start;
+  text-align: start;
+}
+
+.switcherText,
+.searchText,
+.accountName {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.search {
+  color: var(--fg-muted);
+  font-weight: var(--weight-regular);
+}
+
+.nav {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.navLink {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-2);
+  color: var(--fg-muted);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  transition:
+    background-color var(--duration-1) var(--ease-out),
+    color var(--duration-1) var(--ease-out);
+}
+
+.navLink:hover {
+  background: var(--bg-hover);
+  color: var(--fg);
+}
+
+.navLink[aria-current='page'] {
+  background: var(--accent-subtle);
+  color: var(--accent-text);
+}
+
+.navLink svg {
+  flex: none;
+}
+
+.foot {
+  margin-top: auto;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+
+.main {
+  min-width: 0;
+  padding: var(--space-8) var(--space-8) var(--space-12);
+}
+
+@media (max-width: 48rem) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-sticky);
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-subtle);
+  }
+
+  .main {
+    padding: var(--space-5) var(--space-4) var(--space-10);
+  }
+}

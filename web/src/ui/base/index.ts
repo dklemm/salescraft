@@ -2,7 +2,14 @@
 // screens from these and the tokens, never from raw controls.
 export { Avatar, type AvatarSize } from './Avatar';
 export { Badge, type BadgeTone } from './Badge';
-export { Button, IconButton, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button';
+export {
+  Button,
+  buttonClass,
+  IconButton,
+  type ButtonProps,
+  type ButtonSize,
+  type ButtonVariant,
+} from './Button';
 export { Card } from './Card';
 export { Checkbox, type CheckedState } from './Checkbox';
 export { FormField, useFieldControl } from './FormField';

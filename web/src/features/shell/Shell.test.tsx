@@ -1,0 +1,248 @@
+import { act, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import { fakeServer, json, LINE_A, LINE_B, me, problem, type FakeServer } from '../../test/fakeApi';
+import { renderWith } from '../../test/render';
+import { NAV, isCurrent } from './nav';
+import { NotFound } from './NotFound';
+import { Shell } from './Shell';
+
+function server(): FakeServer {
+  return fakeServer({
+    'GET /v1/business-lines': json(200, { businessLines: [LINE_A, LINE_B] }),
+  });
+}
+
+function renderShell(s: FakeServer, { path = '/', apple = false } = {}) {
+  return renderWith(
+    <Shell me={me()} apple={apple}>
+      <h1>The page</h1>
+    </Shell>,
+    s.api,
+    { path },
+  );
+}
+
+const sidebar = () => screen.getByRole('complementary', { name: 'Workspace' });
+
+async function openPalette(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(within(sidebar()).getByRole('button', { name: /^Search or jump to/ }));
+  return screen.findByRole('dialog', { name: 'Search or jump to' });
+}
+
+async function runCommand(user: ReturnType<typeof userEvent.setup>, label: string) {
+  const palette = await openPalette(user);
+  await user.type(within(palette).getByRole('combobox'), label);
+  await user.click(await within(palette).findByRole('option', { name: new RegExp(`^${label}`) }));
+  await waitFor(() => {
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+}
+
+// docs/SPEC.md R-5.1.2 (the shell), R-5.1.4 (the theme switch), R-5.1.5 (the palette and shortcuts).
+describe('Shell', () => {
+  it('has a sidebar with the workspace, the line switcher, search, the pages and the user menu', async () => {
+    renderShell(server(), { path: '/members' });
+    const side = sidebar();
+    expect(within(side).getByText('Acme')).toBeInTheDocument();
+    expect(await within(side).findByRole('button', { name: 'Business line' })).toHaveTextContent('All lines');
+    const search = within(side).getByRole('button', { name: /^Search or jump to/ });
+    expect(search).toHaveTextContent('Search or jump to…CtrlK');
+    expect(search).toHaveAttribute('aria-keyshortcuts', 'Control+K');
+    const nav = within(side).getByRole('navigation', { name: 'Main' });
+    const links = within(nav).getAllByRole('link');
+    expect(links.map((l) => l.textContent)).toEqual(['Home', 'Members']);
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/', '/members']);
+    expect(within(nav).getByRole('link', { name: 'Members' })).toHaveAttribute('aria-current', 'page');
+    expect(within(nav).getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current');
+    expect(within(side).getByRole('button', { name: 'Account menu' })).toHaveTextContent('Olive Owner');
+    expect(screen.getByRole('main')).toHaveTextContent('The page');
+  });
+
+  it('shows ⌘ on Apple platforms', () => {
+    renderShell(server(), { apple: true });
+    const search = within(sidebar()).getByRole('button', { name: /^Search or jump to/ });
+    expect(search).toHaveTextContent('⌘K');
+    expect(search).toHaveAttribute('aria-keyshortcuts', 'Meta+K');
+  });
+
+  it('has the toast viewport', () => {
+    renderShell(server());
+    expect(screen.getByRole('region', { name: 'Notifications (F8)' })).toBeInTheDocument();
+  });
+
+  it('switches the theme from the user menu, kept on this browser', async () => {
+    renderShell(server());
+    const user = userEvent.setup();
+    const chooseTheme = async (name: string) => {
+      await user.click(within(sidebar()).getByRole('button', { name: 'Account menu' }));
+      // By keyboard: jsdom has no layout for the pointer's path into the submenu.
+      const theme = await screen.findByRole('menuitem', { name: 'Theme' });
+      act(() => {
+        theme.focus();
+      });
+      await user.keyboard('{ArrowRight}');
+      const item = await screen.findByRole('menuitemradio', { name });
+      act(() => {
+        item.focus();
+      });
+      await user.keyboard('{Enter}');
+      await waitFor(() => {
+        expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+      });
+    };
+    await chooseTheme('Dark');
+    expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
+    expect(window.localStorage.getItem('crm.theme')).toBe('dark');
+    await chooseTheme('System');
+    expect(document.documentElement).not.toHaveAttribute('data-theme');
+    expect(window.localStorage.getItem('crm.theme')).toBeNull();
+  });
+
+  it('opens the sidebar as a drawer from the slim top bar, and closes it on the way to a page', async () => {
+    renderShell(server());
+    const user = userEvent.setup();
+    const bar = screen.getByRole('banner');
+    expect(within(bar).getByText('Acme')).toBeInTheDocument();
+    await user.click(within(bar).getByRole('button', { name: 'Open the menu' }));
+    const drawer = await screen.findByRole('dialog', { name: 'Acme' });
+    expect(within(drawer).getByRole('button', { name: 'Business line' })).toBeInTheDocument();
+    expect(within(drawer).getByRole('button', { name: 'Account menu' })).toBeInTheDocument();
+    await user.click(within(drawer).getByRole('link', { name: 'Members' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(window.location.pathname).toBe('/members');
+  });
+
+  it('closes the drawer before opening the palette from it', async () => {
+    renderShell(server());
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Open the menu' }));
+    const drawer = await screen.findByRole('dialog', { name: 'Acme' });
+    await user.click(within(drawer).getByRole('button', { name: /^Search or jump to/ }));
+    await screen.findByRole('dialog', { name: 'Search or jump to' });
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+  });
+
+  it('lists its commands in the palette, by group', async () => {
+    renderShell(server());
+    const user = userEvent.setup();
+    const palette = await openPalette(user);
+    const group = (name: string) =>
+      within(within(palette).getByRole('group', { name }))
+        .getAllByRole('option')
+        .map((o) => o.textContent);
+    expect(group('Pages')).toEqual(['Go to HomeGthenH', 'Go to MembersGthenM']);
+    await waitFor(() => {
+      expect(group('Business line')).toEqual([
+        'Show all business lines',
+        'Switch to Consulting',
+        'Switch to Product X',
+      ]);
+    });
+    expect(group('Theme')).toEqual(["Use the system's theme", 'Use the light theme', 'Use the dark theme']);
+    expect(group('Language')).toHaveLength(12);
+    expect(group('Language')).toContain('Change the language to français');
+    expect(group('Account')).toEqual(['Sign out']);
+  });
+
+  it('switches the business line from the palette', async () => {
+    renderShell(server());
+    const user = userEvent.setup();
+    await within(sidebar()).findByRole('button', { name: 'Business line' });
+    await runCommand(user, 'Switch to Product X');
+    expect(within(sidebar()).getByRole('button', { name: 'Business line' })).toHaveTextContent('Product X');
+    await runCommand(user, 'Show all business lines');
+    expect(within(sidebar()).getByRole('button', { name: 'Business line' })).toHaveTextContent('All lines');
+  });
+
+  it('switches the theme from the palette', async () => {
+    renderShell(server());
+    const user = userEvent.setup();
+    await runCommand(user, 'Use the light theme');
+    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+    expect(window.localStorage.getItem('crm.theme')).toBe('light');
+  });
+
+  it('changes the language from the palette and saves it as their setting', async () => {
+    const s = server();
+    s.on('POST /v1/commands/user.set_locale', json(200, { ...me().user, locale: 'nl' }));
+    renderShell(s);
+    const user = userEvent.setup();
+    await runCommand(user, 'Change the language to Nederlands');
+    expect(await screen.findByRole('link', { name: 'Leden' })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(s.to('POST /v1/commands/user.set_locale').map((r) => r.body)).toEqual([{ locale: 'nl' }]);
+    });
+  });
+
+  it('says when a language chosen in the palette could not be saved', async () => {
+    const s = server();
+    s.on('POST /v1/commands/user.set_locale', problem(500, 'internal', { traceId: 't-4' }));
+    renderShell(s);
+    await runCommand(userEvent.setup(), 'Change the language to Nederlands');
+    expect(await within(screen.getByRole('main')).findByRole('alert')).toHaveTextContent('t-4');
+  });
+
+  it('signs out from the palette', async () => {
+    const s = server();
+    s.on('POST /v1/auth/logout', json(204));
+    renderShell(s);
+    await runCommand(userEvent.setup(), 'Sign out');
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/login');
+    });
+    expect(s.to('POST /v1/auth/logout')).toHaveLength(1);
+  });
+
+  it('goes to the pages with g then their letter, and lists the shortcuts with ?', async () => {
+    renderShell(server());
+    const user = userEvent.setup();
+    await user.keyboard('gm');
+    expect(window.location.pathname).toBe('/members');
+    await user.keyboard('gh');
+    expect(window.location.pathname).toBe('/');
+    await user.keyboard('?');
+    const overview = await screen.findByRole('dialog', { name: 'Keyboard shortcuts' });
+    expect(overview).toHaveTextContent('Go to HomeGthenH');
+    expect(overview).toHaveTextContent('Go to MembersGthenM');
+  });
+
+  it('speaks the reader’s language', () => {
+    renderWith(
+      <Shell me={me()} apple={false}>
+        <p>x</p>
+      </Shell>,
+      server().api,
+      { locale: 'de-CH' },
+    );
+    expect(screen.getByRole('complementary', { name: 'Arbeitsbereich' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Suchen oder direkt öffnen/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Mitglieder' })).toBeInTheDocument();
+  });
+});
+
+describe('NotFound', () => {
+  it('says the page does not exist and leads home', async () => {
+    renderWith(<NotFound />, fakeServer().api, { path: '/nowhere' });
+    expect(screen.getByRole('heading', { name: 'Page not found' })).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('link', { name: 'Go to the home page' }));
+    expect(window.location.pathname).toBe('/');
+  });
+});
+
+describe('nav', () => {
+  it('marks a page current on its own path and the paths below it, Home only on its own', () => {
+    expect(isCurrent('/', '/')).toBe(true);
+    expect(isCurrent('/', '/members')).toBe(false);
+    expect(isCurrent('/members', '/members')).toBe(true);
+    expect(isCurrent('/members', '/members/m-1')).toBe(true);
+    expect(isCurrent('/members', '/membership')).toBe(false);
+  });
+
+  it('gives every page its own path and its own shortcut letter', () => {
+    expect(new Set(NAV.map((p) => p.to)).size).toBe(NAV.length);
+    expect(new Set(NAV.map((p) => p.key)).size).toBe(NAV.length);
+  });
+});

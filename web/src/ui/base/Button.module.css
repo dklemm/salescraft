@@ -12,6 +12,7 @@
   font-weight: var(--weight-medium);
   line-height: var(--leading-tight);
   white-space: nowrap;
+  text-decoration: none; /* buttonClass on a link */
   cursor: pointer;
   user-select: none;
   transition:

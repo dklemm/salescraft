@@ -3,61 +3,129 @@ import { useTranslation } from 'react-i18next';
 
 import type { Me } from '../../api/client';
 import { Link, useRouter } from '../../app/router';
+import { IconButton, Button } from '../../ui/base';
+import { CommandProvider, PALETTE_CHORD, ShortcutKeys, useCommandCenter } from '../../ui/command';
+import { Drawer, ToastProvider } from '../../ui/overlay';
+import { AccountFailure, AccountProvider } from './account';
+import { MenuGlyph, SearchGlyph } from './glyphs';
 import { LineSwitcher } from './LineSwitcher';
+import { isCurrent, NAV } from './nav';
 import { ALL_LINES, SelectedLineContext } from './selectedLine';
+import styles from './Shell.module.css';
+import { ShellCommands } from './ShellCommands';
 import { UserMenu } from './UserMenu';
-import { displayName } from '../../ui/people';
 
-/** The workspace shell: the top bar (workspace, business-line switcher, navigation, user menu). */
-export function Shell({ me, children }: { me: Me; children: ReactNode }) {
+interface ShellProps {
+  me: Me;
+  children: ReactNode;
+  /** ⌘ (Apple) or Ctrl for the palette; found from the browser when left out. */
+  apple?: boolean | undefined;
+}
+
+/**
+ * The workspace shell (R-5.1.2): a left sidebar (the workspace, the business-line switcher, search,
+ * the pages, the user menu), which at phone width is a drawer opened from a slim top bar; the page
+ * beside it; the toasts, the command palette and the shortcuts around both.
+ */
+export function Shell({ me, children, apple }: ShellProps) {
   const { t } = useTranslation('shell');
-  const { path } = useRouter();
   const [line, select] = useState(ALL_LINES);
   const selected = useMemo(() => ({ line, select }), [line]);
-  const nav = [
-    { to: '/', label: t('nav.home') },
-    { to: '/members', label: t('nav.members') },
-  ];
   return (
     <SelectedLineContext value={selected}>
-      <header className="topbar">
-        <span className="workspace">{me.workspace.name}</span>
-        <LineSwitcher />
-        <nav aria-label={t('nav.label')}>
-          {nav.map((n) => (
-            <Link key={n.to} to={n.to} aria-current={path === n.to ? 'page' : undefined}>
-              {n.label}
-            </Link>
-          ))}
-        </nav>
-        <span className="spacer" />
-        <UserMenu me={me} />
-      </header>
-      <main className="page">{children}</main>
+      <ToastProvider>
+        <CommandProvider apple={apple}>
+          <AccountProvider>
+            <ShellCommands />
+            <div className={styles['shell']}>
+              <PhoneBar me={me} />
+              <aside className={styles['sidebar']} aria-label={t('sidebar.label')}>
+                <p className={styles['workspace']}>{me.workspace.name}</p>
+                <SidebarBody me={me} />
+              </aside>
+              <main className={styles['main']}>
+                <AccountFailure />
+                {children}
+              </main>
+            </div>
+          </AccountProvider>
+        </CommandProvider>
+      </ToastProvider>
     </SelectedLineContext>
   );
 }
 
-/** The workspace's home: empty until the CRM's own views arrive. */
-export function Home({ me }: { me: Me }) {
+/** Below 48 rem: the workspace's name and a button that opens the sidebar as a drawer. */
+function PhoneBar({ me }: { me: Me }) {
   const { t } = useTranslation('shell');
+  const [open, setOpen] = useState(false);
+  const close = () => {
+    setOpen(false);
+  };
   return (
-    <>
-      <h1>{t('home.title', { name: displayName(me.user) })}</h1>
-      <p>{t('home.empty')}</p>
-    </>
+    <header className={styles['topbar']}>
+      <Drawer
+        side="left"
+        open={open}
+        onOpenChange={setOpen}
+        trigger={<IconButton label={t('sidebar.open')} icon={<MenuGlyph />} />}
+        title={me.workspace.name}
+      >
+        <SidebarBody me={me} onLeave={close} />
+      </Drawer>
+      <span className={styles['workspace']}>{me.workspace.name}</span>
+    </header>
   );
 }
 
-/** A path the app does not have. */
-export function NotFound() {
+/**
+ * What the sidebar holds below the workspace's name. In the drawer, `onLeave` closes it when a page
+ * is chosen or the palette opened.
+ */
+function SidebarBody({ me, onLeave }: { me: Me; onLeave?: () => void }) {
   const { t } = useTranslation('shell');
+  const { path } = useRouter();
+  const { openPalette, apple } = useCommandCenter();
   return (
-    <>
-      <h1>{t('notFound.title')}</h1>
-      <p>
-        <Link to="/">{t('notFound.home')}</Link>
-      </p>
-    </>
+    <div className={styles['body']}>
+      <LineSwitcher />
+      <Button
+        variant="secondary"
+        fullWidth
+        className={styles['search']}
+        icon={<SearchGlyph />}
+        aria-keyshortcuts={apple ? 'Meta+K' : 'Control+K'}
+        onClick={() => {
+          onLeave?.();
+          openPalette();
+        }}
+      >
+        <span className={styles['searchText']}>{t('search')}</span>
+        <ShortcutKeys keys={[PALETTE_CHORD]} apple={apple} />
+      </Button>
+      <nav aria-label={t('nav.label')}>
+        <ul className={styles['nav']}>
+          {NAV.map((page) => {
+            const Glyph = page.icon;
+            return (
+              <li key={page.to}>
+                <Link
+                  to={page.to}
+                  className={styles['navLink']}
+                  aria-current={isCurrent(page.to, path) ? 'page' : undefined}
+                  onClick={onLeave}
+                >
+                  <Glyph />
+                  {t(page.label)}
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </nav>
+      <div className={styles['foot']}>
+        <UserMenu me={me} />
+      </div>
+    </div>
   );
 }

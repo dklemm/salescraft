@@ -297,4 +297,57 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Only native input, textarea, select and editable content count; a focused Select button lets shortcuts through
   - [ ] Other:
 
+- [ ] **A45. Where do the shell's icons (house, users, search, menu) come from, given that ui/base/Icon.tsx, the one place lucide is imported, does not export them and is outside this task?** — built (task design-system/08 · web/src/features/shell/glyphs.tsx)
+  The proposal's §3.3 asks for nav with icons; the lint test lets only Icon.tsx import lucide-react.
+  - [x] Drawn in web/src/features/shell/glyphs.tsx in lucide's grid and stroke, to move to Icon when it exports them (as ui/overlay/CloseGlyph.tsx did) _(recommended, built)_
+  - [ ] Use only the icons Icon already exports (User, Check, ...)
+  - [ ] Stop and ask for Icon.tsx to be added to the task's paths
+  - [ ] Other:
+
+- [ ] **A46. Where does Home's "Invite your team" step lead, and who sees it?** — built (task design-system/08 · web/src/features/shell/Home.tsx (InviteStep); docs/SPEC.md R-5.1.2)
+  §3.3 says it 'links to the invite dialog', which step 10 builds; members may not invite (R-5.1.3).
+  - [x] To the members page (/members); shown to owners and admins only, done once someone besides the reader is a member or invited _(recommended, built)_
+  - [ ] Straight into the invite dialog (needs the dialog from step 10, not built yet)
+  - [ ] Shown to everyone, with a 'ask an owner or admin' note for members
+  - [ ] Other:
+
+- [ ] **A47. What else is on Home's getting-started list for now?** — built (task design-system/08 · web/src/features/shell/Home.tsx (PaletteStep))
+  §3.3 says 'plus a hint at ⌘K'; the proposal does not say how it looks.
+  - [x] A step pointing at the palette with its keys (⌘K / Ctrl+K), with buttons that open the palette and the shortcut list, for everyone _(recommended, built)_
+  - [ ] Only the invite step (an empty list for members)
+  - [ ] Other:
+
+- [ ] **A48. How do theme, language and business-line choices appear in the palette?** — built (task design-system/08 · web/src/features/shell/ShellCommands.tsx)
+  The command palette from step 07 has no nested lists; the proposal lists the commands without saying how.
+  - [x] One entry per choice ("Use the dark theme", "Change the language to français", "Switch to Consulting", "Show all business lines"), grouped under Theme, Language, Business line _(recommended, built)_
+  - [ ] One entry per setting that opens a sub-list
+  - [ ] Other:
+
+- [ ] **A49. Where is a failed language change or sign-out shown, now that both the user menu and the palette can start one?** — built (task design-system/08 · web/src/features/shell/account.tsx (AccountFailure); docs/SPEC.md R-5.1.2)
+  Errors stay inline (no error toasts); the palette closes before its command runs.
+  - [x] One alert above the page, in the main area, whichever started it _(recommended, built)_
+  - [ ] Beside the user menu in the sidebar (hidden at phone width when the drawer is closed)
+  - [ ] Other:
+
+- [ ] **A50. What does the Not found page show?** — built (task design-system/08 · web/src/features/shell/NotFound.tsx)
+  §3.3 says 'an EmptyState with a way home'; EmptyState offers only h2 or h3 headings.
+  - [x] An EmptyState (alert icon, 'Page not found' as its h2, one sentence, a link home), with no h1 _(recommended, built)_
+  - [ ] A PageHeader h1 plus the EmptyState
+  - [ ] Other:
+
+- [ ] **A51. Wording of the theme choices in languages where 'System' would be the English word** — built (task design-system/08 · web/src/i18n/locales/*/shell.json (theme.system))
+  The catalogue test refuses messages left the same as English.
+  - [x] sv/nb/da say 'Följ systemet' / 'Følg systemet', de 'Systemeinstellung'; the others their word for 'system' _(recommended, built)_
+  - [ ] Allow-list 'System' as the same as English
+  - [ ] Other:
+
+- [ ] **A52. An expired, never-accepted invitation marks 'Invite your team' done** — built (web/src/features/shell/Home.tsx:69)
+  Review (behaviour): InviteStep counts `invites.data.length > 0` as done. GET /v1/invites returns invitations that are neither accepted nor revoked, expired ones included (SPEC §2, line ~124). Take an owner whose only invitation expired a week ago and was never accepted. Home tells them 'Someone besides you has joined or been invited.', ticks the step, and turns the primary 'Invite people' action into 'See members', although nobody else can get in. R-5.1.2 says the step is 'done once someone besides the reader is a member or invited' (assumed, design-system A46). It does not say whether an expired invitation still counts as 'invited'.
+  - [x] Count only invitations that have not expired yet (`expiresAt > now`), so the step goes back to 'to do' when the last invitation lapses. Add a Home test with an expired invitation, and note the rule in R-5.1.2 next to A46. _(recommended, built)_
+  - [ ] Count every open invitation, expired ones included (current)
+  - [ ] Count only invitations whose expiresAt is still in the future
+  - [ ] Count only accepted members (ignore invitations)
+  - [ ] Other:
+  <!-- review: {"file": "web/src/features/shell/Home.tsx", "lens": "behaviour", "title": "An expired, never-accepted invitation marks 'Invite your team' done", "unit": "web"} -->
+
 ## Settled
