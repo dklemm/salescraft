@@ -13,7 +13,8 @@ import (
 
 // The published contract states what the endpoint enforces (docs/SPEC.md R-3.10.3, R-3.10.4): events is
 // an array, never null; an organisation gives its name or its domain; 429 declares Retry-After; 503
-// names both reasons ingest is unavailable.
+// names why ingest is unavailable: CRM_INGEST_KEY unset, the only reason once ingest.record is built
+// (R-3.10.2, §4.6 changed with inbound/07; it named "does not record product events yet" before).
 func TestContract(t *testing.T) {
 	data, err := httpapi.SpecWith(command.MustRegistry(), nil, ingest.Describe)
 	if err != nil {
@@ -51,7 +52,7 @@ func TestContract(t *testing.T) {
 	if h := op.Responses["429"].Headers["Retry-After"]; h == nil {
 		t.Errorf("429 declares no Retry-After header: %v", op.Responses["429"])
 	}
-	if d := op.Responses["503"].Description; !strings.Contains(d, "CRM_INGEST_KEY") || !strings.Contains(d, "does not record product events yet") {
+	if d := op.Responses["503"].Description; !strings.Contains(d, "CRM_INGEST_KEY") || strings.Contains(d, "does not record product events yet") {
 		t.Errorf("503 description %q", d)
 	}
 }

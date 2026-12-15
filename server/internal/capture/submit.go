@@ -455,65 +455,29 @@ func matchSubjects(ctx context.Context, tx command.Tx, actor *command.Actor, in 
 	return s, refs, nil
 }
 
-// relate gives the person and the organisation each a relationship with the line, status prospect,
-// with the contact basis MergeBasis gives (consent is the person's only), and raises the basis of one
-// they have when MergeBasis says so. It answers the references of the relationships created or changed.
+// relate gives the person and the organisation each a relationship with the line (Relate), status
+// prospect, with the contact basis MergeBasis gives (consent is the person's only), and raises the
+// basis of one they have when MergeBasis says so. It answers the references of the relationships
+// created or changed.
 func relate(ctx context.Context, tx command.Tx, actor *command.Actor, line uuid.UUID, owner *uuid.UUID, s *subjects, consent bool) ([]command.EntityRef, error) {
 	agent := actor.Kind == command.ActorAgent
-	var refs []command.EntityRef
-	for _, sub := range []struct {
-		person, org *uuid.UUID
-		consent     bool
-	}{{person: s.person, consent: consent}, {org: s.org}} {
-		if sub.person == nil && sub.org == nil {
-			continue
-		}
-		basis, _ := MergeBasis(Standing{}, sub.consent, agent)
-		ownerID := owner
-		if ownerID == nil {
-			ownerID = &uuid.Nil // no owner: OwnerOf would otherwise make a person running it the owner
-		}
-		r, created, err := contact.EnsureRelationship(ctx, tx, actor, contact.CreateRelationshipInput{
-			BusinessLineID: line, PersonID: sub.person, OrganisationID: sub.org, Status: contact.StatusProspect,
-			ContactBasis: basis, OwnerID: ownerID,
-		})
-		if err != nil {
-			return nil, fmt.Errorf("the relationship with the line: %w", err)
-		}
-		if created {
-			refs = append(refs, contact.RelationshipRefs(&r)...)
-			continue
-		}
-		changed, err := raiseBasis(ctx, tx, actor, r.ID, sub.consent, agent)
-		if err != nil {
-			return nil, err
-		}
-		if changed {
-			refs = append(refs, contact.RelationshipRefs(&r)...)
+	next := func(consent bool) func(Standing) (contact.Status, contact.Basis, bool) {
+		return func(st Standing) (contact.Status, contact.Basis, bool) {
+			basis, changed := MergeBasis(st, consent, agent)
+			if !st.Exists {
+				return contact.StatusProspect, basis, true
+			}
+			return st.Status, basis, changed
 		}
 	}
-	return refs, nil
-}
-
-// raiseBasis gives an existing relationship the basis MergeBasis says, read again under its lock.
-func raiseBasis(ctx context.Context, tx command.Tx, actor *command.Actor, id uuid.UUID, consent, agent bool) (bool, error) {
-	r, err := tx.Q.LockRelationship(ctx, db.LockRelationshipParams{WorkspaceID: actor.Workspace, ID: id})
-	if err != nil {
-		return false, fmt.Errorf("lock the relationship: %w", err)
+	var subs []Subject
+	if s.person != nil {
+		subs = append(subs, Subject{PersonID: s.person, Next: next(consent)})
 	}
-	if r.DeletedAt != nil {
-		return false, nil
+	if s.org != nil {
+		subs = append(subs, Subject{OrganisationID: s.org, Next: next(false)})
 	}
-	basis, changed := MergeBasis(Standing{Exists: true, Basis: contact.Basis(r.ContactBasis), Status: contact.Status(r.Status)}, consent, agent)
-	if !changed {
-		return false, nil
-	}
-	if _, err := tx.Q.UpdateRelationship(ctx, db.UpdateRelationshipParams{
-		WorkspaceID: actor.Workspace, ID: r.ID, Status: r.Status, ContactBasis: string(basis), OwnerID: r.OwnerID, Tags: r.Tags, Custom: r.Custom,
-	}); err != nil {
-		return false, fmt.Errorf("raise the relationship's contact basis: %w", err)
-	}
-	return true, nil
+	return Relate(ctx, tx, actor, line, owner, subs)
 }
 
 // openLead answers the open lead of the capture's person (or, without one, of its organisation) in the

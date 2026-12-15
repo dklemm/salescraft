@@ -26,7 +26,7 @@ At the end: `make check`, `make smoke`, `make e2e`, local preview on 8081 with `
 
 ## In progress
 
-- inbound/05 restarted: owns widened (settings/, Leads.test.tsx), status reset to ready (a task left "building" is never re-planned; `discipline tasks set ID ready`), partial work saved aside in scratchpad inbound05-partial.patch. Build loop relaunched. 
+- inbound/05 committed (b2ebc16). inbound/07 (Ingest processing) built, uncommitted: web unit pending again -> 9 lenses requeued, review loop on web (1st run fixed 3 spec/brief findings, partial; rerun covered all 9 lenses clean but recorded 0 -> marked by hand with `discipline review mark web:<lens>...`); make check passed (rc 0, 163 e2e); first commit refused (capture/relate.go, contact/merge_people.go outside owns) -> owns widened, `discipline build commit inbound/07` retrying; then relaunch. inbound/13 brief now carries inbound/07's two leftovers (merge moves product users/signals/product leads; required custom fields vs machine sources). 
 - Build loop over the v0.1.0 tasks (done: crm-core/*, design-system/*, inbound/01, 02, 03, 04, 06, 11,
   reports/01, 05). Preview on 8081 (crm-local). e2e flake fixed: runner without IPv6 (Chromium
   ERR_NETWORK_CHANGED during IPv6 DAD, decision); e2e output now ends with Playwright's summary (a

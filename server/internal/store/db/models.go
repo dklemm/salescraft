@@ -401,6 +401,15 @@ type Product struct {
 	ArchivedAt     *time.Time
 }
 
+type ProductUser struct {
+	WorkspaceID    uuid.UUID
+	ID             uuid.UUID
+	ProductID      uuid.UUID
+	ExternalUserID string
+	PersonID       uuid.UUID
+	CreatedAt      time.Time
+}
+
 type ProspectList struct {
 	WorkspaceID    uuid.UUID
 	ID             uuid.UUID
@@ -457,6 +466,20 @@ type Session struct {
 	CreatedAt   time.Time
 	LastSeen    time.Time
 	ExpiresAt   time.Time
+}
+
+type Signal struct {
+	WorkspaceID     uuid.UUID
+	ID              uuid.UUID
+	ProductID       uuid.UUID
+	PersonID        uuid.UUID
+	LeadID          uuid.UUID
+	Type            string
+	ExternalEventID string
+	Properties      []byte
+	OccurredAt      time.Time
+	ReceivedAt      time.Time
+	IngestKeyID     uuid.UUID
 }
 
 type Stage struct {

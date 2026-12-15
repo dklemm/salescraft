@@ -65,7 +65,7 @@ type ProductEvent struct {
 	OccurredAt   time.Time            `json:"occurredAt" doc:"When it happened, RFC 3339"`
 	User         ProductUser          `json:"user"`
 	Organisation *ProductOrganisation `json:"organisation,omitempty" doc:"The user's organisation, if the product knows it: at least its name or its domain"`
-	Properties   EventProperties      `json:"properties,omitempty" doc:"The event's properties: a JSON object of at most 16 KiB"`
+	Properties   EventProperties      `json:"properties,omitempty" doc:"The event's properties: a JSON object of at most 16 KiB, also with its numbers written out in full (1e3 counts as 1000), without \\u0000 or unpaired surrogate escapes. Stored as jsonb: key order is not kept, a repeated key keeps its last value"`
 }
 
 // ProductUser is the product's user an event is about.
@@ -90,8 +90,10 @@ func (ProductOrganisation) TransformSchema(_ huma.Registry, s *huma.Schema) *hum
 	return s
 }
 
-// EventProperties is an event's properties: a JSON object, kept exactly as sent (numbers keep their
-// digits). Empty is no properties.
+// EventProperties is an event's properties: a JSON object. Decoded, it is the bytes as sent (numbers
+// keep their digits); recorded, it is stored as jsonb, so as read back from a signal its keys are in
+// jsonb's order, a repeated key keeps its last value and numbers are written out in full (1e3 as 1000).
+// Empty is no properties.
 type EventProperties json.RawMessage
 
 // MarshalJSON writes the object as sent; no properties are {}.
@@ -229,12 +231,8 @@ func (e *ProductEvent) Validate() error {
 		}
 	}
 	if len(e.Properties) > 0 {
-		var obj map[string]json.RawMessage
-		if json.Unmarshal(e.Properties, &obj) != nil || obj == nil {
-			return invalid("properties", "a JSON object")
-		}
-		if len(e.Properties) > MaxPropertiesBytes {
-			return invalid("properties", "at most 16 KiB")
+		if reason := propertiesProblem(e.Properties); reason != "" {
+			return invalid("properties", reason)
 		}
 	}
 	return nil

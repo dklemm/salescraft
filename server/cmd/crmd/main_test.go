@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -25,6 +26,7 @@ import (
 	"github.com/chaordic-io/crm/server/internal/config"
 	"github.com/chaordic-io/crm/server/internal/testutil"
 	"github.com/chaordic-io/crm/server/internal/webui"
+	"github.com/chaordic-io/crm/server/internal/workspace"
 	"github.com/chaordic-io/crm/server/migrations"
 )
 
@@ -519,5 +521,61 @@ func TestWarnWebUI(t *testing.T) {
 				t.Errorf("the warning does not name the cause: %s", out.String())
 			}
 		})
+	}
+}
+
+// docs/SPEC.md §4.6, R-3.10.2: crmd serve turns product ingest on with CRM_INGEST_KEY. Without it,
+// POST /ingest/v1/events on a workspace's host answers 503 ingest_unavailable; with it, the endpoint
+// records events (ingest.record is registered), so an unsigned request is refused as unsigned (401).
+func TestServeTurnsIngestOnWithItsKey(t *testing.T) {
+	env := dbEnv(t)
+	if code, stdout, stderr := createWorkspaceCmd(t, env, workspace.NoSetPasswordLinks{}, "--slug", "acme", "--name", "Acme", "--owner-email", "olive@example.com"); code != 0 {
+		t.Fatalf("create-workspace: exit %d; stdout %s stderr %s", code, stdout, stderr)
+	}
+	post := func(addr string) (int, string) {
+		t.Helper()
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodPost, "http://"+addr+"/ingest/v1/events", strings.NewReader(`{"events":[]}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Host = "acme.crm.test"
+		req.Header.Set("Content-Type", "application/json")
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = resp.Body.Close() }()
+		var problem struct {
+			Code string `json:"code"`
+		}
+		_ = json.NewDecoder(resp.Body).Decode(&problem) // a body that is no problem leaves the code empty
+		return resp.StatusCode, problem.Code
+	}
+	for _, tt := range []struct {
+		key    string
+		status int
+		code   string
+	}{
+		{"", http.StatusServiceUnavailable, "ingest_unavailable"},
+		{base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{0x42}, 32)), http.StatusUnauthorized, "ingest_signature_invalid"},
+	} {
+		env[config.EnvIngestKey] = tt.key
+		s := startServe(t, env)
+		if status, code := post(s.addr); status != tt.status || code != tt.code {
+			t.Errorf("CRM_INGEST_KEY set %v: %d %s, want %d %s", tt.key != "", status, code, tt.status, tt.code)
+		}
+		s.stop()
+		if code := <-s.done; code != 0 {
+			t.Errorf("exit code %d; stderr %s", code, s.stderr.String())
+		}
+		out := s.stdout.String()
+		if tt.key != "" && strings.Contains(out, tt.key) {
+			t.Error("CRM_INGEST_KEY reached the logs")
+		}
+		for _, l := range lines(t, out) {
+			if l.Level == "ERROR" {
+				t.Errorf("unexpected error log: %+v", l)
+			}
+		}
 	}
 }

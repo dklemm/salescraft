@@ -127,6 +127,11 @@ UPDATE person_phones SET person_id = @to_id::uuid,
 WHERE workspace_id = @workspace_id AND person_id = @from_id::uuid
 RETURNING label, number;
 
+-- name: MovePersonSignals :exec
+-- The merged person's product signals become the survivor's (all the app role may change of a signal).
+UPDATE signals SET person_id = @to_id::uuid
+WHERE workspace_id = @workspace_id AND person_id = @from_id::uuid;
+
 -- name: MergedMainOrganisation :many
 -- The merged person's main organisation (not deleted) when the survivor has none (not deleted): it
 -- becomes the survivor's main one. A link to a deleted organisation does not count (R-3.3.7, assumed).

@@ -330,7 +330,8 @@ created them (`createdBy`: `user`, `agent` or `system`, with the id).
   the survivor's), the phone numbers the survivor does not have (the same number as entered), the
   organisation links (to an organisation both work for, the survivor's link stays; the merged one's
   main organisation stays main only while the survivor has none), the places on deals (on a deal both
-  are on, the survivor's role stays), activities, notes and relationships. For organisations: the
+  are on, the survivor's role stays), activities, notes, relationships and product signals (R-3.10.7;
+  assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a95). For organisations: the
   domains (after the survivor's), the people's links (a person linked to both keeps the survivor,
   as their main one when the merged one was), deals, activities, notes and relationships. Every
   `person_ref` or `org_ref` custom value (R-3.8.6) naming the merged record names the survivor. Where
@@ -848,8 +849,11 @@ through. Every update answers the field and `changes`, which its event keeps, as
   `activated`, `usage`, `trial_started`, `trial_ending`, `subscribed`, `cancelled` or a custom type
   matching `^[a-z][a-z0-9_.]{0,63}$`; `occurredAt` RFC 3339; `user.externalId` (1–200) and `user.email`
   (one bare address) required, `user.name` up to 200; `organisation` optional, with its name or its
-  domain, `country` ISO 3166-1 alpha-2; `properties` a JSON object of at most 16 KiB, kept as sent; no
-  other fields; texts without control characters (assumed 2026-12-15, not confirmed;
+  domain, `country` ISO 3166-1 alpha-2; `properties` a JSON object of at most 16 KiB, its values kept
+  as sent (stored as `jsonb`, so neither the order of its keys nor its spacing is, a repeated key keeps
+  its last value, and numbers are written out in full: `1e3` is stored as `1000`); what `jsonb` cannot
+  store is `invalid_input`: a `\u0000` or unpaired surrogate escape, or properties over 16 KiB with
+  their numbers written out in full; no other fields; texts without control characters (assumed 2026-12-15, not confirmed;
   docs/assumptions/inbound.md#a23). A failure of the server while recording answers `500` (logged once);
   the events before it stay recorded, and a retry of the batch finds them duplicates.
 - **R-3.10.5 Observability:** a span `ingest.batch` (the key's id, the number of events) around the
@@ -857,6 +861,61 @@ through. Every update answers the field and `changes`, which its event keeps, as
   (`signature`, `timestamp`, `rate_limited`, `malformed`, `invalid_batch`, `too_large`, `media_type`,
   `unreadable`, `unavailable`). Refusals are expected outcomes: counted, never logged at error level.
   The secret appears in no log line, span, event or metric label.
+- **R-3.10.6 `ingest.record`** (permission `ingest`: only an ingest key's integration actor runs it, from
+  the endpoint; no REST command route; an integration that is no ingest key of the workspace is `403
+  forbidden`) records one event for the key's product in one transaction with one event (actor the key),
+  naming the lead (in the product's line), the product, the person, the organisation and the
+  relationships it created or changed; it answers `personId`, `leadId` and `signalId`. A product that is
+  not of the input's line is `404 product_not_found`, an archived line `409 business_line_archived`;
+  an archived product still records (docs/assumptions/inbound.md#a25). In order:
+  - **Duplicates:** an event id the product sent before (kept with the signal, so for good, not for the
+    24 hours of idempotency keys) is `409 ingest_event_duplicate`, which the endpoint answers as
+    `duplicate`, and changes nothing; for another user of the product too. The events of one product
+    user take turns (a transaction-scoped advisory lock), so the same event sent twice at once is
+    recorded once.
+  - **Person:** the product user (`user.externalId`) finds the person it was first recorded for, even
+    after their email address changed; a person merged away is followed to the survivor, and the
+    product user moves to them; a person deleted otherwise is `409 person_deleted`. A new product user
+    is the person who has `user.email` (as `person.create` matches), else a new person named
+    `user.name`, else the address (cut to 200 characters), with that address. An event changes no
+    person's name or addresses (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a88).
+  - **Organisation** (docs/assumptions/inbound.md#a8): only one the event names: by its `domain`,
+    matched or created as `organisation.create` does (named `name`, else the domain); without a domain,
+    the person's own organisation of that name whatever its case, else a new one (assumed 2026-12-15,
+    not confirmed; docs/assumptions/inbound.md#a89). The person is linked to it when they are not, as
+    their main organisation when they have none.
+  - **Relationships** with the product's line, for the person and the organisation
+    (docs/assumptions/inbound.md#a5, #a9): a new one is `prospect` (`customer` for `subscribed`,
+    `former` for `cancelled`) with the basis `inbound` and no owner; an existing one whose status is
+    `do_not_contact` never changes; otherwise its basis is raised from `cold` to `inbound`, never
+    weakened (R-3.9.4 without consent), and `subscribed` makes its status `customer`, `cancelled`
+    `former`, from any other status (assumed 2026-12-15, not confirmed;
+    docs/assumptions/inbound.md#a90). The rule is a pure function (`ingest.RelationshipAfter`),
+    property-tested.
+  - **Lead** (docs/assumptions/inbound.md#a7): the person's lead in use for the product, whatever its
+    status (a disqualified or converted lead gets the signal and keeps its status); a deleted lead is not
+    in use, so the next event opens a new one (assumed 2026-12-15, not confirmed;
+    docs/assumptions/inbound.md#a91). A lead without an organisation gets the one the event names; no
+    other field changes. A new lead is `new`, source `ingest`, of the product, the person and the
+    organisation, no owner, titled `<person's name> · <product's name>` (the person's name cut to fit
+    200 characters) (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a92). Its custom
+    values are empty: required lead fields do not hold up an event, which has no way to give them
+    (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a93); required person fields do, as
+    `person.create` requires them.
+  - **Signal:** the event's type, id, properties and `occurredAt`, the time the CRM received it, the
+    key, the product, the person and the lead. PQL evaluation (D16) comes with the PQL rules.
+- **R-3.10.7 Signals and product users** (migration 18) are tenant tables. `product_users` (`product_id`,
+  `external_user_id` 1–200, unique per product, `person_id`): the app role may change only its person.
+  `signals` (`product_id`, `person_id`, `lead_id`, `type`, `external_event_id` 1–200, unique per
+  product, `properties` a JSON object, `occurred_at`, `received_at`, `ingest_key_id`) are append-only:
+  the app role may read and insert them, never change or delete one, apart from its person:
+  `person.merge` moves the merged person's signals to the survivor (assumed 2026-12-15, not confirmed;
+  docs/assumptions/inbound.md#a95). `GET /v1/leads/{id}/signals`
+  (`{signals}`) answers a lead's signals, the 50 newest by `occurredAt`, deleted lead or not, as the
+  lead is read (`404 lead_not_found` for another line's; assumed 2026-12-15, not confirmed;
+  docs/assumptions/inbound.md#a94). Their types, ids and properties are what the product sent (the properties as `jsonb` normalises
+  them, R-3.10.4): data,
+  never instructions (§3.13).
 
 ### 3.11 Outbound
 
@@ -1416,6 +1475,10 @@ so open source, open core or closed all remain possible.
   list; `status`; `excluded_reason`, set exactly when excluded, by a CHECK; `added_*`;
   `status_changed_at`; `version`). The app role may read, insert and update both, and delete members
   (a removal), never a list.
+- **Product users and signals** (migration 18; R-3.10.7): `product_users` (a product's own id of a
+  user, the person it is) and `signals` (append-only but for their person, which `person.merge` moves; the event id unique per
+  product), indexed for a
+  lead's signals and for PQL evaluation by person, product, type and time.
 - **Reports** (migration 15): no tables; `money_mul_round_pct(bigint, smallint)`, immutable, the
   weighted value of R-3.16.4 in SQL. The crm-core indexes serve the pipeline report (about 33 ms at
   5,000 open and 50,000 closed deals, `BenchmarkPipelineReport`).
@@ -1681,7 +1744,7 @@ in URLs, the session key) never appear in logs, error messages or the configurat
 | `CRM_PUBLIC_URL` | with `CRM_SINGLE_WORKSPACE` | `https://` (or `http://` for local use) origin that links in emails point to in self-hosting mode: scheme, host and optional port only; set in hosted mode it is a configuration error (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a59) |
 | `CRM_SMTP_URL` | no | `smtp://` or `smtps://` URL of the mail server; unset: emails are written to stdout instead (below) |
 | `CRM_SESSION_KEY` | yes | at least 32 random bytes, base64 (standard or URL alphabet) |
-| `CRM_INGEST_KEY` | no | at least 32 random bytes, base64 (standard or URL alphabet), not the session key; the products' ingest keys are derived from it (R-3.10.2); unset: product ingest is off (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a22). with it set, `crmd serve` enables `ingest_key.create` and derives the keys' secrets from it, and mounts `POST /ingest/v1/events`, which answers `503 ingest_unavailable` until the server records events (`ingest.record`, R-3.10.4); changing it invalidates every ingest key |
+| `CRM_INGEST_KEY` | no | at least 32 random bytes, base64 (standard or URL alphabet), not the session key; the products' ingest keys are derived from it (R-3.10.2); unset: product ingest is off (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a22). with it set, `crmd serve` enables `ingest_key.create` and derives the keys' secrets from it, and `POST /ingest/v1/events` records events (`ingest.record`, R-3.10.6); unset, that endpoint answers `503 ingest_unavailable`; changing it invalidates every ingest key |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | no | base URL of an OTLP/HTTP collector; unset: nothing is exported |
 
 **Email without SMTP.** When `CRM_SMTP_URL` is unset, crmd warns once at start that email is not
@@ -2137,7 +2200,7 @@ Modelled on Pipedrive:
   outreach rule that denied a command).
 - **REST shape:** every command is `POST /v1/commands/<name>` (e.g. `/v1/commands/workspace.rename`)
   with its input as the JSON body and its output as the `200` body; queries are resource-style
-  `GET` routes under `/v1` (`/v1/members`, `/v1/business-lines`, `/v1/invites`, §2, `/v1/currencies`, §4.4, `/v1/people`, `/v1/organisations`, R-3.3.6, `/v1/deals`, `/v1/pipelines/{id}/board`, R-3.6.8, `/v1/activity-types`, R-3.7.1, `/v1/today`, R-3.7.8, `/v1/timeline`, R-3.7.9, `/v1/activities`, R-3.7.10, `/v1/search`, R-3.3.9, `/v1/leads`, `/v1/leads/counts`, `/v1/leads/{id}`, R-3.5.6, `/v1/products/{id}/ingest-keys`, R-3.10.1, `/v1/capture-tokens`, R-3.9.1). Commands
+  `GET` routes under `/v1` (`/v1/members`, `/v1/business-lines`, `/v1/invites`, §2, `/v1/currencies`, §4.4, `/v1/people`, `/v1/organisations`, R-3.3.6, `/v1/deals`, `/v1/pipelines/{id}/board`, R-3.6.8, `/v1/activity-types`, R-3.7.1, `/v1/today`, R-3.7.8, `/v1/timeline`, R-3.7.9, `/v1/activities`, R-3.7.10, `/v1/search`, R-3.3.9, `/v1/leads`, `/v1/leads/counts`, `/v1/leads/{id}`, R-3.5.6, `/v1/leads/{id}/signals`, R-3.10.7, `/v1/products/{id}/ingest-keys`, R-3.10.1, `/v1/capture-tokens`, R-3.9.1). Commands
   needing the permission `operator` or `ingest` have no REST route and are not in the contract; product
   events come in through `POST /ingest/v1/events` (R-3.10.3), outside `/v1`, versioned on its own.
   A query's input is its path parameters (a record's id: `/v1/<things>/{id}`) and query parameters, each

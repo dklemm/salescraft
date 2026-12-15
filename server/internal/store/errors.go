@@ -35,3 +35,26 @@ func StatementTimeout(err error) bool {
 	var pgErr *pgconn.PgError
 	return errors.As(err, &pgErr) && pgErr.Code == "57014"
 }
+
+// CheckViolation reports whether err is Postgres refusing a row that breaks the named CHECK
+// constraint (23514).
+func CheckViolation(err error, constraint string) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "23514" && pgErr.ConstraintName == constraint
+}
+
+// InvalidValue reports whether err is Postgres refusing a value it cannot read or store as its type:
+// text that is not valid for the type (22P02), a character it cannot convert, such as jsonb's \u0000
+// (22P05), a byte sequence that is not valid in the encoding (22021), or a number out of the type's
+// range (22003).
+func InvalidValue(err error) bool {
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) {
+		return false
+	}
+	switch pgErr.Code {
+	case "22P02", "22P05", "22021", "22003":
+		return true
+	}
+	return false
+}

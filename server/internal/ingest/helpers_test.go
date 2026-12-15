@@ -19,8 +19,10 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/chaordic-io/crm/server/internal/command"
+	"github.com/chaordic-io/crm/server/internal/contact"
 	"github.com/chaordic-io/crm/server/internal/httpapi"
 	"github.com/chaordic-io/crm/server/internal/ingest"
+	"github.com/chaordic-io/crm/server/internal/lead"
 	"github.com/chaordic-io/crm/server/internal/pipeline"
 	"github.com/chaordic-io/crm/server/internal/store"
 	"github.com/chaordic-io/crm/server/internal/store/db"
@@ -31,8 +33,8 @@ import (
 // masterKey is the test server's CRM_INGEST_KEY.
 var masterKey = bytes.Repeat([]byte{0x5a}, 32)
 
-// recorder is a stand-in for ingest.record (built by a later step): it answers for each event what
-// its id asks for, and keeps the calls. An id seen before is a duplicate; "refuse" is refused with a
+// recorder is a stand-in for ingest.record, so the endpoint's tests choose each event's outcome: it
+// answers for each event what its id asks for, and keeps the calls. An id seen before is a duplicate; "refuse" is refused with a
 // code of its own; "boom" fails as the server would.
 type recorder struct {
 	mu     sync.Mutex
@@ -77,8 +79,8 @@ func (rec *recorder) recorded() []recordCall {
 }
 
 // env is a migrated database, a command layer with the workspace, catalogue and ingest key commands
-// and the stand-in ingest.record, and the ingest endpoint on a test server whose hosts are
-// <workspace id>.ingest.test.
+// and the stand-in ingest.record (newRecordEnv: the real one, with the contact and lead commands), and
+// the ingest endpoint on a test server whose hosts are <workspace id>.ingest.test.
 type env struct {
 	store   *store.Store
 	layer   *command.Layer
@@ -91,18 +93,32 @@ type env struct {
 
 func newEnv(t *testing.T, opts ...func(*ingest.EndpointConfig)) *env {
 	t.Helper()
+	rec := &recorder{seen: map[string]bool{}, person: uuid.Must(uuid.NewV7()), lead: uuid.Must(uuid.NewV7())}
+	e := newEnvWith(t, []command.Command{rec.command()}, opts...)
+	e.rec = rec
+	return e
+}
+
+// newRecordEnv is an env whose ingest.record is the real one.
+func newRecordEnv(t *testing.T) *env {
+	t.Helper()
+	cmds := append(contact.Commands(), lead.Commands()...)
+	return newEnvWith(t, append(cmds, ingest.Record))
+}
+
+func newEnvWith(t *testing.T, extra []command.Command, opts ...func(*ingest.EndpointConfig)) *env {
+	t.Helper()
 	d := testutil.NewDB(t)
 	st := store.New(d.App)
-	rec := &recorder{seen: map[string]bool{}, person: uuid.Must(uuid.NewV7()), lead: uuid.Must(uuid.NewV7())}
 	secrets := ingest.NewSecrets(masterKey)
 	noMove := func(context.Context, command.Tx, *command.Actor, uuid.UUID, uuid.UUID) error { return nil }
 	cmds := append(workspace.Commands(), pipeline.Commands(noMove)...)
 	cmds = append(cmds, ingest.Commands(secrets)...)
-	cmds = append(cmds, rec.command())
+	cmds = append(cmds, extra...)
 	layer := command.NewLayer(st, command.MustRegistry(cmds...))
 	logger, logs := testutil.CaptureLogs(t)
 	now := time.Now().Truncate(time.Second) // timestamps are whole seconds
-	e := &env{store: st, layer: layer, rec: rec, secrets: secrets, logs: logs, now: &now}
+	e := &env{store: st, layer: layer, secrets: secrets, logs: logs, now: &now}
 	cfg := &ingest.EndpointConfig{Store: st, Runner: layer, Secrets: secrets, Logger: logger, Now: func() time.Time { return *e.now }}
 	for _, o := range opts {
 		o(cfg)

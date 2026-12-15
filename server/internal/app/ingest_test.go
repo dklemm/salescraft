@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/chaordic-io/crm/server/internal/command"
 	"github.com/chaordic-io/crm/server/internal/httpapi"
@@ -43,15 +44,29 @@ func TestIngestIsOnlyOnWithTheServerKey(t *testing.T) {
 	if err != nil {
 		t.Fatalf("with the server key: %v", err)
 	}
-	if k, _ := res.Output.(ingest.CreatedSigningKey); len(k.Secret) != 48 {
-		t.Errorf("secret %q", k.Secret)
+	key, _ := res.Output.(ingest.CreatedSigningKey)
+	if len(key.Secret) != 48 {
+		t.Errorf("secret %q", key.Secret)
 	}
 	_, err = run(off, "ingest_key.create", ingest.CreateKeyInput{ProductID: product.ID, Name: "Staging"})
 	if ce, ok := errors.AsType[*command.Error](err); !ok || ce.Code != ingest.ErrNotConfigured.Code {
 		t.Errorf("ingest_key.create without the server key: %v, want ingest_not_configured", err)
 	}
 
-	status, body := sc.query("/v1/products/" + product.ID.String() + "/ingest-keys")
+	// ingest.record runs as the key; the lead's signals are then read over GET /v1/leads/{id}/signals.
+	keyActor := &command.Actor{Kind: command.ActorIntegration, ID: key.ID, Workspace: ws, Lines: command.OnlyLines(line.ID), Scope: []string{ingest.RecordCommand}}
+	ev := ingest.ProductEvent{ID: "evt_1", Type: ingest.TypeSignup, OccurredAt: time.Now(), User: ingest.ProductUser{ExternalID: "u_1", Email: "ada@example.com"}}
+	res, err = on.Run(t.Context(), keyActor, ingest.RecordCommand, ingest.RecordInput{ProductID: product.ID, BusinessLineID: line.ID, Event: ev}, command.Options{})
+	if err != nil {
+		t.Fatalf("ingest.record: %v", err)
+	}
+	recorded, _ := res.Output.(ingest.RecordOutput)
+	status, body := sc.query("/v1/leads/" + recorded.LeadID.String() + "/signals")
+	if signals, _ := body["signals"].([]any); status != http.StatusOK || len(signals) != 1 {
+		t.Errorf("GET signals: %d %v", status, body)
+	}
+
+	status, body = sc.query("/v1/products/" + product.ID.String() + "/ingest-keys")
 	keys, _ := body["ingestKeys"].([]any)
 	if status != http.StatusOK || len(keys) != 1 {
 		t.Fatalf("GET ingest-keys: %d %v", status, body)

@@ -402,6 +402,25 @@ var fixtures = map[string]fixture{
 			return err
 		},
 	},
+	"product_users": {
+		parents: productUserParents,
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			_, err := q.CreateProductUser(ctx, db.CreateProductUserParams{
+				WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), ProductID: p["products"], ExternalUserID: uniqueLabel(), PersonID: p["people"],
+			})
+			return err
+		},
+	},
+	"signals": {
+		parents: signalParents,
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			_, err := q.InsertSignal(ctx, db.InsertSignalParams{
+				WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), ProductID: p["products"], PersonID: p["people"], LeadID: p["leads"],
+				Type: "signup", ExternalEventID: uniqueLabel(), Properties: []byte("{}"), OccurredAt: time.Now(), IngestKeyID: p["ingest_keys"],
+			})
+			return err
+		},
+	},
 	"password_tokens": {
 		parents: func(ctx context.Context, q *db.Queries, _ uuid.UUID) (parents, error) {
 			user, err := insertUser(ctx, q)
@@ -415,6 +434,44 @@ var fixtures = map[string]fixture{
 			})
 		},
 	},
+}
+
+// productUserParents are the rows a product user needs: a line, a product of it and a person.
+func productUserParents(ctx context.Context, q *db.Queries, workspace uuid.UUID) (parents, error) {
+	line, err := insertBusinessLine(ctx, q, workspace)
+	if err != nil {
+		return nil, err
+	}
+	product, err := q.CreateProduct(ctx, db.CreateProductParams{
+		WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), BusinessLineID: line, Name: "Product " + uuid.NewString(),
+	})
+	if err != nil {
+		return nil, err
+	}
+	person, err := insertPerson(ctx, q, workspace)
+	return parents{"business_lines": line, "products": product.ID, "people": person}, err
+}
+
+// signalParents are the rows a signal needs: a product user's, an ingest key of the product and the
+// person's lead of it.
+func signalParents(ctx context.Context, q *db.Queries, workspace uuid.UUID) (parents, error) {
+	p, err := productUserParents(ctx, q, workspace)
+	if err != nil {
+		return nil, err
+	}
+	key, err := q.CreateIngestKey(ctx, db.CreateIngestKeyParams{
+		WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), ProductID: p["products"], Name: "Key", Salt: randomHash(), SecretHint: "abcd", CreatedByKind: "system",
+	})
+	if err != nil {
+		return nil, err
+	}
+	person, product := p["people"], p["products"]
+	l, err := q.CreateIngestLead(ctx, db.CreateIngestLeadParams{
+		WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), BusinessLineID: p["business_lines"], Title: "Lead",
+		PersonID: &person, ProductID: &product, CreatedByKind: "system",
+	})
+	p["ingest_keys"], p["leads"] = key.ID, l.ID
+	return p, err
 }
 
 // randomHash is a token hash for a fixture: 32 random bytes.
@@ -764,7 +821,10 @@ func TestTenantIsolation(t *testing.T) {
 	tables := tenantTables(t, d)
 	// Tables the app role may update only some columns of are still probed for cross-tenant updates
 	// (has_table_privilege does not see a column grant): workspace A cannot revoke B's ingest keys.
-	for name, cols := range map[string][]string{"ingest_keys": {"revoked_at", "last_used_at"}, "capture_tokens": {"name", "revoked_at", "last_used_at"}} {
+	for name, cols := range map[string][]string{
+		"ingest_keys": {"revoked_at", "last_used_at"}, "capture_tokens": {"name", "revoked_at", "last_used_at"}, "product_users": {"person_id"},
+		"signals": {"person_id"},
+	} {
 		if col := updatableColumn(t, d, table{name: name, key: "workspace_id"}); !slices.Contains(cols, col) {
 			t.Errorf("%s: probed through column %q, want one of %v", name, col, cols)
 		}

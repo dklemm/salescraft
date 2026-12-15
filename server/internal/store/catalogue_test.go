@@ -89,6 +89,19 @@ func TestConstraintViolations(t *testing.T) {
 	if store.ForeignKeyViolation(unique, "") || store.ForeignKeyViolation(nil, "") {
 		t.Error("ForeignKeyViolation matches a unique violation or nil")
 	}
+	check := fmt.Errorf("insert: %w", &pgconn.PgError{Code: "23514", ConstraintName: "signals_properties_check"})
+	if !store.CheckViolation(check, "signals_properties_check") || store.CheckViolation(check, "signals_type_check") ||
+		store.CheckViolation(unique, "products_name") || store.CheckViolation(nil, "signals_properties_check") {
+		t.Error("CheckViolation misreads its errors")
+	}
+	for code, want := range map[string]bool{"22P02": true, "22P05": true, "22021": true, "22003": true, "22001": false, "23514": false} {
+		if got := store.InvalidValue(fmt.Errorf("insert: %w", &pgconn.PgError{Code: code})); got != want {
+			t.Errorf("InvalidValue(%s) = %v, want %v", code, got, want)
+		}
+	}
+	if store.InvalidValue(nil) || store.InvalidValue(errors.New("22P05")) {
+		t.Error("InvalidValue matches an error that is not Postgres's")
+	}
 }
 
 // Transient is true exactly for a deadlock or a serialization failure, however deeply wrapped.

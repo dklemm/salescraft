@@ -1,13 +1,19 @@
 ---
 title: Ingest processing
 proposal: docs/proposals/inbound.md
-status: ready                # draft | ready | building | built | blocked | dropped
-owns: [server/cmd/crmd/, server/internal/ingest/, server/migrations/, server/internal/store/, server/internal/app/, docs/SPEC.md, api/, web/src/api/generated/] # the paths this task changes; nobody else edits them meanwhile
+status: built                # draft | ready | building | built | blocked | dropped
+owns: [server/cmd/crmd/, server/internal/ingest/, server/migrations/, server/internal/store/, server/internal/app/, docs/SPEC.md, api/, web/src/api/generated/, server/internal/capture/, server/internal/contact/merge_people.go] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [inbound/02, inbound/06] # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 spec: []                     # the docs/SPEC.md section(s)
 acceptance: [server/internal/ingest/record_test.go, server/internal/ingest/duplicate_test.go] # the tests or spec rules that show it works
 tracker:                     # the issue in the team's tracker, if any (e.g. LIN-412)
+started: '2026-12-15T20:41:34.885Z'
+base: 77bf77f3257d89f033ccb29c5b436f76cdc05a37
+built: '2026-12-15T21:01:31.108Z'
+built-tree: c81eeb19b379876c25ad850d32533c599ddbaa56
+units: [api-contract, server-core, server-inbound, server-store, web]
+blocked-by:
 ---
 
 ## Brief
@@ -46,3 +52,24 @@ Plus the tests docs/proposals/inbound.md §5 assigns to this step.
 
 <!-- Filled in while building: conventions taken without asking, and each assumption made where the
 spec was silent (its item in docs/assumptions/), so they can be confirmed or changed. -->
+
+- Builds on docs/assumptions/inbound.md#a5, #a7, #a8, #a9, #a25; SPEC R-3.10.6 (ingest.record),
+  R-3.10.7 (tables, signals query), §4.4 data, §4.6 `CRM_INGEST_KEY` row, §5 query list.
+- Migration 00018: `product_users` (app role may change only `person_id`) and `signals` (append-only);
+  isolation fixtures for both; constraint test (server/internal/store/ingest_test.go).
+- `server/internal/ingest/record.go`: `ingest.Record` (registered in `app.Commands`), pure
+  `RelationshipAfter`, `LeadTitle`, `PersonName` (property-tested). `signals.go`: `Reader.Signals` behind
+  `GET /v1/leads/{id}/signals`. Decision
+  docs/decisions/2026-12-15-ingest-record-finds-people-through-product-users-takes-turns.md.
+- The endpoint's 503 now names CRM_INGEST_KEY only (ingest.record exists); contract test changed with it.
+- `crmd serve` pinned end to end: `TestServeTurnsIngestOnWithItsKey` (server/cmd/crmd/main_test.go).
+- Assumptions made where the spec was silent (marked #a88 to #a94 in the spec): an event changes no
+  person's name or addresses (#a88); a name-only organisation is matched among the person's own by name
+  (#a89); subscribed/cancelled move the status from any status but do_not_contact, for the person's and
+  the organisation's relationship (#a90); a deleted lead is not in use, a new one opens (#a91); the new
+  lead's title `<person> · <product>` (#a92); required lead custom fields do not hold up an event (#a93);
+  signals read through `GET /v1/leads/{id}/signals`, 50 newest (#a94).
+- Left for others (outside this task's paths): merges (package contact, inbound/13) do not move
+  `product_users`, `signals` or product leads yet; ingest follows `merged_into` when the next event
+  arrives, but the merged person's product lead stays with them and the survivor gets a new lead.
+  Required person custom fields refuse an event (`person.create`'s rule).

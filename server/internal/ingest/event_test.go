@@ -69,6 +69,13 @@ func TestDecodeEvent(t *testing.T) {
 	if e.ID != "evt_1" || e.Type != ingest.TypeSignup || e.User.Email != "ada@example.com" || e.Organisation.Country != "CH" {
 		t.Errorf("decoded %+v", e)
 	}
+	// What jsonb stores is accepted: a pair of surrogate escapes, escaped quotes and backslashes before
+	// a "u", and exponents that written out in full fit in 16 KiB.
+	for _, props := range []string{`{"a":"\ud83d\ude00"}`, `{"a":"\\u0000"}`, `{"a\"":"\"\\"}`, `{"a":[1e1000,1e-1000,1.5E+3]}`, `{"a":"\u0001"}`} {
+		if _, pErr := ingest.DecodeEvent(withField(t, "properties", json.RawMessage(props))); pErr != nil {
+			t.Errorf("properties %s: %v", props, pErr)
+		}
+	}
 	// Properties are kept as sent: numbers keep their digits.
 	big, err := ingest.DecodeEvent(withField(t, "properties", json.RawMessage(`{"n":12345678901234567890}`)))
 	if err != nil || !strings.Contains(string(big.Properties), "12345678901234567890") {
@@ -147,7 +154,16 @@ func TestDecodeEvent(t *testing.T) {
 		"unknown field":              {withField(t, "source", "web"), "source"},
 		"not an object":              {json.RawMessage(`"event"`), "not an object"},
 		"properties a string":        {withField(t, "properties", "plan=pro"), "properties"},
-		"organisation not a map":     {withField(t, "organisation", "Example"), "organisation"},
+		// What jsonb cannot store (review finding server-store#1): \u0000, an unpaired surrogate, and
+		// numbers that written out in full exceed 16 KiB.
+		"properties with a \\u0000 value":     {withField(t, "properties", json.RawMessage(`{"a":"x\u0000"}`)), "properties"},
+		"properties with a \\u0000 key":       {withField(t, "properties", json.RawMessage(`{"\u0000":1}`)), "properties"},
+		"properties with a lone surrogate":    {withField(t, "properties", json.RawMessage(`{"a":"\ud800"}`)), "properties"},
+		"properties with a lone low half":     {withField(t, "properties", json.RawMessage(`{"a":"\udc00x"}`)), "properties"},
+		"properties with huge exponents":      {withField(t, "properties", json.RawMessage(`{"a":[`+strings.TrimSuffix(strings.Repeat("1e1000,", 17), ",")+`]}`)), "properties"},
+		"properties with a tiny exponent":     {withField(t, "properties", json.RawMessage(`{"a":1e-16500}`)), "properties"},
+		"properties with an endless exponent": {withField(t, "properties", json.RawMessage(`{"a":1e99999999999999999999}`)), "properties"},
+		"organisation not a map":              {withField(t, "organisation", "Example"), "organisation"},
 	} {
 		_, err := ingest.DecodeEvent(tt.raw)
 		var e *command.Error

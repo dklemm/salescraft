@@ -728,6 +728,23 @@ func (q *Queries) MovePersonPhones(ctx context.Context, arg MovePersonPhonesPara
 	return items, nil
 }
 
+const movePersonSignals = `-- name: MovePersonSignals :exec
+UPDATE signals SET person_id = $1::uuid
+WHERE workspace_id = $2 AND person_id = $3::uuid
+`
+
+type MovePersonSignalsParams struct {
+	ToID        uuid.UUID
+	WorkspaceID uuid.UUID
+	FromID      uuid.UUID
+}
+
+// The merged person's product signals become the survivor's (all the app role may change of a signal).
+func (q *Queries) MovePersonSignals(ctx context.Context, arg MovePersonSignalsParams) error {
+	_, err := q.db.Exec(ctx, movePersonSignals, arg.ToID, arg.WorkspaceID, arg.FromID)
+	return err
+}
+
 const moveRelationship = `-- name: MoveRelationship :one
 UPDATE relationships SET person_id = $1, organisation_id = $2,
                          deleted_at = CASE WHEN $3::boolean THEN coalesce(deleted_at, now()) ELSE deleted_at END,

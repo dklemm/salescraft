@@ -581,4 +581,59 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "web/src/features/integrations/CaptureTokens.tsx", "lens": "behaviour", "title": "Should a stray click outside or Esc close the shown-once token dialog?", "unit": "web-inbound"} -->
 
+- [ ] **A88. Does a later product event change the person's name or email addresses?** — built (task inbound/07 · server/internal/ingest/record.go (findPerson); docs/SPEC.md R-3.10.6 #a88)
+  The proposal says the product user id finds the person 'even after the email changes', but not whether the person's record is updated.
+  - [x] No: an event changes no person's name or addresses; the product user id keeps finding them _(recommended, built)_
+  - [ ] Add the event's new email address to the person
+  - [ ] Update the person's name from user.name
+  - [ ] Other:
+
+- [ ] **A89. How is an event's organisation matched when it gives a name but no domain?** — built (task inbound/07 · server/internal/ingest/record.go (findOrganisation); store query FindPersonOrganisationByName; docs/SPEC.md R-3.10.6 #a89)
+  Organisations are deduplicated by domain only (R-3.3.3). Without a domain, every event of that user would otherwise create another organisation.
+  - [x] Among the person's own organisations by name (any case), else a new organisation _(recommended, built)_
+  - [ ] Always create a new organisation
+  - [ ] Ignore organisations without a domain
+  - [ ] Other:
+
+- [ ] **A90. Which relationship statuses do subscribed and cancelled change, and for whom?** — built (task inbound/07 · server/internal/ingest/record.go (RelationshipAfter); docs/SPEC.md R-3.10.6 #a90)
+  The answer to Q9 says subscribed makes a customer and cancelled a former one, 'other statuses untouched'. It does not say whether a partner becomes a customer, or whether the organisation's relationship moves too.
+  - [x] Any status except do_not_contact, for both the person's and the organisation's relationship with the product's line _(recommended, built)_
+  - [ ] Only prospect and active, and only the person's relationship
+  - [ ] Only the person's relationship
+  - [ ] Other:
+
+- [ ] **A91. Does an event open a new lead when the person's lead for the product was deleted?** — built (task inbound/07 · server/internal/ingest/record.go (attachLead); docs/SPEC.md R-3.10.6 #a91)
+  Q7 says 'a new lead only when there is none'. The unique index on person and product only counts leads in use.
+  - [x] Yes: a deleted lead is not in use, so a new lead opens (restoring the old one is then 409 lead_exists) _(recommended, built)_
+  - [ ] No: attach the event to the deleted lead
+  - [ ] Other:
+
+- [ ] **A92. What is the title of a lead that ingest opens?** — built (task inbound/07 · server/internal/ingest/record.go (LeadTitle); docs/SPEC.md R-3.10.6 #a92)
+  The proposal says 'title from the person and the product' without a format.
+  - [x] '<person's name> · <product's name>', with the person's name cut to fit 200 characters _(recommended, built)_
+  - [ ] The person's name only
+  - [ ] '<product's name>: <person's name>'
+  - [ ] Other:
+
+- [ ] **A93. Do required custom lead fields hold up a product event?** — built (task inbound/07 · server/internal/ingest/record.go (attachLead / CreateIngestLead); docs/SPEC.md R-3.10.6 #a93)
+  Refusing would drop product events silently once an admin adds a required lead field. Required person fields still refuse an event, because that rule lives in crm-core's person.create.
+  - [x] No: an ingested lead is created with empty custom values, since an event cannot supply them _(recommended, built)_
+  - [ ] Yes: refuse the event as invalid_input, as capture and lead.create do
+  - [ ] Other:
+
+- [ ] **A94. How are a lead's signals read?** — built (task inbound/07 · server/internal/app/commands.go (signals.list), server/internal/ingest/signals.go; docs/SPEC.md R-3.10.7 #a94)
+  Package lead is outside this task's paths, and inbound/10 (the lead drawer UI) needs to read signals.
+  - [x] A separate query, GET /v1/leads/{id}/signals: the 50 newest by occurredAt, deleted lead or not, with the lead's line access _(recommended, built)_
+  - [ ] Embedded in GET /v1/leads/{id} as the proposal sketched
+  - [ ] Other:
+
+- [ ] **A95. signals.person_id cannot follow a person merge (no UPDATE grant), but R-3.3.8 says every reference to the merged record moves, and the PQL index keys on person_id** — built (server/migrations/00018_product_users_signals.sql:54)
+  Review (contracts): R-3.3.8 says a merge moves every reference to the merged person to the survivor. Task inbound/13 will make merges move leads too. The migration makes signals fully append-only (GRANT SELECT, INSERT), so no merge can move signals.person_id. After a merge, the merged person's signals keep pointing at the deleted person. signals_pql (workspace_id, person_id, product_id, type, occurred_at) exists for 'PQL evaluation reads a person's signals of a product', so a PQL rule evaluated for the survivor would miss every signal recorded before the merge. product_users can move (UPDATE (person_id) is granted); signals cannot. Neither the spec nor the decision says which way is intended, and fixing it later means changing the migration or the PQL design.
+  - [x] Grant UPDATE (person_id) on signals only, move it in person.merge alongside the other references, and extend the isolation test's column list. Signals stay append-only in everything the product sent. _(recommended, built)_
+  - [ ] Current: signals are fully append-only; person_id stays on the merged person, and PQL and other readers must follow merged_into or go by lead
+  - [ ] Grant UPDATE (person_id) on signals (as product_users has); person.merge moves the merged person's signals to the survivor, and the event content stays immutable
+  - [ ] Drop person_id from signals and derive the person from the lead (which merges will move), re-keying the PQL index on lead_id
+  - [ ] Other:
+  <!-- review: {"file": "server/migrations/00018_product_users_signals.sql", "lens": "contracts", "title": "signals.person_id cannot follow a person merge (no UPDATE grant), but R-3.3.8 says every reference to the merged record moves, and the PQL index keys on person_id", "unit": "server-store"} -->
+
 ## Settled

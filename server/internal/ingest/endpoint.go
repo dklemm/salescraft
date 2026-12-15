@@ -139,7 +139,7 @@ func (e *Endpoint) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	if !e.available() {
 		e.reject(ctx, "unavailable")
-		httpapi.WriteProblem(w, r, http.StatusServiceUnavailable, "ingest_unavailable", "product ingest is not available on this server: it is not configured or does not record product events yet")
+		httpapi.WriteProblem(w, r, http.StatusServiceUnavailable, "ingest_unavailable", "product ingest is not available on this server: its operator has not set CRM_INGEST_KEY")
 		return
 	}
 	key, body, ok := e.authenticate(w, r, span)
@@ -379,7 +379,7 @@ func Describe(api huma.API) {
 			"422": httpapi.ValidationResponse(reg, "The body is not {\"events\": [...]} with 1 to 100 events (invalid_input)."),
 			"429": rateLimited,
 			"500": problem("The server failed."),
-			"503": problem("Product ingest is not available on this server (ingest_unavailable): its operator has not set CRM_INGEST_KEY, or this server does not record product events yet."),
+			"503": problem("Product ingest is not available on this server (ingest_unavailable): its operator has not set CRM_INGEST_KEY."),
 		},
 	})
 }

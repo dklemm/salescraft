@@ -55,7 +55,7 @@ func (o MergedPeople) EventResult() any {
 var MergePeople = command.Define(command.Info{
 	Name: "person.merge", Permission: command.PermData,
 	Summary: "Merge one person into another",
-	Description: "Moves everything of the merged person (emails, phones, organisation links, deal places, activities, notes, relationships, " +
+	Description: "Moves everything of the merged person (emails, phones, product signals, organisation links, deal places, activities, notes, relationships, " +
 		"person_ref custom values naming them) to the survivor and deletes the merged person, with mergedInto naming the survivor. " +
 		"Where both had a relationship in use with a line, the survivor's stays, with the tags of both, and becomes do_not_contact when either was. " +
 		"A merge that changes a record of a business line you may not work in is 403 business_line_forbidden.",
@@ -194,7 +194,7 @@ func mergedPersonFields(sv, m *db.Person, fields, refKeys []string) (next db.Upd
 }
 
 // movePersonDetails gives the survivor the merged person's addresses, phones they do not have,
-// organisation links and deal places.
+// product signals, organisation links and deal places.
 func movePersonDetails(ctx context.Context, tx command.Tx, actor *command.Actor, s subject, moved *PersonMoved) error {
 	ws := actor.Workspace
 	var err error
@@ -211,6 +211,11 @@ func movePersonDetails(ctx context.Context, tx command.Tx, actor *command.Actor,
 	moved.Phones = make([]Phone, len(phones))
 	for i := range phones {
 		moved.Phones[i] = Phone{Label: phones[i].Label, Number: phones[i].Number}
+	}
+	// Their product signals follow them, so PQL evaluation finds them by the survivor (assumed
+	// 2026-12-15, not confirmed; docs/assumptions/inbound.md#a95).
+	if err = tx.Q.MovePersonSignals(ctx, db.MovePersonSignalsParams{WorkspaceID: ws, FromID: s.merge, ToID: s.survivor}); err != nil {
+		return fmt.Errorf("move the signals: %w", err)
 	}
 	if moved.Organisations, err = movePersonLinks(ctx, tx, actor, s); err != nil {
 		return err

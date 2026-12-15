@@ -78,6 +78,185 @@ func (q *Queries) CreateIngestKey(ctx context.Context, arg CreateIngestKeyParams
 	return i, err
 }
 
+const createIngestLead = `-- name: CreateIngestLead :one
+INSERT INTO leads (
+    workspace_id, id, business_line_id, title, source, person_id, organisation_id, product_id,
+    attribution, tags, custom, created_by_kind, created_by_id)
+VALUES (
+    $1, $2, $3, $4, 'ingest', $5, $6, $7,
+    '{}', '{}', '{}', $8, $9)
+RETURNING workspace_id, id, business_line_id, title, source, status, target_pipeline_id, person_id, organisation_id, product_id, owner_id, score, score_by_kind, score_by_id, pql_rule_ids, pql_score, disqualify_reason, disqualify_note, converted_deal_id, attribution, consent, tags, custom, version, created_at, created_by_kind, created_by_id, updated_at, deleted_at
+`
+
+type CreateIngestLeadParams struct {
+	WorkspaceID    uuid.UUID
+	ID             uuid.UUID
+	BusinessLineID uuid.UUID
+	Title          string
+	PersonID       *uuid.UUID
+	OrganisationID *uuid.UUID
+	ProductID      *uuid.UUID
+	CreatedByKind  string
+	CreatedByID    *uuid.UUID
+}
+
+// A lead product ingest opens: of the product, source ingest.
+func (q *Queries) CreateIngestLead(ctx context.Context, arg CreateIngestLeadParams) (Lead, error) {
+	row := q.db.QueryRow(ctx, createIngestLead,
+		arg.WorkspaceID,
+		arg.ID,
+		arg.BusinessLineID,
+		arg.Title,
+		arg.PersonID,
+		arg.OrganisationID,
+		arg.ProductID,
+		arg.CreatedByKind,
+		arg.CreatedByID,
+	)
+	var i Lead
+	err := row.Scan(
+		&i.WorkspaceID,
+		&i.ID,
+		&i.BusinessLineID,
+		&i.Title,
+		&i.Source,
+		&i.Status,
+		&i.TargetPipelineID,
+		&i.PersonID,
+		&i.OrganisationID,
+		&i.ProductID,
+		&i.OwnerID,
+		&i.Score,
+		&i.ScoreByKind,
+		&i.ScoreByID,
+		&i.PqlRuleIds,
+		&i.PqlScore,
+		&i.DisqualifyReason,
+		&i.DisqualifyNote,
+		&i.ConvertedDealID,
+		&i.Attribution,
+		&i.Consent,
+		&i.Tags,
+		&i.Custom,
+		&i.Version,
+		&i.CreatedAt,
+		&i.CreatedByKind,
+		&i.CreatedByID,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+	)
+	return i, err
+}
+
+const createProductUser = `-- name: CreateProductUser :one
+INSERT INTO product_users (workspace_id, id, product_id, external_user_id, person_id)
+VALUES ($1, $2, $3, $4, $5)
+RETURNING workspace_id, id, product_id, external_user_id, person_id, created_at
+`
+
+type CreateProductUserParams struct {
+	WorkspaceID    uuid.UUID
+	ID             uuid.UUID
+	ProductID      uuid.UUID
+	ExternalUserID string
+	PersonID       uuid.UUID
+}
+
+func (q *Queries) CreateProductUser(ctx context.Context, arg CreateProductUserParams) (ProductUser, error) {
+	row := q.db.QueryRow(ctx, createProductUser,
+		arg.WorkspaceID,
+		arg.ID,
+		arg.ProductID,
+		arg.ExternalUserID,
+		arg.PersonID,
+	)
+	var i ProductUser
+	err := row.Scan(
+		&i.WorkspaceID,
+		&i.ID,
+		&i.ProductID,
+		&i.ExternalUserID,
+		&i.PersonID,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const findPersonOrganisationByName = `-- name: FindPersonOrganisationByName :one
+SELECT o.id FROM person_organisations po
+JOIN organisations o ON o.workspace_id = po.workspace_id AND o.id = po.organisation_id
+WHERE po.workspace_id = $1 AND po.person_id = $2 AND o.deleted_at IS NULL
+  AND lower(o.name) = lower($3)
+ORDER BY po.is_primary DESC, po.created_at, o.id
+LIMIT 1
+`
+
+type FindPersonOrganisationByNameParams struct {
+	WorkspaceID uuid.UUID
+	PersonID    uuid.UUID
+	Name        string
+}
+
+// An organisation (not deleted) the person works for with this name, in any case: the organisation of
+// an event that names one without a domain.
+func (q *Queries) FindPersonOrganisationByName(ctx context.Context, arg FindPersonOrganisationByNameParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, findPersonOrganisationByName, arg.WorkspaceID, arg.PersonID, arg.Name)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
+const findProductLead = `-- name: FindProductLead :one
+SELECT workspace_id, id, business_line_id, title, source, status, target_pipeline_id, person_id, organisation_id, product_id, owner_id, score, score_by_kind, score_by_id, pql_rule_ids, pql_score, disqualify_reason, disqualify_note, converted_deal_id, attribution, consent, tags, custom, version, created_at, created_by_kind, created_by_id, updated_at, deleted_at FROM leads
+WHERE workspace_id = $1 AND person_id = $2 AND product_id = $3 AND deleted_at IS NULL
+FOR NO KEY UPDATE
+`
+
+type FindProductLeadParams struct {
+	WorkspaceID uuid.UUID
+	PersonID    *uuid.UUID
+	ProductID   *uuid.UUID
+}
+
+// The person's lead in use for the product, whatever its status (one at most: leads_person_product),
+// locked.
+func (q *Queries) FindProductLead(ctx context.Context, arg FindProductLeadParams) (Lead, error) {
+	row := q.db.QueryRow(ctx, findProductLead, arg.WorkspaceID, arg.PersonID, arg.ProductID)
+	var i Lead
+	err := row.Scan(
+		&i.WorkspaceID,
+		&i.ID,
+		&i.BusinessLineID,
+		&i.Title,
+		&i.Source,
+		&i.Status,
+		&i.TargetPipelineID,
+		&i.PersonID,
+		&i.OrganisationID,
+		&i.ProductID,
+		&i.OwnerID,
+		&i.Score,
+		&i.ScoreByKind,
+		&i.ScoreByID,
+		&i.PqlRuleIds,
+		&i.PqlScore,
+		&i.DisqualifyReason,
+		&i.DisqualifyNote,
+		&i.ConvertedDealID,
+		&i.Attribution,
+		&i.Consent,
+		&i.Tags,
+		&i.Custom,
+		&i.Version,
+		&i.CreatedAt,
+		&i.CreatedByKind,
+		&i.CreatedByID,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+	)
+	return i, err
+}
+
 const getIngestKeyForRequest = `-- name: GetIngestKeyForRequest :one
 SELECT k.id, k.product_id, k.salt, k.revoked_at, k.last_used_at, p.business_line_id
 FROM ingest_keys k
@@ -138,6 +317,109 @@ func (q *Queries) GetIngestProduct(ctx context.Context, arg GetIngestProductPara
 	return i, err
 }
 
+const getProductUser = `-- name: GetProductUser :one
+SELECT workspace_id, id, product_id, external_user_id, person_id, created_at FROM product_users
+WHERE workspace_id = $1 AND product_id = $2 AND external_user_id = $3
+`
+
+type GetProductUserParams struct {
+	WorkspaceID    uuid.UUID
+	ProductID      uuid.UUID
+	ExternalUserID string
+}
+
+func (q *Queries) GetProductUser(ctx context.Context, arg GetProductUserParams) (ProductUser, error) {
+	row := q.db.QueryRow(ctx, getProductUser, arg.WorkspaceID, arg.ProductID, arg.ExternalUserID)
+	var i ProductUser
+	err := row.Scan(
+		&i.WorkspaceID,
+		&i.ID,
+		&i.ProductID,
+		&i.ExternalUserID,
+		&i.PersonID,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const getRecordProduct = `-- name: GetRecordProduct :one
+
+SELECT id, business_line_id, name FROM products
+WHERE workspace_id = $1 AND id = $2
+`
+
+type GetRecordProductParams struct {
+	WorkspaceID uuid.UUID
+	ID          uuid.UUID
+}
+
+type GetRecordProductRow struct {
+	ID             uuid.UUID
+	BusinessLineID uuid.UUID
+	Name           string
+}
+
+// Product users and signals (docs/SPEC.md R-3.10.6): ingest.record.
+// The product an event is recorded for: its line and its name (a new lead's title).
+func (q *Queries) GetRecordProduct(ctx context.Context, arg GetRecordProductParams) (GetRecordProductRow, error) {
+	row := q.db.QueryRow(ctx, getRecordProduct, arg.WorkspaceID, arg.ID)
+	var i GetRecordProductRow
+	err := row.Scan(&i.ID, &i.BusinessLineID, &i.Name)
+	return i, err
+}
+
+const insertSignal = `-- name: InsertSignal :one
+INSERT INTO signals (
+    workspace_id, id, product_id, person_id, lead_id, type, external_event_id, properties, occurred_at, ingest_key_id)
+VALUES (
+    $1, $2, $3, $4, $5, $6, $7, $8, $9,
+    $10)
+RETURNING workspace_id, id, product_id, person_id, lead_id, type, external_event_id, properties, occurred_at, received_at, ingest_key_id
+`
+
+type InsertSignalParams struct {
+	WorkspaceID     uuid.UUID
+	ID              uuid.UUID
+	ProductID       uuid.UUID
+	PersonID        uuid.UUID
+	LeadID          uuid.UUID
+	Type            string
+	ExternalEventID string
+	Properties      []byte
+	OccurredAt      time.Time
+	IngestKeyID     uuid.UUID
+}
+
+func (q *Queries) InsertSignal(ctx context.Context, arg InsertSignalParams) (Signal, error) {
+	row := q.db.QueryRow(ctx, insertSignal,
+		arg.WorkspaceID,
+		arg.ID,
+		arg.ProductID,
+		arg.PersonID,
+		arg.LeadID,
+		arg.Type,
+		arg.ExternalEventID,
+		arg.Properties,
+		arg.OccurredAt,
+		arg.IngestKeyID,
+	)
+	var i Signal
+	err := row.Scan(
+		&i.WorkspaceID,
+		&i.ID,
+		&i.ProductID,
+		&i.PersonID,
+		&i.LeadID,
+		&i.Type,
+		&i.ExternalEventID,
+		&i.Properties,
+		&i.OccurredAt,
+		&i.ReceivedAt,
+		&i.IngestKeyID,
+	)
+	return i, err
+}
+
 const listIngestKeys = `-- name: ListIngestKeys :many
 SELECT workspace_id, id, product_id, name, salt, secret_hint, created_by_kind, created_by_id, created_at, revoked_at, last_used_at FROM ingest_keys
 WHERE workspace_id = $1 AND product_id = $2
@@ -182,6 +464,52 @@ func (q *Queries) ListIngestKeys(ctx context.Context, arg ListIngestKeysParams) 
 	return items, nil
 }
 
+const listLeadSignals = `-- name: ListLeadSignals :many
+SELECT workspace_id, id, product_id, person_id, lead_id, type, external_event_id, properties, occurred_at, received_at, ingest_key_id FROM signals
+WHERE workspace_id = $1 AND lead_id = $2
+ORDER BY occurred_at DESC, id DESC
+LIMIT $3
+`
+
+type ListLeadSignalsParams struct {
+	WorkspaceID uuid.UUID
+	LeadID      uuid.UUID
+	LimitCount  int32
+}
+
+// The lead's signals, newest first (by when they happened), at most limit_count.
+func (q *Queries) ListLeadSignals(ctx context.Context, arg ListLeadSignalsParams) ([]Signal, error) {
+	rows, err := q.db.Query(ctx, listLeadSignals, arg.WorkspaceID, arg.LeadID, arg.LimitCount)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Signal
+	for rows.Next() {
+		var i Signal
+		if err := rows.Scan(
+			&i.WorkspaceID,
+			&i.ID,
+			&i.ProductID,
+			&i.PersonID,
+			&i.LeadID,
+			&i.Type,
+			&i.ExternalEventID,
+			&i.Properties,
+			&i.OccurredAt,
+			&i.ReceivedAt,
+			&i.IngestKeyID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockIngestKey = `-- name: LockIngestKey :one
 SELECT k.id, k.product_id, k.revoked_at, p.business_line_id
 FROM ingest_keys k
@@ -215,6 +543,23 @@ func (q *Queries) LockIngestKey(ctx context.Context, arg LockIngestKeyParams) (L
 	return i, err
 }
 
+const lockProductUser = `-- name: LockProductUser :exec
+SELECT pg_advisory_xact_lock(hashtextextended('ingest:' || $1::uuid::text || ':' || $2::uuid::text || ':' || $3::text, 0))
+`
+
+type LockProductUserParams struct {
+	WorkspaceID    uuid.UUID
+	ProductID      uuid.UUID
+	ExternalUserID string
+}
+
+// Serialises the events of one product user until the transaction ends, so two at once find the
+// person, the lead and the event the first records instead of creating them twice.
+func (q *Queries) LockProductUser(ctx context.Context, arg LockProductUserParams) error {
+	_, err := q.db.Exec(ctx, lockProductUser, arg.WorkspaceID, arg.ProductID, arg.ExternalUserID)
+	return err
+}
+
 const revokeIngestKey = `-- name: RevokeIngestKey :one
 UPDATE ingest_keys SET revoked_at = coalesce(revoked_at, now())
 WHERE workspace_id = $1 AND id = $2
@@ -243,6 +588,93 @@ func (q *Queries) RevokeIngestKey(ctx context.Context, arg RevokeIngestKeyParams
 		&i.LastUsedAt,
 	)
 	return i, err
+}
+
+const setLeadOrganisation = `-- name: SetLeadOrganisation :one
+UPDATE leads SET organisation_id = $1, version = version + 1, updated_at = now()
+WHERE workspace_id = $2 AND id = $3 AND organisation_id IS NULL
+RETURNING workspace_id, id, business_line_id, title, source, status, target_pipeline_id, person_id, organisation_id, product_id, owner_id, score, score_by_kind, score_by_id, pql_rule_ids, pql_score, disqualify_reason, disqualify_note, converted_deal_id, attribution, consent, tags, custom, version, created_at, created_by_kind, created_by_id, updated_at, deleted_at
+`
+
+type SetLeadOrganisationParams struct {
+	OrganisationID *uuid.UUID
+	WorkspaceID    uuid.UUID
+	ID             uuid.UUID
+}
+
+// Gives a lead without an organisation the one an event names.
+func (q *Queries) SetLeadOrganisation(ctx context.Context, arg SetLeadOrganisationParams) (Lead, error) {
+	row := q.db.QueryRow(ctx, setLeadOrganisation, arg.OrganisationID, arg.WorkspaceID, arg.ID)
+	var i Lead
+	err := row.Scan(
+		&i.WorkspaceID,
+		&i.ID,
+		&i.BusinessLineID,
+		&i.Title,
+		&i.Source,
+		&i.Status,
+		&i.TargetPipelineID,
+		&i.PersonID,
+		&i.OrganisationID,
+		&i.ProductID,
+		&i.OwnerID,
+		&i.Score,
+		&i.ScoreByKind,
+		&i.ScoreByID,
+		&i.PqlRuleIds,
+		&i.PqlScore,
+		&i.DisqualifyReason,
+		&i.DisqualifyNote,
+		&i.ConvertedDealID,
+		&i.Attribution,
+		&i.Consent,
+		&i.Tags,
+		&i.Custom,
+		&i.Version,
+		&i.CreatedAt,
+		&i.CreatedByKind,
+		&i.CreatedByID,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+	)
+	return i, err
+}
+
+const setProductUserPerson = `-- name: SetProductUserPerson :exec
+UPDATE product_users SET person_id = $1
+WHERE workspace_id = $2 AND id = $3
+`
+
+type SetProductUserPersonParams struct {
+	PersonID    uuid.UUID
+	WorkspaceID uuid.UUID
+	ID          uuid.UUID
+}
+
+// The product user is the survivor of a merge of the person they were.
+func (q *Queries) SetProductUserPerson(ctx context.Context, arg SetProductUserPersonParams) error {
+	_, err := q.db.Exec(ctx, setProductUserPerson, arg.PersonID, arg.WorkspaceID, arg.ID)
+	return err
+}
+
+const signalExists = `-- name: SignalExists :one
+SELECT EXISTS (
+    SELECT FROM signals
+    WHERE workspace_id = $1 AND product_id = $2 AND external_event_id = $3)
+`
+
+type SignalExistsParams struct {
+	WorkspaceID     uuid.UUID
+	ProductID       uuid.UUID
+	ExternalEventID string
+}
+
+// Whether the product sent an event with this id before.
+func (q *Queries) SignalExists(ctx context.Context, arg SignalExistsParams) (bool, error) {
+	row := q.db.QueryRow(ctx, signalExists, arg.WorkspaceID, arg.ProductID, arg.ExternalEventID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const touchIngestKey = `-- name: TouchIngestKey :exec
