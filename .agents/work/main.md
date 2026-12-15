@@ -26,12 +26,13 @@ At the end: `make check`, `make smoke`, `make e2e`, local preview on 8081 with `
 
 ## In progress
 
-- inbound/06 (ingest keys) built; fixed: `make gen` (owns + generated client), crmd serve wires
-  app.WithIngest (endpoint stays 503 until inbound/07's ingest.record; 07 now pins it end to end, test
-  text in the scratchpad ingest_wiring_test.go.txt), owns + activity/contact (actor-kind tests). All
-  API-changing tasks now own api/ and web/src/api/generated/. `tasks built --strict` ok. Review loop
-  wf_21186d17-4d0 on 7 units; then `make check`, `discipline build commit inbound/06`, relaunch.
-  Committed: crm-core/* (built), design-system/01–13, inbound/01. Preview running on 8081 (crm-local).
+- Build loop over the v0.1.0 tasks (committed: crm-core/* (built), design-system/01–13, inbound/01, 06).
+  Preview running on 8081 (crm-local, image of 1e3b6dd). One review finding left open in the ledger and
+  fixed by hand in inbound/06 (ProductOrganisation anyOf -> words; contract_test updated citing it). If
+  the session died: `discipline tasks list`, inspect uncommitted changes, relaunch `/discipline:build-loop`.
+  Recurring stops and fixes: commit refused for an unreviewed unit -> retry, else rerun the review on it;
+  files outside the task -> widen its owns; `tasks built --strict` sees other commits' files -> move the
+  base to HEAD, delete .claude/review/snapshot.index; bare spec markers -> link them.
 
 ## Goal of this branch
 
