@@ -101,7 +101,8 @@
 }
 
 .loading .content {
-  visibility: hidden;
+  /* Not visibility: hidden, which takes the label out of the button's accessible name in browsers. */
+  opacity: 0;
 }
 
 .spinner {

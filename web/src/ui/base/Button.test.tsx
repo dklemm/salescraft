@@ -4,6 +4,7 @@ import { createRef } from 'react';
 
 import { Button, buttonClass, IconButton } from './Button';
 import { Check } from './Icon';
+import buttonCss from './Button.module.css?raw';
 
 describe('Button', () => {
   it.each(['primary', 'secondary', 'ghost', 'danger'] as const)(
@@ -70,6 +71,14 @@ describe('Button', () => {
     expect(button).toHaveFocus();
     expect(onClick).not.toHaveBeenCalled();
     expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it('hides the label while loading without taking it out of the accessible name', () => {
+    // Browsers leave visibility:hidden and display:none text out of a button's name; jsdom does not
+    // apply CSS, so the rule is pinned on the stylesheet itself.
+    const rule = /\.loading \.content\s*\{([^}]*)\}/.exec(buttonCss)?.[1] ?? '';
+    expect(rule).toMatch(/opacity:\s*0/);
+    expect(rule.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/visibility|display/);
   });
 
   it('is not busy when not loading, and honours disabled', async () => {
