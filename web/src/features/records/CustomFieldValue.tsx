@@ -96,19 +96,25 @@ function Plain({ value }: { value: unknown }) {
 }
 
 /** An amount in its currency, as the locale writes it; the exponent from the server's list. */
-export function MoneyValue({ amountMinor, currency }: { amountMinor: number; currency: string }) {
+/**
+ * An amount as text for a message that places it ("weighted {amount}"), and whether it is a stand-in.
+ * Minor units mean nothing to a person: no amount is shown without the currency's exponent. While the
+ * list loads that is said as loading; when it failed, or does not have the currency, the amount is said
+ * to be not available (the list's own failure is reported where it is handled).
+ */
+export function useMoneyText(amountMinor: number, currency: string): { text: string; known: boolean } {
   const { t } = useTranslation('common');
   const { locale } = useLocale();
   const currencies = useCurrencies();
-  // Minor units mean nothing to a person: no amount is shown without the currency's exponent. While
-  // the list loads that is said as loading; when it failed, or does not have the currency, the amount
-  // is said to be not available (the list's own failure is reported where it is handled).
-  if (currencies.isPending) return <span className={styles['muted']}>{t('loading')}</span>;
+  if (currencies.isPending) return { text: t('loading'), known: false };
   const exponent = currencies.data?.find((c) => c.code === currency)?.exponent;
-  if (exponent === undefined) {
-    return <span className={styles['muted']}>{t('records.money.unavailable', { currency })}</span>;
-  }
-  return <>{formatMoney(locale, { amountMinor, currency }, exponent)}</>;
+  if (exponent === undefined) return { text: t('records.money.unavailable', { currency }), known: false };
+  return { text: formatMoney(locale, { amountMinor, currency }, exponent), known: true };
+}
+
+export function MoneyValue({ amountMinor, currency }: { amountMinor: number; currency: string }) {
+  const { text, known } = useMoneyText(amountMinor, currency);
+  return known ? <>{text}</> : <span className={styles['muted']}>{text}</span>;
 }
 
 function RecordLink({ kind, id }: { kind: 'person' | 'organisation'; id: string }) {

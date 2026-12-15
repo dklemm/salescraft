@@ -2,7 +2,8 @@
 // a create sends what was filled in; an update sends only what changed, so the event's `changes` say
 // what the person changed and nothing else (docs/SPEC.md R-3.3.1, R-3.3.3).
 import type { BodyOf, Schemas } from '../../api/client';
-import { NIL_ID, type Organisation, type OrganisationSize, type Person } from './api';
+import { changedCustom, NIL_ID } from '../records/updates';
+import type { Organisation, OrganisationSize, Person } from './api';
 
 export type Phone = Schemas['Phone'];
 
@@ -92,20 +93,6 @@ export function organisationDraft(o: Organisation): OrganisationDraft {
 /** The custom values given: blank ones left out (a create has nothing to clear). */
 function givenCustom(custom: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(custom).filter(([, v]) => v !== null && v !== undefined));
-}
-
-/** The custom values that differ from the record's, a cleared one as null (R-3.3.1). */
-export function changedCustom(
-  before: Readonly<Record<string, unknown>>,
-  after: Readonly<Record<string, unknown>>,
-): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const [key, value] of Object.entries(after)) {
-    const was = before[key] ?? null;
-    const now = value ?? null;
-    if (JSON.stringify(was) !== JSON.stringify(now)) out[key] = now;
-  }
-  return out;
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);

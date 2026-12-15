@@ -1,9 +1,10 @@
-// The shared date formatters (docs/SPEC.md §5.2): a day is the same day on every clock, and a moment is
-// written with its day and its time.
+// The shared formatters (docs/SPEC.md §5.2): a day is the same day on every clock, a moment is written
+// with its day and its time, and whole numbers and percentages keep their digits in every locale.
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { formatDateTime, formatDay } from './format';
+import { formatDateTime, formatDay, formatInteger, formatPercent } from './format';
+import { LOCALES } from './locales';
 
 const days = fc
   .date({ min: new Date('1900-01-01T00:00:00Z'), max: new Date('2999-12-31T00:00:00Z'), noInvalidDate: true })
@@ -40,5 +41,37 @@ describe('formatDateTime', () => {
     );
     expect(formatDateTime('en-GB', iso)).toBe(want);
     expect(formatDateTime('en-GB', iso)).toMatch(/\d{2}:\d{2}/);
+  });
+});
+
+describe('formatInteger', () => {
+  it('keeps every digit, in order, in every locale', () => {
+    fc.assert(
+      fc.property(fc.constantFrom(...LOCALES), fc.integer({ min: 0, max: 10_000_000_000 }), (locale, n) => {
+        expect(formatInteger(locale, n).replace(/\D/g, '')).toBe(String(n));
+      }),
+    );
+  });
+
+  it('groups digits as the locale does', () => {
+    expect(formatInteger('en-US', 1_500_000)).toBe('1,500,000');
+    expect(formatInteger('de-DE', 1_500_000)).toBe('1.500.000');
+  });
+});
+
+describe('formatPercent', () => {
+  it('keeps the whole percentage in every locale', () => {
+    fc.assert(
+      fc.property(fc.constantFrom(...LOCALES), fc.integer({ min: 0, max: 100 }), (locale, p) => {
+        const text = formatPercent(locale, p);
+        expect(text.replace(/\D/g, '')).toBe(String(p));
+        expect(text).toContain('%');
+      }),
+    );
+  });
+
+  it('is written for the locale', () => {
+    expect(formatPercent('en-US', 40)).toBe('40%');
+    expect(formatPercent('de-DE', 40)).toBe('40\u00a0%');
   });
 });

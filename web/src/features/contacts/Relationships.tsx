@@ -16,10 +16,11 @@ import { displayName } from '../../ui/people';
 import { customFieldItems } from '../records/CustomFieldValue';
 import { OwnerPicker } from '../records/OwnerPicker';
 import { FormDialog, LineName, RowMenu, useDialog } from '../records/dialogs';
+import { useInvalid } from '../records/useInvalid';
+import { changedCustom, NIL_ID, parseTags } from '../records/updates';
 import {
   BASES,
   contactChanges,
-  NIL_ID,
   STATUSES,
   type ContactBasis,
   type ContactKind,
@@ -28,19 +29,9 @@ import {
 } from './api';
 import { CustomInputs } from './ContactFields';
 import styles from './Contacts.module.css';
-import { changedCustom } from './drafts';
 import { useContactErrors, useContactLabels } from './labels';
-import { useInvalid } from './useInvalid';
 
 type Line = Schemas['BusinessLine'];
-
-/** Tags typed as a comma-separated list: trimmed, blanks dropped (the server drops repeats). */
-export function parseTags(text: string): string[] {
-  return text
-    .split(',')
-    .map((t) => t.trim())
-    .filter((t) => t !== '');
-}
 
 /** The lines a member may work in (R-2.6). */
 export function mayWorkIn(me: Me, line: string): boolean {

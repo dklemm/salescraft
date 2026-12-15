@@ -6,7 +6,8 @@ import userEvent from '@testing-library/user-event';
 import { LINE_A, LINE_B, json, me, problem } from '../../test/fakeApi';
 import { renderWith } from '../../test/render';
 import { ToastProvider } from '../../ui/overlay';
-import { parseTags, relationshipUpdateBody } from './Relationships';
+import { parseTags } from '../records/updates';
+import { relationshipUpdateBody } from './Relationships';
 import {
   ACME_ID,
   ANNA_ID,

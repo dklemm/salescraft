@@ -22,6 +22,7 @@ decisions that concern you with `discipline decisions list --area <area>` (or `-
 | 2026-12-15 | [FormField wires its control through React context](decisions/2026-12-15-formfield-wires-its-control-through-react-context.md) | technical | agent | ux |  |
 | 2026-12-15 | [Demo data: dated runs move the transaction's timestamps after the handler](decisions/2026-12-15-demo-data-dated-runs-move-the-transaction-s-timestamps-after.md) | technical | agent | crm, architecture |  |
 | 2026-12-15 | [Deal values stored on the deal; board totals summed in Go with per-deal weighting](decisions/2026-12-15-deal-values-stored-on-the-deal-board-totals-summed-in-go-wit.md) | technical | agent | crm/deals |  |
+| 2026-12-15 | [Deal texts live in a deals catalogue namespace](decisions/2026-12-15-deal-texts-live-in-a-deals-catalogue-namespace.md) | technical | agent | web |  |
 | 2026-12-15 | [Deal stage history keeps no foreign key to stages](decisions/2026-12-15-deal-stage-history-keeps-no-foreign-key-to-stages.md) | technical | agent | crm/deals |  |
 | 2026-12-15 | [Deal flags and due states computed in Go in the reader's time zone](decisions/2026-12-15-deal-flags-and-due-states-computed-in-go-in-the-reader-s-tim.md) | technical | agent | server |  |
 | 2026-12-15 | [Contacts and timeline texts live in the shell and common catalogues](decisions/2026-12-15-contacts-and-timeline-texts-live-in-the-shell-and-common-cat.md) | technical | agent | web |  |

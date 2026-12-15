@@ -37,7 +37,7 @@ import { useContactErrors } from './labels';
 import { MergeDialog } from './Merge';
 import { Relationships } from './Relationships';
 import { useDefaultCurrency } from './useDefaultCurrency';
-import { useInvalid } from './useInvalid';
+import { useInvalid } from '../records/useInvalid';
 
 type Contact = Person | Organisation;
 

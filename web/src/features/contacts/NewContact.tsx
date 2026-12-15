@@ -32,7 +32,7 @@ import {
   type PersonDraft,
 } from './drafts';
 import { useContactErrors } from './labels';
-import { useInvalid } from './useInvalid';
+import { useInvalid } from '../records/useInvalid';
 
 /** How long typing pauses before the duplicate hint looks the address up. */
 export const HINT_DEBOUNCE_MS = 300;

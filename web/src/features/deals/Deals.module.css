@@ -1,0 +1,227 @@
+/* The deals screens: board, list, deal page and their forms (docs/SPEC.md R-5.1.13, R-5.1.14). Tokens only; the layout shared with the contact pages is composed from
+   their module. */
+
+.filters {
+  composes: filters from '../contacts/Contacts.module.css';
+}
+
+.search {
+  flex: 1 1 14rem;
+}
+
+.views {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+.link {
+  composes: link from '../contacts/Contacts.module.css';
+}
+
+.muted {
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+}
+
+.more {
+  composes: more from '../contacts/Contacts.module.css';
+}
+
+/* A card's content on the board. */
+.card {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.cardTitle {
+  font-weight: var(--weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.cardRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.value {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-medium);
+}
+
+.flags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.flags:empty {
+  display: none;
+}
+
+/* A column's count and totals per currency. */
+.summary {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.total {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  color: var(--fg);
+}
+
+.weighted {
+  color: var(--fg-muted);
+}
+
+/* The deal page. */
+.headline {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.headValue {
+  color: var(--fg);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.stageNav {
+  margin-bottom: var(--space-4);
+}
+
+.stages {
+  display: flex;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0 0 var(--space-1);
+  overflow-x: auto;
+  list-style: none;
+}
+
+.stageItem {
+  flex: 1 0 auto;
+}
+
+.stage {
+  width: 100%;
+}
+
+.probability {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--fg-muted);
+  font-size: var(--text-xs);
+  text-align: center;
+}
+
+.passed {
+  background: var(--accent-subtle);
+  color: var(--accent-text);
+}
+
+.page {
+  composes: page from '../contacts/Contacts.module.css';
+}
+
+.side {
+  composes: side from '../contacts/Contacts.module.css';
+}
+
+.main {
+  composes: main from '../contacts/Contacts.module.css';
+}
+
+.panel {
+  composes: panel from '../contacts/Contacts.module.css';
+}
+
+.panelHead {
+  composes: panelHead from '../contacts/Contacts.module.css';
+}
+
+.panelTitle {
+  composes: panelTitle from '../contacts/Contacts.module.css';
+}
+
+.list {
+  composes: list from '../contacts/Contacts.module.css';
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.itemText {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-3);
+  background: var(--bg-subtle);
+}
+
+.bannerText {
+  margin: 0;
+}
+
+.quote {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--fg-muted);
+  white-space: pre-wrap;
+}
+
+/* Forms. */
+.form {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+
+.columnsForm {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.live {
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2);
+  background: var(--bg-subtle);
+}
+
+@media (max-width: 48rem) {
+  .pair,
+  .columnsForm {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

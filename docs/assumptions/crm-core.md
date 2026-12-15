@@ -879,4 +879,62 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "web/src/features/contacts/ContactList.tsx", "lens": "behaviour", "title": "The people and organisations tables still show business lines without their colour", "unit": "web-crm"} -->
 
+- [ ] **A136. What does the deals list view show when no status is chosen?** — built (task crm-core/11 · web/src/features/deals/DealList.tsx (statusFrom); docs/SPEC.md R-5.1.13)
+  The spec asks for a list view but says nothing about which deals it shows by default. Open deals match what the board shows.
+  - [x] Open deals only; ?status=won|lost|all shows the others _(recommended, built)_
+  - [ ] All statuses
+  - [ ] No default: a status must be picked
+  - [ ] Other:
+
+- [ ] **A137. Which filters does the board offer, given that SPEC §5.1 also lists a custom-field filter?** — built (task crm-core/11 · web/src/features/deals/DealsPage.tsx; docs/SPEC.md R-5.1.13)
+  The board query only filters by owner and tag. Adding a custom-field filter would need a server change outside this task.
+  - [x] Owner and tags only; no custom-field filter, because the board query (GET /v1/pipelines/{id}/board) has no cf.<key> parameter _(recommended, built)_
+  - [ ] Add a custom-field filter to the board query in a later server task and show it then
+  - [ ] Other:
+
+- [ ] **A138. How is a board move that the server refuses shown?** — built (task crm-core/11 · web/src/features/deals/BoardView.tsx)
+  The spec asks for rollback on conflict but not for how it is announced. The design system has info notices but no error notice.
+  - [x] A version conflict puts the card back, shows the server's board and says so in a notice; other refusals appear inline above the board _(recommended, built)_
+  - [ ] Every refusal is shown as a notice
+  - [ ] Every refusal is shown inline
+  - [ ] Other:
+
+- [ ] **A139. Where does a deal go in the target column when it is moved with the stage bar on its page?** — built (task crm-core/11 · web/src/features/deals/StageBar.tsx; docs/SPEC.md R-5.1.14)
+  A6 puts new deals at the top. With no neighbour given, the server also puts a moved deal at the top.
+  - [x] The top of the column (no afterDealId/beforeDealId) _(recommended, built)_
+  - [ ] The bottom of the column
+  - [ ] Other:
+
+- [ ] **A140. What happens to typed amounts when a deal's currency is changed in the value editor?** — built (task crm-core/11 · web/src/features/deals/motionValue.ts (rescale), MotionForm.tsx; docs/SPEC.md R-5.1.14)
+  The spec doesn't say. Converting at a rate would need rate data the CRM doesn't have.
+  - [x] They are kept in the major unit and rounded half even to the new currency's decimals _(recommended, built)_
+  - [ ] They are cleared
+  - [ ] They are converted at an exchange rate
+  - [ ] Other:
+
+- [ ] **A141. What does the Add deal form ask for, and what are its defaults?** — built (task crm-core/11 · web/src/features/deals/NewDeal.tsx; docs/SPEC.md R-5.1.13)
+  A7 says who may own a deal but not who owns it by default. Pipedrive defaults to the creator.
+  - [x] Title, organisation, owner (default: the reader), expected close, tags, stage (default: first), currency (default: the line's) and the motion's value fields, with a live value _(recommended, built)_
+  - [ ] Title, stage and value only; everything else on the deal page
+  - [ ] Other:
+
+- [ ] **A142. Are Won and Lost offered other than through the drop zones?** — built (task crm-core/11 · web/src/features/deals/BoardView.tsx)
+  The spec names the drop zones. The menu items make winning and losing reachable without dragging.
+  - [x] Yes, in each card's menu as well (a keyboard route that needs no dragging) _(recommended, built)_
+  - [ ] Only through the drop zones and the deal page
+  - [ ] Other:
+
+- [ ] **A143. How many cards does a column show, and what does "Show more" load?** — built (task crm-core/11 · web/src/features/deals/api.ts (COLUMN_PAGE, useBoard); docs/SPEC.md R-5.1.13)
+  The board query pages each column. The spec gives no page size for the board.
+  - [x] 100 per column; "Show more in <stage>" loads the next 100, and a refresh re-reads every page loaded _(recommended, built)_
+  - [ ] 50 per column
+  - [ ] All cards at once
+  - [ ] Other:
+
+- [ ] **A144. How does the tags filter combine several tags?** — built (task crm-core/11 · web/src/features/deals/DealsPage.tsx; docs/SPEC.md R-5.1.13)
+  The board query takes repeated tag parameters and the server requires all of them. The text field says so.
+  - [x] Comma-separated; a deal must have all of them _(recommended, built)_
+  - [ ] A deal matches any of them
+  - [ ] Other:
+
 ## Settled

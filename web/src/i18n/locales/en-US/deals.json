@@ -1,0 +1,178 @@
+{
+  "status": {
+    "open": "Open",
+    "won": "Won",
+    "lost": "Lost"
+  },
+  "board": {
+    "title": "Deals",
+    "description": "Your pipeline's deals by stage. Drag a card to move it, or open it with a click.",
+    "label": "Board of {pipeline}",
+    "view": "View",
+    "viewBoard": "Board",
+    "viewList": "List",
+    "new": "Add deal",
+    "filters": "Filters",
+    "pipeline": "Pipeline",
+    "owner": "Owner",
+    "anyone": "Anyone",
+    "tags": "Tags",
+    "tagsHint": "Separate tags with commas; deals need all of them.",
+    "clear": "Clear filters",
+    "count": "{count, plural, one {# deal} other {# deals}}",
+    "weighted": "weighted {amount}",
+    "showMore": "Show more in {name}",
+    "conflict": "“{title}” was changed by someone else",
+    "conflictText": "It's back where it was, and the board shows the latest version. Try the move again.",
+    "emptyTitle": "No deals in {pipeline} yet",
+    "emptyText": "Add your first deal and track it from stage to stage until it's won.",
+    "noMatches": "No deals match these filters.",
+    "noPipelineTitle": "No pipeline yet",
+    "noPipelineText": "Deals move through the stages of a pipeline. Create one from a template to get started.",
+    "noPipelineMember": "Deals move through the stages of a pipeline. Ask an owner or admin to create one.",
+    "createPipeline": "Create a pipeline from a template"
+  },
+  "list": {
+    "caption": "Deals of {pipeline}",
+    "title": "Deal",
+    "stage": "Stage",
+    "organisation": "Organization",
+    "value": "Value",
+    "weighted": "Weighted",
+    "owner": "Owner",
+    "expectedClose": "Expected close",
+    "status": "Status",
+    "statusFilter": "Status",
+    "anyStatus": "Any status",
+    "emptyTitle": "No deals here",
+    "emptyText": "No deal of this pipeline matches. Try another status or fewer filters.",
+    "showMore": "Show more"
+  },
+  "flags": {
+    "overdue": "Overdue: {when}",
+    "today": "Due today",
+    "upcoming": "Next: {when}",
+    "noNext": "No next activity",
+    "rotting": "Rotting: {count, plural, one {# day} other {# days}} idle"
+  },
+  "won": {
+    "action": "Won",
+    "zone": "Won",
+    "done": "“{title}” marked as won",
+    "on": "Won on {date}."
+  },
+  "lost": {
+    "action": "Lost",
+    "zone": "Lost",
+    "title": "Mark “{title}” as lost",
+    "description": "The reason helps your team see why deals slip away.",
+    "reason": "Lost reason",
+    "reasonChoose": "Choose a reason",
+    "reasonRequired": "Choose why the deal was lost.",
+    "noReasons": "There are no lost reasons yet.",
+    "addReasons": "Add them in the settings",
+    "comment": "Comment",
+    "commentHint": "Optional. What happened, in a few words.",
+    "submit": "Mark as lost",
+    "done": "“{title}” marked as lost",
+    "on": "Lost on {date}.",
+    "because": "Reason: {reason}."
+  },
+  "reopen": {
+    "action": "Reopen",
+    "done": "“{title}” reopened"
+  },
+  "stages": {
+    "label": "Stages",
+    "probability": "Win probability {probability}%",
+    "moved": "Moved to {stage}"
+  },
+  "fields": {
+    "title": "Title",
+    "titleRequired": "Give the deal a title.",
+    "organisation": "Organization",
+    "owner": "Owner",
+    "expectedClose": "Expected close date",
+    "tags": "Tags",
+    "tagsHint": "Separate tags with commas.",
+    "stage": "Stage",
+    "next": "Next step"
+  },
+  "motion": {
+    "currency": "Currency",
+    "currencyHint": "Every amount of the deal is in this currency.",
+    "feeChoose": "Choose how it's charged",
+    "value": "Value",
+    "arr": "Annual recurring revenue",
+    "weighted": "Weighted at {probability}%",
+    "tcv": "Total contract value",
+    "preview": "Value",
+    "incomplete": "Still needed for the value: {fields}.",
+    "countInvalid": "Enter a whole number from 1 to {max}.",
+    "unitsHint": "Up to two decimal places, such as 12.5.",
+    "unitsInvalid": "Enter a number with at most two decimal places."
+  },
+  "new": {
+    "title": "New deal in {pipeline}",
+    "submit": "Add deal",
+    "done": "“{title}” added"
+  },
+  "edit": {
+    "title": "Edit {title}",
+    "saved": "Changes saved"
+  },
+  "value": {
+    "title": "Value",
+    "edit": "Edit value",
+    "editTitle": "Value of {title}",
+    "saved": "Value saved"
+  },
+  "people": {
+    "title": "People",
+    "add": "Add person",
+    "none": "No one on this deal yet.",
+    "deleted": "Deleted",
+    "changeRole": "Change role",
+    "remove": "Remove from deal",
+    "removed": "{name} removed from the deal",
+    "addTitle": "Add a person to the deal",
+    "roleTitle": "Role of {name}",
+    "addSubmit": "Add",
+    "added": "Person added",
+    "roleSaved": "Role saved",
+    "person": "Person",
+    "personRequired": "Choose a person.",
+    "role": "Role"
+  },
+  "page": {
+    "details": "Details",
+    "edit": "Edit",
+    "more": "More actions",
+    "delete": "Delete",
+    "deleteTitle": "Delete “{title}”?",
+    "deleteText": "It leaves the board and the lists. You can restore it from its page.",
+    "deleted": "“{title}” deleted",
+    "deletedOn": "Deleted on {date}.",
+    "restore": "Restore",
+    "restored": "“{title}” restored",
+    "missing": "Deal not found",
+    "missingText": "It doesn't exist, or you can't see it.",
+    "toBoard": "Back to the deals"
+  },
+  "errors": {
+    "gone": "This deal no longer exists, or you can't see it. Reload the page.",
+    "stageGone": "That stage no longer exists. Reload the page.",
+    "deleted": "This deal is deleted. Restore it first.",
+    "closed": "This deal is won or lost. Reopen it first.",
+    "conflict": "Someone else changed this deal in the meantime. Reload the page and try again.",
+    "motionMismatch": "Deals move only between pipelines of the same line and kind.",
+    "pipelineArchived": "This pipeline is archived and can't be changed.",
+    "lineArchived": "This business line is archived. Restore it in the settings first.",
+    "reasonGone": "That lost reason is no longer in use. Choose another.",
+    "owner": "The owner must be a member who can work in this business line.",
+    "currency": "Choose a currency from the list.",
+    "amount": "This value is too large.",
+    "recordGone": "That person or organization no longer exists, or was deleted. Choose another.",
+    "productGone": "That product is no longer offered. Choose another."
+  }
+}

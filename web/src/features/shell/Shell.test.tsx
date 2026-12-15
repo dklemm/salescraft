@@ -58,10 +58,11 @@ describe('Shell', () => {
     const nav = within(side).getByRole('navigation', { name: 'Main' });
     const links = within(nav).getAllByRole('link');
     // R-5.1.2 (crm-core/09): the pages with a route, Settings for owners and admins. People and
-    // Organisations come from features/contacts/routes.tsx (crm-core/10); Deals joins once its screen
-    // adds a route.
+    // Organisations come from features/contacts/routes.tsx (crm-core/10), Deals from
+    // features/deals/routes.tsx (crm-core/11).
     expect(links.map((l) => l.textContent)).toEqual([
       'Home',
+      'Deals',
       'People',
       'Organizations',
       'Members',
@@ -69,6 +70,7 @@ describe('Shell', () => {
     ]);
     expect(links.map((l) => l.getAttribute('href'))).toEqual([
       '/',
+      '/deals',
       '/people',
       '/organisations',
       '/members',
@@ -180,6 +182,7 @@ describe('Shell', () => {
         .map((o) => o.textContent);
     expect(group('Pages')).toEqual([
       'Go to HomeGthenH',
+      'Go to DealsGthenD',
       'Go to PeopleGthenP',
       'Go to OrganizationsGthenO',
       'Go to MembersGthenM',
@@ -323,7 +326,7 @@ describe('nav', () => {
       within(nav)
         .getAllByRole('link')
         .map((l) => l.textContent),
-    ).toEqual(['Home', 'People', 'Organizations', 'Members']);
+    ).toEqual(['Home', 'Deals', 'People', 'Organizations', 'Members']);
     const user = userEvent.setup();
     await user.keyboard('gs');
     expect(window.location.pathname).toBe('/');

@@ -1503,6 +1503,50 @@ Modelled on Pipedrive:
   lines with their status, where "Do not contact" stays a danger badge with the line's dot inside); inline
   in the custom fields' scope column (assumed 2026-12-15, not confirmed;
   docs/assumptions/crm-core.md#a133).
+- **R-5.1.13** Deals (`/deals`, `web/src/features/deals/`): a pipeline of the line chosen in the switcher
+  (the first one; `?pipeline=` keeps another) shown as a board, or with `?view=list` as a list.
+  - The board has a column per stage with its count and, per currency, its total and weighted total
+    (R-3.4.1; assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a11), 100 cards at a time with "Show
+    more in <stage>" (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a143). A card shows the title, the organisation, the value, the owner and, on
+    an open deal, its flags: the next activity overdue, due today or upcoming, "No next activity", and
+    rotting for N days (R-3.6.11).
+  - Filters: owner and tags, typed comma-separated, a deal having all of them (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a144), both kept in
+    the address; the custom-field filter of §5.1 is not offered, as the board query has none
+    (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a137).
+  - A card moves by dragging it, or by keyboard (Space or Enter picks it up, the arrow keys move it, Space
+    or Enter drops it, Escape cancels). The move is shown at once and sends `deal.move` with the deal
+    above it in the column as `afterDealId`, none at the top (R-3.6.3, R-3.6.4; docs/assumptions/crm-core.md#a6),
+    and the board's version read (`If-Match`). A move the server refuses as changed by someone else
+    puts the card back and says so in a notice, the board showing the server's state; other refusals
+    are said above the board (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a138).
+  - Dropping a card on the "Won" zone wins the deal; on "Lost" it opens the lost dialog (R-3.6.5). The card's menu
+    offers both as well, for those not dragging (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a142). The lost dialog needs a lost reason
+    (R-3.2.7; docs/assumptions/crm-core.md#a2) and takes an optional comment of up to 1,000 characters;
+    with no reasons yet it says so, with a link to set them up for owners and admins.
+  - "Add deal" opens a form with title, organisation, owner (the reader by default; docs/assumptions/crm-core.md#a7),
+    expected close, tags, stage (the first by default), the line's currency and the value fields of the
+    line's motion with the value shown live (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a141).
+  - The list shows title, stage, organisation, value, weighted value, owner, expected close and status,
+    50 at a time with "Show more", filtered by status: open unless `?status=` says won, lost or all
+    (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a136).
+  - Without a pipeline, owners and admins are sent to create one from a template; members are told to ask
+    one.
+- **R-5.1.14** A deal's page (`/deals/:id`): the title with the line, pipeline, value and status; Won and
+  Lost (an open deal) or Reopen (a closed one), Edit, and Delete behind "More actions" (asked first).
+  - The stage bar lists the pipeline's stages with their win probability, the current one marked; on an
+    open deal a stage moves the deal there, at the top of the column (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a139).
+  - The value panel shows the value as the server computes it (R-3.4.1) and edits the motion's fields:
+    consulting by fee type (fixed fee; time and materials with rate, rate unit and units; retainer with
+    monthly fee and months) and the expected start, SaaS by product, plan, MRR, seats, term and trial
+    dates, other lines by amount. The value, ARR, total contract value and weighted value are shown live
+    as typed, with the fields still missing; the same rules as the server, rounding half even
+    (`web/src/features/deals/motionValue.property.test.ts`). Changing the currency keeps the amounts as
+    typed in the major unit, rounded half even to the new currency's decimals (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a140).
+  - Details (organisation, owner, expected close, tags, custom fields) are edited in a dialog that sends
+    only what changed. People are added with a role, change role or are removed.
+  - A won or lost deal says when and, if lost, why, with the comment; a deleted one says so with Restore
+    and changes nothing else. The composer and timeline are those of R-5.1.11.
+  - Each change sends the version read (`If-Match`).
 
 ### 5.2 Languages and formats
 

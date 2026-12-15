@@ -1,8 +1,6 @@
 import { useBusinessLines } from '../../api/queries';
+import { FALLBACK_CURRENCY } from '../records/money';
 import { ALL_LINES, useSelectedLine } from '../shell/selectedLine';
-
-/** The currency of the last resort, while the workspace has no business line to take one from. */
-export const FALLBACK_CURRENCY = 'EUR';
 
 /**
  * The currency a new custom money value of a person or an organisation starts in (the input lets it

@@ -1,4 +1,4 @@
-// Dates, lists and language names, formatted per locale by Intl (docs/SPEC.md §5.2), never by hand.
+// Dates, whole numbers, percentages, lists and language names, formatted per locale by Intl (docs/SPEC.md §5.2), never by hand.
 import type { Locale } from './locales';
 
 /** A date (an API timestamp) as the locale writes it, e.g. "Dec 21, 2026" or "21.12.2026". */
@@ -16,6 +16,16 @@ export function formatDay(locale: Locale, isoDay: string): string {
 /** A moment (an API timestamp) as the locale writes a day and a time, on the reader's clock. */
 export function formatDateTime(locale: Locale, iso: string): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
+}
+
+/** A whole number grouped as the locale groups digits ("1,500,000", "1’500’000", "1 500 000"). */
+export function formatInteger(locale: Locale, n: number): string {
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(n);
+}
+
+/** A percentage given as a whole number from 0 to 100, as the locale writes it ("40%", "40 %"). */
+export function formatPercent(locale: Locale, percent: number): string {
+  return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(percent / 100);
 }
 
 /** Names joined as the locale joins a list ("A, B, and C" or "A, B und C"). */

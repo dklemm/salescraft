@@ -4,7 +4,8 @@
 import fc from 'fast-check';
 
 import { relationship } from './fixtures';
-import { parseTags, relationshipUpdateBody, tagsText } from './Relationships';
+import { parseTags } from '../records/updates';
+import { relationshipUpdateBody, tagsText } from './Relationships';
 
 /** A tag as the editor writes it: 1–50 characters, no comma, no surrounding space. */
 const tag = fc

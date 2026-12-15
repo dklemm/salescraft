@@ -7,6 +7,9 @@ import type { Locale } from '../../i18n/locales';
 /** The largest amount in minor units a JavaScript number holds exactly (the API's int64 beyond it). */
 export const MAX_MINOR = Number.MAX_SAFE_INTEGER;
 
+/** The currency of the last resort, while the workspace has no business line to take one from. */
+export const FALLBACK_CURRENCY = 'EUR';
+
 /** The digits after the point a number custom field keeps (docs/SPEC.md R-3.8.6). */
 export const MAX_DECIMALS = 18;
 

@@ -42,9 +42,6 @@ export const SIZES: readonly OrganisationSize[] = [
   '5001+',
 ];
 
-/** The nil id: on an update it removes the owner (R-3.3.5). */
-export const NIL_ID = '00000000-0000-0000-0000-000000000000';
-
 /** The page of a list the screens ask for (the API's default too). */
 export const PAGE_SIZE = 50;
 

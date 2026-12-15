@@ -2,7 +2,7 @@
 // business line and relationship status, owner, country and deleted ones, all kept in the address;
 // a page at a time with "Show more"; "New person" or "New organization" in the header and in the
 // empty state.
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Me, Schemas } from '../../api/client';
@@ -14,7 +14,7 @@ import { Avatar, Badge, Button, Checkbox, FormField, LineBadge, Select, TextInpu
 import { EmptyState, PageHeader, Table, type Column } from '../../ui/data';
 import { ErrorMessage } from '../../ui/messages';
 import { displayName } from '../../ui/people';
-import { SEARCH_DEBOUNCE_MS, useDebounced } from '../records/useDebounced';
+import { useAddressSearch } from '../records/useAddressSearch';
 import { ALL_LINES, useSelectedLine } from '../shell/selectedLine';
 import {
   contactPath,
@@ -126,28 +126,11 @@ export function ContactList({ kind, me }: { kind: ContactKind; me: Me }) {
   const members = useMembers();
   const currency = useDefaultCurrency();
   const [creating, setCreating] = useState({ open: false, session: 0 });
-  const [typed, setTyped] = useState(filters.q ?? '');
-  const settled = useDebounced(typed, SEARCH_DEBOUNCE_MS);
   const update = (next: Record<string, string | undefined>) => {
     setParams({ ...Object.fromEntries(params), ...next });
   };
-  const urlQ = params.get('q') ?? '';
-  // The search box and ?q= follow each other: what typing settles on is written to the address once,
-  // when it settles; an address this list did not write (a link, Back, Clear filters) is put in the box.
-  const written = useRef(urlQ);
-  const lastSettled = useRef(settled);
-  useEffect(() => {
-    if (urlQ === written.current) return;
-    written.current = urlQ;
-    setTyped(urlQ);
-  }, [urlQ]);
-  useEffect(() => {
-    if (settled === lastSettled.current) return;
-    lastSettled.current = settled;
-    if (settled === urlQ) return;
-    written.current = settled;
-    setParams({ ...Object.fromEntries(params), q: settled });
-  }, [settled, urlQ, params, setParams]);
+  // The search box and ?q= follow each other.
+  const [typed, setTyped] = useAddressSearch('q');
 
   const ns = kind === 'person' ? 'people' : 'organisations';
   const ownerName = (id: string | undefined) => {
