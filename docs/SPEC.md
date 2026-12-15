@@ -242,7 +242,7 @@ created them (`createdBy`: `user`, `agent` or `system`, with the id).
   (each a number of 1–50 characters with at least one digit, as entered, and an optional `label`), a
   `country`, an `ownerId`, an `organisationId` (linked as the person's main organisation) and `custom`
   values (§3.8: the person fields, every required one); at most 20 emails and 20 phones (assumed
-  2026-12-14, not confirmed; docs/assumptions/crm-core.md). `person.update` changes the fields given
+  2026-12-14, not confirmed; docs/assumptions/crm-core.md#a53). `person.update` changes the fields given
   (If-Match: the person's version); a list given (`emails`, `phones`) replaces the person's, `[]` empties
   it, and `""` clears a text field (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md#a49).
   `person.delete` deletes a person softly: they leave the lists, their page still shows them (with
@@ -274,7 +274,7 @@ created them (`createdBy`: `user`, `agent` or `system`, with the id).
   the dedupe comes before the owner and the custom values are checked (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md#a62).
 - **R-3.3.4 Relationships.** `relationship.create` takes a `businessLineId`, exactly one of `personId`
   and `organisationId` (`422 invalid_input` otherwise), a `status` (`prospect` unless given; assumed
-  2026-12-14, not confirmed; docs/assumptions/crm-core.md), a `contactBasis` (`cold` unless given;
+  2026-12-14, not confirmed; docs/assumptions/crm-core.md#a47), a `contactBasis` (`cold` unless given;
   docs/assumptions/crm-core.md#a10), an `ownerId`, `tags` (trimmed, 1–50 characters each, repeats
   whatever their case dropped, at most 50) and `custom` values (the relationship fields of the workspace
   and of the line, every required one; §3.8). A person or organisation has at most one relationship in
@@ -288,14 +288,14 @@ created them (`createdBy`: `user`, `agent` or `system`, with the id).
   the outreach rules decide on them and bind agents with no override (§3.14) (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md#a63).
   `relationship.delete` takes the subject out of the line: the relationship leaves every list and page,
   stays in the database for the record, and the subject can be added to the line again (assumed
-  2026-12-14, not confirmed; docs/assumptions/crm-core.md). A relationship of a line hidden from the
+  2026-12-14, not confirmed; docs/assumptions/crm-core.md#a46). A relationship of a line hidden from the
   actor, or a deleted one, is `404 relationship_not_found`; one whose person or organisation is deleted
   is `409 person_deleted` or `409 organisation_deleted`.
 - **R-3.3.5 Owners.** A person's or organisation's owner is a member of the workspace (`422
   owner_not_member`); a relationship's is a member with access to its line (`422
   owner_no_line_access`; docs/assumptions/crm-core.md#a7). A record created without `ownerId` is owned
   by the person who created it when they are such a member; agents and crmd own nothing (assumed
-  2026-12-14, not confirmed; docs/assumptions/crm-core.md). On update, the nil id
+  2026-12-14, not confirmed; docs/assumptions/crm-core.md#a48). On update, the nil id
   (`00000000-0000-0000-0000-000000000000`) removes the owner (assumed 2026-12-14, not confirmed;
   docs/assumptions/crm-core.md). A member removed from the workspace (R-2.4) leaves their records
   unowned.
@@ -427,9 +427,9 @@ The motion type decides a deal's fields, how its value is computed, and how it i
   in the reader's zone since `touchedAt`; `rottingDays`, its stage's threshold; and `rotting`, true for
   an open deal whose stage has a threshold above 0 and whose idle days reach it. `touchedAt` is the later
   of entering its stage and the last activity completed on it; completing one touches the deal without
-  changing its version, so an edit open on the deal does not conflict with it (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md).
+  changing its version, so an edit open on the deal does not conflict with it (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a83).
   The reader's zone is the queries' `tz`, an IANA name (`422 invalid_input` at `query.tz` otherwise;
-  `Local` is refused), UTC when absent; command answers use UTC (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md).
+  `Local` is refused), UTC when absent; command answers use UTC (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a84).
 
 ### 3.7 Activities and notes
 
@@ -447,15 +447,15 @@ activities and notes (permission `data`) and their queries. Leads are linked onc
   takes a `key` (`^[a-z][a-z0-9_]{0,62}$`, never a built-in one, never taken again in the workspace,
   `409 activity_type_key_taken`), a `label` (1–100 characters, unique among those in use, whatever its
   case, `409 activity_type_label_taken`) and an optional `icon` (a name of the web app's icon set:
-  lower-case letters, digits and hyphens) (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md); `activity_type.update` (If-Match)
+  lower-case letters, digits and hyphens) (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a89); `activity_type.update` (If-Match)
   changes label and icon, `activity_type.archive` (If-Match) archives it: no new activity takes it
-  (`409 activity_type_archived`), those that have it keep it (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md). An unknown type is
+  (`409 activity_type_archived`), those that have it keep it (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a88). An unknown type is
   `404 activity_type_not_found`.
 - **R-3.7.2 Create.** `activity.create` takes a `type`, a `subject` (1–200 characters, no control
   characters), exactly one of `dueDate` (a day) or `dueAt` (a time), an optional `durationMinutes`
   (1–1,440), `assigneeId`, `body` (up to 20,000 characters, no control characters but tabs and line
   breaks) and `done` (logs one done), and its links: `dealId`, `personId`, `organisationId`, at least one
-  (`422 invalid_input`) (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md). Linked to a deal, it takes the deal's line; else it has
+  (`422 invalid_input`) (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a77). Linked to a deal, it takes the deal's line; else it has
   none. The records linked must exist, be visible to the actor and not be deleted (`404
   deal_not_found`, `person_not_found`, `organisation_not_found`, `409 deal_deleted`, `person_deleted`,
   `organisation_deleted`), and a deal's line must not be archived (`409 business_line_archived`). The
@@ -464,27 +464,27 @@ activities and notes (permission `data`) and their queries. Leads are linked onc
   One done on creation touches its deal (R-3.6.11).
 - **R-3.7.3 Update.** `activity.update` (If-Match) changes the fields given: `dueDate` or `dueAt`
   replaces whichever the activity had (both: `422 invalid_input`), the nil UUID clears the assignee and
-  `durationMinutes` 0 the duration; its links do not change (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md). The event lists the
+  `durationMinutes` 0 the duration; its links do not change (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a78). The event lists the
   fields changed.
 - **R-3.7.4 Complete, reopen.** `activity.complete` (If-Match) marks an activity done (`doneAt`, done by
   whom) and touches its deal; an optional `next` (the fields of R-3.7.2 without links) schedules the next
   activity, linked to the same records, in the same transaction and event. Its assignee is by default
-  the completed one's, else as on create (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md).
+  the completed one's, else as on create (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a79).
   The completed one's assignee is inherited only while they may still be assigned to the line; otherwise
   the next activity's assignee falls back as on create (the person completing it, or none when an agent
   completes it), while naming such an assignee explicitly is still refused (assumed 2026-12-15, not
-  confirmed; docs/assumptions/crm-core.md). A done one stays as it is, and a `next`
-  given is still created (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md). `activity.reopen` (If-Match) opens a done one again; an
+  confirmed; docs/assumptions/crm-core.md#a90). A done one stays as it is, and a `next`
+  given is still created (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a80). `activity.reopen` (If-Match) opens a done one again; an
   open one is left as it is.
 - **R-3.7.5 Notes.** `note.create` takes a Markdown `body` (1–100,000 characters, not blank, no control
   characters but tabs and line breaks) and links as an activity's, and records its author (kind and id).
   `note.update` (If-Match) changes the body, by its author only (`403 forbidden`), and sets `editedAt`
-  (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md); `note.pin` (If-Match, `pinned`) pins it to its records' timelines.
+  (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a81); `note.pin` (If-Match, `pinned`) pins it to its records' timelines.
   `note.delete` and `note.restore` (If-Match) are for its author, an owner or admin, or the system
-  (`403 forbidden` otherwise) (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md). An unknown note is `404 note_not_found`, a deleted one
+  (`403 forbidden` otherwise) (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a81). An unknown note is `404 note_not_found`, a deleted one
   `409 note_deleted`.
 - **R-3.7.6 Due.** An open activity is `overdue` when its day is before the reader's today, or its time
-  has passed (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md); `today` when it is due later on the reader's today; `upcoming`
+  has passed (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a82); `today` when it is due later on the reader's today; `upcoming`
   after; a done one is `done`. Every activity answered carries its `due`, in the reader's zone (`tz`,
   R-3.6.11).
 - **R-3.7.7 Line scope, delete, restore.** An activity or a note of a deal of a line the actor may not
@@ -492,18 +492,18 @@ activities and notes (permission `data`) and their queries. Leads are linked onc
   linked to no deal is seen by every member. `activity.delete` and `activity.restore` (If-Match) delete
   softly and bring back; one already so is left as it is; a deleted one is not changed
   (`409 activity_deleted`). An activity or a note whose deal's line is archived is not changed
-  (`409 business_line_archived`) (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md).
+  (`409 business_line_archived`) (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a88).
 - **R-3.7.8 Today.** `GET /v1/today` (`tz`, `businessLine`) answers the reader's open activities
   `overdue` (oldest first) and due `today`; their open deals without a next activity (the longest
   untouched first); and their `rottingDeals` (the longest idle first): each list at most 100
-  (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md). `businessLine` keeps the activities linked to no deal (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md).
+  (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a85). `businessLine` keeps the activities linked to no deal (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a85).
 - **R-3.7.9 Timeline.** `GET /v1/timeline` (`entityType` `deal|person|organisation`, `entityId`,
   `tz`, cursor, `limit`) answers, on its first page, the record's open activities by when due
   (`planned`) and its pinned notes; then, newest first a page at a time, its notes, done activities and
   the events naming it (`items`), each with its actor (`kind`, `id`, and for a person their `name`
-  (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md)) and, for events, the command, its `changes`, the records it named and who
+  (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a87)) and, for events, the command, its `changes`, the records it named and who
   approved it. The events of activity and note commands are left out, their records being shown
-  (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md). An event naming a line the reader may not see is left out; an unknown or hidden
+  (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a86). An event naming a line the reader may not see is left out; an unknown or hidden
   record is `404 <entity>_not_found`.
 - **R-3.7.10 Activities.** `GET /v1/activities` (`{activities, nextCursor}`) lists the activities, not
   deleted, by when due, a page at a time, narrowed by `assignee`, `deal`, `person`, `organisation`,
@@ -805,7 +805,7 @@ See `docs/decisions/2026-12-14-working-method-set-up-with-discipline-0-6-0.md` f
   gives, or else by where its cards are; a board merely rebuilt keeps the move, so screens over server data give the version: without it a refetch that puts the cards back where they were before the move keeps the move shown), and takes back only that move when the server refuses
   it; the board then says the card could not be moved and where it is again. A click on a card (not the
   end of a drag) opens it when the caller says how, as does the first item of its menu (assumed
-  2026-12-15, not confirmed; docs/assumptions/design-system.md). Its texts are under `common:ui.kanban.*`
+  2026-12-15, not confirmed; docs/assumptions/design-system.md#a36). Its texts are under `common:ui.kanban.*`
   (assumed 2026-12-14, not confirmed; docs/assumptions/design-system.md#a19).
   The command palette and shortcuts (`web/src/ui/command/`, the only code that imports cmdk;
   docs/decisions/2026-12-15-command-palette-cmdk-inside-our-dialog-one-provider-own-sequ.md): one
@@ -1234,9 +1234,9 @@ Modelled on Pipedrive:
   getting-started page until the CRM's own views come (assumed 2026-12-14, not confirmed;
   docs/assumptions/design-system.md#a7): a welcome, then the first steps: for owners and admins
   "Invite your team", done once someone besides the reader is a member or invited, leading to the
-  members page (assumed 2026-12-15, not confirmed; see docs/assumptions/design-system.md); an expired
+  members page (assumed 2026-12-15, not confirmed; see docs/assumptions/design-system.md#a46); an expired
   invitation does not count as invited (assumed 2026-12-15, not confirmed; see
-  docs/assumptions/design-system.md); for
+  docs/assumptions/design-system.md#a52); for
   everyone, the palette's keys with buttons that open it and the shortcut list. A path the app does
   not have shows "Page not found" with a link home.
 - **R-5.1.3** The members page (`/members`): everyone sees the members with their role and business
@@ -1274,7 +1274,7 @@ Modelled on Pipedrive:
   menu: `user.set_locale`); before sign-in, the locale last chosen on this browser, else the first of
   the browser's languages it supports (a bare `de` is de-DE, `en` en-US, en-AU/NZ/IE en-GB, `no`
   nb), else en-US (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a46); de-LI is
-  de-CH and `nn`/nn-NO nb (assumed 2026-12-15, not confirmed; see docs/assumptions/).
+  de-CH and `nn`/nn-NO nb (assumed 2026-12-15, not confirmed; see docs/assumptions/design-system.md#a23).
 - **R-5.2.2** The web app's texts are ICU messages in `web/src/i18n/locales/<locale>/<area>.json`: every
   locale has the keys and placeholders of en-US, no message of another language is the English one
   unless allow-listed (the product's name), and de-CH never writes "ß". The words for business lines
