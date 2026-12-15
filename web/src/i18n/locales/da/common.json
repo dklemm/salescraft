@@ -23,6 +23,10 @@
     "lineCount": "{count, plural, one {# forretningsområde} other {# forretningsområder}}"
   },
   "ui": {
-    "showPassword": "Vis adgangskode"
+    "showPassword": "Vis adgangskode",
+    "close": "Luk",
+    "dismissNotification": "Luk notifikationen",
+    "notification": "Notifikation:",
+    "notifications": "Notifikationer ({hotkey})"
   }
 }

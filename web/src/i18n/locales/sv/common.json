@@ -23,6 +23,10 @@
     "lineCount": "{count, plural, one {# affärsområde} other {# affärsområden}}"
   },
   "ui": {
-    "showPassword": "Visa lösenord"
+    "showPassword": "Visa lösenord",
+    "close": "Stäng",
+    "dismissNotification": "Stäng aviseringen",
+    "notification": "Avisering:",
+    "notifications": "Aviseringar ({hotkey})"
   }
 }

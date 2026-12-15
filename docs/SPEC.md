@@ -675,6 +675,21 @@ See `docs/decisions/2026-12-14-working-method-set-up-with-discipline-0-6-0.md` f
   docs/decisions/2026-12-15-formfield-wires-its-control-through-react-context.md); a loading button
   keeps its width and focus, is `aria-busy` and does not act; an avatar shows at most two initials,
   cut by grapheme. Icons are lucide-react, imported only through `web/src/ui/base/Icon.tsx`.
+  The overlays (`web/src/ui/overlay/`) are built on Radix primitives: a dialog (title required, the
+  focus kept inside and returned to what opened it, Esc and a press outside close it), a drawer (the
+  same, sliding from an edge, full screen at phone width), a confirmation (an alert dialog whose
+  button names the action, the focus starting on Cancel, not closed by a press outside, staying open
+  and busy while its action runs and open when it fails; assumed 2026-12-15, not confirmed;
+  docs/assumptions/design-system.md), a popover, a menu (modal by default, with radio and checkbox
+  items and submenus; a chosen item acts once the menu has closed and returned the focus to its
+  trigger, so a confirmation it opens returns the focus there too), a tooltip (never the only carrier of what it says) and toasts (success and
+  information only, announced politely, gone after five seconds unless pointed at or focused, at most
+  three at once; assumed 2026-12-15, not confirmed; docs/assumptions/design-system.md; errors stay
+  inline beside what failed). Modal dialogs, drawers, confirmations and menus make the page behind
+  inert and lock its scroll with a `<style>` element carrying the page's nonce (R-4.2.3); their own
+  texts are under `common:ui.*` in every locale (assumed 2026-12-14, not confirmed;
+  docs/assumptions/design-system.md#a19)
+  (docs/decisions/2026-12-15-overlay-components-modal-menus-a-provider-per-tooltip-a-conf.md).
 - **Dependency licences:** every npm package in `web/package-lock.json` is under a permissive licence
   (MIT, ISC, Apache-2.0, BSD-2-Clause, BSD-3-Clause, 0BSD, BlueOak-1.0.0, CC0-1.0) or a named exception
   with its reason (the font under OFL-1.1; MPL-2.0 and data licences for development tooling only),
@@ -711,7 +726,8 @@ See `docs/decisions/2026-12-14-working-method-set-up-with-discipline-0-6-0.md` f
   nonce per answer, 16 bytes from a cryptographic random source as 22 base64url characters, written
   both into that header and into the page's `<meta name="csp-nonce">`, from which the web app hands
   it to the `<style>` elements its libraries inject (the scroll lock of modal dialogs and menus,
-  through `get-nonce`) before its first render. Nothing else gains the nonce: no script, no `style`
+  through `get-nonce`, and the select list's own style, which hides its scrollbar) before its first
+  render. Nothing else gains the nonce: no script, no `style`
   attribute (a nonce never covers one), no other file of the build
   (docs/decisions/2026-12-14-a-per-response-csp-nonce-for-style-elements.md).
 

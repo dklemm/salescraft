@@ -1,0 +1,128 @@
+/* Popover, Menu and Tooltip: panels anchored to what opened them. */
+.surface {
+  z-index: var(--z-overlay);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-3);
+  background: var(--bg-raised);
+  color: var(--fg);
+  box-shadow: var(--shadow-3);
+  outline: none;
+  transform-origin: var(--radix-popper-transform-origin);
+  animation: appear var(--duration-1) var(--ease-out);
+}
+
+.popover {
+  max-width: min(22rem, calc(100vw - var(--space-4)));
+  padding: var(--space-4);
+}
+
+.menu {
+  min-width: max(10rem, var(--radix-dropdown-menu-trigger-width));
+  max-height: var(--radix-dropdown-menu-content-available-height);
+  overflow-y: auto;
+  padding: var(--space-1);
+}
+
+.item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: calc(var(--control-height) - var(--space-1));
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-1);
+  font-size: var(--text-md);
+  line-height: var(--leading-snug);
+  cursor: default;
+  user-select: none;
+  outline: none;
+}
+
+.item svg {
+  flex: none;
+  color: var(--fg-muted);
+}
+
+.item[data-highlighted] {
+  background: var(--accent-subtle);
+  color: var(--accent-text);
+}
+
+.item[data-highlighted] svg {
+  color: inherit;
+}
+
+.item[data-disabled] {
+  color: var(--fg-muted);
+  opacity: 0.6;
+}
+
+.danger {
+  color: var(--danger);
+}
+
+.danger svg {
+  color: inherit;
+}
+
+.danger[data-highlighted] {
+  background: var(--danger-subtle);
+  color: var(--danger);
+}
+
+/* Radio and checkbox items keep room for their tick. */
+.choice {
+  padding-left: var(--space-7);
+}
+
+.indicator {
+  position: absolute;
+  left: var(--space-2);
+  display: inline-flex;
+}
+
+.subTrigger[data-state='open'] {
+  background: var(--bg-hover);
+}
+
+/* The submenu's arrow: the down chevron, turned to point at it. */
+.subArrow {
+  display: inline-flex;
+  margin-left: auto;
+  transform: rotate(-90deg);
+}
+
+.label {
+  padding: var(--space-1) var(--space-2);
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.separator {
+  height: 1px;
+  margin: var(--space-1) calc(-1 * var(--space-1));
+  background: var(--border);
+}
+
+.tooltip {
+  z-index: var(--z-tooltip);
+  max-width: 18rem;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-2);
+  background: var(--gray-12);
+  color: var(--gray-1);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  box-shadow: var(--shadow-2);
+  animation: appear var(--duration-1) var(--ease-out);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}

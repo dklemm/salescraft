@@ -160,4 +160,39 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "web/src/i18n/locales.ts", "lens": "behaviour", "title": "Browser tags the spec doesn't settle: de-LI gets de-DE (with \u00df), nn/nn-NO gets en-US", "unit": "web-i18n"} -->
 
+- [ ] **A24. What does Confirm do when its action is a promise?** — built (task design-system/04 · web/src/ui/overlay/Confirm.tsx (confirm); docs/SPEC.md §4.2)
+  Proposal §3.2 says only 'destructive actions, the action named on the button' and 'errors stay inline beside what failed'.
+  - [x] It stays open with the confirm button busy (Cancel and Esc disabled) until the promise settles. It closes when it fulfils, and stays open when it rejects so the caller's inline error shows and the person can retry or cancel. _(recommended, built)_
+  - [ ] It closes at once and the outcome is reported elsewhere (a toast, or the page).
+  - [ ] It closes at once, and the caller reopens it on failure.
+  - [ ] Other:
+
+- [ ] **A25. How long does a toast stay, and how many show at once?** — built (task design-system/04 · web/src/ui/overlay/Toast.tsx (TOAST_DURATION_MS, MAX_TOASTS); docs/SPEC.md §4.2)
+  The proposal says only 'success and info only, aria-live polite'. Both numbers are constants and cheap to change.
+  - [x] 5 seconds, paused while pointed at or focused; at most 3 at once, a newer one pushing out the oldest. _(recommended, built)_
+  - [ ] Radix defaults: 5 seconds, no limit on how many.
+  - [ ] Until dismissed by hand.
+  - [ ] Other:
+
+- [ ] **A26. Are menus and popovers modal by default?** — built (task design-system/04 · web/src/ui/overlay/Menu.tsx, web/src/ui/overlay/Popover.tsx)
+  The proposal says 'modal menus become possible' but not which is the default. A popover such as a filter should leave the page usable.
+  - [x] Menu modal by default (the page inert, its scroll locked under the nonce), with modal={false} to opt out; Popover non-modal by default, modal on request. _(recommended, built)_
+  - [ ] Both non-modal by default, as the shell's menus are today.
+  - [ ] Both modal by default.
+  - [ ] Other:
+
+- [ ] **A27. Where does the close cross of dialogs, drawers and toasts come from, given that ui/base/Icon.tsx (outside this task) does not export lucide's X?** — built (task design-system/04 · web/src/ui/overlay/CloseGlyph.tsx; web/src/ui/overlay/Floating.module.css (.subArrow))
+  The rule that lucide is imported only through Icon.tsx is pinned by a test. Nothing users see depends on which option is taken.
+  - [x] A local SVG in lucide's grid and stroke (web/src/ui/overlay/CloseGlyph.tsx), to be replaced by Icon's X when ui/base next changes. The submenu arrow is Icon's ChevronDown turned. _(recommended, built)_
+  - [ ] Edit ui/base/Icon.tsx to export X and ChevronRight (outside this task's paths).
+  - [ ] Import lucide-react directly in overlay (breaks the Icon.test.ts rule).
+  - [ ] Other:
+
+- [ ] **A28. What do screen readers hear for toasts: the region's name and the announcement prefix?** — built (task design-system/04 · web/src/ui/overlay/Toast.tsx; web/src/i18n/locales/*/common.json (ui.notification, ui.notifications))
+  Radix requires a non-empty announcement label. The French label differs from the English one because it is written for French readers, which also keeps the catalogue's 'not left in English' check passing.
+  - [x] The region is 'Notifications (F8)' (fr: 'Notifications (touche F8)'), and each toast is announced as 'Notification: <title> <description>', translated in all 12 locales under common:ui.*. _(recommended, built)_
+  - [ ] Radix's English defaults ('Notifications ({hotkey})', 'Notification').
+  - [ ] No prefix (an empty label is refused by Radix, so a space or a workaround would be needed).
+  - [ ] Other:
+
 ## Settled

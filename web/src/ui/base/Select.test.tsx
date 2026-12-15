@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { setNonce } from 'get-nonce';
 import { useState } from 'react';
 
 import { FormField } from './FormField';
@@ -113,5 +114,25 @@ describe('Select', () => {
     await waitFor(() => {
       expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     });
+  });
+
+  // The viewport hides its scrollbar with a <style> element of its own; the page's CSP allows it only
+  // with the nonce app/csp.ts hands to get-nonce (docs/SPEC.md R-4.2.3).
+  it('gives its viewport style element the page’s CSP nonce', async () => {
+    setNonce('select_nonce_0123456789');
+    onTestFinished(() => {
+      setNonce('');
+    });
+    render(<Select aria-label="Role" options={roles} open onOpenChange={vi.fn()} />);
+    const listbox = await screen.findByRole('listbox');
+    const style = listbox.parentElement?.querySelector('style');
+    expect(style).not.toBeNull();
+    expect(style?.nonce).toBe('select_nonce_0123456789');
+  });
+
+  it('leaves the nonce off when the page has none', async () => {
+    render(<Select aria-label="Role" options={roles} open onOpenChange={vi.fn()} />);
+    const listbox = await screen.findByRole('listbox');
+    expect(listbox.parentElement?.querySelector('style')?.hasAttribute('nonce')).toBe(false);
   });
 });

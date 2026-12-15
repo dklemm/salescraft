@@ -23,6 +23,10 @@
     "lineCount": "{count, plural, one {# pôle d’activité} other {# pôles d’activité}}"
   },
   "ui": {
-    "showPassword": "Afficher le mot de passe"
+    "showPassword": "Afficher le mot de passe",
+    "close": "Fermer",
+    "dismissNotification": "Fermer la notification",
+    "notification": "Notification :",
+    "notifications": "Notifications (touche {hotkey})"
   }
 }

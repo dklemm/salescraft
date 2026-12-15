@@ -23,6 +23,10 @@
     "lineCount": "{count, plural, one {# Geschäftsbereich} other {# Geschäftsbereiche}}"
   },
   "ui": {
-    "showPassword": "Passwort anzeigen"
+    "showPassword": "Passwort anzeigen",
+    "close": "Schließen",
+    "dismissNotification": "Benachrichtigung schließen",
+    "notification": "Benachrichtigung:",
+    "notifications": "Benachrichtigungen ({hotkey})"
   }
 }

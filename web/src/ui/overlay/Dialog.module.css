@@ -1,0 +1,139 @@
+/* Dialog, Drawer and Confirm: a scrim over the page and a raised panel above it. */
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  background: var(--scrim);
+  animation: fade-in var(--duration-2) var(--ease-out);
+}
+
+.panel {
+  position: fixed;
+  z-index: var(--z-modal);
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - var(--space-8));
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+  color: var(--fg);
+  box-shadow: var(--shadow-3);
+  outline: none;
+}
+
+.dialog {
+  top: 50%;
+  left: 50%;
+  width: calc(100vw - var(--space-8));
+  border-radius: var(--radius-4);
+  transform: translate(-50%, -50%);
+  animation: pop-in var(--duration-2) var(--ease-out);
+}
+
+.sm {
+  max-width: 24rem;
+}
+
+.md {
+  max-width: 32rem;
+}
+
+.lg {
+  max-width: 44rem;
+}
+
+.drawer {
+  top: 0;
+  bottom: 0;
+  width: min(30rem, 100vw);
+  max-height: none;
+  border-radius: 0;
+}
+
+.right {
+  right: 0;
+  border-width: 0 0 0 1px;
+  animation: slide-from-right var(--duration-3) var(--ease-out);
+}
+
+.left {
+  left: 0;
+  border-width: 0 1px 0 0;
+  animation: slide-from-left var(--duration-3) var(--ease-out);
+}
+
+/* Phone width: the drawer takes the whole screen. */
+@media (max-width: 48rem) {
+  .drawer {
+    width: 100vw;
+    border-width: 0;
+  }
+}
+
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-5) 0;
+}
+
+.title {
+  margin: 0;
+  padding-top: var(--space-1);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+}
+
+.description {
+  margin: var(--space-2) 0 0;
+  padding: 0 var(--space-5);
+  color: var(--fg-muted);
+  font-size: var(--text-md);
+  line-height: var(--leading-normal);
+}
+
+.body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-4) var(--space-5);
+}
+
+.body:empty {
+  padding: var(--space-2) 0 0;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border-top: 1px solid var(--border);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.97);
+  }
+}
+
+@keyframes slide-from-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes slide-from-left {
+  from {
+    transform: translateX(-100%);
+  }
+}

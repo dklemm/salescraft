@@ -23,6 +23,10 @@
     "lineCount": "{count, plural, one {# bedrijfsonderdeel} other {# bedrijfsonderdelen}}"
   },
   "ui": {
-    "showPassword": "Wachtwoord tonen"
+    "showPassword": "Wachtwoord tonen",
+    "close": "Sluiten",
+    "dismissNotification": "Melding sluiten",
+    "notification": "Melding:",
+    "notifications": "Meldingen ({hotkey})"
   }
 }

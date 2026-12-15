@@ -23,6 +23,10 @@
     "lineCount": "{count, plural, one {# línea de negocio} other {# líneas de negocio}}"
   },
   "ui": {
-    "showPassword": "Mostrar contraseña"
+    "showPassword": "Mostrar contraseña",
+    "close": "Cerrar",
+    "dismissNotification": "Cerrar la notificación",
+    "notification": "Notificación:",
+    "notifications": "Notificaciones ({hotkey})"
   }
 }

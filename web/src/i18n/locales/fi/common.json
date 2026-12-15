@@ -23,6 +23,10 @@
     "lineCount": "{count, plural, one {# liiketoiminta-alue} other {# liiketoiminta-aluetta}}"
   },
   "ui": {
-    "showPassword": "Näytä salasana"
+    "showPassword": "Näytä salasana",
+    "close": "Sulje",
+    "dismissNotification": "Sulje ilmoitus",
+    "notification": "Ilmoitus:",
+    "notifications": "Ilmoitukset ({hotkey})"
   }
 }

@@ -1,4 +1,5 @@
 import * as SelectPrimitive from '@radix-ui/react-select';
+import { getNonce } from 'get-nonce';
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 
 import { cx } from './cx';
@@ -6,6 +7,12 @@ import { useFieldControl } from './FormField';
 import { Check, ChevronDown, ChevronUp } from './Icon';
 import input from './Input.module.css';
 import styles from './Select.module.css';
+
+/** The page's CSP nonce for the viewport's style element, when there is one. */
+function viewportNonce(): { nonce?: string } {
+  const nonce = getNonce();
+  return nonce ? { nonce } : {};
+}
 
 export interface SelectOption {
   /** Non-empty: an empty value is "nothing chosen", which the placeholder shows. */
@@ -78,7 +85,9 @@ export function Select({
           <SelectPrimitive.ScrollUpButton className={styles['scroll']}>
             <ChevronUp size={16} />
           </SelectPrimitive.ScrollUpButton>
-          <SelectPrimitive.Viewport className={styles['viewport']}>
+          {/* The viewport injects a <style> (hiding its scrollbar); the page's CSP allows it only with the
+              nonce app/csp.ts hands to get-nonce (docs/SPEC.md R-4.2.3). */}
+          <SelectPrimitive.Viewport className={styles['viewport']} {...viewportNonce()}>
             {options.map((option) => (
               <SelectPrimitive.Item
                 key={option.value}

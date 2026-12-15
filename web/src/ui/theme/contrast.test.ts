@@ -60,7 +60,8 @@ describe('parseHex', () => {
 });
 
 // Foreground tokens and the backgrounds each is used on, including the pairs the component stylesheets
-// in web/src/ui/base make (hover fills, the switch thumb, hover borders).
+// in web/src/ui/base and web/src/ui/overlay make (hover fills, the switch thumb, hover borders, the
+// tooltip's light text on its dark fill).
 const TEXT: [string, string[]][] = [
   ['--fg', ['--bg', '--bg-subtle', '--bg-raised', '--bg-hover', '--bg-active']],
   ['--fg-muted', ['--bg', '--bg-subtle', '--bg-raised', '--bg-hover']],
@@ -72,6 +73,8 @@ const TEXT: [string, string[]][] = [
   ['--warning-fg', ['--warning-solid']],
   ['--success', ['--bg', '--bg-subtle', '--bg-raised', '--success-subtle']],
   ['--success-fg', ['--success-solid']],
+  // The tooltip (overlay/Floating.module.css): the reverse of the page's text on its background.
+  ['--gray-1', ['--gray-12']],
 ];
 const NON_TEXT: [string, string[]][] = [
   ['--border-strong', ['--bg', '--bg-subtle', '--bg-raised']],
