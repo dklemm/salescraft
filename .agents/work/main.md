@@ -27,8 +27,9 @@ At the end: `make check`, `make smoke`, `make e2e`, local preview on 8081 with `
 ## In progress
 
 - Build loop over the v0.1.0 tasks (committed: crm-core/01–14, design-system/01–12; crm-core proposal
-  done). `make check` now includes `make e2e` (decision 2026-12-15). Next: local preview for Wille with
-  demo data (ENVIRONMENT.md recipe), then relaunch `/discipline:build-loop`. If the session died:
+  done). `make check` now includes `make e2e` (decision 2026-12-15). Local preview RUNNING for Wille on 8081
+  (compose project crm-local, image crm:dev of 1e3b6dd, env in the scratchpad, socat to 10.89.0.2:8080,
+  `make demo` seeded). Build loop relaunched. If the session died:
   `discipline tasks list`, inspect uncommitted changes, relaunch. Recurring stops and fixes: commit
   refused for an unreviewed unit -> retry, else rerun the review on it; files outside the task -> widen
   its owns; `tasks built --strict` sees other commits' files -> move the base to HEAD, delete
