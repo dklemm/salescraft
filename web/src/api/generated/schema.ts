@@ -204,6 +204,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/capture-tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the capture tokens
+         * @description The workspace's capture tokens, revoked and expired ones too, newest first, each with its token's last 4 characters and when it was last used (never the token). Owners and admins only.
+         */
+        get: operations["capture_tokens.list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/client-errors": {
         parameters: {
             query?: never;
@@ -448,6 +468,83 @@ export interface paths {
         put?: never;
         /** Change a business line */
         post: operations["business_line.update"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/capture.submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Capture a lead (or a deal) with its person and organisation
+         * @description In one call: matches the person by email and the organisation by domain, or creates them; gives each a relationship with the line whose contact basis is never weakened (a new one inbound, or consent when consent is recorded; recorded consent raises cold and inbound to consent; a relationship whose status is do_not_contact never changes; an agent's capture gives new relationships cold, changes no existing one and may not record consent); and opens a lead in the line's inbox, or a deal (for a capture token, only when it allows deals). A person or organisation with an open lead in the line gets no second one: that lead is answered with created false. Send the form submission's id as the Idempotency-Key.
+         */
+        post: operations["capture.submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/capture_token.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a capture token
+         * @description A token another app's backend runs capture.submit with, into one business line. The answer holds the token, shown only once; the server keeps only its SHA-256 and its last 4 characters.
+         */
+        post: operations["capture_token.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/capture_token.rename": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rename a capture token */
+        post: operations["capture_token.rename"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/capture_token.revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke a capture token
+         * @description From now on, requests with the token are 401 unauthenticated. Revoking a revoked token changes nothing.
+         */
+        post: operations["capture_token.revoke"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2584,6 +2681,61 @@ export interface components {
         BusinessLinesOutput: {
             businessLines: components["schemas"]["BusinessLine"][];
         };
+        CaptureToken: {
+            /** @description true: a capture with it may open a deal instead of a lead */
+            allowDeals: boolean;
+            /**
+             * Format: uuid
+             * @description The one business line its captures go to
+             */
+            businessLineId: string;
+            /** Format: date-time */
+            createdAt: string;
+            createdBy: components["schemas"]["Attribution"];
+            /**
+             * Format: date-time
+             * @description When it stops working; absent: it works until revoked
+             */
+            expiresAt?: string;
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: date-time
+             * @description When it last authenticated a request, to within 5 minutes; absent if it never has
+             */
+            lastUsedAt?: string;
+            name: string;
+            /**
+             * Format: date-time
+             * @description When it was revoked; absent while it is in use
+             */
+            revokedAt?: string;
+            /** @description The token's last 4 characters, to recognise it */
+            tokenHint: string;
+        };
+        CaptureTokensOutput: {
+            captureTokens: components["schemas"]["CaptureToken"][];
+        };
+        Captured: {
+            /** @description For an open lead found: the attribution and consent this capture brought, from null; for a deal opened: the consent it brought, from null */
+            changes: components["schemas"]["Change"][];
+            /** @description false: the person (or organisation) had an open lead in the line; that lead is answered, and the capture added to its timeline */
+            created: boolean;
+            /**
+             * Format: uuid
+             * @description The deal opened (a capture with deal)
+             */
+            dealId?: string;
+            /**
+             * Format: uuid
+             * @description The lead opened, or the open lead found
+             */
+            leadId?: string;
+            /** Format: uuid */
+            organisationId?: string;
+            /** Format: uuid */
+            personId?: string;
+        };
         Change: {
             /** @description The field's name in the record, as the API shows it */
             field: string;
@@ -2897,6 +3049,22 @@ export interface components {
              */
             pipelineTemplate?: "consulting" | "saas_sales" | "generic";
         };
+        CreateCaptureTokenInput: {
+            /** @description true: a capture with it may open a deal in a pipeline of the line instead of a lead */
+            allowDeals?: boolean;
+            /**
+             * Format: uuid
+             * @description The business line (not archived) its captures go to
+             */
+            businessLineId: string;
+            /**
+             * Format: date-time
+             * @description When it stops working, in the future; absent: it works until revoked
+             */
+            expiresAt?: string;
+            /** @description What the token is for, e.g. Website signup form; surrounding spaces are dropped */
+            name: string;
+        };
         CreateCustomFieldInput: {
             /**
              * Format: uuid
@@ -3170,6 +3338,40 @@ export interface components {
              * @description The default chance, in percent, that a deal in this stage is won
              */
             winProbability: number;
+        };
+        CreatedCaptureToken: {
+            /** @description true: a capture with it may open a deal instead of a lead */
+            allowDeals: boolean;
+            /**
+             * Format: uuid
+             * @description The one business line its captures go to
+             */
+            businessLineId: string;
+            /** Format: date-time */
+            createdAt: string;
+            createdBy: components["schemas"]["Attribution"];
+            /**
+             * Format: date-time
+             * @description When it stops working; absent: it works until revoked
+             */
+            expiresAt?: string;
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: date-time
+             * @description When it last authenticated a request, to within 5 minutes; absent if it never has
+             */
+            lastUsedAt?: string;
+            name: string;
+            /**
+             * Format: date-time
+             * @description When it was revoked; absent while it is in use
+             */
+            revokedAt?: string;
+            /** @description The token (crmc_ and 43 characters), shown only in this answer: store it in the calling app's backend now and send it as Authorization: Bearer <token>. A replay under the Idempotency-Key leaves it out. */
+            token?: string;
+            /** @description The token's last 4 characters, to recognise it */
+            tokenHint: string;
         };
         CreatedSigningKey: {
             /** Format: date-time */
@@ -4806,9 +5008,48 @@ export interface components {
         RemovedProspectListMembers: {
             removed: components["schemas"]["ProspectListMember"][];
         };
+        RenameCaptureTokenInput: {
+            /** @description Surrounding spaces are dropped */
+            name: string;
+            /** Format: uuid */
+            tokenId: string;
+        };
         RenameInput: {
             /** @description The new name; surrounding spaces are dropped. */
             name: string;
+        };
+        RenamedCaptureToken: {
+            /** @description true: a capture with it may open a deal instead of a lead */
+            allowDeals: boolean;
+            /**
+             * Format: uuid
+             * @description The one business line its captures go to
+             */
+            businessLineId: string;
+            changes: components["schemas"]["Change"][];
+            /** Format: date-time */
+            createdAt: string;
+            createdBy: components["schemas"]["Attribution"];
+            /**
+             * Format: date-time
+             * @description When it stops working; absent: it works until revoked
+             */
+            expiresAt?: string;
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: date-time
+             * @description When it last authenticated a request, to within 5 minutes; absent if it never has
+             */
+            lastUsedAt?: string;
+            name: string;
+            /**
+             * Format: date-time
+             * @description When it was revoked; absent while it is in use
+             */
+            revokedAt?: string;
+            /** @description The token's last 4 characters, to recognise it */
+            tokenHint: string;
         };
         ReorderCustomFieldsInput: {
             /**
@@ -4833,6 +5074,10 @@ export interface components {
         };
         ResetRequestInput: {
             email: string;
+        };
+        RevokeCaptureTokenInput: {
+            /** Format: uuid */
+            tokenId: string;
         };
         RevokeKeyInput: {
             /** Format: uuid */
@@ -4951,6 +5196,109 @@ export interface components {
         StageCreated: {
             pipeline: components["schemas"]["Pipeline"];
             stage: components["schemas"]["Stage"];
+        };
+        SubmitAttribution: {
+            /** @description The page the form was on */
+            pageUrl?: string;
+            referrer?: string;
+            utmCampaign?: string;
+            utmContent?: string;
+            utmMedium?: string;
+            utmSource?: string;
+            utmTerm?: string;
+        };
+        SubmitCaptureInput: {
+            /** @description UTM fields, page and referrer, at most 4000 bytes as JSON in all */
+            attribution?: components["schemas"]["SubmitAttribution"];
+            /**
+             * Format: uuid
+             * @description The line (not archived) whose inbox the lead lands in; a capture token's own line
+             */
+            businessLineId: string;
+            /** @description The consent the person gave: it raises the person's cold or inbound basis with the line to consent, never one whose status is do_not_contact. An agent may not record consent (403 forbidden) */
+            consent?: components["schemas"]["SubmitConsent"];
+            /** @description Custom field values by key: the lead fields (or, with deal, the deal fields) of the workspace and the line */
+            customFields?: {
+                [key: string]: unknown;
+            };
+            /** @description A deal to open instead of a lead: a capture token needs allowDeals (403 forbidden otherwise); people and agents open deals as deal.create lets them */
+            deal?: components["schemas"]["SubmitDeal"];
+            /** @description The lead to open (the default when neither lead nor deal is given) */
+            lead?: components["schemas"]["SubmitLead"];
+            /** @description The organisation, matched by domain or created; a new person is linked to it */
+            organisation?: components["schemas"]["SubmitOrganisation"];
+            /** @description The email address of a member with access to the line, who owns the lead or deal and new relationships */
+            ownerEmail?: string;
+            /** @description The person, matched by email or created; give a person, an organisation or both */
+            person?: components["schemas"]["SubmitPerson"];
+            /**
+             * @description The lead's source; absent: api
+             * @enum {string}
+             */
+            source?: "api" | "manual" | "agent" | "import";
+            /** @description The lead's or deal's tags */
+            tags?: string[] | null;
+        };
+        SubmitConsent: {
+            /**
+             * Format: date-time
+             * @description When they agreed; absent: now. At most 5 minutes ahead of the server's clock
+             */
+            givenAt?: string;
+            /** @description The page they agreed on */
+            sourceUrl?: string;
+            /** @description The wording the person agreed to, as shown */
+            wording: string;
+        };
+        SubmitDeal: {
+            /** @description An ISO 4217 code; absent: the line's default currency */
+            currency?: string;
+            /** Format: date */
+            expectedCloseDate?: string;
+            /** @description The fields of the pipeline's motion type, as deal.create takes them */
+            motion?: components["schemas"]["Motion"];
+            /**
+             * Format: uuid
+             * @description A pipeline of the line, not archived
+             */
+            pipelineId: string;
+            /**
+             * Format: uuid
+             * @description A stage of the pipeline; absent: its first stage
+             */
+            stageId?: string;
+            /** @description Absent: the person's name, else the organisation's */
+            title?: string;
+        };
+        SubmitLead: {
+            /**
+             * Format: uuid
+             * @description A pipeline of the line, not archived: where a conversion opens the deal by default
+             */
+            targetPipelineId?: string;
+            /** @description Absent: the person's name, else the organisation's */
+            title?: string;
+        };
+        SubmitOrganisation: {
+            /** @description ISO 3166-1 alpha-2 code, in any case */
+            country?: string;
+            /** @description A web domain or address; an organisation that has it is the capture's, unchanged */
+            domain?: string;
+            /** @description Absent: the domain */
+            name?: string;
+        };
+        SubmitPerson: {
+            /** @description ISO 3166-1 alpha-2 code, in any case */
+            country?: string;
+            /** @description One bare address. Required unless the capture names an organisation; a person who has it is the capture's, unchanged */
+            email?: string;
+            firstName?: string;
+            lastName?: string;
+            /** @description Absent: firstName and lastName, else the email address */
+            name?: string;
+            phone?: string;
+            /** @description The person's job title */
+            title?: string;
         };
         Target: {
             /** Format: uuid */
@@ -6724,6 +7072,74 @@ export interface operations {
             };
         };
     };
+    "capture_tokens.list": {
+        parameters: {
+            query?: {
+                /** @description Only this business line's tokens */
+                businessLine?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer, as of now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaptureTokensOutput"];
+                };
+            };
+            /** @description No valid credentials (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not read this (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A path or query parameter is invalid (invalid_input with every reason). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     "client_errors.report": {
         parameters: {
             query?: never;
@@ -6849,7 +7265,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -6910,6 +7326,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -6961,7 +7388,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7022,6 +7449,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -7075,7 +7513,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7136,6 +7574,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -7189,7 +7638,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7250,6 +7699,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -7303,7 +7763,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7364,6 +7824,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -7417,7 +7888,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7478,6 +7949,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -7531,7 +8013,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7592,6 +8074,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -7643,7 +8136,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7704,6 +8197,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -7757,7 +8261,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7818,6 +8322,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -7871,7 +8386,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -7932,6 +8447,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -7985,7 +8511,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8046,6 +8572,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -8099,7 +8636,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8160,6 +8697,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -8213,7 +8761,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8274,6 +8822,509 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "capture.submit": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitCaptureInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Captured"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "capture_token.create": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCaptureTokenInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedCaptureToken"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "capture_token.rename": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RenameCaptureTokenInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenamedCaptureToken"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "capture_token.revoke": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevokeCaptureTokenInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaptureToken"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -8327,7 +9378,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8388,6 +9439,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -8441,7 +9503,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8502,6 +9564,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -8553,7 +9626,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8614,6 +9687,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -8667,7 +9751,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8728,6 +9812,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -8781,7 +9876,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8842,6 +9937,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -8893,7 +9999,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -8954,6 +10060,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -9007,7 +10124,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9068,6 +10185,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -9121,7 +10249,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9182,6 +10310,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -9235,7 +10374,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9296,6 +10435,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -9349,7 +10499,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9410,6 +10560,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -9463,7 +10624,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9524,6 +10685,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -9577,7 +10749,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9638,6 +10810,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -9691,7 +10874,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9752,6 +10935,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -9805,7 +10999,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9866,6 +11060,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -9917,7 +11122,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -9978,6 +11183,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -10029,7 +11245,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10090,6 +11306,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -10143,7 +11370,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10204,6 +11431,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -10257,7 +11495,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10318,6 +11556,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -10371,7 +11620,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10432,6 +11681,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -10483,7 +11743,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10544,6 +11804,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -10597,7 +11868,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10658,6 +11929,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -10711,7 +11993,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10772,6 +12054,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -10825,7 +12118,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -10886,6 +12179,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -10939,7 +12243,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -11000,6 +12304,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -11053,7 +12368,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -11114,6 +12429,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -11167,7 +12493,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -11228,6 +12554,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -11281,7 +12618,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -11342,6 +12679,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -11395,7 +12743,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -11456,6 +12804,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -11509,7 +12868,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -11570,6 +12929,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -11621,7 +12991,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -11682,6 +13052,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -11735,7 +13116,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -11796,6 +13177,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -11849,7 +13241,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -11910,6 +13302,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -11963,7 +13366,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -12024,6 +13427,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -12077,7 +13491,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -12138,6 +13552,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -12191,7 +13616,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -12252,6 +13677,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -12303,7 +13739,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -12364,6 +13800,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -12417,7 +13864,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -12478,6 +13925,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -12531,7 +13989,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -12592,6 +14050,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -12645,7 +14114,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -12706,6 +14175,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -12759,7 +14239,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -12820,6 +14300,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -12871,7 +14362,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -12932,6 +14423,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -12985,7 +14487,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -13046,6 +14548,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -13099,7 +14612,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -13160,6 +14673,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -13213,7 +14737,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -13274,6 +14798,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -13327,7 +14862,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -13388,6 +14923,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -13439,7 +14985,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -13500,6 +15046,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -13553,7 +15110,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -13614,6 +15171,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -13667,7 +15235,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -13728,6 +15296,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -13781,7 +15360,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -13842,6 +15421,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -13895,7 +15485,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -13956,6 +15546,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -14009,7 +15610,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -14070,6 +15671,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -14123,7 +15735,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -14184,6 +15796,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -14237,7 +15860,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -14298,6 +15921,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -14351,7 +15985,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -14412,6 +16046,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -14465,7 +16110,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -14526,6 +16171,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -14579,7 +16235,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -14640,6 +16296,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -14693,7 +16360,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -14754,6 +16421,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -14807,7 +16485,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -14868,6 +16546,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -14919,7 +16608,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -14980,6 +16669,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -15033,7 +16733,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -15094,6 +16794,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -15145,7 +16856,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -15206,6 +16917,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -15257,7 +16979,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -15318,6 +17040,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -15369,7 +17102,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -15430,6 +17163,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -15483,7 +17227,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -15544,6 +17288,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -15597,7 +17352,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -15658,6 +17413,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -15709,7 +17475,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -15770,6 +17536,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -15823,7 +17600,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -15884,6 +17661,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -15937,7 +17725,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -15998,6 +17786,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -16051,7 +17850,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -16112,6 +17911,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -16165,7 +17975,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -16226,6 +18036,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -16279,7 +18100,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -16340,6 +18161,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -16393,7 +18225,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -16454,6 +18286,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -16505,7 +18348,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -16566,6 +18409,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -16619,7 +18473,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -16680,6 +18534,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */
@@ -16733,7 +18598,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No valid credentials. */
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -16794,6 +18659,17 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description The server failed. */

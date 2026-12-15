@@ -5,11 +5,13 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/danielgtaylor/huma/v2"
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
 	"github.com/chaordic-io/crm/server/internal/activity"
 	"github.com/chaordic-io/crm/server/internal/auth"
+	"github.com/chaordic-io/crm/server/internal/capture"
 	"github.com/chaordic-io/crm/server/internal/command"
 	"github.com/chaordic-io/crm/server/internal/contact"
 	"github.com/chaordic-io/crm/server/internal/customfield"
@@ -30,16 +32,31 @@ import (
 type Option func(*options)
 
 type options struct {
-	ingestStore   *store.Store
+	store         *store.Store
 	ingestSecrets *ingest.Secrets
+	now           func() time.Time
 }
 
 // WithIngest turns product ingest on (docs/SPEC.md §3.10): ingest_key.create derives the keys'
 // secrets with secrets (from CRM_INGEST_KEY), and MountAPI serves POST /ingest/v1/events, reading
 // the keys through st. Without it, or with nil secrets (CRM_INGEST_KEY unset), ingest is off:
-// ingest_key.create answers 409 ingest_not_configured and the endpoint 503 ingest_unavailable.
+// ingest_key.create answers 409 ingest_not_configured and the endpoint 503 ingest_unavailable. It
+// gives MountAPI the store as WithStore does.
 func WithIngest(st *store.Store, secrets *ingest.Secrets) Option {
-	return func(o *options) { o.ingestStore, o.ingestSecrets = st, secrets }
+	return func(o *options) { o.store, o.ingestSecrets = st, secrets }
+}
+
+// WithStore gives MountAPI the store the credentials that are not sessions are read through: the
+// capture tokens of bearer requests (docs/SPEC.md R-3.9.2). Without a store, a bearer request is
+// 401 unauthenticated.
+func WithStore(st *store.Store) Option {
+	return func(o *options) { o.store = st }
+}
+
+// WithClock is the clock bearer tokens' expiry and rates are read against (nil, or without it:
+// time.Now); tests freeze it.
+func WithClock(now func() time.Time) Option {
+	return func(o *options) { o.now = now }
 }
 
 func optionsOf(opts []Option) options {
@@ -67,6 +84,7 @@ func Commands(authSvc *auth.Service, opts ...Option) *command.Registry {
 	cmds = append(cmds, ingest.Commands(o.ingestSecrets)...)
 	cmds = append(cmds, prospect.Commands()...)
 	cmds = append(cmds, lead.Commands()...)
+	cmds = append(cmds, capture.Commands()...)
 	return command.MustRegistry(cmds...)
 }
 
@@ -79,7 +97,16 @@ func (a *App) MountCommands(run httpapi.Runner, authn httpapi.Authenticator) {
 // OpenAPI is the API's OpenAPI document: every command and query, and sign-in. `make gen` writes it to
 // api/openapi.yaml.
 func OpenAPI() ([]byte, error) {
-	return httpapi.SpecWith(Commands(nil), Queries(nil, nil), ingest.Describe) //nolint:wrapcheck // httpapi says what failed
+	return httpapi.SpecWith(Commands(nil), Queries(nil, nil), ingest.Describe, describeBearers) //nolint:wrapcheck // httpapi says what failed
+}
+
+// describeBearers says in the bearer security scheme which tokens commands take and at what rate,
+// from the constants MountAPI limits them with.
+func describeBearers(api huma.API) {
+	b := api.OpenAPI().Components.SecuritySchemes[httpapi.SecurityBearer]
+	b.BearerFormat = capture.TokenPrefix + "…"
+	b.Description += fmt.Sprintf(" Capture tokens (%s…) run capture.submit alone, %d requests a minute, up to %d at once.",
+		capture.TokenPrefix, capture.RequestsPerMinute, capture.RequestBurst)
 }
 
 // MembersOutput is the answer of GET /v1/members.
@@ -95,6 +122,16 @@ type BusinessLinesOutput struct {
 // ProductsOutput is the answer of GET /v1/products.
 type ProductsOutput struct {
 	Products []pipeline.Product `json:"products" nullable:"false"`
+}
+
+// CaptureTokensOutput is the answer of GET /v1/capture-tokens.
+type CaptureTokensOutput struct {
+	CaptureTokens []capture.CaptureToken `json:"captureTokens" nullable:"false"`
+}
+
+// CaptureTokensInput is the input of the list of capture tokens.
+type CaptureTokensInput struct {
+	BusinessLine uuid.UUID `query:"businessLine" doc:"Only this business line's tokens"`
 }
 
 // IngestKeysOutput is the answer of GET /v1/products/{id}/ingest-keys.
@@ -360,6 +397,7 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 	activities := activity.NewReader(st)
 	finder := search.NewReader(st)
 	keys := ingest.NewReader(st)
+	tokens := capture.NewReader(st)
 	lists := prospect.NewReader(st)
 	leads := lead.NewReader(st)
 	reports := report.NewReader(st)
@@ -392,6 +430,14 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 		}, func(ctx context.Context, actor *command.Actor, in IDInput) (IngestKeysOutput, error) {
 			k, err := keys.Keys(ctx, actor, in.ID)
 			return IngestKeysOutput{IngestKeys: k}, err //nolint:wrapcheck // wrapped by the reader
+		}),
+		httpapi.DefineQuery(&httpapi.QueryInfo{
+			ID: "capture_tokens.list", Path: "capture-tokens", Tag: "capture_token", Permission: command.PermSettings,
+			Summary:     "List the capture tokens",
+			Description: "The workspace's capture tokens, revoked and expired ones too, newest first, each with its token's last 4 characters and when it was last used (never the token). Owners and admins only.",
+		}, func(ctx context.Context, actor *command.Actor, in CaptureTokensInput) (CaptureTokensOutput, error) {
+			t, err := tokens.Tokens(ctx, actor, in.BusinessLine)
+			return CaptureTokensOutput{CaptureTokens: t}, err //nolint:wrapcheck // wrapped by the reader
 		}),
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "pipelines.list", Path: "pipelines", Tag: "pipeline", Summary: "List the pipelines with their stages",
@@ -721,18 +767,26 @@ func cursorOf[K any](cursor string) (*K, error) {
 
 // MountAPI exposes the API under /v1: every request is for the workspace its host names; commands
 // and queries run for the session cookie's user (with the CSRF token for writes), and sign-in is
-// under /v1/auth. The ingest endpoint, POST /ingest/v1/events, is on the workspace's host too: it
-// records events when the server was given WithIngest, and answers 503 otherwise.
+// under /v1/auth. Commands also take a capture token as `Authorization: Bearer crmc_…` when the
+// server was given the store (WithStore, WithIngest; docs/SPEC.md R-3.9.2). The ingest endpoint,
+// POST /ingest/v1/events, is on the workspace's host too: it records events when the server was
+// given WithIngest, and answers 503 otherwise.
 func (a *App) MountAPI(run httpapi.Runner, svc *auth.Service, queries []httpapi.Query, opts ...Option) {
 	o := optionsOf(opts)
 	endpoint := ingest.NewEndpoint(&ingest.EndpointConfig{
-		Store: o.ingestStore, Runner: run, Secrets: o.ingestSecrets, Logger: a.log,
+		Store: o.store, Runner: run, Secrets: o.ingestSecrets, Logger: a.log,
 		TracerProvider: a.tel.TracerProvider, MeterProvider: a.tel.MeterProvider,
 	})
 	a.router.Group(func(r chi.Router) {
 		r.Use(httpapi.ResolveWorkspace(svc.ResolveWorkspace, a.log))
 		authn := httpapi.SessionAuthenticator(svc)
-		httpapi.Mount(r, run, authn, a.log)
+		var bearers []httpapi.Bearer
+		if o.store != nil {
+			bearers = append(bearers, httpapi.Bearer{
+				Prefix: capture.TokenPrefix, Verify: capture.NewAuthenticator(o.store, o.now).Verify, Rate: httpapi.Rate{PerMinute: capture.RequestsPerMinute, Burst: capture.RequestBurst},
+			})
+		}
+		httpapi.Mount(r, meterCaptures(run, a.tel.MeterProvider), httpapi.WithBearers(authn, o.now, bearers...), a.log)
 		httpapi.MountQueries(r, queries, authn, a.log)
 		httpapi.MountAuth(r, svc, a.log)
 		httpapi.MountClientErrors(r, auth.NewLimiter(auth.ClientErrorsPerIP, time.Now), a.log)

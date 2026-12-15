@@ -495,6 +495,86 @@ components:
       required:
         - businessLines
       type: object
+    CaptureToken:
+      properties:
+        allowDeals:
+          description: "true: a capture with it may open a deal instead of a lead"
+          type: boolean
+        businessLineId:
+          description: The one business line its captures go to
+          format: uuid
+          type: string
+        createdAt:
+          format: date-time
+          type: string
+        createdBy:
+          $ref: "#/components/schemas/Attribution"
+        expiresAt:
+          description: "When it stops working; absent: it works until revoked"
+          format: date-time
+          type: string
+        id:
+          format: uuid
+          type: string
+        lastUsedAt:
+          description: When it last authenticated a request, to within 5 minutes; absent if it never has
+          format: date-time
+          type: string
+        name:
+          type: string
+        revokedAt:
+          description: When it was revoked; absent while it is in use
+          format: date-time
+          type: string
+        tokenHint:
+          description: The token's last 4 characters, to recognise it
+          type: string
+      required:
+        - id
+        - businessLineId
+        - name
+        - allowDeals
+        - tokenHint
+        - createdAt
+        - createdBy
+      type: object
+    CaptureTokensOutput:
+      properties:
+        captureTokens:
+          items:
+            $ref: "#/components/schemas/CaptureToken"
+          type: array
+      required:
+        - captureTokens
+      type: object
+    Captured:
+      properties:
+        changes:
+          description: "For an open lead found: the attribution and consent this capture brought, from null; for a deal opened: the consent it brought, from null"
+          items:
+            $ref: "#/components/schemas/Change"
+          type: array
+        created:
+          description: "false: the person (or organisation) had an open lead in the line; that lead is answered, and the capture added to its timeline"
+          type: boolean
+        dealId:
+          description: The deal opened (a capture with deal)
+          format: uuid
+          type: string
+        leadId:
+          description: The lead opened, or the open lead found
+          format: uuid
+          type: string
+        organisationId:
+          format: uuid
+          type: string
+        personId:
+          format: uuid
+          type: string
+      required:
+        - created
+        - changes
+      type: object
     Change:
       properties:
         field:
@@ -1028,6 +1108,29 @@ components:
       required:
         - name
       type: object
+    CreateCaptureTokenInput:
+      additionalProperties: false
+      properties:
+        allowDeals:
+          description: "true: a capture with it may open a deal in a pipeline of the line instead of a lead"
+          type: boolean
+        businessLineId:
+          description: The business line (not archived) its captures go to
+          format: uuid
+          type: string
+        expiresAt:
+          description: "When it stops working, in the future; absent: it works until revoked"
+          format: date-time
+          type: string
+        name:
+          description: What the token is for, e.g. Website signup form; surrounding spaces are dropped
+          maxLength: 100
+          minLength: 1
+          type: string
+      required:
+        - name
+        - businessLineId
+      type: object
     CreateCustomFieldInput:
       additionalProperties: false
       properties:
@@ -1501,6 +1604,52 @@ components:
         - pipelineId
         - name
         - winProbability
+      type: object
+    CreatedCaptureToken:
+      properties:
+        allowDeals:
+          description: "true: a capture with it may open a deal instead of a lead"
+          type: boolean
+        businessLineId:
+          description: The one business line its captures go to
+          format: uuid
+          type: string
+        createdAt:
+          format: date-time
+          type: string
+        createdBy:
+          $ref: "#/components/schemas/Attribution"
+        expiresAt:
+          description: "When it stops working; absent: it works until revoked"
+          format: date-time
+          type: string
+        id:
+          format: uuid
+          type: string
+        lastUsedAt:
+          description: When it last authenticated a request, to within 5 minutes; absent if it never has
+          format: date-time
+          type: string
+        name:
+          type: string
+        revokedAt:
+          description: When it was revoked; absent while it is in use
+          format: date-time
+          type: string
+        token:
+          description: "The token (crmc_ and 43 characters), shown only in this answer: store it in the calling app's backend now and send it as Authorization: Bearer <token>. A replay under the Idempotency-Key leaves it out."
+          type: string
+        tokenHint:
+          description: The token's last 4 characters, to recognise it
+          type: string
+      required:
+        - id
+        - businessLineId
+        - name
+        - allowDeals
+        - tokenHint
+        - createdAt
+        - createdBy
       type: object
     CreatedSigningKey:
       properties:
@@ -4455,6 +4604,21 @@ components:
       required:
         - removed
       type: object
+    RenameCaptureTokenInput:
+      additionalProperties: false
+      properties:
+        name:
+          description: Surrounding spaces are dropped
+          maxLength: 100
+          minLength: 1
+          type: string
+        tokenId:
+          format: uuid
+          type: string
+      required:
+        - tokenId
+        - name
+      type: object
     RenameInput:
       additionalProperties: false
       properties:
@@ -4465,6 +4629,54 @@ components:
           type: string
       required:
         - name
+      type: object
+    RenamedCaptureToken:
+      properties:
+        allowDeals:
+          description: "true: a capture with it may open a deal instead of a lead"
+          type: boolean
+        businessLineId:
+          description: The one business line its captures go to
+          format: uuid
+          type: string
+        changes:
+          items:
+            $ref: "#/components/schemas/Change"
+          type: array
+        createdAt:
+          format: date-time
+          type: string
+        createdBy:
+          $ref: "#/components/schemas/Attribution"
+        expiresAt:
+          description: "When it stops working; absent: it works until revoked"
+          format: date-time
+          type: string
+        id:
+          format: uuid
+          type: string
+        lastUsedAt:
+          description: When it last authenticated a request, to within 5 minutes; absent if it never has
+          format: date-time
+          type: string
+        name:
+          type: string
+        revokedAt:
+          description: When it was revoked; absent while it is in use
+          format: date-time
+          type: string
+        tokenHint:
+          description: The token's last 4 characters, to recognise it
+          type: string
+      required:
+        - changes
+        - id
+        - businessLineId
+        - name
+        - allowDeals
+        - tokenHint
+        - createdAt
+        - createdBy
       type: object
     ReorderCustomFieldsInput:
       additionalProperties: false
@@ -4533,6 +4745,15 @@ components:
           type: string
       required:
         - email
+      type: object
+    RevokeCaptureTokenInput:
+      additionalProperties: false
+      properties:
+        tokenId:
+          format: uuid
+          type: string
+      required:
+        - tokenId
       type: object
     RevokeKeyInput:
       additionalProperties: false
@@ -4755,6 +4976,188 @@ components:
       required:
         - stage
         - pipeline
+      type: object
+    SubmitAttribution:
+      additionalProperties: false
+      properties:
+        pageUrl:
+          description: The page the form was on
+          maxLength: 1000
+          type: string
+        referrer:
+          maxLength: 1000
+          type: string
+        utmCampaign:
+          maxLength: 200
+          type: string
+        utmContent:
+          maxLength: 200
+          type: string
+        utmMedium:
+          maxLength: 200
+          type: string
+        utmSource:
+          maxLength: 200
+          type: string
+        utmTerm:
+          maxLength: 200
+          type: string
+      type: object
+    SubmitCaptureInput:
+      additionalProperties: false
+      properties:
+        attribution:
+          $ref: "#/components/schemas/SubmitAttribution"
+          description: UTM fields, page and referrer, at most 4000 bytes as JSON in all
+        businessLineId:
+          description: The line (not archived) whose inbox the lead lands in; a capture token's own line
+          format: uuid
+          type: string
+        consent:
+          $ref: "#/components/schemas/SubmitConsent"
+          description: "The consent the person gave: it raises the person's cold or inbound basis with the line to consent, never one whose status is do_not_contact. An agent may not record consent (403 forbidden)"
+        customFields:
+          additionalProperties: {}
+          description: "Custom field values by key: the lead fields (or, with deal, the deal fields) of the workspace and the line"
+          type: object
+        deal:
+          $ref: "#/components/schemas/SubmitDeal"
+          description: "A deal to open instead of a lead: a capture token needs allowDeals (403 forbidden otherwise); people and agents open deals as deal.create lets them"
+        lead:
+          $ref: "#/components/schemas/SubmitLead"
+          description: The lead to open (the default when neither lead nor deal is given)
+        organisation:
+          $ref: "#/components/schemas/SubmitOrganisation"
+          description: The organisation, matched by domain or created; a new person is linked to it
+        ownerEmail:
+          description: The email address of a member with access to the line, who owns the lead or deal and new relationships
+          maxLength: 254
+          type: string
+        person:
+          $ref: "#/components/schemas/SubmitPerson"
+          description: The person, matched by email or created; give a person, an organisation or both
+        source:
+          description: "The lead's source; absent: api"
+          enum:
+            - api
+            - manual
+            - agent
+            - import
+          type: string
+        tags:
+          description: The lead's or deal's tags
+          items:
+            type: string
+          maxItems: 50
+          type:
+            - array
+            - "null"
+      required:
+        - businessLineId
+      type: object
+    SubmitConsent:
+      additionalProperties: false
+      properties:
+        givenAt:
+          description: "When they agreed; absent: now. At most 5 minutes ahead of the server's clock"
+          format: date-time
+          type: string
+        sourceUrl:
+          description: The page they agreed on
+          maxLength: 1000
+          type: string
+        wording:
+          description: The wording the person agreed to, as shown
+          maxLength: 2000
+          minLength: 1
+          type: string
+      required:
+        - wording
+      type: object
+    SubmitDeal:
+      additionalProperties: false
+      properties:
+        currency:
+          description: "An ISO 4217 code; absent: the line's default currency"
+          pattern: ^[A-Z]{3}$
+          type: string
+        expectedCloseDate:
+          format: date
+          type: string
+        motion:
+          $ref: "#/components/schemas/Motion"
+          description: The fields of the pipeline's motion type, as deal.create takes them
+        pipelineId:
+          description: A pipeline of the line, not archived
+          format: uuid
+          type: string
+        stageId:
+          description: "A stage of the pipeline; absent: its first stage"
+          format: uuid
+          type: string
+        title:
+          description: "Absent: the person's name, else the organisation's"
+          maxLength: 200
+          type: string
+      required:
+        - pipelineId
+      type: object
+    SubmitLead:
+      additionalProperties: false
+      properties:
+        targetPipelineId:
+          description: "A pipeline of the line, not archived: where a conversion opens the deal by default"
+          format: uuid
+          type: string
+        title:
+          description: "Absent: the person's name, else the organisation's"
+          maxLength: 200
+          type: string
+      type: object
+    SubmitOrganisation:
+      additionalProperties: false
+      properties:
+        country:
+          description: ISO 3166-1 alpha-2 code, in any case
+          maxLength: 2
+          type: string
+        domain:
+          description: A web domain or address; an organisation that has it is the capture's, unchanged
+          maxLength: 253
+          type: string
+        name:
+          description: "Absent: the domain"
+          maxLength: 200
+          type: string
+      type: object
+    SubmitPerson:
+      additionalProperties: false
+      properties:
+        country:
+          description: ISO 3166-1 alpha-2 code, in any case
+          maxLength: 2
+          type: string
+        email:
+          description: One bare address. Required unless the capture names an organisation; a person who has it is the capture's, unchanged
+          maxLength: 254
+          type: string
+        firstName:
+          maxLength: 100
+          type: string
+        lastName:
+          maxLength: 100
+          type: string
+        name:
+          description: "Absent: firstName and lastName, else the email address"
+          maxLength: 200
+          type: string
+        phone:
+          maxLength: 50
+          type: string
+        title:
+          description: The person's job title
+          maxLength: 200
+          type: string
       type: object
     Target:
       additionalProperties: false
@@ -6467,6 +6870,17 @@ components:
         - version
         - createdAt
       type: object
+  securitySchemes:
+    bearer:
+      bearerFormat: crmc_…
+      description: "A token in Authorization: Bearer <token>, its kind by its prefix: commands only, never queries or sign-in. A request with an Authorization header is authenticated by it alone and needs no CSRF token. Capture tokens (crmc_…) run capture.submit alone, 60 requests a minute, up to 20 at once."
+      scheme: bearer
+      type: http
+    session:
+      description: The session cookie sign-in sets (crm_session where workspaces are served over plain HTTP). A command sent with it also needs the session's X-CSRF-Token header.
+      in: cookie
+      name: __Host-crm_session
+      type: apiKey
 info:
   description: "Every change to the CRM is a command: POST /v1/commands/<name> with the command's input as JSON. Errors are application/problem+json with a stable code."
   title: CRM API
@@ -6686,6 +7100,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
       summary: List the activities
       tags:
         - activity
@@ -6737,6 +7153,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
       summary: List the activity types
       tags:
         - activity_type
@@ -7141,9 +7559,66 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
       summary: List the business lines you may work in
       tags:
         - business_line
+  /v1/capture-tokens:
+    get:
+      description: The workspace's capture tokens, revoked and expired ones too, newest first, each with its token's last 4 characters and when it was last used (never the token). Owners and admins only.
+      operationId: capture_tokens.list
+      parameters:
+        - description: Only this business line's tokens
+          in: query
+          name: businessLine
+          schema:
+            description: Only this business line's tokens
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaptureTokensOutput"
+          description: The answer, as of now.
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: No valid credentials (unauthenticated).
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not read this (forbidden).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found).
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: A path or query parameter is invalid (invalid_input with every reason).
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      security:
+        - session: []
+      summary: List the capture tokens
+      tags:
+        - capture_token
+      x-permission: settings
   /v1/client-errors:
     post:
       description: The web app reports a failure it met, so it is logged with the server's own (at error level). Needs no session, so failures before sign-in are reported too; limited per client address.
@@ -7255,7 +7730,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -7292,12 +7767,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Complete an activity, and schedule the next one
       tags:
         - activity
@@ -7350,7 +7840,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -7387,12 +7877,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Plan an activity (or log one done)
       tags:
         - activity
@@ -7449,7 +7954,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -7486,12 +7991,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Delete an activity
       tags:
         - activity
@@ -7548,7 +8068,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -7585,12 +8105,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Reopen a done activity
       tags:
         - activity
@@ -7647,7 +8182,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -7684,12 +8219,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Restore a deleted activity
       tags:
         - activity
@@ -7746,7 +8296,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -7783,12 +8333,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Change an activity's type, subject, due day or time, duration, assignee or description
       tags:
         - activity
@@ -7845,7 +8410,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -7882,12 +8447,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Archive an activity type
       tags:
         - activity_type
@@ -7939,7 +8519,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -7976,12 +8556,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Add an activity type
       tags:
         - activity_type
@@ -8038,7 +8633,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -8075,12 +8670,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Change an activity type's label or icon
       tags:
         - activity_type
@@ -8137,7 +8747,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -8174,12 +8784,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Archive a business line
       tags:
         - business_line
@@ -8237,7 +8862,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -8274,12 +8899,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Create a business line
       tags:
         - business_line
@@ -8336,7 +8976,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -8373,12 +9013,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Restore an archived business line
       tags:
         - business_line
@@ -8435,7 +9090,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -8472,15 +9127,469 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Change a business line
       tags:
         - business_line
+      x-permission: settings
+  /v1/commands/capture.submit:
+    post:
+      description: "In one call: matches the person by email and the organisation by domain, or creates them; gives each a relationship with the line whose contact basis is never weakened (a new one inbound, or consent when consent is recorded; recorded consent raises cold and inbound to consent; a relationship whose status is do_not_contact never changes; an agent's capture gives new relationships cold, changes no existing one and may not record consent); and opens a lead in the line's inbox, or a deal (for a capture token, only when it allows deals). A person or organisation with an open lead in the line gets no second one: that lead is answered with created false. Send the form submission's id as the Idempotency-Key."
+      operationId: capture.submit
+      parameters:
+        - description: Retrying with the same key and input within 24 hours returns the first result without running the command again.
+          in: header
+          name: Idempotency-Key
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+        - description: "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid."
+          in: header
+          name: X-CSRF-Token
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmitCaptureInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Captured"
+          description: "The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key)."
+          headers:
+            Idempotent-Replayed:
+              description: true when the result was stored under the idempotency key and the command did not run again
+              schema:
+                enum:
+                  - "true"
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The request is malformed (not JSON, an unreadable body, a bad If-Match header).
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found), or a record the input names does not exist.
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken)."
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The input is larger than 1 MiB.
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is not sent as application/json.
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      security:
+        - session: []
+        - bearer: []
+      summary: Capture a lead (or a deal) with its person and organisation
+      tags:
+        - capture
+      x-permission: data
+  /v1/commands/capture_token.create:
+    post:
+      description: A token another app's backend runs capture.submit with, into one business line. The answer holds the token, shown only once; the server keeps only its SHA-256 and its last 4 characters.
+      operationId: capture_token.create
+      parameters:
+        - description: Retrying with the same key and input within 24 hours returns the first result without running the command again.
+          in: header
+          name: Idempotency-Key
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+        - description: "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid."
+          in: header
+          name: X-CSRF-Token
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCaptureTokenInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedCaptureToken"
+          description: "The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key)."
+          headers:
+            Idempotent-Replayed:
+              description: true when the result was stored under the idempotency key and the command did not run again
+              schema:
+                enum:
+                  - "true"
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The request is malformed (not JSON, an unreadable body, a bad If-Match header).
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found), or a record the input names does not exist.
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken)."
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The input is larger than 1 MiB.
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is not sent as application/json.
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      security:
+        - session: []
+        - bearer: []
+      summary: Create a capture token
+      tags:
+        - capture_token
+      x-permission: settings
+  /v1/commands/capture_token.rename:
+    post:
+      operationId: capture_token.rename
+      parameters:
+        - description: Retrying with the same key and input within 24 hours returns the first result without running the command again.
+          in: header
+          name: Idempotency-Key
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+        - description: "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid."
+          in: header
+          name: X-CSRF-Token
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RenameCaptureTokenInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RenamedCaptureToken"
+          description: "The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key)."
+          headers:
+            Idempotent-Replayed:
+              description: true when the result was stored under the idempotency key and the command did not run again
+              schema:
+                enum:
+                  - "true"
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The request is malformed (not JSON, an unreadable body, a bad If-Match header).
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found), or a record the input names does not exist.
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken)."
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The input is larger than 1 MiB.
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is not sent as application/json.
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      security:
+        - session: []
+        - bearer: []
+      summary: Rename a capture token
+      tags:
+        - capture_token
+      x-permission: settings
+  /v1/commands/capture_token.revoke:
+    post:
+      description: From now on, requests with the token are 401 unauthenticated. Revoking a revoked token changes nothing.
+      operationId: capture_token.revoke
+      parameters:
+        - description: Retrying with the same key and input within 24 hours returns the first result without running the command again.
+          in: header
+          name: Idempotency-Key
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+        - description: "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid."
+          in: header
+          name: X-CSRF-Token
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RevokeCaptureTokenInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CaptureToken"
+          description: "The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key)."
+          headers:
+            Idempotent-Replayed:
+              description: true when the result was stored under the idempotency key and the command did not run again
+              schema:
+                enum:
+                  - "true"
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The request is malformed (not JSON, an unreadable body, a bad If-Match header).
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found), or a record the input names does not exist.
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken)."
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The input is larger than 1 MiB.
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is not sent as application/json.
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      security:
+        - session: []
+        - bearer: []
+      summary: Revoke a capture token
+      tags:
+        - capture_token
       x-permission: settings
   /v1/commands/custom_field.archive:
     post:
@@ -8534,7 +9643,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -8571,12 +9680,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Archive a custom field
       tags:
         - custom_field
@@ -8633,7 +9757,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -8670,12 +9794,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Create a custom field
       tags:
         - custom_field
@@ -8727,7 +9866,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -8764,12 +9903,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Reorder the custom fields of an entity type, for the workspace or one business line
       tags:
         - custom_field
@@ -8826,7 +9980,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -8863,12 +10017,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Change a custom field's label, options or whether it is required
       tags:
         - custom_field
@@ -8925,7 +10094,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -8962,12 +10131,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Add a person to a deal, or change their role in it
       tags:
         - deal
@@ -9020,7 +10204,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -9057,12 +10241,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Create a deal
       tags:
         - deal
@@ -9119,7 +10318,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -9156,12 +10355,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Delete a deal
       tags:
         - deal
@@ -9219,7 +10433,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -9256,12 +10470,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Mark a deal lost, with a reason
       tags:
         - deal
@@ -9319,7 +10548,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -9356,12 +10585,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Move a deal to a stage, or to another place in its column
       tags:
         - deal
@@ -9418,7 +10662,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -9455,12 +10699,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Take a person off a deal
       tags:
         - deal
@@ -9517,7 +10776,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -9554,12 +10813,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Reopen a won or lost deal
       tags:
         - deal
@@ -9616,7 +10890,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -9653,12 +10927,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Restore a deleted deal
       tags:
         - deal
@@ -9715,7 +11004,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -9752,12 +11041,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Change a deal's title, organisation, owner, currency, expected close date, motion fields, tags or custom values
       tags:
         - deal
@@ -9815,7 +11119,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -9852,12 +11156,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Mark a deal won
       tags:
         - deal
@@ -9910,7 +11229,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -9947,12 +11266,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Create an ingest key for a product
       tags:
         - ingest_key
@@ -10005,7 +11339,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -10042,12 +11376,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Revoke an ingest key
       tags:
         - ingest_key
@@ -10105,7 +11454,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -10142,12 +11491,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Invite someone to the workspace
       tags:
         - invite
@@ -10205,7 +11569,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -10242,12 +11606,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Revoke an invite
       tags:
         - invite
@@ -10305,7 +11684,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -10342,12 +11721,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Convert a lead into a deal
       tags:
         - lead
@@ -10400,7 +11794,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -10437,12 +11831,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Create a lead
       tags:
         - lead
@@ -10499,7 +11908,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -10536,12 +11945,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Delete a lead
       tags:
         - lead
@@ -10599,7 +12023,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -10636,12 +12060,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Disqualify a lead
       tags:
         - lead
@@ -10699,7 +12138,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -10736,12 +12175,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Qualify a lead
       tags:
         - lead
@@ -10799,7 +12253,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -10836,12 +12290,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Reopen a disqualified lead
       tags:
         - lead
@@ -10898,7 +12367,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -10935,12 +12404,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Restore a deleted lead
       tags:
         - lead
@@ -10998,7 +12482,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -11035,12 +12519,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Set or clear a lead's score
       tags:
         - lead
@@ -11097,7 +12596,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -11134,12 +12633,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Change a lead's title, target pipeline, owner, tags or custom values
       tags:
         - lead
@@ -11196,7 +12710,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -11233,12 +12747,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Archive a lost reason
       tags:
         - lost_reason
@@ -11295,7 +12824,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -11332,12 +12861,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Add a lost reason
       tags:
         - lost_reason
@@ -11389,7 +12933,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -11426,12 +12970,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Reorder the lost reasons
       tags:
         - lost_reason
@@ -11488,7 +13047,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -11525,12 +13084,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Relabel a lost reason
       tags:
         - lost_reason
@@ -11588,7 +13162,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -11625,12 +13199,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Change a member's role and business-line access together
       tags:
         - membership
@@ -11688,7 +13277,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -11725,12 +13314,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Change a member's business-line access
       tags:
         - membership
@@ -11788,7 +13392,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -11825,12 +13429,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Change a member's role
       tags:
         - membership
@@ -11888,7 +13507,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -11925,12 +13544,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Remove a member from the workspace
       tags:
         - membership
@@ -11983,7 +13617,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -12020,12 +13654,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Write a note
       tags:
         - note
@@ -12082,7 +13731,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -12119,12 +13768,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Delete a note (its author, an owner or an admin)
       tags:
         - note
@@ -12181,7 +13845,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -12218,12 +13882,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Pin or unpin a note
       tags:
         - note
@@ -12280,7 +13959,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -12317,12 +13996,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Restore a deleted note (its author, an owner or an admin)
       tags:
         - note
@@ -12379,7 +14073,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -12416,12 +14110,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Change a note's text (its author only)
       tags:
         - note
@@ -12474,7 +14183,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -12511,12 +14220,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Create an organisation
       tags:
         - organisation
@@ -12573,7 +14297,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -12610,12 +14334,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Delete an organisation (it can be restored)
       tags:
         - organisation
@@ -12673,7 +14412,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -12710,12 +14449,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Merge one organisation into another
       tags:
         - organisation
@@ -12772,7 +14526,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -12809,12 +14563,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Restore a deleted organisation
       tags:
         - organisation
@@ -12871,7 +14640,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -12908,12 +14677,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Change an organisation's name, domains, address, country, size, industry, owner or custom values
       tags:
         - organisation
@@ -12966,7 +14750,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -13003,12 +14787,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Create a person
       tags:
         - person
@@ -13065,7 +14864,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -13102,12 +14901,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Delete a person (they can be restored)
       tags:
         - person
@@ -13164,7 +14978,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -13201,12 +15015,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Link a person to an organisation they work for, or change the link
       tags:
         - person
@@ -13264,7 +15093,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -13301,12 +15130,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Merge one person into another
       tags:
         - person
@@ -13363,7 +15207,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -13400,12 +15244,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Restore a deleted person
       tags:
         - person
@@ -13462,7 +15321,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -13499,12 +15358,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Unlink a person from an organisation
       tags:
         - person
@@ -13561,7 +15435,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -13598,12 +15472,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Change a person's name, title, emails, phones, country, owner or custom values
       tags:
         - person
@@ -13660,7 +15549,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -13697,12 +15586,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Archive a pipeline
       tags:
         - pipeline
@@ -13760,7 +15664,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -13797,12 +15701,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Create a pipeline in a business line
       tags:
         - pipeline
@@ -13859,7 +15778,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -13896,12 +15815,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Rename a pipeline
       tags:
         - pipeline
@@ -13958,7 +15892,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -13995,12 +15929,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Archive a product
       tags:
         - product
@@ -14057,7 +16006,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -14094,12 +16043,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Create a product in a business line
       tags:
         - product
@@ -14156,7 +16120,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -14193,12 +16157,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Rename a product
       tags:
         - product
@@ -14251,7 +16230,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -14288,12 +16267,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Add people and organisations to a prospect list
       tags:
         - prospect_list
@@ -14350,7 +16344,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -14387,12 +16381,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Archive a prospect list
       tags:
         - prospect_list
@@ -14445,7 +16454,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -14482,12 +16491,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Create a prospect list
       tags:
         - prospect_list
@@ -14540,7 +16564,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -14577,12 +16601,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Remove members from a prospect list
       tags:
         - prospect_list
@@ -14635,7 +16674,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -14672,12 +16711,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Set the status of members of a prospect list
       tags:
         - prospect_list
@@ -14734,7 +16788,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -14771,12 +16825,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Unarchive a prospect list
       tags:
         - prospect_list
@@ -14833,7 +16902,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -14870,12 +16939,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Change a prospect list's name, description, channel or owner
       tags:
         - prospect_list
@@ -14927,7 +17011,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -14964,12 +17048,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Add a person or organisation to a business line
       tags:
         - relationship
@@ -15026,7 +17125,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -15063,12 +17162,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Take a person or organisation out of a business line
       tags:
         - relationship
@@ -15125,7 +17239,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -15162,12 +17276,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Change a relationship's status, contact basis, owner, tags or custom values
       tags:
         - relationship
@@ -15224,7 +17353,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -15261,12 +17390,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Add a stage at the end of a pipeline
       tags:
         - stage
@@ -15324,7 +17468,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -15361,12 +17505,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Delete a stage
       tags:
         - stage
@@ -15423,7 +17582,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -15460,12 +17619,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Reorder a pipeline's stages
       tags:
         - stage
@@ -15522,7 +17696,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -15559,12 +17733,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Change a stage
       tags:
         - stage
@@ -15617,7 +17806,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -15654,12 +17843,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Log an outbound touch
       tags:
         - touch
@@ -15717,7 +17921,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -15754,12 +17958,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Choose your language
       tags:
         - user
@@ -15816,7 +18035,7 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: No valid credentials.
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
         "403":
           content:
             application/problem+json:
@@ -15853,12 +18072,27 @@ paths:
               schema:
                 $ref: "#/components/schemas/ValidationProblem"
           description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
         "500":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
+        - bearer: []
       summary: Rename the workspace
       tags:
         - workspace
@@ -15898,6 +18132,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
       summary: List the currencies
       tags:
         - currency
@@ -15968,6 +18204,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
       summary: List the custom fields
       tags:
         - custom_field
@@ -16104,6 +18342,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
       summary: List the deals
       tags:
         - deal
@@ -16164,6 +18404,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
       summary: Show a deal
       tags:
         - deal
@@ -16202,6 +18444,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
       summary: List the open invites
       tags:
         - invite
@@ -16339,6 +18583,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
       summary: List the leads
       tags:
         - lead
@@ -16377,6 +18623,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
       summary: Count the leads by business line and status
       tags:
         - lead
@@ -16430,6 +18678,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
       summary: Show a lead
       tags:
         - lead
@@ -16481,6 +18731,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
       summary: List the lost reasons
       tags:
         - lost_reason
@@ -16519,6 +18771,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
       summary: List the members
       tags:
         - membership
@@ -16629,6 +18883,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
       summary: List the organisations
       tags:
         - organisation
@@ -16682,6 +18938,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
       summary: Show an organisation
       tags:
         - organisation
@@ -16792,6 +19050,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
       summary: List the people
       tags:
         - person
@@ -16845,6 +19105,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
       summary: Show a person
       tags:
         - person
@@ -16903,6 +19165,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
       summary: List the pipelines with their stages
       tags:
         - pipeline
@@ -17003,6 +19267,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
       summary: Show a pipeline's board
       tags:
         - pipeline
@@ -17061,6 +19327,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
       summary: List the products
       tags:
         - product
@@ -17114,6 +19382,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
       summary: List a product's ingest keys
       tags:
         - ingest_key
@@ -17173,6 +19443,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
       summary: List the prospect lists
       tags:
         - prospect_list
@@ -17255,6 +19527,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
       summary: List a prospect list's members
       tags:
         - prospect_list
@@ -17333,6 +19607,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
       summary: Report the open pipeline
       tags:
         - report
@@ -17387,6 +19663,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
       summary: Search people, organisations, deals and leads
       tags:
         - search
@@ -17476,6 +19754,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
       summary: Show a record's timeline
       tags:
         - timeline
@@ -17535,6 +19815,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+      security:
+        - session: []
       summary: Show your day
       tags:
         - activity

@@ -256,3 +256,120 @@ GET /v1/pipelines/{id}/board added the new `integration` enum value to the `stag
 GET /v1/timeline added the new `integration` enum value to the `items/items/activity/createdBy/kind` response property for the response status `200` (shared schema: `Attribution`, also at `planned/items/createdBy/kind`, `items/items/activity/doneBy/kind` and 3 more)
 GET /v1/timeline added the new `integration` enum value to the `items/items/actor/kind` response property for the response status `200`
 GET /v1/today added the new `integration` enum value to the `dealsWithoutNextActivity/items/createdBy/kind` response property for the response status `200` (shared schema: `Attribution`, also at `rottingDeals/items/createdBy/kind`, `overdue/items/createdBy/kind` and 3 more)
+# Accepted on 2026-12-15 by decision "The API contract declares its security schemes": every command and
+# query now declares the credentials it always required. Remove once that change is the base of every check.
+GET /v1/activities the endpoint no longer allows anonymous access and now only accepts `session`
+GET /v1/activity-types the endpoint no longer allows anonymous access and now only accepts `session`
+GET /v1/business-lines the endpoint no longer allows anonymous access and now only accepts `session`
+POST /v1/commands/activity.complete the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/activity.create the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/activity.delete the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/activity.reopen the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/activity.restore the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/activity.update the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/activity_type.archive the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/activity_type.create the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/activity_type.update the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/business_line.archive the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/business_line.create the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/business_line.restore the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/business_line.update the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/custom_field.archive the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/custom_field.create the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/custom_field.reorder the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/custom_field.update the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/deal.add_person the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/deal.create the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/deal.delete the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/deal.lose the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/deal.move the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/deal.remove_person the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/deal.reopen the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/deal.restore the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/deal.update the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/deal.win the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/ingest_key.create the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/ingest_key.revoke the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/invite.create the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/invite.revoke the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/lead.convert the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/lead.create the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/lead.delete the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/lead.disqualify the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/lead.qualify the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/lead.reopen the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/lead.restore the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/lead.set_score the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/lead.update the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/lost_reason.archive the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/lost_reason.create the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/lost_reason.reorder the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/lost_reason.update the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/membership.change the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/membership.change_access the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/membership.change_role the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/membership.remove the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/note.create the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/note.delete the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/note.pin the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/note.restore the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/note.update the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/organisation.create the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/organisation.delete the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/organisation.merge the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/organisation.restore the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/organisation.update the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/person.create the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/person.delete the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/person.link_organisation the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/person.merge the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/person.restore the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/person.unlink_organisation the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/person.update the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/pipeline.archive the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/pipeline.create the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/pipeline.update the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/product.archive the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/product.create the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/product.update the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/prospect_list.add_members the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/prospect_list.archive the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/prospect_list.create the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/prospect_list.remove_members the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/prospect_list.set_member_status the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/prospect_list.unarchive the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/prospect_list.update the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/relationship.create the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/relationship.delete the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/relationship.update the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/stage.create the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/stage.delete the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/stage.reorder the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/stage.update the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/touch.log the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/user.set_locale the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+POST /v1/commands/workspace.rename the endpoint no longer allows anonymous access and now only accepts `session | bearer`
+GET /v1/currencies the endpoint no longer allows anonymous access and now only accepts `session`
+GET /v1/custom-fields the endpoint no longer allows anonymous access and now only accepts `session`
+GET /v1/deals the endpoint no longer allows anonymous access and now only accepts `session`
+GET /v1/deals/{id} the endpoint no longer allows anonymous access and now only accepts `session`
+GET /v1/invites the endpoint no longer allows anonymous access and now only accepts `session`
+GET /v1/leads the endpoint no longer allows anonymous access and now only accepts `session`
+GET /v1/leads/counts the endpoint no longer allows anonymous access and now only accepts `session`
+GET /v1/leads/{id} the endpoint no longer allows anonymous access and now only accepts `session`
+GET /v1/lost-reasons the endpoint no longer allows anonymous access and now only accepts `session`
+GET /v1/members the endpoint no longer allows anonymous access and now only accepts `session`
+GET /v1/organisations the endpoint no longer allows anonymous access and now only accepts `session`
+GET /v1/organisations/{id} the endpoint no longer allows anonymous access and now only accepts `session`
+GET /v1/people the endpoint no longer allows anonymous access and now only accepts `session`
+GET /v1/people/{id} the endpoint no longer allows anonymous access and now only accepts `session`
+GET /v1/pipelines the endpoint no longer allows anonymous access and now only accepts `session`
+GET /v1/pipelines/{id}/board the endpoint no longer allows anonymous access and now only accepts `session`
+GET /v1/products the endpoint no longer allows anonymous access and now only accepts `session`
+GET /v1/products/{id}/ingest-keys the endpoint no longer allows anonymous access and now only accepts `session`
+GET /v1/prospect-lists the endpoint no longer allows anonymous access and now only accepts `session`
+GET /v1/prospect-lists/{id}/members the endpoint no longer allows anonymous access and now only accepts `session`
+GET /v1/reports/pipeline the endpoint no longer allows anonymous access and now only accepts `session`
+GET /v1/search the endpoint no longer allows anonymous access and now only accepts `session`
+GET /v1/timeline the endpoint no longer allows anonymous access and now only accepts `session`
+GET /v1/today the endpoint no longer allows anonymous access and now only accepts `session`

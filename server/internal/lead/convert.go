@@ -103,7 +103,7 @@ func convert(ctx context.Context, tx command.Tx, actor *command.Actor, in Conver
 	if err != nil {
 		return ConvertedLead{}, nil, err
 	}
-	return ConvertedLead{UpdatedLead: out, Deal: d}, dedupe(append(leadRefs, refs...)), nil
+	return ConvertedLead{UpdatedLead: out, Deal: d}, command.DedupeRefs(append(leadRefs, refs...)), nil
 }
 
 // conversionPipeline is the pipeline a conversion opens the deal in: the one asked for, else the
@@ -127,22 +127,4 @@ func conversionPipeline(ctx context.Context, tx command.Tx, actor *command.Actor
 		return uuid.Nil, fmt.Errorf("read the line's first pipeline: %w", err)
 	}
 	return p.ID, nil
-}
-
-// dedupe is refs without repeats (the same type and id), in their first order.
-func dedupe(refs []command.EntityRef) []command.EntityRef {
-	type key struct {
-		typ string
-		id  uuid.UUID
-	}
-	seen := map[key]bool{}
-	out := refs[:0:0]
-	for _, r := range refs {
-		k := key{r.Type, r.ID}
-		if !seen[k] {
-			seen[k] = true
-			out = append(out, r)
-		}
-	}
-	return out
 }

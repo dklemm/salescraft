@@ -233,6 +233,12 @@ func defaultTitle(ctx context.Context, tx command.Tx, actor *command.Actor, pers
 // pipelineOf is a pipeline of the line, not archived: another line's is lead_pipeline_other_line, one
 // the actor may not see or none pipeline_not_found.
 func pipelineOf(ctx context.Context, tx command.Tx, actor *command.Actor, line, id uuid.UUID) error {
+	return PipelineOfLine(ctx, tx, actor, line, id, ErrPipelineOtherLine)
+}
+
+// PipelineOfLine refuses a pipeline that is not one of the line's, not archived: another line's is
+// otherLine, one the actor may not see or none pipeline_not_found, an archived one pipeline_archived.
+func PipelineOfLine(ctx context.Context, tx command.Tx, actor *command.Actor, line, id uuid.UUID, otherLine *command.Error) error {
 	p, err := tx.Q.GetPipeline(ctx, db.GetPipelineParams{WorkspaceID: actor.Workspace, ID: id})
 	switch {
 	case errors.Is(err, pgx.ErrNoRows) || (err == nil && !actor.CanAccessLine(p.BusinessLineID)):
@@ -240,7 +246,7 @@ func pipelineOf(ctx context.Context, tx command.Tx, actor *command.Actor, line, 
 	case err != nil:
 		return fmt.Errorf("read the pipeline: %w", err)
 	case p.BusinessLineID != line:
-		return ErrPipelineOtherLine
+		return otherLine
 	case p.ArchivedAt != nil:
 		return pipeline.ErrPipelineArchived
 	}

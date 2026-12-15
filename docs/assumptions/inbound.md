@@ -441,4 +441,102 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Different market terms
   - [ ] Other:
 
+- [ ] **A68. What does a second capture into a person's open lead change on that lead?** — built (task inbound/04 · server/internal/capture/submit.go (repeatChanges, openLead); docs/SPEC.md R-3.9.3)
+  The proposal says the repeat capture 'adds attribution to the timeline and returns that lead' but not whether the lead's own fields (attribution, consent, tags, custom fields) change.
+  - [x] Nothing on the lead; the capture's event names it and lists the attribution and consent it brought as changes from null, so the lead's timeline shows them _(recommended, built)_
+  - [ ] Overwrite the lead's attribution with the latest touch
+  - [ ] Keep a list of all touches on the lead
+  - [ ] Other:
+
+- [ ] **A69. Does a capture of an organisation without a person find the organisation's open lead?** — built (task inbound/04 · server/internal/capture/submit.go (openLeadOf); docs/SPEC.md R-3.9.3)
+  The dedupe rule in the proposal names only a person who has an open lead.
+  - [x] Yes: the organisation's newest open lead without a person is answered (created false) _(recommended, built)_
+  - [ ] No: every organisation-only capture opens a new lead
+  - [ ] Other:
+
+- [ ] **A70. Does a capture with `deal` look for an existing open deal?** — built (task inbound/04 · server/internal/capture/submit.go (openDeal))
+  The proposal's dedupe rule covers leads only; Idempotency-Key still prevents duplicates from retries.
+  - [x] No: it always opens a new deal _(recommended, built)_
+  - [ ] Answer an open deal of the person in the same pipeline instead
+  - [ ] Other:
+
+- [ ] **A71. What contact basis does the organisation's relationship get when the person gave consent?** — built (task inbound/04 · server/internal/capture/basis.go, submit.go (relate); docs/SPEC.md R-3.9.4)
+  Q5/a5 says consent gives `consent`, but not whose relationship that applies to when both a person and an organisation are captured.
+  - [x] inbound (consent is a person's), under the same never-weaken rule _(recommended, built)_
+  - [ ] consent, like the person's
+  - [ ] Other:
+
+- [ ] **A72. What basis does an agent's capture give?** — built (task inbound/04 · server/internal/capture/basis.go (MergeBasis); docs/SPEC.md R-3.9.4)
+  capture.submit is open to agents, but crm-core refuses agents any basis other than cold (contact.ErrAgentWarmsContact).
+  - [x] cold for new relationships, and no existing basis is raised (agents never set another basis) _(recommended, built)_
+  - [ ] inbound or consent like any capture
+  - [ ] Refuse agent captures that would warm a contact
+  - [ ] Other:
+
+- [ ] **A73. Which values does capture's `source` accept?** — built (task inbound/04 · server/internal/capture/submit.go (SubmitCaptureInput.Source); docs/SPEC.md R-3.9.3)
+  The proposal says 'source (default api)' while the lead's source is a closed enum that includes ingest, which is reserved for product ingest.
+  - [x] api (default), manual, agent, import; never ingest _(recommended, built)_
+  - [ ] api only
+  - [ ] Free text, separate from the lead's source enum
+  - [ ] Other:
+
+- [ ] **A74. What is a captured person's name when the form gives none?** — built (task inbound/04 · server/internal/capture/submit.go (SubmitPerson.name))
+  person.create requires a name, while the capture input makes email the only required person field.
+  - [x] name, else 'firstName lastName', else the email address _(recommended, built)_
+  - [ ] Refuse a person without a name
+  - [ ] Other:
+
+- [ ] **A75. Does a lead capture create relationships with the line?** — built (task inbound/04 · server/internal/capture/submit.go (relate))
+  lead.create creates no relationship (assumption a39), but Q5's contact basis is a relationship's field.
+  - [x] Yes, for the person and the organisation, status prospect, so the contact basis rule has something to apply to _(recommended, built)_
+  - [ ] No, as lead.create (a39): only on conversion
+  - [ ] Other:
+
+- [ ] **A76. What does capture.submit answer?** — built (task inbound/04 · server/internal/capture/submit.go (Captured))
+  A token that matches an existing person by email could otherwise read that person's CRM data.
+  - [x] Ids only (created, leadId or dealId, personId, organisationId, changes), so a token learns nothing about the records it matched _(recommended, built)_
+  - [ ] The full lead with its person and organisation
+  - [ ] Other:
+
+- [ ] **A77. Does ownerEmail also own the new relationships?** — built (task inbound/04 · server/internal/capture/submit.go (relate))
+  The proposal names an owner for the capture without saying which records it applies to.
+  - [x] Yes: the lead or deal and the new relationships _(recommended, built)_
+  - [ ] Only the lead or deal
+  - [ ] Other:
+
+- [ ] **A78. May an agent's capture record consent on the lead?** — built (server/internal/capture/submit.go:524)
+  Review (ai): R-3.9.4 says an agent's capture gives new relationships cold and changes no existing one, because agents never set another basis. consentOf still stores the agent's consent (wording, givenAt, sourceUrl) on the lead (TestSubmitByAnAgent passes Consent and only checks the basis). The lead page and API then show 'the consent it was captured with' as GDPR Art. 7(1) evidence, although an untrusted agent wrote it, possibly from text found in an email. The spec does not say whether an agent may record consent at all.
+  - [x] Refuse a capture with consent from an agent (403 forbidden, detail 'agents cannot record consent'). This is the more restrictive option, it matches agents never setting another basis, and it can be loosened later. Add a test and mark the spec as assumed. _(recommended, built)_
+  - [ ] Store it as now: the agent's consent is kept on the lead, and the basis stays cold
+  - [ ] Refuse a capture with consent from an agent (403 forbidden with a detail: agents cannot record consent)
+  - [ ] Accept the capture but drop the consent from an agent, and say so in the answer
+  - [ ] Other:
+  <!-- review: {"file": "server/internal/capture/submit.go", "lens": "ai", "title": "May an agent's capture record consent on the lead?", "unit": "server-inbound"} -->
+
+- [ ] **A79. Is a consent givenAt in the future, or far in the past, accepted?** — built (server/internal/capture/submit.go:591)
+  Review (behaviour): consentOf takes any givenAt the caller sends. A form backend with a wrong clock, or a token holder, can record consent given in 2030, or backdated years, and the lead keeps it as evidence of when consent was given (GDPR Art. 7(1)). The spec says only 'givenAt, else now'. There is a precedent for logged times: touch.log's occurredAt is at most 5 minutes in the future (docs/assumptions/inbound.md, A30).
+  - [x] Refuse a givenAt more than 5 minutes in the future with 422 invalid_input and accept any past time, as touch.log does for occurredAt. Test it and mark the spec as assumed. _(recommended, built)_
+  - [ ] Accept any time (current behaviour)
+  - [ ] Refuse a givenAt more than 5 minutes in the future (422 invalid_input), any past time accepted
+  - [ ] Refuse a future givenAt and one older than a set age
+  - [ ] Other:
+  <!-- review: {"file": "server/internal/capture/submit.go", "lens": "behaviour", "title": "Is a consent givenAt in the future, or far in the past, accepted?", "unit": "server-inbound"} -->
+
+- [ ] **A80. Where is the consent of a capture that opens a deal kept?** — built (server/internal/capture/submit.go:333)
+  Review (behaviour): R-3.9.3 says consent is 'kept on the lead with when and where it was given, so consent can be shown'. With deal instead of lead, no lead exists. The person's relationship is raised to consent, but the wording, givenAt and sourceUrl survive only in the event's raw arguments, with givenAt unresolved when absent. The deal, person and relationship views show no consent record. The basis now says 'consent' with no visible evidence behind it.
+  - [x] Return the event's changes with the resolved consent (wording, givenAt resolved to now, sourceUrl) on the deal path too, as the repeat-lead path does, so the timeline shows it. List it as an assumption, and propose a consent record on the relationship as a follow-up. _(recommended, built)_
+  - [ ] Keep it as now: in the event arguments only
+  - [ ] Record it on the relationship or the person (a consent record) for both paths
+  - [ ] Refuse consent together with deal (422 invalid_input) until a home exists
+  - [ ] Other:
+  <!-- review: {"file": "server/internal/capture/submit.go", "lens": "behaviour", "title": "Where is the consent of a capture that opens a deal kept?", "unit": "server-inbound"} -->
+
+- [ ] **A81. crm_capture_total counts an idempotent replay as another 'created' (or 'existing') capture, although nothing ran** — built (server/internal/app/capture.go:59)
+  Review (behaviour): R-3.9.3 tells form backends to send the submission id as the Idempotency-Key, so retries are expected. A replay returns Result{Replayed: true, Output: capture.Captured{Created: true}}, and captureResult labels it 'created', defined in its comment as 'a lead or a deal was opened', although the replay opened nothing. Each retry of one form submission inflates the created count. R-3.9.6 lists only created/existing/refused/failed and says nothing about replays, so the right label is not settled.
+  - [x] Count replays under a new label, result="replayed" (res.Replayed), and add it to R-3.9.6, so dashboards of opened leads stay true and retries stay visible. Add a test case with Replayed: true. _(recommended, built)_
+  - [ ] Count replays under their original label (current behaviour)
+  - [ ] Skip replays: do not count them at all
+  - [ ] Other:
+  <!-- review: {"file": "server/internal/app/capture.go", "lens": "behaviour", "title": "crm_capture_total counts an idempotent replay as another 'created' (or 'existing') capture, although nothing ran", "unit": "server-core"} -->
+
 ## Settled

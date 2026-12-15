@@ -59,6 +59,22 @@ type BusinessLine struct {
 	ArchivedAt      *time.Time
 }
 
+type CaptureToken struct {
+	WorkspaceID    uuid.UUID
+	ID             uuid.UUID
+	BusinessLineID uuid.UUID
+	Name           string
+	AllowDeals     bool
+	TokenHash      []byte
+	TokenHint      string
+	CreatedByKind  string
+	CreatedByID    *uuid.UUID
+	CreatedAt      time.Time
+	ExpiresAt      *time.Time
+	RevokedAt      *time.Time
+	LastUsedAt     *time.Time
+}
+
 type CustomFieldDef struct {
 	WorkspaceID    uuid.UUID
 	ID             uuid.UUID

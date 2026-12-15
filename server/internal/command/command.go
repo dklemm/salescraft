@@ -38,6 +38,24 @@ func InLine(typ string, id, line uuid.UUID) EntityRef {
 	return EntityRef{Type: typ, ID: id, BusinessLine: &line}
 }
 
+// DedupeRefs is refs without repeats (the same type and id), in their first order.
+func DedupeRefs(refs []EntityRef) []EntityRef {
+	type key struct {
+		typ string
+		id  uuid.UUID
+	}
+	seen := map[key]bool{}
+	out := refs[:0:0]
+	for _, r := range refs {
+		k := key{r.Type, r.ID}
+		if !seen[k] {
+			seen[k] = true
+			out = append(out, r)
+		}
+	}
+	return out
+}
+
 // Change is one field an update changed, from and to its values as the API shows them. Update
 // commands answer their changes, and the event keeps them, so the audit trail says what changed.
 type Change struct {

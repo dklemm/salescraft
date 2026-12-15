@@ -63,7 +63,7 @@ a test, as the proposal that builds an area writes them down; until then section
 | Billing, delete the workspace | ✓ | | | never |
 | Users, memberships, roles, line access | ✓ | ✓ | | never |
 | Agents, their credentials and policies | ✓ | ✓ | | never |
-| Workspace settings, business lines, products, ingest keys, pipelines, stages, custom fields | ✓ | ✓ | | never |
+| Workspace settings, business lines, products, ingest keys, capture tokens, pipelines, stages, custom fields | ✓ | ✓ | | never |
 | Outreach rules, mark a country verified | ✓ | ✓ | | never |
 | Work with CRM data (people, organisations, leads, deals, activities, notes, lists) in lines they can access | ✓ | ✓ | ✓ | per policy |
 | Override a denied outreach command, with a reason | ✓ | ✓ | ✓ | never |
@@ -463,7 +463,7 @@ The motion type decides a deal's fields, how its value is computed, and how it i
   `status`, `source`, `pql` (`true`: the PQLs only; `false`: the others), `owner`, `person`,
   `organisation`, `q` (part of the title, the person's or the organisation's name, whatever the case)
   and `deleted` (`true`: the deleted ones too, as the other lists do) (assumed 2026-12-15, not confirmed;
-  docs/assumptions/inbound.md). `GET /v1/leads/counts` (`{counts}`) answers per line the
+  docs/assumptions/inbound.md#a46, #a47, #a51, #a53). `GET /v1/leads/counts` (`{counts}`) answers per line the
   reader may see the leads in use by status and the new PQLs (`newPql`), for the inbox's badges.
   `GET /v1/leads/{id}` answers one lead, deleted or not, with its person and organisation (name, main
   email or domain, whether deleted), score and who set it, PQL flag, rules and score, disqualification,
@@ -699,15 +699,100 @@ through. Every update answers the field and `changes`, which its event keeps, as
 ### 3.9 Inbound and capture
 
 - Leads are created manually, from CSV import, or through the API/MCP (e.g. an agent processing a mailbox).
-- **Capture:** one idempotent API command, `capture`, lets another app (a signup form's backend, Zapier, a
+- **Capture:** one idempotent API command, `capture.submit`, lets another app (a signup form's backend, Zapier, a
   script) do in a single call:
   - match or create the Person and Organisation (by email and domain);
   - create a **Lead** in a business line's inbox, optionally with a target pipeline, **or** a **Deal**
     directly in a given pipeline and stage;
   - set custom fields, tags, owner, source and attribution (e.g. UTM parameters, page URL);
   - optionally record consent (wording, timestamp), which sets the contact basis to `consent`.
-- Capture authenticates with a scoped API token (e.g. allowed only to `capture` into one business line),
+- Capture authenticates with a scoped API token (allowed only to `capture.submit` into one business line),
   so it runs from a server, never a browser.
+
+**Rules** (package `server/internal/capture`; tests in `server/internal/capture/*_test.go`,
+`server/internal/httpapi/bearer_test.go`, `server/internal/app/capture_test.go`):
+
+- **R-3.9.1 Capture tokens** (permission `settings`, owners and admins; assumed 2026-12-14, not
+  confirmed; docs/assumptions/inbound.md#a2): `capture_token.create` (`name` 1–100, `businessLineId` a
+  line not archived, `allowDeals`, `expiresAt` in the future or absent) answers the token's record (`id`,
+  `businessLineId`, `name`, `allowDeals`, `tokenHint`, `createdAt`, `createdBy`, `expiresAt`) and, this
+  once, its `token`: `crmc_` and 43 base64url characters (256 random bits), so secret scanners
+  recognise it. The database keeps the token's SHA-256 and its last 4 characters (`tokenHint`) only;
+  the event and the idempotency result keep the record without the token, so a replay leaves it out. A
+  token works until it is revoked, or until `expiresAt` when one is given (assumed 2026-12-14, not
+  confirmed; docs/assumptions/inbound.md#a3). `capture_token.revoke` (`tokenId`) revokes it for good
+  (revoking a revoked token changes nothing); `capture_token.rename` (`tokenId`, `name`) renames it,
+  revoked or not; an unknown token is `404 capture_token_not_found`. `GET /v1/capture-tokens`
+  (`{captureTokens}`, `businessLine` to narrow; owners and admins only) lists them, revoked and expired
+  ones too, newest first, with `tokenHint`, `revokedAt` and `lastUsedAt` (written at most every 5
+  minutes), never the token. Tokens are revoked, never deleted.
+- **R-3.9.2 Bearer requests.** Commands (`POST /v1/commands/<name>`) also take `Authorization: Bearer
+  <token>` on the workspace's host. A request with an `Authorization` header is authenticated by that
+  token alone: by its prefix (`crmc_` for capture tokens), looked up by its SHA-256 in the request's
+  workspace; a malformed header, an unknown prefix, and a token unknown in this workspace, revoked or
+  expired are all `401 unauthenticated`, one answer for each. A bearer request needs no CSRF token and
+  is never authenticated by its cookies. A capture token runs as the actor kind `integration` (§2): its
+  id the token's, its one line the token's, its scope `capture.submit` alone, so any other command is
+  `403 forbidden` and another line `403 business_line_forbidden` (assumed 2026-12-14, not confirmed;
+  docs/assumptions/inbound.md#a1). Queries and sign-in take the session cookie only. A token may send 60
+  requests a minute, up to 20 at once (a token bucket, kept in crmd's memory); over it the answer is
+  `429 too_many_attempts` with `Retry-After` in seconds; only tokens that verify count, so no one
+  without the token uses it up. The token never reaches a log line, a span or a metric label: the actor
+  id (the token's id) does. The API contract declares both as security schemes: `session` (the cookie)
+  on every command and query, `bearer` (with capture tokens' prefix and rate) on every command.
+- **R-3.9.3 `capture.submit`** (permission `data`: a capture token, and people and agents too, as a
+  convenience over the lead and person commands) does in one transaction with one event:
+  `businessLineId` (a line the caller may work in, not archived); `person` (`email`, required unless
+  `organisation` is given; `name`, else `firstName` and `lastName`, else the email; `phone`, `title`,
+  `country`) matched by email or created as `person.create` does; `organisation` (`name`, else the
+  domain; `domain`, `country`) matched by domain or created as `organisation.create` does, a new person
+  linked to it; then `lead` (`targetPipelineId`, a pipeline of the line, `title`, else the person's
+  name, else the organisation's) or `deal` (`pipelineId`, `stageId`, `title`, `currency`,
+  `expectedCloseDate`, `motion`, as `deal.create` takes them; the person a participant), not both
+  (`422 invalid_input`); a lead when neither is given. A deal needs a token created with `allowDeals`
+  (`403 forbidden` otherwise; people and agents open deals as `deal.create` lets them; assumed
+  2026-12-14, not confirmed; docs/assumptions/inbound.md#a4). A pipeline of another line is `422
+  capture_pipeline_other_line` (for a token, whose one line it is not, `404 pipeline_not_found`).
+  `tags`, `customFields` (the lead fields, or with `deal` the deal fields, of the workspace and the
+  line), `ownerEmail` (a member with access to the line, who owns the lead or deal and the new
+  relationships; else `422 owner_not_member` or `422 owner_no_line_access`), `source` (`api`, the
+  default, `manual`, `agent` or `import`; never `ingest`; assumed 2026-12-15, not confirmed;
+  docs/assumptions/inbound.md#a73), `attribution` (`utmSource`, `utmMedium`, `utmCampaign`, `utmTerm`,
+  `utmContent` up to 200 characters, `pageUrl`, `referrer` up to 1000; at most 4000 bytes as JSON) and
+  `consent` (`wording` 1–2000, `givenAt`, else now, `sourceUrl` up to 1000; kept on the lead with when
+  and where it was given, so consent can be shown, GDPR Art. 7(1)). `person.name` and `title` are up to
+  200 characters, `firstName` and `lastName` up to 100, `phone` up to 50. A `givenAt` more than 5
+  minutes ahead of the server's clock is `422 invalid_input`, any earlier one is kept as given; an
+  agent's capture with `consent` is `403 forbidden` ("agents cannot record consent"); a capture that
+  opens a deal answers its consent (`givenAt` resolved) in `changes`, from `null`, so the deal's
+  timeline shows it (each assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a78, #a79, #a80). The answer is ids only (`created`, `leadId`
+  or `dealId`, `personId`, `organisationId`, `changes`), so a token learns nothing of the records it
+  matched. It is idempotent by the `Idempotency-Key` header (send the form submission's id): the same
+  key and input answer the first result and write nothing. A person (or, captured without one, an
+  organisation) who has an open lead (`new` or `qualified`, not deleted) in the line gets no second one:
+  that lead is answered with `created: false`, unchanged, and the capture's event names it, its
+  `changes` holding the attribution and consent it brought (from `null`), so the lead's timeline shows
+  them (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a68, #a69); captures of one subject at the
+  same moment take turns, so they open one lead. A lead it opens has the source given and the token
+  (actor `integration`) as its creator.
+- **R-3.9.4 Contact basis** (docs/assumptions/inbound.md#a5): the person and the organisation each get
+  a relationship with the line, status `prospect`, when they have none in use: the person's basis is
+  `consent` when consent is recorded, else `inbound`; the organisation's is `inbound` (consent is a
+  person's; assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a71). An existing basis is never
+  weakened, in the order `cold` < `inbound` < `referral`, `consent`, `existing_customer`: recorded
+  consent raises `cold` and `inbound` to `consent`, otherwise only `cold` is raised, to `inbound`. A
+  relationship whose status is `do_not_contact` is never changed. An agent's capture gives new
+  relationships `cold` and changes no existing one, since agents never set another basis (§2; assumed
+  2026-12-15, not confirmed; docs/assumptions/inbound.md#a72). The rule is a pure function
+  (`capture.MergeBasis`), property-tested.
+- **R-3.9.5** The capture tokens table is a tenant table (migration 17): the app role may change a
+  token's name, `revoked_at` and `last_used_at` only, never its hash, line or deal allowance, and may
+  delete none.
+- **R-3.9.6 Observability:** commands run in the layer's spans; `crm_capture_total{result}` counts the
+  runs of `capture.submit` over REST: `created`, `existing` (an open lead answered), `refused` (an
+  expected outcome), `failed`, and `replayed` (an idempotent replay, which opened nothing; assumed
+  2026-12-15, not confirmed; docs/assumptions/inbound.md#a81). Refusals and rate limits are expected outcomes, never logged at error
+  level.
 
 ### 3.10 Product-led ingest
 
@@ -1379,7 +1464,8 @@ so open source, open core or closed all remain possible.
   (`session.create`, `session.revoke`, `invite.accept`, `password_reset.request`, `password.set`, run by
   the auth service as the person concerned; never by agents), and no event holds a password, a hash or
   a token.
-- API tokens: shown once, stored hashed, scoped, with expiry and revocation.
+- API tokens: shown once, stored hashed, scoped, with expiry and revocation. Capture tokens are the first
+  (R-3.9.1, R-3.9.2), on a bearer authenticator other tokens join by their prefix.
 - Rate limits per user and per agent.
 - Every request authorised in the command layer (role, line access, agent policy, outreach rules).
 - Ingest: HMAC signatures, a replay window, keys per product whose secrets are derived from
@@ -1421,7 +1507,8 @@ so open source, open core or closed all remain possible.
   limit (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a42). A failed sign-in is an
   expected outcome, never an error log.
 - **R-4.5.8** A cookie-authenticated request that changes something (any method but GET, HEAD and
-  OPTIONS) needs the session's CSRF token in the `X-CSRF-Token` header (`403 csrf_token_invalid`). The
+  OPTIONS) needs the session's CSRF token in the `X-CSRF-Token` header (`403 csrf_token_invalid`); a
+  bearer request (R-3.9.2) needs none and is never authenticated by its cookies. The
   token is a signed double-submit token: an HMAC of the session under `CRM_SESSION_KEY`, also in the
   CSRF cookie the page reads (`__Host-crm_csrf`, or `crm_csrf` over `http://`).
 - **R-4.5.9** The workspace of a request is the subdomain of `CRM_BASE_DOMAIN` (any case, any port), or
@@ -2018,7 +2105,7 @@ Modelled on Pipedrive:
   outreach rule that denied a command).
 - **REST shape:** every command is `POST /v1/commands/<name>` (e.g. `/v1/commands/workspace.rename`)
   with its input as the JSON body and its output as the `200` body; queries are resource-style
-  `GET` routes under `/v1` (`/v1/members`, `/v1/business-lines`, `/v1/invites`, §2, `/v1/currencies`, §4.4, `/v1/people`, `/v1/organisations`, R-3.3.6, `/v1/deals`, `/v1/pipelines/{id}/board`, R-3.6.8, `/v1/activity-types`, R-3.7.1, `/v1/today`, R-3.7.8, `/v1/timeline`, R-3.7.9, `/v1/activities`, R-3.7.10, `/v1/search`, R-3.3.9, `/v1/leads`, `/v1/leads/counts`, `/v1/leads/{id}`, R-3.5.6, `/v1/products/{id}/ingest-keys`, R-3.10.1). Commands
+  `GET` routes under `/v1` (`/v1/members`, `/v1/business-lines`, `/v1/invites`, §2, `/v1/currencies`, §4.4, `/v1/people`, `/v1/organisations`, R-3.3.6, `/v1/deals`, `/v1/pipelines/{id}/board`, R-3.6.8, `/v1/activity-types`, R-3.7.1, `/v1/today`, R-3.7.8, `/v1/timeline`, R-3.7.9, `/v1/activities`, R-3.7.10, `/v1/search`, R-3.3.9, `/v1/leads`, `/v1/leads/counts`, `/v1/leads/{id}`, R-3.5.6, `/v1/products/{id}/ingest-keys`, R-3.10.1, `/v1/capture-tokens`, R-3.9.1). Commands
   needing the permission `operator` or `ingest` have no REST route and are not in the contract; product
   events come in through `POST /ingest/v1/events` (R-3.10.3), outside `/v1`, versioned on its own.
   A query's input is its path parameters (a record's id: `/v1/<things>/{id}`) and query parameters, each
@@ -2034,7 +2121,7 @@ Modelled on Pipedrive:
   command registry and the queries; an operation that needs a permission names it in `x-permission`,
   and one every member may call (the members and business-line lists) has none. Each operation is
   tagged with its resource as the command names give it (`membership`, `business_line`, `invite`,
-  `product`, `pipeline`, `stage`, `lost_reason`, `custom_field`, `person`, `organisation`, `relationship`, `deal`, `ingest_key`; the ingest endpoint `ingest`); a
+  `product`, `pipeline`, `stage`, `lost_reason`, `custom_field`, `person`, `organisation`, `relationship`, `deal`, `ingest_key`, `capture_token`, `capture`; the ingest endpoint `ingest`); a
   resource no command changes is tagged with its own name in the singular (`currency`).
 - **Problem body:** `type` (`about:blank`), `title` (the status text), `status`, `code`, `detail` (for
   a person; omitted when there is nothing to say), `traceId`. Statuses and codes:
@@ -2042,14 +2129,14 @@ Modelled on Pipedrive:
   | Status | When | Codes |
   |---|---|---|
   | 400 | malformed request | `malformed_json`, `invalid_if_match`, `unreadable_body` |
-  | 401 | no valid credentials | `unauthenticated`, `invalid_credentials` (sign-in), `ingest_signature_invalid`, `ingest_timestamp_out_of_window` (ingest, R-3.10.3) |
+  | 401 | no valid credentials | `unauthenticated` (also a bearer token that is malformed, unknown, revoked or expired, R-3.9.2), `invalid_credentials` (sign-in), `ingest_signature_invalid`, `ingest_timestamp_out_of_window` (ingest, R-3.10.3) |
   | 403 | refused by authorisation | `forbidden` (role or agent denylist), `business_line_forbidden`, `csrf_token_invalid` |
-  | 404 | a record the input names does not exist | per command (`<thing>_not_found`: `membership_not_found`, `business_line_not_found`, `workspace_not_found`, `invite_not_found`, `product_not_found`, `pipeline_not_found`, `stage_not_found`, `lost_reason_not_found`, `custom_field_not_found`, `person_not_found`, `organisation_not_found`, `relationship_not_found`, `deal_not_found`, `activity_type_not_found`, `activity_not_found`, `note_not_found`, `ingest_key_not_found`), `password_link_invalid` |
+  | 404 | a record the input names does not exist | per command (`<thing>_not_found`: `membership_not_found`, `business_line_not_found`, `workspace_not_found`, `invite_not_found`, `product_not_found`, `pipeline_not_found`, `stage_not_found`, `lost_reason_not_found`, `custom_field_not_found`, `person_not_found`, `organisation_not_found`, `relationship_not_found`, `deal_not_found`, `activity_type_not_found`, `activity_not_found`, `note_not_found`, `ingest_key_not_found`, `capture_token_not_found`), `password_link_invalid` |
   | 409 | conflict | `version_conflict`, `idempotency_key_reused`, `last_owner`, `business_line_name_taken`, `workspace_slug_taken`, `already_member`, `invite_accepted`, `invite_revoked`, `invite_expired`, `business_line_archived`, `product_name_taken`, `product_archived`, `pipeline_name_taken`, `pipeline_archived`, `stage_name_taken`, `stage_has_deals`, `lost_reason_label_taken`, `lost_reason_archived`, `custom_field_key_taken`, `custom_field_label_taken`, `custom_field_archived`, `person_deleted`, `person_email_taken`, `person_merged`, `organisation_deleted`, `organisation_domain_taken`, `organisation_merged`, `relationship_exists`, `deal_deleted`, `deal_closed`, `activity_type_key_taken`, `activity_type_label_taken`, `activity_type_archived`, `activity_deleted`, `note_deleted`, `ingest_key_limit`, `ingest_not_configured` |
   | 413 | input over 1 MiB | `body_too_large` |
   | 415 | the body is not sent as JSON (`application/json` or `application/*+json`) | `unsupported_media_type` |
-  | 422 | invalid input | `invalid_input` (with `errors: [{location, message}]`, every reason), `invalid_idempotency_key`, per command (`access_fixed_for_role`, `unknown_currency`, `owner_not_member`, `owner_no_line_access`, `pipeline_motion_mismatch`, `amount_out_of_range`) |
-  | 429 | too many attempts | `too_many_attempts` (sign-in, invite acceptance, password set; R-4.5.7), `ingest_rate_limited` (R-3.10.3) |
+  | 422 | invalid input | `invalid_input` (with `errors: [{location, message}]`, every reason), `invalid_idempotency_key`, per command (`access_fixed_for_role`, `unknown_currency`, `owner_not_member`, `owner_no_line_access`, `pipeline_motion_mismatch`, `amount_out_of_range`, `capture_pipeline_other_line`) |
+  | 429 | too many attempts | `too_many_attempts` (sign-in, invite acceptance, password set; R-4.5.7; a bearer token over its rate, R-3.9.2), `ingest_rate_limited` (R-3.10.3) |
   | 499 | the client abandoned the request (closed the connection) before the answer, and the work was cancelled with it | none: no body is written; the status is for the trace, metrics and access log; a debug record, never an error log |
   | 500 | the server failed | `internal` (no detail; logged once at error level with the trace id) |
   | 503 | the server cannot do this now | `not_ready` (`/readyz`), `ingest_unavailable` (R-3.10.2) |

@@ -157,6 +157,16 @@ var fixtures = map[string]fixture{
 			return err
 		},
 	},
+	"capture_tokens": {
+		parents: lineParent,
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			_, err := q.CreateCaptureToken(ctx, db.CreateCaptureTokenParams{
+				WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), BusinessLineID: p["business_lines"], Name: "Form",
+				TokenHash: randomHash(), TokenHint: "abcd", CreatedByKind: "system",
+			})
+			return err
+		},
+	},
 	"pipelines": {
 		parents: lineParent,
 		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
@@ -754,7 +764,7 @@ func TestTenantIsolation(t *testing.T) {
 	tables := tenantTables(t, d)
 	// Tables the app role may update only some columns of are still probed for cross-tenant updates
 	// (has_table_privilege does not see a column grant): workspace A cannot revoke B's ingest keys.
-	for name, cols := range map[string][]string{"ingest_keys": {"revoked_at", "last_used_at"}} {
+	for name, cols := range map[string][]string{"ingest_keys": {"revoked_at", "last_used_at"}, "capture_tokens": {"name", "revoked_at", "last_used_at"}} {
 		if col := updatableColumn(t, d, table{name: name, key: "workspace_id"}); !slices.Contains(cols, col) {
 			t.Errorf("%s: probed through column %q, want one of %v", name, col, cols)
 		}

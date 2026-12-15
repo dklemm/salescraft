@@ -202,6 +202,7 @@ func describeQuery(api huma.API, q *Query) (*huma.Operation, []queryParam) {
 		Summary:     q.Summary,
 		Description: q.Description,
 		Tags:        []string{q.Tag},
+		Security:    []map[string][]string{{SecuritySession: {}}},
 		Responses: map[string]*huma.Response{
 			"200": {
 				Description: "The answer, as of now.",

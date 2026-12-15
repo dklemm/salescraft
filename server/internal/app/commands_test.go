@@ -70,6 +70,7 @@ func TestCommandsHoldTheWorkspaceCommands(t *testing.T) {
 		"activity.complete", "activity.create", "activity.delete", "activity.reopen", "activity.restore", "activity.update",
 		"activity_type.archive", "activity_type.create", "activity_type.update",
 		"business_line.archive", "business_line.create", "business_line.restore", "business_line.update",
+		"capture.submit", "capture_token.create", "capture_token.rename", "capture_token.revoke",
 		"custom_field.archive", "custom_field.create", "custom_field.reorder", "custom_field.update",
 		"deal.add_person", "deal.create", "deal.delete", "deal.lose", "deal.move", "deal.remove_person",
 		"deal.reopen", "deal.restore", "deal.update", "deal.win",

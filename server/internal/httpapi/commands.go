@@ -19,6 +19,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
+	"github.com/chaordic-io/crm/server/internal/auth"
 	"github.com/chaordic-io/crm/server/internal/command"
 	"github.com/chaordic-io/crm/server/internal/money"
 )
@@ -55,6 +56,13 @@ func Unauthenticated(*http.Request) (command.Actor, error) {
 	return command.Actor{}, command.ErrUnauthenticated
 }
 
+// The security schemes of the OpenAPI document: the session cookie (commands and queries) and a bearer
+// token (commands only; docs/SPEC.md R-3.9.2).
+const (
+	SecuritySession = "session"
+	SecurityBearer  = "bearer"
+)
+
 // newAPI is the huma API on the router, with the OpenAPI document's metadata and none of huma's own
 // routes (docs, schemas, the spec): the spec is committed as api/openapi.yaml.
 func newAPI(r chi.Router) huma.API {
@@ -63,6 +71,18 @@ func newAPI(r chi.Router) huma.API {
 		"input as JSON. Errors are application/problem+json with a stable code."
 	cfg.OpenAPIPath, cfg.DocsPath, cfg.SchemasPath = "", "", ""
 	cfg.CreateHooks = nil // no $schema links in bodies: the API's bodies are exactly the schemas below
+	cfg.Components.SecuritySchemes = map[string]*huma.SecurityScheme{
+		SecuritySession: {
+			Type: "apiKey", In: "cookie", Name: auth.Cookies{Secure: true}.SessionName(),
+			Description: "The session cookie sign-in sets (" + auth.Cookies{}.SessionName() + " where workspaces are served over plain HTTP). " +
+				"A command sent with it also needs the session's X-CSRF-Token header.",
+		},
+		SecurityBearer: {
+			Type: "http", Scheme: "bearer",
+			Description: "A token in Authorization: Bearer <token>, its kind by its prefix: commands only, never queries or sign-in. " +
+				"A request with an Authorization header is authenticated by it alone and needs no CSRF token.",
+		},
+	}
 	cfg.Components.Schemas.RegisterTypeAlias(reflect.TypeFor[uuid.UUID](), reflect.TypeFor[uuidString]())
 	cfg.Components.Schemas.RegisterTypeAlias(reflect.TypeFor[money.Decimal](), reflect.TypeFor[decimalString]())
 	cfg.Components.Schemas.RegisterTypeAlias(reflect.TypeFor[money.Code](), reflect.TypeFor[currencyCode]())
@@ -140,13 +160,13 @@ func Exposed(c command.Command) bool {
 }
 
 // Mount exposes every command of the runner's registry that REST exposes (Exposed) on the router.
-func Mount(r chi.Router, run Runner, auth Authenticator, logger *slog.Logger) {
+func Mount(r chi.Router, run Runner, authn Authenticator, logger *slog.Logger) {
 	api := newAPI(r)
 	for _, c := range run.Registry().All() {
 		if !Exposed(c) {
 			continue
 		}
-		h := &commandHandler{cmd: c, run: run, auth: auth, log: logger, registry: api.OpenAPI().Components.Schemas}
+		h := &commandHandler{cmd: c, run: run, auth: authn, log: logger, registry: api.OpenAPI().Components.Schemas}
 		op := describe(api, c)
 		h.schema = op.RequestBody.Content["application/json"].Schema
 		api.Adapter().Handle(op, func(ctx huma.Context) {
@@ -191,6 +211,7 @@ func describe(api huma.API, c command.Command) *huma.Operation {
 		Description: info.Description,
 		Tags:        []string{info.Name[:strings.IndexByte(info.Name, '.')]},
 		Extensions:  map[string]any{"x-permission": string(info.Permission)},
+		Security:    []map[string][]string{{SecuritySession: {}}, {SecurityBearer: {}}},
 		Parameters:  commandParams(c),
 		RequestBody: &huma.RequestBody{Required: true, Content: map[string]*huma.MediaType{
 			"application/json": {Schema: reg.Schema(c.InputType(), true, "")},
@@ -205,7 +226,7 @@ func describe(api huma.API, c command.Command) *huma.Operation {
 				Content: map[string]*huma.MediaType{"application/json": {Schema: reg.Schema(c.OutputType(), true, "")}},
 			},
 			"400": problem("The request is malformed (not JSON, an unreadable body, a bad If-Match header)."),
-			"401": problem("No valid credentials."),
+			"401": problem("No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."),
 			"403": problem("The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid)."),
 			"404": problem("The host names no workspace (workspace_not_found), or a record the input names does not exist."),
 			"409": problem("A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken)."),
@@ -214,11 +235,21 @@ func describe(api huma.API, c command.Command) *huma.Operation {
 			"422": {Description: "The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).", Content: map[string]*huma.MediaType{
 				ProblemContentType: {Schema: reg.Schema(reflect.TypeFor[ValidationProblem](), true, "")},
 			}},
+			"429": tooManyRequests(problem),
 			"500": problem("The server failed."),
 		},
 	}
 	api.OpenAPI().AddOperation(op)
 	return op
+}
+
+// tooManyRequests is the 429 of a command: a bearer token over its rate (R-3.9.2), with Retry-After.
+func tooManyRequests(problem func(string) *huma.Response) *huma.Response {
+	r := problem("More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.")
+	r.Headers = map[string]*huma.Param{
+		"Retry-After": {Description: "Seconds to wait before retrying.", Schema: &huma.Schema{Type: huma.TypeInteger, Minimum: new(1.0)}},
+	}
+	return r
 }
 
 func ptr[T any](v T) *T { return &v }
@@ -438,6 +469,9 @@ func WriteError(w http.ResponseWriter, r *http.Request, logger *slog.Logger, msg
 
 // writeErrorFor is writeError with the place a refusal by the input's own rules is reported at.
 func writeErrorFor(w http.ResponseWriter, r *http.Request, at inputRefusal, logger *slog.Logger, msg string, err error, attrs ...any) {
+	if secs, ok := retryAfterSeconds(err); ok {
+		w.Header().Set("Retry-After", secs)
+	}
 	if e, ok := errors.AsType[*command.Error](err); ok {
 		status := statusOf(e.Kind)
 		if e.Kind == command.KindInvalid && e.Code == command.CodeInvalidInput {
