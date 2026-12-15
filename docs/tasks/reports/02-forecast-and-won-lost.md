@@ -2,7 +2,7 @@
 title: Forecast and won/lost
 proposal: docs/proposals/reports.md
 status: ready                # draft | ready | building | built | blocked | dropped
-owns: [server/internal/report/, server/internal/store/, server/internal/app/, api/, web/src/api/generated/, docs/SPEC.md] # the paths this task changes; nobody else edits them meanwhile
+owns: [server/internal/httpapi/, server/internal/report/, server/internal/store/, server/internal/app/, api/, web/src/api/generated/, docs/SPEC.md] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [reports/01]     # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 spec: []                     # the docs/SPEC.md section(s)
@@ -29,6 +29,11 @@ features). Every write is a command; every tenant table has RLS and an isolation
 units + currency; national rules are data; 12 locales written for their market. Check every new
 dependency (maintained, licence allowed, pinned). Keep `make check` green; never weaken lint or lower
 coverage thresholds.
+
+Also (left from reports/01, docs/assumptions/reports.md#a9): a report query past its timeout answers
+`503 report_timeout` (proposal §3, the error table), not `500 internal`: map the report reader's
+ErrTimeout in server/internal/httpapi, logged once at error level, with a test at the HTTP level (inject a
+shorter timeout so the test is fast). Settle a9 to the built behaviour in the spec.
 
 ## Tests
 
