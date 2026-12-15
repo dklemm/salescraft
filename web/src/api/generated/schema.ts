@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/ingest/v1/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send a product's events
+         * @description Sent by the product's backend, signed with one of the product's ingest keys: X-CRM-Signature is v1=hex(HMAC-SHA256(secret, X-CRM-Timestamp + "." + raw body)), the timestamp within 5 minutes of the server's time. Each event is recorded on its own (as the command ingest.record), so one invalid event does not fail the others; an event whose id was sent before is a duplicate and changes nothing. At most 600 requests a minute per key.
+         */
+        post: operations["ingest.events"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/activities": {
         parameters: {
             query?: never;
@@ -678,6 +698,46 @@ export interface paths {
          * @description An open deal only (409 deal_closed for a won or lost one: reopen it first). It leaves the board.
          */
         post: operations["deal.win"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/ingest_key.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create an ingest key for a product
+         * @description A key the product's backend signs its events with (POST /ingest/v1/events). The answer holds the key's secret, shown only once. A product has at most two keys in use, so one is rotated without a gap.
+         */
+        post: operations["ingest_key.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/ingest_key.revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke an ingest key
+         * @description From now on, requests signed with the key are refused. Revoking a revoked key changes nothing.
+         */
+        post: operations["ingest_key.revoke"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1720,6 +1780,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/products/{id}/ingest-keys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a product's ingest keys
+         * @description The product's ingest keys, revoked ones too, newest first, each with the last 4 characters of its secret and when it was last used (never the secret). Owners and admins only.
+         */
+        get: operations["ingest_keys.list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/search": {
         parameters: {
             query?: never;
@@ -2289,6 +2369,12 @@ export interface components {
             /** @description Surrounding spaces are dropped */
             title: string;
         };
+        CreateKeyInput: {
+            /** @description What the key is for, e.g. Production; surrounding spaces are dropped. */
+            name: string;
+            /** Format: uuid */
+            productId: string;
+        };
         CreateLostReasonInput: {
             /** @description Unique among the reasons in use, whatever its case; surrounding spaces are dropped. */
             label: string;
@@ -2437,6 +2523,32 @@ export interface components {
              * @description The default chance, in percent, that a deal in this stage is won
              */
             winProbability: number;
+        };
+        CreatedSigningKey: {
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: uuid
+             * @description The key's id: the X-CRM-Key-Id header of the requests it signs
+             */
+            id: string;
+            /**
+             * Format: date-time
+             * @description When the key last signed a request, to within 5 minutes; absent if it never has
+             */
+            lastUsedAt?: string;
+            name: string;
+            /** Format: uuid */
+            productId: string;
+            /**
+             * Format: date-time
+             * @description When the key was revoked; absent while it is in use
+             */
+            revokedAt?: string;
+            /** @description The key's signing secret (crmi_ and 43 characters), shown only in this answer: store it in the product's backend now. A replay under the Idempotency-Key leaves it out. */
+            secret?: string;
+            /** @description The last 4 characters of the key's secret, to recognise it */
+            secretHint: string;
         };
         CurrenciesOutput: {
             currencies: components["schemas"]["Currency"][];
@@ -2644,11 +2756,48 @@ export interface components {
             /** Format: uuid */
             id: string;
         };
+        EventBatch: {
+            /** @description The events, 1 to 100; each is recorded on its own, so one invalid event does not fail the others */
+            events: components["schemas"]["ProductEvent"][];
+        };
+        EventProblem: {
+            /** @description Stable, machine-readable error code (invalid_input, or ingest.record's own) */
+            code: string;
+            /** @description What is wrong with the event, for a person */
+            detail?: string;
+        };
+        EventResult: {
+            /** @description The event's id as sent (empty when it sent none that is a string) */
+            id: string;
+            /**
+             * Format: uuid
+             * @description The lead the event went to (created only)
+             */
+            leadId?: string;
+            /**
+             * Format: uuid
+             * @description The person the event is about (created only)
+             */
+            personId?: string;
+            /** @description Why the event was not recorded (invalid only) */
+            problem?: components["schemas"]["EventProblem"];
+            /**
+             * @description created: recorded; duplicate: an event with this id was recorded before, nothing changed; invalid: not recorded, see problem
+             * @enum {string}
+             */
+            status: "created" | "duplicate" | "invalid";
+        };
+        EventResults: {
+            results: components["schemas"]["EventResult"][];
+        };
         FieldError: {
             /** @description Where in the request, e.g. body.name */
             location: string;
             /** @description What is wrong there */
             message: string;
+        };
+        IngestKeysOutput: {
+            ingestKeys: components["schemas"]["SigningKey"][];
         };
         Invite: {
             access: components["schemas"]["Access"];
@@ -3477,6 +3626,41 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        ProductEvent: {
+            /** @description The product's own id of the event, no control characters; an event with an id sent before is a duplicate and changes nothing */
+            id: string;
+            /**
+             * Format: date-time
+             * @description When it happened, RFC 3339
+             */
+            occurredAt: string;
+            /** @description The user's organisation, if the product knows it: at least its name or its domain */
+            organisation?: components["schemas"]["ProductOrganisation"];
+            /** @description The event's properties: a JSON object of at most 16 KiB */
+            properties?: {
+                [key: string]: unknown;
+            };
+            /** @description signup, activated, usage, trial_started, trial_ending, subscribed, cancelled, or a custom type of the product's */
+            type: string;
+            user: components["schemas"]["ProductUser"];
+        };
+        /** @description The organisation of an event's user: at least its name or its domain (an organisation with neither is refused as invalid_input). */
+        ProductOrganisation: {
+            /** @description An assigned ISO 3166-1 alpha-2 code in capitals, e.g. CH */
+            country?: string;
+            /** @description The organisation's web domain, e.g. example.com: the bare domain, not a web address */
+            domain?: string;
+            /** @description The organisation's name, not blank, no control characters */
+            name?: string;
+        };
+        ProductUser: {
+            /** @description The user's email address: one bare address such as ada@example.com, no display name or angle brackets */
+            email: string;
+            /** @description The product's own id of the user, no control characters, which finds the person again after their email changes */
+            externalId: string;
+            /** @description The user's name, no control characters */
+            name?: string;
+        };
         ProductsOutput: {
             products: components["schemas"]["Product"][];
         };
@@ -3570,6 +3754,10 @@ export interface components {
         ResetRequestInput: {
             email: string;
         };
+        RevokeKeyInput: {
+            /** Format: uuid */
+            keyId: string;
+        };
         SearchOutput: {
             deals: components["schemas"]["DealHit"][];
             organisations: components["schemas"]["OrganisationHit"][];
@@ -3587,6 +3775,30 @@ export interface components {
             password: string;
             /** @description The token from the reset or set-password link (#token=…). */
             token: string;
+        };
+        SigningKey: {
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: uuid
+             * @description The key's id: the X-CRM-Key-Id header of the requests it signs
+             */
+            id: string;
+            /**
+             * Format: date-time
+             * @description When the key last signed a request, to within 5 minutes; absent if it never has
+             */
+            lastUsedAt?: string;
+            name: string;
+            /** Format: uuid */
+            productId: string;
+            /**
+             * Format: date-time
+             * @description When the key was revoked; absent while it is in use
+             */
+            revokedAt?: string;
+            /** @description The last 4 characters of the key's secret, to recognise it */
+            secretHint: string;
         };
         Stage: {
             /** Format: uuid */
@@ -4429,6 +4641,120 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "ingest.events": {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description The id of the ingest key that signed the request. */
+                "X-CRM-Key-Id": string;
+                /** @description When the request was signed, in Unix seconds. */
+                "X-CRM-Timestamp": string;
+                /** @description v1=<64 hex digits>; several, separated by commas, are allowed. */
+                "X-CRM-Signature": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EventBatch"];
+            };
+        };
+        responses: {
+            /** @description What became of each event, in the order sent. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EventResults"];
+                };
+            };
+            /** @description The body is not a JSON object (malformed_json) or could not be read (unreadable_body). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The request is not signed by an ingest key in use in this workspace (ingest_signature_invalid: also for an unknown or revoked key), or its timestamp is more than 5 minutes from the server's time (ingest_timestamp_out_of_window). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is larger than 1 MiB (body_too_large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json (unsupported_media_type). */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not {"events": [...]} with 1 to 100 events (invalid_input). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More than 600 requests in a minute with this key (ingest_rate_limited); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying: 60. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Product ingest is not available on this server (ingest_unavailable): its operator has not set CRM_INGEST_KEY, or this server does not record product events yet. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     "activities.list": {
         parameters: {
             query?: {
@@ -8197,6 +8523,230 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UpdatedDeal"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "ingest_key.create": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateKeyInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedSigningKey"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "ingest_key.revoke": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevokeKeyInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SigningKey"];
                 };
             };
             /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
@@ -14022,6 +14572,74 @@ export interface operations {
                 };
             };
             /** @description The host names no workspace (workspace_not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A path or query parameter is invalid (invalid_input with every reason). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "ingest_keys.list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The record's id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer, as of now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngestKeysOutput"];
+                };
+            };
+            /** @description No valid credentials (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not read this (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or the record the path names does not exist or is hidden from you (<thing>_not_found). */
             404: {
                 headers: {
                     [name: string]: unknown;

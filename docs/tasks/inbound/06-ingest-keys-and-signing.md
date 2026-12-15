@@ -1,13 +1,19 @@
 ---
 title: Ingest keys and signing
 proposal: docs/proposals/inbound.md
-status: ready                # draft | ready | building | built | blocked | dropped
-owns: [server/internal/ingest/, server/internal/config/, server/internal/httpapi/, server/migrations/, server/internal/store/, server/internal/app/, api/, deploy/, docs/SPEC.md] # the paths this task changes; nobody else edits them meanwhile
+status: built                # draft | ready | building | built | blocked | dropped
+owns: [web/src/api/generated/, server/cmd/crmd/, server/internal/activity/, server/internal/contact/, server/internal/ingest/, server/internal/config/, server/internal/httpapi/, server/migrations/, server/internal/store/, server/internal/app/, api/, deploy/, docs/SPEC.md] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [inbound/01]     # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 spec: []                     # the docs/SPEC.md section(s)
 acceptance: [server/internal/ingest/signature_test.go, server/internal/ingest/endpoint_test.go, server/internal/config/config_test.go] # the tests or spec rules that show it works
 tracker:                     # the issue in the team's tracker, if any (e.g. LIN-412)
+started: '2026-12-15T12:55:29.345Z'
+base: 758d386d0004a1a6e936720c6f6b20ef82ae21a8
+built: '2026-12-15T13:30:40.921Z'
+built-tree: f257ae830e5a146b690c2838619a50c1a2fc9326
+units: [api-contract, infra, server-core, server-crm, server-inbound, server-store, web]
+blocked-by:
 ---
 
 ## Brief
@@ -42,3 +48,24 @@ Plus the tests docs/proposals/inbound.md §5 assigns to this step.
 
 <!-- Filled in while building: conventions taken without asking, and each assumption made where the
 spec was silent (its item in docs/assumptions/), so they can be confirmed or changed. -->
+
+- Builds on docs/assumptions/inbound.md#a1 (integration principals) and #a6 (secrets derived from
+  `CRM_INGEST_KEY`); SPEC §3.10 R-3.10.1 to R-3.10.5, §4.5, §4.6, §5.3.
+- Migration 00013: `ingest_keys` (salt, hint, creator, revoked/last used; the app role updates only
+  `revoked_at` and `last_used_at`, never deletes); isolation fixture; constraint test.
+- `server/internal/ingest`: `Secrets` (HKDF-SHA256, `crypto/hkdf`), `Sign`/`Verify`/`ParseSignatures`/
+  `ParseTimestamp`, `DecodeBatch`/`DecodeEvent`, `ingest_key.create`/`ingest_key.revoke`, `Reader.Keys`,
+  and the endpoint (`Endpoint`, `Describe`). The contract of `ingest.record` (`RecordInput`,
+  `RecordOutput`, `ErrDuplicateEvent`) is fixed here; step 07 builds its handler (decision
+  2026-12-15-the-ingest-endpoint-is-an-adapter-in-package-ingest-ingest-r.md).
+- `httpapi.Exposed`: REST never routes commands needing `ingest` or `operator`; `httpapi.SpecWith`
+  adds the ingest operation to `api/openapi.yaml`.
+- `app.WithIngest(store, secrets)` turns ingest on for `app.Commands` and `App.MountAPI`. **Not wired in
+  `crmd serve` yet** (`server/cmd/crmd/main.go` is outside this task's paths): until then ingest is off
+  in the binary, which is also what an unset `CRM_INGEST_KEY` does.
+- Assumptions made where the spec was silent (to be listed in docs/assumptions/inbound.md):
+  `CRM_INGEST_KEY` optional, ingest off without it (marked #a22); event validation rules (#a23); the
+  rate limit counts only requests whose signature matches (#a24); a key of an archived product still
+  signs (#a25).
+- Not done here: `web/src/api/generated/schema.ts` must be regenerated (`make gen`) for the new
+  operations; `web/` is outside this task's paths.

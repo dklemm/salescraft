@@ -39,6 +39,8 @@ Not kept here: each branch's work file says who works on it, its roadmap item an
 - Client error reporting endpoint (E9) not built; the web app only shows the trace ID.
 - CI image job and `make check` on GitHub not yet run; Caddy TLS with the DNS challenge untested.
 - `make smoke` backup step printed `read unixpacket ... connection reset by peer` from `compose exec -T postgres pg_restore --list < dump` (exit 0) since demo data made the dump larger; investigate (scripts/backup.sh, rootless Docker stdin attach).
+- `web/src/features/contacts/People.test.tsx` "creates a person and opens their page" failed once under load (vitest --coverage beside `make e2e`, during design-system/13); not reproduced in 7 runs. Find the cause (likely a findBy timeout).
+- All 12 locales' message chunks load at startup (split, not lazy); loading only the active locale needs web/src/i18n/ (design-system/13's decision notes it).
 - GO-2026-6094 (cel-go, via sqlc/oasdiff in server/tools): unreachable; upgrade the tools module.
 
 ## How to resume

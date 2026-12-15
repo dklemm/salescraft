@@ -3,6 +3,7 @@
 package config
 
 import (
+	"crypto/hmac"
 	"encoding/base64"
 	"errors"
 	"fmt"
@@ -25,6 +26,7 @@ const (
 	EnvPublicURL       = "CRM_PUBLIC_URL"
 	EnvSMTPURL         = "CRM_SMTP_URL"
 	EnvSessionKey      = "CRM_SESSION_KEY"
+	EnvIngestKey       = "CRM_INGEST_KEY"
 	EnvOTLPEndpoint    = "OTEL_EXPORTER_OTLP_ENDPOINT"
 )
 
@@ -34,10 +36,13 @@ const DefaultHTTPAddr = ":8080"
 // MinSessionKeyBytes is the shortest session key accepted, after base64 decoding.
 const MinSessionKeyBytes = 32
 
+// MinIngestKeyBytes is the shortest ingest key accepted, after base64 decoding.
+const MinIngestKeyBytes = 32
+
 const redacted = "[REDACTED]"
 
 // Config is crmd's validated configuration. Its String, GoString and LogValue forms never contain a
-// secret; the secrets are reachable only through SecretURL.Reveal and SessionKey.Bytes.
+// secret; the secrets are reachable only through SecretURL.Reveal and SecretKey.Bytes.
 type Config struct {
 	// HTTPAddr is the address the HTTP server listens on (host:port).
 	HTTPAddr string
@@ -57,6 +62,10 @@ type Config struct {
 	SMTPURL SecretURL
 	// SessionKey signs session and CSRF tokens.
 	SessionKey SessionKey
+	// IngestKey is what the signing secrets of the products' ingest keys are derived from (docs/SPEC.md
+	// §3.10). Unset (IsSet false), product ingest is off: no ingest key can be created and the ingest
+	// endpoint answers 503 (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a22).
+	IngestKey SecretKey
 	// OTLPEndpoint is the OpenTelemetry collector's base URL; unset means telemetry is not exported.
 	OTLPEndpoint SecretURL
 }
@@ -104,6 +113,9 @@ func Load(getenv func(string) string) (Config, error) {
 
 	if cfg.SessionKey, reason = parseSessionKey(getenv(EnvSessionKey)); reason != "" {
 		fail(EnvSessionKey, reason)
+	}
+	if cfg.IngestKey, reason = parseIngestKey(getenv(EnvIngestKey), cfg.SessionKey); reason != "" {
+		fail(EnvIngestKey, reason)
 	}
 
 	if cfg.OTLPEndpoint, reason = parseURL(getenv(EnvOTLPEndpoint), false, "http", "https"); reason != "" {
@@ -277,6 +289,7 @@ func (c *Config) fields() []slog.Attr {
 		slog.String("public_url", c.PublicURL),
 		slog.String("smtp_url", c.SMTPURL.String()),
 		slog.String("session_key", c.SessionKey.String()),
+		slog.String("ingest_key", c.IngestKey.String()),
 		slog.String("otlp_endpoint", c.OTLPEndpoint.String()),
 	}
 }
@@ -324,16 +337,23 @@ func (s SecretURL) GoString() string { return s.String() }
 // LogValue is the redacted form.
 func (s SecretURL) LogValue() slog.Value { return slog.StringValue(s.String()) }
 
-// SessionKey is the secret key for sessions and CSRF tokens.
-type SessionKey struct {
+// SecretKey is a secret key of random bytes from the configuration (the session key, the ingest key).
+// Its printed and logged forms never show it.
+type SecretKey struct {
 	b []byte
 }
 
+// SessionKey is the secret key for sessions and CSRF tokens.
+type SessionKey = SecretKey
+
+// IsSet reports whether the key was configured.
+func (k SecretKey) IsSet() bool { return len(k.b) > 0 }
+
 // Bytes returns the key. Never log it.
-func (k SessionKey) Bytes() []byte { return k.b }
+func (k SecretKey) Bytes() []byte { return k.b }
 
 // String never shows the key.
-func (k SessionKey) String() string {
+func (k SecretKey) String() string {
 	if len(k.b) == 0 {
 		return ""
 	}
@@ -341,10 +361,10 @@ func (k SessionKey) String() string {
 }
 
 // GoString keeps %#v from printing the key.
-func (k SessionKey) GoString() string { return k.String() }
+func (k SecretKey) GoString() string { return k.String() }
 
 // LogValue is the redacted form.
-func (k SessionKey) LogValue() slog.Value { return slog.StringValue(k.String()) }
+func (k SecretKey) LogValue() slog.Value { return slog.StringValue(k.String()) }
 
 // The reasons below never include the value: these variables can hold secrets.
 func parseURL(raw string, required bool, schemes ...string) (_ SecretURL, reason string) {
@@ -406,15 +426,36 @@ func parseSessionKey(raw string) (_ SessionKey, reason string) {
 	if raw == "" {
 		return SessionKey{}, fmt.Sprintf("is required (at least %d random bytes, base64-encoded; e.g. `openssl rand -base64 32`)", MinSessionKeyBytes)
 	}
+	return parseKey(raw, MinSessionKeyBytes)
+}
+
+// parseIngestKey reads CRM_INGEST_KEY: optional, at least MinIngestKeyBytes random bytes in base64 like
+// the session key, and never the session key itself, so that signing everyone out (rotating the
+// session key) never breaks the products' ingest, and one leaked key is not both
+// (docs/assumptions/inbound.md#a6).
+func parseIngestKey(raw string, session SessionKey) (_ SecretKey, reason string) {
+	if raw == "" {
+		return SecretKey{}, ""
+	}
+	k, reason := parseKey(raw, MinIngestKeyBytes)
+	if reason == "" && session.IsSet() && hmac.Equal(k.b, session.b) {
+		return SecretKey{}, "must not be the same key as " + EnvSessionKey + " (e.g. `openssl rand -base64 32` for each)"
+	}
+	return k, reason
+}
+
+// parseKey reads a key of at least minBytes random bytes, base64-encoded (standard or URL alphabet,
+// padded or not). The reasons never include the value.
+func parseKey(raw string, minBytes int) (_ SecretKey, reason string) {
 	for _, enc := range []*base64.Encoding{base64.StdEncoding, base64.RawStdEncoding, base64.URLEncoding, base64.RawURLEncoding} {
 		if b, err := enc.DecodeString(raw); err == nil {
-			if len(b) < MinSessionKeyBytes {
-				return SessionKey{}, fmt.Sprintf("is too short: needs at least %d bytes after base64 decoding", MinSessionKeyBytes)
+			if len(b) < minBytes {
+				return SecretKey{}, fmt.Sprintf("is too short: needs at least %d bytes after base64 decoding", minBytes)
 			}
-			return SessionKey{b: b}, ""
+			return SecretKey{b: b}, ""
 		}
 	}
-	return SessionKey{}, "is not base64"
+	return SecretKey{}, "is not base64"
 }
 
 func checkListenAddr(addr string) string {

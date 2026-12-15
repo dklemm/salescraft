@@ -124,6 +124,10 @@ func TestLoadErrors(t *testing.T) {
 		{"session key missing", config.EnvSessionKey, "", "is required"},
 		{"session key not base64", config.EnvSessionKey, "not base64 !!", "is not base64"},
 		{"session key too short", config.EnvSessionKey, base64.StdEncoding.EncodeToString([]byte("short")), "too short"},
+		{"ingest key not base64", config.EnvIngestKey, "not base64 !!", "is not base64"},
+		{"ingest key too short", config.EnvIngestKey, base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{7}, 31)), "too short"},
+		{"ingest key is the session key", config.EnvIngestKey, testKey, "must not be the same key as CRM_SESSION_KEY"},
+		{"ingest key is the session key in another alphabet", config.EnvIngestKey, "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY", "must not be the same key as CRM_SESSION_KEY"},
 		{"otlp wrong scheme", config.EnvOTLPEndpoint, "grpc://collector:4317", "http or https URL"},
 	}
 	for _, tt := range tests {
@@ -194,7 +198,7 @@ func TestRedactedForms(t *testing.T) {
 	want := "config{http_addr=:8080 database_url=postgres://crm_app:xxxxx@db:5432/crm?[REDACTED] " +
 		"database_owner_url=postgres://crm_owner:xxxxx@db:5432/crm " +
 		"base_domain=crm.example.com single_workspace= public_url= smtp_url=smtp://mailer:xxxxx@mail.example.com:587 " +
-		"session_key=[REDACTED] otlp_endpoint=}"
+		"session_key=[REDACTED] ingest_key= otlp_endpoint=}" // ingest_key: docs/SPEC.md §4.6 adds CRM_INGEST_KEY (task inbound/06)
 	if got := cfg.String(); got != want {
 		t.Errorf("String() =\n%s\nwant\n%s", got, want)
 	}
@@ -303,9 +307,12 @@ func TestSecretsNeverInPrintedForms(t *testing.T) {
 		env[config.EnvSMTPURL] = smtp.String()
 		env[config.EnvOTLPEndpoint] = otlp.String()
 		env[config.EnvSessionKey] = encodedKey
+		ingestKey := rapid.SliceOfN(rapid.Byte(), 32, 96).Filter(func(b []byte) bool { return !bytes.Equal(b, key) }).Draw(t, "ingestKey")
+		encodedIngestKey := base64.RawURLEncoding.EncodeToString(ingestKey)
+		env[config.EnvIngestKey] = encodedIngestKey
 
 		forms := leakForms(t, env)
-		for _, secret := range []string{dbPass, dbQueryPass, ownerPass, smtpPass, otlpPass, encodedKey} {
+		for _, secret := range []string{dbPass, dbQueryPass, ownerPass, smtpPass, otlpPass, encodedKey, encodedIngestKey} {
 			assertNoLeak(t, forms, secret)
 		}
 	})
@@ -315,7 +322,7 @@ func TestSecretsNeverInPrintedForms(t *testing.T) {
 func TestSecretsNeverInErrors(t *testing.T) {
 	rapid.Check(t, func(t *rapid.T) {
 		secret := secretGen().Draw(t, "secret")
-		name := rapid.SampledFrom([]string{config.EnvDatabaseURL, config.EnvDatabaseOwner, config.EnvSMTPURL, config.EnvSessionKey, config.EnvOTLPEndpoint}).Draw(t, "var")
+		name := rapid.SampledFrom([]string{config.EnvDatabaseURL, config.EnvDatabaseOwner, config.EnvSMTPURL, config.EnvSessionKey, config.EnvIngestKey, config.EnvOTLPEndpoint}).Draw(t, "var")
 		value := rapid.SampledFrom([]string{
 			"ftp://u:" + url.QueryEscape(secret) + "@host/db",       // wrong scheme
 			"postgres://u:" + url.QueryEscape(secret) + "@:5432/db", // no host
@@ -538,5 +545,37 @@ func TestLoadSingleWorkspaceNeedsPublicURL(t *testing.T) {
 	_, err = config.Load(getenv(env))
 	if err == nil || strings.Contains(err.Error(), "is required") || !strings.Contains(err.Error(), "not an http:// or https:// URL") {
 		t.Errorf("with an invalid CRM_PUBLIC_URL: %v", err)
+	}
+}
+
+// CRM_INGEST_KEY (docs/SPEC.md §4.6, §3.10): at least 32 random bytes in base64, any alphabet, kept out
+// of every printed form; unset, ingest is off and the configuration still loads (assumed 2026-12-15,
+// not confirmed; docs/assumptions/inbound.md#a22).
+func TestLoadIngestKey(t *testing.T) {
+	env := validEnv()
+	cfg, err := config.Load(getenv(env))
+	if err != nil {
+		t.Fatalf("Load without %s: %v", config.EnvIngestKey, err)
+	}
+	if cfg.IngestKey.IsSet() || len(cfg.IngestKey.Bytes()) != 0 || cfg.IngestKey.String() != "" {
+		t.Errorf("IngestKey = %q, want unset", cfg.IngestKey.String())
+	}
+
+	raw := bytes.Repeat([]byte{0xfa}, 40)
+	for _, enc := range []*base64.Encoding{base64.StdEncoding, base64.RawStdEncoding, base64.URLEncoding, base64.RawURLEncoding} {
+		env[config.EnvIngestKey] = enc.EncodeToString(raw)
+		cfg, err = config.Load(getenv(env))
+		if err != nil {
+			t.Fatalf("Load with %s: %v", config.EnvIngestKey, err)
+		}
+		if !cfg.IngestKey.IsSet() || !bytes.Equal(cfg.IngestKey.Bytes(), raw) {
+			t.Errorf("IngestKey has %d bytes, want the 40 configured", len(cfg.IngestKey.Bytes()))
+		}
+		if got := fmt.Sprintf("%v %#v", cfg.IngestKey, cfg.IngestKey); got != "[REDACTED] [REDACTED]" {
+			t.Errorf("printed IngestKey = %q", got)
+		}
+		if !strings.Contains(cfg.String(), "ingest_key=[REDACTED]") || strings.Contains(cfg.String(), env[config.EnvIngestKey]) {
+			t.Errorf("printed form %q does not redact the ingest key", cfg.String())
+		}
 	}
 }

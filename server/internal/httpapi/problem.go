@@ -77,3 +77,14 @@ func problemResponse(reg huma.Registry) func(desc string) *huma.Response {
 		}}
 	}
 }
+
+// ProblemResponse makes the OpenAPI responses whose body is a Problem, for an endpoint described
+// outside this package (the ingest endpoint).
+func ProblemResponse(reg huma.Registry) func(desc string) *huma.Response { return problemResponse(reg) }
+
+// ValidationResponse is the OpenAPI response whose body is a ValidationProblem, with its description.
+func ValidationResponse(reg huma.Registry, desc string) *huma.Response {
+	return &huma.Response{Description: desc, Content: map[string]*huma.MediaType{
+		ProblemContentType: {Schema: reg.Schema(reflect.TypeFor[ValidationProblem](), true, "")},
+	}}
+}

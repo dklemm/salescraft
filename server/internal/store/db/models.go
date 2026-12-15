@@ -172,6 +172,20 @@ type IdempotencyKey struct {
 	ExpiresAt   time.Time
 }
 
+type IngestKey struct {
+	WorkspaceID   uuid.UUID
+	ID            uuid.UUID
+	ProductID     uuid.UUID
+	Name          string
+	Salt          []byte
+	SecretHint    string
+	CreatedByKind string
+	CreatedByID   *uuid.UUID
+	CreatedAt     time.Time
+	RevokedAt     *time.Time
+	LastUsedAt    *time.Time
+}
+
 type Invite struct {
 	WorkspaceID uuid.UUID
 	ID          uuid.UUID

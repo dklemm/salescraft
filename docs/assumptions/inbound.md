@@ -138,4 +138,41 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "server/internal/command/actor.go", "lens": "contracts", "title": "The actor kind 'integration' is added and the database accepts it everywhere, but the API's actor enums still list only user, agent and system", "unit": "server-core"} -->
 
+- [ ] **A21. inbound/02 needs Go entry points in crm-core packages it does not own (deal/, contact/, activity/, search/). How should that be resolved?** — **blocking**: nothing built (task inbound/02 · server/internal/deal/deals.go:105 (createDeal unexported); server/internal/contact/people.go:155 and organisations.go:157 (createPerson/createOrganisation, which hold the dedupe, unexported); server/internal/contact/relationships.go:111 (createRelationship unexported); server/internal/activity/timeline.go:22-28 and :132 (closed EntityType set and exists switch, no registration); server/internal/search/search.go:155 (fixed people/organisations/deals kinds, no registration))
+  Proposal §1 and §3 say leads use crm-core's deal creation, match-or-create, relationship upsert, and timeline and search 'registration points' as Go functions called inside the command's transaction. None of these exist as exported functions. The only way to build the step inside its owned paths is to copy crm-core's deal and person logic (rank placement, stage history, dedupe) into internal/lead/. That breaks 'through crm-core's deal creation' and the duplication gate.
+  - [ ] (a, recommended) Widen inbound/02's owns to server/internal/deal/, server/internal/contact/, server/internal/activity/ and server/internal/search/. The changes there are small: thin exported in-transaction wrappers (deal.Create, contact.MatchOrCreatePerson/Organisation, contact.EnsureRelationship) and a lead entity type plus hit kind in the timeline and in search, each with tests. _(recommended)_
+  - [ ] (b) Add a task before inbound/02 that adds those exported entry points and registration points to crm-core's packages, and make inbound/02 depend on it.
+  - [ ] (c) Build inbound/02 without them: lead.create takes existing person and organisation ids only, lead.convert waits for a later task, and leads are left out of the timeline and search. This drifts from the proposal's §3 table and §6 step.
+  - [ ] Other:
+
+- [ ] **A22. Is CRM_INGEST_KEY required at start, as the proposal says, or optional, with product ingest off when it is unset?** — built (task inbound/06 · server/internal/config/config.go (parseIngestKey); docs/SPEC.md §4.6 table and R-3.10.2; deploy/.env.example; marked docs/assumptions/inbound.md#a22)
+  Making it required breaks every test environment and the smoke/e2e stacks, all outside this task's paths. Self-hosters who don't use ingest also need no extra secret.
+  - [x] Optional: unset turns ingest off (ingest_key.create answers 409 ingest_not_configured, the endpoint 503 ingest_unavailable); it must not be the session key _(recommended, built)_
+  - [ ] Required at start, as proposal §3 says (needs changes in testutil, scripts/stack.sh, CI and crmd's tests, outside this task)
+  - [ ] Other:
+
+- [ ] **A23. Which event fields are required, and how strict is validation?** — built (task inbound/06 · server/internal/ingest/event.go (ProductEvent.Validate, DecodeEvent); docs/SPEC.md R-3.10.4; marked #a23)
+  SPEC §3.10 says each event carries an external user id and an email, but sets no limits on the fields.
+  - [x] id 1–200; type built-in or ^[a-z][a-z0-9_.]{0,63}$; occurredAt RFC 3339; user.externalId and user.email (one bare address) required; organisation optional but with a name or domain, country alpha-2; properties a JSON object of at most 16 KiB kept as sent; unknown fields refused; no control characters _(recommended, built)_
+  - [ ] Email optional (externalId alone identifies the user); unknown fields ignored for forward compatibility
+  - [ ] Other:
+
+- [ ] **A24. Do requests count toward a key's 600-a-minute limit before or after the signature is verified?** — built (task inbound/06 · server/internal/ingest/endpoint.go (authenticate); docs/SPEC.md R-3.10.3; marked #a24)
+  The proposal says 'limited per key (600 requests a minute)' and doesn't say which requests count.
+  - [x] After: only requests whose signature matches count, so someone without the secret cannot use up a key's limit _(recommended, built)_
+  - [ ] Before: every request naming the key id counts, which also caps unsigned floods per key id
+  - [ ] Other:
+
+- [ ] **A25. Does a key of an archived product still sign requests?** — built (task inbound/06 · server/internal/ingest/endpoint.go; docs/SPEC.md R-3.10.3; marked #a25)
+  Archived products 'stay for the records that name them' (R-3.2); the spec says nothing about ingest for them.
+  - [x] Yes: the endpoint doesn't check the product's archive state (no new key can be created for an archived product); step 07's ingest.record may refuse the event _(recommended, built)_
+  - [ ] No: the endpoint refuses requests from keys of archived products with 401
+  - [ ] Other:
+
+- [ ] **A26. How is ingest wired into the server without changing crmd's main.go?** — built (task inbound/06 · server/internal/app/commands.go; docs/decisions/2026-12-15-the-ingest-endpoint-is-an-adapter-in-package-ingest-ingest-r.md)
+  The task doesn't own server/cmd/crmd/. This is a technical choice, recorded as a decision.
+  - [x] An optional app.WithIngest(store, secrets) option on app.Commands and App.MountAPI; ingest stays off in crmd until a task that owns server/cmd/crmd passes it _(recommended, built)_
+  - [ ] Required parameters on Commands/MountAPI (breaks main.go, outside the task)
+  - [ ] Other:
+
 ## Settled

@@ -15,6 +15,7 @@ import (
 	"github.com/chaordic-io/crm/server/internal/customfield"
 	"github.com/chaordic-io/crm/server/internal/deal"
 	"github.com/chaordic-io/crm/server/internal/httpapi"
+	"github.com/chaordic-io/crm/server/internal/ingest"
 	"github.com/chaordic-io/crm/server/internal/money"
 	"github.com/chaordic-io/crm/server/internal/pipeline"
 	"github.com/chaordic-io/crm/server/internal/search"
@@ -22,10 +23,36 @@ import (
 	"github.com/chaordic-io/crm/server/internal/workspace"
 )
 
-// Commands is every command the server offers. REST (and later MCP) expose exactly these, and
-// api/openapi.yaml is generated from them (`make gen`). Each feature adds its commands here. The
-// invite commands run with authSvc, which may be nil where only the definitions are needed.
-func Commands(authSvc *auth.Service) *command.Registry {
+// Option configures what the server offers beyond what every server has.
+type Option func(*options)
+
+type options struct {
+	ingestStore   *store.Store
+	ingestSecrets *ingest.Secrets
+}
+
+// WithIngest turns product ingest on (docs/SPEC.md §3.10): ingest_key.create derives the keys'
+// secrets with secrets (from CRM_INGEST_KEY), and MountAPI serves POST /ingest/v1/events, reading
+// the keys through st. Without it, or with nil secrets (CRM_INGEST_KEY unset), ingest is off:
+// ingest_key.create answers 409 ingest_not_configured and the endpoint 503 ingest_unavailable.
+func WithIngest(st *store.Store, secrets *ingest.Secrets) Option {
+	return func(o *options) { o.ingestStore, o.ingestSecrets = st, secrets }
+}
+
+func optionsOf(opts []Option) options {
+	var o options
+	for _, opt := range opts {
+		opt(&o)
+	}
+	return o
+}
+
+// Commands is every command the server offers. REST (and later MCP) expose them (all but those of
+// the ingest endpoint, httpapi.Exposed), and api/openapi.yaml is generated from them (`make gen`).
+// Each feature adds its commands here. The invite commands run with authSvc, which may be nil where
+// only the definitions are needed.
+func Commands(authSvc *auth.Service, opts ...Option) *command.Registry {
+	o := optionsOf(opts)
 	cmds := workspace.Commands()
 	cmds = append(cmds, auth.Commands(authSvc)...)
 	// stage.delete moves the stage's deals with the deals feature's mover.
@@ -34,6 +61,7 @@ func Commands(authSvc *auth.Service) *command.Registry {
 	cmds = append(cmds, contact.Commands()...)
 	cmds = append(cmds, deal.Commands()...)
 	cmds = append(cmds, activity.Commands()...)
+	cmds = append(cmds, ingest.Commands(o.ingestSecrets)...)
 	return command.MustRegistry(cmds...)
 }
 
@@ -46,7 +74,7 @@ func (a *App) MountCommands(run httpapi.Runner, authn httpapi.Authenticator) {
 // OpenAPI is the API's OpenAPI document: every command and query, and sign-in. `make gen` writes it to
 // api/openapi.yaml.
 func OpenAPI() ([]byte, error) {
-	return httpapi.Spec(Commands(nil), Queries(nil, nil)...) //nolint:wrapcheck // httpapi says what failed
+	return httpapi.SpecWith(Commands(nil), Queries(nil, nil), ingest.Describe) //nolint:wrapcheck // httpapi says what failed
 }
 
 // MembersOutput is the answer of GET /v1/members.
@@ -62,6 +90,11 @@ type BusinessLinesOutput struct {
 // ProductsOutput is the answer of GET /v1/products.
 type ProductsOutput struct {
 	Products []pipeline.Product `json:"products" nullable:"false"`
+}
+
+// IngestKeysOutput is the answer of GET /v1/products/{id}/ingest-keys.
+type IngestKeysOutput struct {
+	IngestKeys []ingest.SigningKey `json:"ingestKeys" nullable:"false"`
 }
 
 // PipelinesOutput is the answer of GET /v1/pipelines.
@@ -260,6 +293,7 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 	deals := deal.NewReader(st)
 	activities := activity.NewReader(st)
 	finder := search.NewReader(st)
+	keys := ingest.NewReader(st)
 	return []httpapi.Query{
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "members.list", Path: "members", Tag: "membership", Summary: "List the members",
@@ -281,6 +315,14 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 		}, func(ctx context.Context, actor *command.Actor, in CatalogueInput) (ProductsOutput, error) {
 			p, err := catalogue.Products(ctx, actor, pipeline.Filter{BusinessLine: in.BusinessLine, Archived: in.Archived})
 			return ProductsOutput{Products: p}, err //nolint:wrapcheck // wrapped by the reader
+		}),
+		httpapi.DefineQuery(&httpapi.QueryInfo{
+			ID: "ingest_keys.list", Path: "products/{id}/ingest-keys", Tag: "ingest_key", Permission: command.PermSettings,
+			Summary:     "List a product's ingest keys",
+			Description: "The product's ingest keys, revoked ones too, newest first, each with the last 4 characters of its secret and when it was last used (never the secret). Owners and admins only.",
+		}, func(ctx context.Context, actor *command.Actor, in IDInput) (IngestKeysOutput, error) {
+			k, err := keys.Keys(ctx, actor, in.ID)
+			return IngestKeysOutput{IngestKeys: k}, err //nolint:wrapcheck // wrapped by the reader
 		}),
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "pipelines.list", Path: "pipelines", Tag: "pipeline", Summary: "List the pipelines with their stages",
@@ -533,8 +575,14 @@ func cursorOf[K any](cursor string) (*K, error) {
 
 // MountAPI exposes the API under /v1: every request is for the workspace its host names; commands
 // and queries run for the session cookie's user (with the CSRF token for writes), and sign-in is
-// under /v1/auth.
-func (a *App) MountAPI(run httpapi.Runner, svc *auth.Service, queries []httpapi.Query) {
+// under /v1/auth. The ingest endpoint, POST /ingest/v1/events, is on the workspace's host too: it
+// records events when the server was given WithIngest, and answers 503 otherwise.
+func (a *App) MountAPI(run httpapi.Runner, svc *auth.Service, queries []httpapi.Query, opts ...Option) {
+	o := optionsOf(opts)
+	endpoint := ingest.NewEndpoint(&ingest.EndpointConfig{
+		Store: o.ingestStore, Runner: run, Secrets: o.ingestSecrets, Logger: a.log,
+		TracerProvider: a.tel.TracerProvider, MeterProvider: a.tel.MeterProvider,
+	})
 	a.router.Group(func(r chi.Router) {
 		r.Use(httpapi.ResolveWorkspace(svc.ResolveWorkspace, a.log))
 		authn := httpapi.SessionAuthenticator(svc)
@@ -542,5 +590,6 @@ func (a *App) MountAPI(run httpapi.Runner, svc *auth.Service, queries []httpapi.
 		httpapi.MountQueries(r, queries, authn, a.log)
 		httpapi.MountAuth(r, svc, a.log)
 		httpapi.MountClientErrors(r, auth.NewLimiter(auth.ClientErrorsPerIP, time.Now), a.log)
+		endpoint.Mount(r)
 	})
 }

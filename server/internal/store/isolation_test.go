@@ -9,6 +9,7 @@ package store_test
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -133,6 +134,25 @@ var fixtures = map[string]fixture{
 		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
 			_, err := q.CreateProduct(ctx, db.CreateProductParams{
 				WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), BusinessLineID: p["business_lines"], Name: "Product",
+			})
+			return err
+		},
+	},
+	"ingest_keys": {
+		parents: func(ctx context.Context, q *db.Queries, workspace uuid.UUID) (parents, error) {
+			line, err := insertBusinessLine(ctx, q, workspace)
+			if err != nil {
+				return nil, err
+			}
+			product, err := q.CreateProduct(ctx, db.CreateProductParams{
+				WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), BusinessLineID: line, Name: "Product " + uuid.NewString(),
+			})
+			return parents{"products": product.ID}, err
+		},
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			_, err := q.CreateIngestKey(ctx, db.CreateIngestKeyParams{
+				WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), ProductID: p["products"], Name: "Key",
+				Salt: randomHash(), SecretHint: "abcd", CreatedByKind: "system",
 			})
 			return err
 		},
@@ -677,6 +697,13 @@ func assertRowsPerWorkspace(t *testing.T, s *store.Store, tables []table, worksp
 func TestTenantIsolation(t *testing.T) {
 	s, d := newStore(t)
 	tables := tenantTables(t, d)
+	// Tables the app role may update only some columns of are still probed for cross-tenant updates
+	// (has_table_privilege does not see a column grant): workspace A cannot revoke B's ingest keys.
+	for name, cols := range map[string][]string{"ingest_keys": {"revoked_at", "last_used_at"}} {
+		if col := updatableColumn(t, d, table{name: name, key: "workspace_id"}); !slices.Contains(cols, col) {
+			t.Errorf("%s: probed through column %q, want one of %v", name, col, cols)
+		}
+	}
 	a, b := newWorkspace(t, s), newWorkspace(t, s)
 	seedTenantRows(t, s, tables, a, b)
 	assertRowsPerWorkspace(t, s, tables, a, b)
@@ -701,7 +728,7 @@ func TestTenantIsolation(t *testing.T) {
 			})
 			wantCode(t, err, insufficientPrivilege, "workspace A inserting a row of B into "+tbl.name)
 
-			if privileged(t, d, tbl, "UPDATE") {
+			if updatableColumn(t, d, tbl) == tbl.key {
 				err = execIn(t, s, a, "UPDATE "+tbl.ident()+" SET "+tbl.keyIdent()+" = $1 WHERE "+tbl.keyIdent()+" = $2", b, a)
 				wantCode(t, err, insufficientPrivilege, "workspace A moving its rows of "+tbl.name+" to B")
 			}
@@ -718,14 +745,17 @@ func assertWritesStayInWorkspace(t *testing.T, s *store.Store, d *testutil.DB, t
 	type write struct {
 		privilege, sql string
 	}
-	writes := []write{
-		{"UPDATE", "UPDATE " + tbl.ident() + " SET " + tbl.keyIdent() + " = " + tbl.keyIdent() + " WHERE " + tbl.keyIdent() + " = $1"},
-		{"DELETE", "DELETE FROM " + tbl.ident() + " WHERE " + tbl.keyIdent() + " = $1"},
+	var writes []write
+	// A table the app role may update only some columns of (ingest_keys: revoked_at, last_used_at) is
+	// probed through one of them, so a cross-tenant revoke is checked as any update is.
+	if col := updatableColumn(t, d, tbl); col != "" {
+		c := pgx.Identifier{col}.Sanitize()
+		writes = append(writes, write{"UPDATE", "UPDATE " + tbl.ident() + " SET " + c + " = " + c + " WHERE " + tbl.keyIdent() + " = $1"})
+	}
+	if privileged(t, d, tbl, "DELETE") {
+		writes = append(writes, write{"DELETE", "DELETE FROM " + tbl.ident() + " WHERE " + tbl.keyIdent() + " = $1"})
 	}
 	for _, w := range writes {
-		if !privileged(t, d, tbl, w.privilege) {
-			continue
-		}
 		err := s.WithTenant(t.Context(), a, func(_ *db.Queries, tx pgx.Tx) error {
 			tag, err := tx.Exec(t.Context(), w.sql, b)
 			if err != nil {
@@ -748,6 +778,26 @@ func assertWritesStayInWorkspace(t *testing.T, s *store.Store, d *testutil.DB, t
 			t.Errorf("%s in %s: %v", w.privilege, tbl.name, err)
 		}
 	}
+}
+
+// updatableColumn is a column of the table the app role may update, the key column when it may: ""
+// when it may update none. A column-level grant counts, which has_table_privilege does not see.
+func updatableColumn(t *testing.T, d *testutil.DB, tbl table) string {
+	t.Helper()
+	var col string
+	err := d.App.QueryRow(t.Context(), `
+		SELECT a.attname FROM pg_attribute a
+		WHERE a.attrelid = $1::regclass AND a.attnum > 0 AND NOT a.attisdropped
+		  AND has_column_privilege($1::regclass, a.attnum, 'UPDATE')
+		ORDER BY a.attname = $2 DESC, a.attnum
+		LIMIT 1`, tbl.name, tbl.key).Scan(&col)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ""
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	return col
 }
 
 // privileged reports whether the app role holds privilege on the table.

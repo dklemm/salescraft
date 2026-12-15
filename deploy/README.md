@@ -111,6 +111,13 @@ docker compose -f deploy/compose.yml up -d
   `crm:dev` on the server).
 - Passwords: `openssl rand -hex 32` each (they go into connection URLs, so URL-safe characters only);
   `CRM_SESSION_KEY`: `openssl rand -base64 32`.
+- `CRM_INGEST_KEY` (optional): for product ingest (`POST /ingest/v1/events`), which is still being
+  built (`openssl rand -base64 32`, a key of its own, never the session key). With it set, owners and
+  admins can create ingest keys for products (`ingest_key.create`), whose secrets crmd derives from it;
+  the database keeps none of them, so a database backup cannot sign events. The endpoint is mounted but
+  answers `503 ingest_unavailable` until crmd records product events. Changing the key invalidates
+  every ingest key already created (create new ones and deploy them to the products' backends).
+  Without it, ingest is off: no ingest keys can be created and the endpoint answers 503.
 - `CRM_SMTP_URL`: the mail server for invitations and password resets. Without it crmd writes those
   emails, links included, to its stdout (`docker compose logs crmd`): for trying it out only.
 

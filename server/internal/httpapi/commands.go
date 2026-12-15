@@ -98,17 +98,31 @@ func (uuidString) Schema(huma.Registry) *huma.Schema {
 	return &huma.Schema{Type: huma.TypeString, Format: "uuid"}
 }
 
-// Spec is the OpenAPI document (YAML) of every command in the registry, the queries and the sign-in
-// endpoints (MountAuth): what `make gen` writes to api/openapi.yaml.
+// Spec is the OpenAPI document (YAML) of every command in the registry that REST exposes (Exposed), the
+// queries and the sign-in endpoints (MountAuth).
 func Spec(reg *command.Registry, queries ...Query) ([]byte, error) {
+	return SpecWith(reg, queries)
+}
+
+// Describer adds the operations of an endpoint outside the command and query routes to the OpenAPI
+// document (the ingest endpoint).
+type Describer func(api huma.API)
+
+// SpecWith is Spec with the operations of more endpoints: what `make gen` writes to api/openapi.yaml.
+func SpecWith(reg *command.Registry, queries []Query, more ...Describer) ([]byte, error) {
 	api := newAPI(chi.NewRouter())
 	for _, c := range reg.All() {
-		describe(api, c)
+		if Exposed(c) {
+			describe(api, c)
+		}
 	}
 	for i := range queries {
 		describeQuery(api, &queries[i])
 	}
 	describeAuth(api)
+	for _, d := range more {
+		d(api)
+	}
 	describeClientErrors(api)
 	openResponseSchemas(api.OpenAPI())
 	out, err := api.OpenAPI().YAML()
@@ -118,10 +132,20 @@ func Spec(reg *command.Registry, queries ...Query) ([]byte, error) {
 	return out, nil
 }
 
-// Mount exposes every command of the runner's registry on the router.
+// Exposed reports whether REST has a route for the command: every command but those needing the
+// permission operator (crmd admin only) or ingest (the ingest endpoint only; docs/SPEC.md §2).
+func Exposed(c command.Command) bool {
+	p := c.Info().Permission
+	return p != command.PermOperator && p != command.PermIngest
+}
+
+// Mount exposes every command of the runner's registry that REST exposes (Exposed) on the router.
 func Mount(r chi.Router, run Runner, auth Authenticator, logger *slog.Logger) {
 	api := newAPI(r)
 	for _, c := range run.Registry().All() {
+		if !Exposed(c) {
+			continue
+		}
 		h := &commandHandler{cmd: c, run: run, auth: auth, log: logger, registry: api.OpenAPI().Components.Schemas}
 		op := describe(api, c)
 		h.schema = op.RequestBody.Content["application/json"].Schema
@@ -309,8 +333,8 @@ func ParseVersionTag(v string) (int64, bool) {
 	return n, err == nil
 }
 
-// jsonContentType reports whether a Content-Type names JSON: application/json or an application/*+json type.
-func jsonContentType(v string) bool {
+// JSONContentType reports whether a Content-Type names JSON: application/json or an application/*+json type.
+func JSONContentType(v string) bool {
 	mt, _, err := mime.ParseMediaType(v)
 	if err != nil {
 		return false
@@ -323,7 +347,7 @@ func jsonContentType(v string) bool {
 // it is read: a browser sends text/plain and form bodies across origins without asking first, and
 // those must never run a command.
 func decodeInput(w http.ResponseWriter, r *http.Request, registry huma.Registry, schema *huma.Schema, typ reflect.Type) (any, error) {
-	if !jsonContentType(r.Header.Get("Content-Type")) {
+	if !JSONContentType(r.Header.Get("Content-Type")) {
 		return nil, &badRequestError{http.StatusUnsupportedMediaType, "unsupported_media_type", "send the input as application/json"}
 	}
 	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, MaxBodyBytes))
@@ -403,6 +427,13 @@ var (
 // refusal by the input's own rules is reported at the body.
 func writeError(w http.ResponseWriter, r *http.Request, logger *slog.Logger, msg string, err error, attrs ...any) {
 	writeErrorFor(w, r, commandInputRefusal, logger, msg, err, attrs...)
+}
+
+// WriteError answers err as writeError does, for an adapter outside this package (the ingest
+// endpoint): an expected outcome as its problem, quietly; anything else as 500, logged once at error
+// level as msg.
+func WriteError(w http.ResponseWriter, r *http.Request, logger *slog.Logger, msg string, err error, attrs ...any) {
+	writeError(w, r, logger, msg, err, attrs...)
 }
 
 // writeErrorFor is writeError with the place a refusal by the input's own rules is reported at.

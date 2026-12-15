@@ -655,6 +655,60 @@ through. Every update answers the field and `changes`, which its event keeps, as
   for the product's business line.
 - Idempotent: the client supplies the event id. Signatures are checked within a replay window.
 
+**Rules** (package `server/internal/ingest`; tests in `server/internal/ingest/*_test.go`):
+
+- **R-3.10.1 Ingest keys** (permission `settings`, §2): `ingest_key.create` (`productId`, `name` 1–100)
+  answers the key (`id`, `productId`, `name`, `secretHint`, `createdAt`) and, this once, its `secret`:
+  `crmi_` and 43 base64url characters. The event and the idempotency result keep the key without the
+  secret, so a replay leaves it out. A product has at most two keys in use (`409 ingest_key_limit`), so
+  one is rotated without a gap; an archived product gets none (`409 product_archived`), a product that
+  is not there or is hidden from the actor is `404 product_not_found`. `ingest_key.revoke` (`keyId`)
+  revokes a key for good (`404 ingest_key_not_found`); revoking a revoked key changes nothing.
+  `GET /v1/products/{id}/ingest-keys` (`{ingestKeys}`, owners and admins only) lists the product's
+  keys, revoked ones too, newest first, with `secretHint` (the secret's last 4 characters), `revokedAt`
+  and `lastUsedAt` (written at most every 5 minutes), never the secret.
+- **R-3.10.2 Secrets are derived, never stored** (assumed 2026-12-14, not confirmed;
+  docs/assumptions/inbound.md#a6): `secret = "crmi_" + base64url(HKDF-SHA256(CRM_INGEST_KEY, salt,
+  "crm ingest v1" ‖ workspace id ‖ key id, 32 bytes))`, the salt 32 random bytes per key. The database
+  keeps the salt and the hint only, so a copy of it signs and verifies nothing. Changing
+  `CRM_INGEST_KEY` invalidates every key. Without `CRM_INGEST_KEY` ingest is off: `ingest_key.create` is
+  `409 ingest_not_configured` and the endpoint `503 ingest_unavailable` (assumed 2026-12-15, not
+  confirmed; docs/assumptions/inbound.md#a22).
+- **R-3.10.3 Signed requests:** `POST /ingest/v1/events` on the workspace's host, with headers
+  `X-CRM-Key-Id` (the key's id), `X-CRM-Timestamp` (Unix seconds, 1–12 digits) and `X-CRM-Signature:
+  v1=<hex HMAC-SHA256(secret, timestamp "." raw body)>` (several `v1=` entries, comma-separated, allowed;
+  entries of other schemes ignored; at most 8). Before any event is read: the body is JSON
+  (`415 unsupported_media_type`) of at most 1 MiB (`413 body_too_large`); the key is one in use in this
+  workspace and one signature matches, compared in constant time, else `401 ingest_signature_invalid`,
+  the same answer for an unknown, revoked or other workspace's key, a malformed header and a wrong
+  signature; then the timestamp is within 300 s of the server's time either way, else `401
+  ingest_timestamp_out_of_window`; then the key has signed at most 600 requests in the minute, else
+  `429 ingest_rate_limited` with `Retry-After: 60`. Only requests whose signature matches count toward
+  a key's limit, so no one without the secret uses it up (assumed 2026-12-15, not confirmed;
+  docs/assumptions/inbound.md#a24). A key of an archived product still signs (assumed 2026-12-15, not
+  confirmed; docs/assumptions/inbound.md#a25).
+- **R-3.10.4 Batches:** the body is `{"events": [...]}` with 1–100 events (`400 malformed_json` for a
+  body that is no JSON object, `422 invalid_input` otherwise). Each event runs as its own command
+  `ingest.record` (permission `ingest`), as the key's integration actor (its id the key's, its one line
+  the product's, its scope `ingest.record` alone), so one bad event does not fail the others. The
+  answer is `200 {results: [{id, status, leadId, personId, problem}]}`, one per event in the order sent:
+  `created` (with the lead and the person), `duplicate` (an event with this id was sent before; nothing
+  changed) or `invalid` (with `problem: {code, detail}`: `invalid_input` naming the field, or the
+  command's own refusal). An event is `{id, type, occurredAt, user: {externalId, email, name},
+  organisation: {name, domain, country}, properties}`: `id` 1–200 characters; `type` one of `signup`,
+  `activated`, `usage`, `trial_started`, `trial_ending`, `subscribed`, `cancelled` or a custom type
+  matching `^[a-z][a-z0-9_.]{0,63}$`; `occurredAt` RFC 3339; `user.externalId` (1–200) and `user.email`
+  (one bare address) required, `user.name` up to 200; `organisation` optional, with its name or its
+  domain, `country` ISO 3166-1 alpha-2; `properties` a JSON object of at most 16 KiB, kept as sent; no
+  other fields; texts without control characters (assumed 2026-12-15, not confirmed;
+  docs/assumptions/inbound.md#a23). A failure of the server while recording answers `500` (logged once);
+  the events before it stay recorded, and a retry of the batch finds them duplicates.
+- **R-3.10.5 Observability:** a span `ingest.batch` (the key's id, the number of events) around the
+  commands' spans; counters `crm_ingest_events_total{result}` and `crm_ingest_rejected_total{reason}`
+  (`signature`, `timestamp`, `rate_limited`, `malformed`, `invalid_batch`, `too_large`, `media_type`,
+  `unreadable`, `unavailable`). Refusals are expected outcomes: counted, never logged at error level.
+  The secret appears in no log line, span, event or metric label.
+
 ### 3.11 Outbound
 
 - In v0.1: ProspectLists, logged touches (activities), and agents drafting messages that a person sends
@@ -1125,7 +1179,8 @@ so open source, open core or closed all remain possible.
 - API tokens: shown once, stored hashed, scoped, with expiry and revocation.
 - Rate limits per user and per agent.
 - Every request authorised in the command layer (role, line access, agent policy, outreach rules).
-- Ingest: HMAC signatures, a replay window, a key per product.
+- Ingest: HMAC signatures, a replay window, keys per product whose secrets are derived from
+  `CRM_INGEST_KEY` and never stored (§3.10, R-3.10.2).
 - Agents never get credentials or user secrets through tools.
 
 **Rules** (package `server/internal/auth`; tests in `server/internal/auth/*_test.go`):
@@ -1336,6 +1391,7 @@ in URLs, the session key) never appear in logs, error messages or the configurat
 | `CRM_PUBLIC_URL` | with `CRM_SINGLE_WORKSPACE` | `https://` (or `http://` for local use) origin that links in emails point to in self-hosting mode: scheme, host and optional port only; set in hosted mode it is a configuration error (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a59) |
 | `CRM_SMTP_URL` | no | `smtp://` or `smtps://` URL of the mail server; unset: emails are written to stdout instead (below) |
 | `CRM_SESSION_KEY` | yes | at least 32 random bytes, base64 (standard or URL alphabet) |
+| `CRM_INGEST_KEY` | no | at least 32 random bytes, base64 (standard or URL alphabet), not the session key; the products' ingest keys are derived from it (R-3.10.2); unset: product ingest is off (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a22). with it set, `crmd serve` enables `ingest_key.create` and derives the keys' secrets from it, and mounts `POST /ingest/v1/events`, which answers `503 ingest_unavailable` until the server records events (`ingest.record`, R-3.10.4); changing it invalidates every ingest key |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | no | base URL of an OTLP/HTTP collector; unset: nothing is exported |
 
 **Email without SMTP.** When `CRM_SMTP_URL` is unset, crmd warns once at start that email is not
@@ -1685,7 +1741,9 @@ Modelled on Pipedrive:
   outreach rule that denied a command).
 - **REST shape:** every command is `POST /v1/commands/<name>` (e.g. `/v1/commands/workspace.rename`)
   with its input as the JSON body and its output as the `200` body; queries are resource-style
-  `GET` routes under `/v1` (`/v1/members`, `/v1/business-lines`, `/v1/invites`, §2, `/v1/currencies`, §4.4, `/v1/people`, `/v1/organisations`, R-3.3.6, `/v1/deals`, `/v1/pipelines/{id}/board`, R-3.6.8, `/v1/activity-types`, R-3.7.1, `/v1/today`, R-3.7.8, `/v1/timeline`, R-3.7.9, `/v1/activities`, R-3.7.10, `/v1/search`, R-3.3.9).
+  `GET` routes under `/v1` (`/v1/members`, `/v1/business-lines`, `/v1/invites`, §2, `/v1/currencies`, §4.4, `/v1/people`, `/v1/organisations`, R-3.3.6, `/v1/deals`, `/v1/pipelines/{id}/board`, R-3.6.8, `/v1/activity-types`, R-3.7.1, `/v1/today`, R-3.7.8, `/v1/timeline`, R-3.7.9, `/v1/activities`, R-3.7.10, `/v1/search`, R-3.3.9, `/v1/products/{id}/ingest-keys`, R-3.10.1). Commands
+  needing the permission `operator` or `ingest` have no REST route and are not in the contract; product
+  events come in through `POST /ingest/v1/events` (R-3.10.3), outside `/v1`, versioned on its own.
   A query's input is its path parameters (a record's id: `/v1/<things>/{id}`) and query parameters, each
   in the OpenAPI document with its schema; one that breaks its schema (a path id that is not a UUID, a
   limit of 0, a value given twice that is not a list) is `422 invalid_input` with every reason at
@@ -1699,7 +1757,7 @@ Modelled on Pipedrive:
   command registry and the queries; an operation that needs a permission names it in `x-permission`,
   and one every member may call (the members and business-line lists) has none. Each operation is
   tagged with its resource as the command names give it (`membership`, `business_line`, `invite`,
-  `product`, `pipeline`, `stage`, `lost_reason`, `custom_field`, `person`, `organisation`, `relationship`, `deal`); a
+  `product`, `pipeline`, `stage`, `lost_reason`, `custom_field`, `person`, `organisation`, `relationship`, `deal`, `ingest_key`; the ingest endpoint `ingest`); a
   resource no command changes is tagged with its own name in the singular (`currency`).
 - **Problem body:** `type` (`about:blank`), `title` (the status text), `status`, `code`, `detail` (for
   a person; omitted when there is nothing to say), `traceId`. Statuses and codes:
@@ -1707,16 +1765,17 @@ Modelled on Pipedrive:
   | Status | When | Codes |
   |---|---|---|
   | 400 | malformed request | `malformed_json`, `invalid_if_match`, `unreadable_body` |
-  | 401 | no valid credentials | `unauthenticated`, `invalid_credentials` (sign-in) |
+  | 401 | no valid credentials | `unauthenticated`, `invalid_credentials` (sign-in), `ingest_signature_invalid`, `ingest_timestamp_out_of_window` (ingest, R-3.10.3) |
   | 403 | refused by authorisation | `forbidden` (role or agent denylist), `business_line_forbidden`, `csrf_token_invalid` |
-  | 404 | a record the input names does not exist | per command (`<thing>_not_found`: `membership_not_found`, `business_line_not_found`, `workspace_not_found`, `invite_not_found`, `product_not_found`, `pipeline_not_found`, `stage_not_found`, `lost_reason_not_found`, `custom_field_not_found`, `person_not_found`, `organisation_not_found`, `relationship_not_found`, `deal_not_found`, `activity_type_not_found`, `activity_not_found`, `note_not_found`), `password_link_invalid` |
-  | 409 | conflict | `version_conflict`, `idempotency_key_reused`, `last_owner`, `business_line_name_taken`, `workspace_slug_taken`, `already_member`, `invite_accepted`, `invite_revoked`, `invite_expired`, `business_line_archived`, `product_name_taken`, `product_archived`, `pipeline_name_taken`, `pipeline_archived`, `stage_name_taken`, `stage_has_deals`, `lost_reason_label_taken`, `lost_reason_archived`, `custom_field_key_taken`, `custom_field_label_taken`, `custom_field_archived`, `person_deleted`, `person_email_taken`, `person_merged`, `organisation_deleted`, `organisation_domain_taken`, `organisation_merged`, `relationship_exists`, `deal_deleted`, `deal_closed`, `activity_type_key_taken`, `activity_type_label_taken`, `activity_type_archived`, `activity_deleted`, `note_deleted` |
+  | 404 | a record the input names does not exist | per command (`<thing>_not_found`: `membership_not_found`, `business_line_not_found`, `workspace_not_found`, `invite_not_found`, `product_not_found`, `pipeline_not_found`, `stage_not_found`, `lost_reason_not_found`, `custom_field_not_found`, `person_not_found`, `organisation_not_found`, `relationship_not_found`, `deal_not_found`, `activity_type_not_found`, `activity_not_found`, `note_not_found`, `ingest_key_not_found`), `password_link_invalid` |
+  | 409 | conflict | `version_conflict`, `idempotency_key_reused`, `last_owner`, `business_line_name_taken`, `workspace_slug_taken`, `already_member`, `invite_accepted`, `invite_revoked`, `invite_expired`, `business_line_archived`, `product_name_taken`, `product_archived`, `pipeline_name_taken`, `pipeline_archived`, `stage_name_taken`, `stage_has_deals`, `lost_reason_label_taken`, `lost_reason_archived`, `custom_field_key_taken`, `custom_field_label_taken`, `custom_field_archived`, `person_deleted`, `person_email_taken`, `person_merged`, `organisation_deleted`, `organisation_domain_taken`, `organisation_merged`, `relationship_exists`, `deal_deleted`, `deal_closed`, `activity_type_key_taken`, `activity_type_label_taken`, `activity_type_archived`, `activity_deleted`, `note_deleted`, `ingest_key_limit`, `ingest_not_configured` |
   | 413 | input over 1 MiB | `body_too_large` |
   | 415 | the body is not sent as JSON (`application/json` or `application/*+json`) | `unsupported_media_type` |
   | 422 | invalid input | `invalid_input` (with `errors: [{location, message}]`, every reason), `invalid_idempotency_key`, per command (`access_fixed_for_role`, `unknown_currency`, `owner_not_member`, `owner_no_line_access`, `pipeline_motion_mismatch`, `amount_out_of_range`) |
-  | 429 | too many attempts | `too_many_attempts` (sign-in, invite acceptance, password set; R-4.5.7) |
+  | 429 | too many attempts | `too_many_attempts` (sign-in, invite acceptance, password set; R-4.5.7), `ingest_rate_limited` (R-3.10.3) |
   | 499 | the client abandoned the request (closed the connection) before the answer, and the work was cancelled with it | none: no body is written; the status is for the trace, metrics and access log; a debug record, never an error log |
   | 500 | the server failed | `internal` (no detail; logged once at error level with the trace id) |
+  | 503 | the server cannot do this now | `not_ready` (`/readyz`), `ingest_unavailable` (R-3.10.2) |
 
   Only 500 is logged at error level; every other status is an expected outcome (CLAUDE.md "Observable,
   with quiet logs"). Invalid input is 422 and a malformed request 400 (assumed 2026-12-14, not

@@ -23,6 +23,7 @@ import (
 	"github.com/chaordic-io/crm/server/internal/auth"
 	"github.com/chaordic-io/crm/server/internal/command"
 	"github.com/chaordic-io/crm/server/internal/config"
+	"github.com/chaordic-io/crm/server/internal/ingest"
 	"github.com/chaordic-io/crm/server/internal/store"
 	"github.com/chaordic-io/crm/server/internal/telemetry"
 	"github.com/chaordic-io/crm/server/internal/webui"
@@ -141,7 +142,14 @@ func serve(ctx context.Context, getenv func(string) string, stdout, stderr io.Wr
 		flush(ctx, logger, tel, time.Now())
 		return 1
 	}
-	server.MountAPI(command.NewLayer(st, app.Commands(authSvc), command.WithTracerProvider(tel.TracerProvider)), authSvc, app.Queries(st, authSvc))
+	// Product ingest is on only with CRM_INGEST_KEY (docs/SPEC.md §3.10); nil secrets leave it off.
+	var ingestSecrets *ingest.Secrets
+	if cfg.IngestKey.IsSet() {
+		ingestSecrets = ingest.NewSecrets(cfg.IngestKey.Bytes())
+	}
+	withIngest := app.WithIngest(st, ingestSecrets)
+	server.MountAPI(command.NewLayer(st, app.Commands(authSvc, withIngest), command.WithTracerProvider(tel.TracerProvider)),
+		authSvc, app.Queries(st, authSvc), withIngest)
 	web := webui.Embedded(http.HandlerFunc(app.NotFound))
 	warnWebUI(ctx, logger, web)
 	server.MountWebUI(web)
