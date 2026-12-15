@@ -40,7 +40,7 @@ IMAGE ?= crm:dev
 SHELLCHECK_IMAGE := koalaman/shellcheck-alpine:v0.12.0@sha256:6c27438a73fe4eefccc8ec6043f212f3fa13c29d7588abc24338ecd11c4245dd
 SHELL_SCRIPTS := $(wildcard scripts/*.sh server/scripts/*.sh)
 
-.PHONY: check lint test vuln gen dup discipline-check lint-server lint-api lint-web lint-scripts test-server test-web test-deploy vuln-server vuln-web gen-server gen-web build-web image smoke demo
+.PHONY: check lint test vuln gen dup discipline-check lint-server lint-api lint-web lint-scripts test-server test-web test-deploy vuln-server vuln-web gen-server gen-web build-web image smoke e2e e2e-update demo
 
 # build-web first: the production build is checked on every run, and the server's tests then see the
 # real build embedded (the CSP check in server/internal/webui).
@@ -146,6 +146,18 @@ image:
 # needs Docker: run on demand and before a release, not part of `check`.
 smoke:
 	scripts/smoke.sh
+
+# The browser end-to-end suite (scripts/e2e.sh; web/e2e/): builds the image and the Playwright runner
+# (web/e2e/Dockerfile), starts deploy/compose.yml with the e2e overlay and Mailpit, runs Playwright on
+# the stack's network (Chromium; Firefox and WebKit for the @cross journeys) and fails on any browser
+# problem or crmd error log no test declared. Results land in web/e2e/results/. Slow and needs Docker:
+# not part of `check`. E2E_GREP=<regex> narrows it, E2E_IMAGE=<image> skips the build, E2E_KEEP=1 keeps
+# the stack. e2e-update rewrites the screenshot baselines (web/e2e/__screenshots__/) in the runner.
+e2e:
+	scripts/e2e.sh
+
+e2e-update:
+	scripts/e2e.sh --update-snapshots
 
 # The local preview's demo workspace (.agents/ENVIRONMENT.md "Local preview"; docs/SPEC.md §4.6 "Demo
 # data"): in the running crmd container DEMO_CONTAINER, creates workspace DEMO_SLUG with its owner

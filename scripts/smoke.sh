@@ -18,6 +18,8 @@ set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 root=$(cd "$here/.." && pwd)
+# shellcheck source=scripts/stack.sh
+source "$here/stack.sh"
 
 # Pinned like the images in deploy/compose.yml: the stock Caddy, to validate the site block.
 CADDY_IMAGE=caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
@@ -32,13 +34,10 @@ password_owner_a="smoke-owner-a-$(openssl rand -hex 8)"
 password_owner_b="smoke-owner-b-$(openssl rand -hex 8)"
 password_member="smoke-member-$(openssl rand -hex 8)"
 
-run_id="$(date -u +%H%M%S)-$$"
-project="crm-smoke-$run_id"
-edge="crm-smoke-edge-$run_id"
-work=$(mktemp -d "${TMPDIR:-/tmp}/crm-smoke.XXXXXX")
+stack_init smoke "${SMOKE_KEEP:-}"
+work=$stack_work
 current="(setting up)"
 steps=0
-stack_started=""
 
 step() {
 	current=$1
@@ -46,29 +45,10 @@ step() {
 	printf '\nsmoke: [%d] %s\n' "$steps" "$current"
 }
 
-# fail <reason>: stops the test; cleanup names the step that failed.
-fail() {
-	echo "smoke: $*" >&2
-	exit 1
-}
-
-compose() { "$here/compose.sh" "$@"; }
-
+# fail (stack.sh) stops the test; cleanup names the step that failed.
 cleanup() {
 	local code=$?
-	if [[ $code -ne 0 && -n $stack_started ]]; then
-		echo "smoke: crmd's last log lines:" >&2
-		compose logs --no-color --tail 40 crmd >&2 || true
-	fi
-	if [[ ${SMOKE_KEEP:-} == 1 && -n $stack_started ]]; then
-		echo "smoke: SMOKE_KEEP=1: the stack runs on as project $project (network $edge)" >&2
-	else
-		if [[ -n $stack_started ]]; then
-			compose down --volumes --remove-orphans --timeout 10 >/dev/null 2>&1 || true
-		fi
-		docker network rm "$edge" >/dev/null 2>&1 || true
-	fi
-	rm -rf "$work"
+	stack_cleanup "$code" || true
 	if [[ $code -ne 0 ]]; then
 		echo "smoke: FAILED at step $steps ($current)" >&2
 	fi
@@ -118,58 +98,14 @@ sign_in_from_answer() {
 	csrf=$(jq -er .csrfToken "$work/body") || fail "GET /v1/auth/me has no csrfToken"
 }
 
-# reachable <published host:port> <container> <port>: the address the test reaches a service at: the
-# published loopback port, or else the container's own address (a Docker daemon whose published ports
-# this host cannot reach, as in the rootless Podman sandbox: .agents/ENVIRONMENT.md "Gotchas").
-reachable() {
-	local published=$1 container=$2 port=$3 ip
-	if curl -s --max-time 2 -o /dev/null "http://$published/"; then
-		echo "$published"
-		return
-	fi
-	ip=$(docker inspect -f "{{(index .NetworkSettings.Networks \"${project}_default\").IPAddress}}" "$container")
-	if [[ -n $ip ]] && curl -s --max-time 2 -o /dev/null "http://$ip:$port/"; then
-		echo "$ip:$port"
-		return
-	fi
-	return 1
-}
-
-# find_crmd: sets $crmd to where crmd is reached now (a restarted container has a new port and address).
-crmd=""
-find_crmd() {
-	local published
-	crmd=""
-	for _ in $(seq 1 30); do
-		if published=$(compose port crmd 8080 2>/dev/null) && crmd=$(reachable "$published" "${project}-crmd-1" 8080); then
-			return 0
-		fi
-		sleep 1
-	done
-	fail "crmd is not reachable, by its published port or its address"
-}
-
-wait_ready() {
-	find_crmd
-	for _ in $(seq 1 60); do
-		if [[ $(curl -s --max-time 2 -o /dev/null -w '%{http_code}' "http://$crmd/readyz" || true) == 200 ]]; then
-			return 0
-		fi
-		sleep 1
-	done
-	fail "crmd was not ready within 60 s"
-}
-
-# create_workspace <slug> <name> <owner email>: runs the operator command in the crmd container and
-# leaves the owner's set-password token in $token.
+# create_workspace <slug> <name> <owner email>: creates the workspace (stack.sh) and leaves the owner's
+# set-password token in $token; the link must point to the workspace's own subdomain.
 token=""
 create_workspace() {
-	compose exec -T crmd /crmd admin create-workspace --slug "$1" --name "$2" --owner-email "$3" --owner-name "Owner of $2" >"$work/created" ||
-		fail "crmd admin create-workspace failed: $(cat "$work/created")"
-	local link
-	link=$(grep -Eo "https://$1\.$base_domain/set-password#token=[A-Za-z0-9_-]+" "$work/created") ||
-		fail "no set-password link to $1.$base_domain in: $(cat "$work/created")"
-	token=${link##*#token=}
+	stack_create_workspace "$1" "$2" "$3"
+	[[ $stack_link == "https://$1.$base_domain/set-password#token="* ]] ||
+		fail "the set-password link $stack_link does not point to $1.$base_domain"
+	token=${stack_link##*#token=}
 }
 
 # set_password <host> <token> <password>: uses the set-password link, which signs the owner in.
@@ -198,8 +134,7 @@ if [[ -n ${SMOKE_IMAGE:-} ]]; then
 	docker image inspect "$image" >/dev/null 2>&1 || fail "SMOKE_IMAGE $image does not exist"
 else
 	image=crm:smoke
-	docker build --quiet --build-arg "VERSION=smoke-$(git -C "$root" describe --always --dirty 2>/dev/null || echo unknown)" -t "$image" "$root" >/dev/null ||
-		fail "docker build failed"
+	stack_build_image "$image" smoke
 fi
 
 step "validate the Caddy site block"
@@ -213,26 +148,16 @@ docker run --rm -i -e CRM_BASE_DOMAIN=crm.example.com "$CADDY_IMAGE" sh -ec '
 ' <"$root/deploy/caddy/crm.caddy" >"$work/caddy" 2>&1 || fail "caddy validate: $(cat "$work/caddy")"
 
 step "start Compose (crmd, Postgres, Mailpit)"
-docker network create "$edge" >/dev/null
 cat >"$work/env" <<EOF
 CRM_IMAGE=$image
-POSTGRES_PASSWORD=$(openssl rand -hex 24)
-CRM_OWNER_PASSWORD=$(openssl rand -hex 24)
-CRM_APP_PASSWORD=$(openssl rand -hex 24)
 CRM_BASE_DOMAIN=$base_domain
 CRM_SMTP_URL=smtp://mailpit:1025?from=crm@$base_domain
-CRM_SESSION_KEY=$(openssl rand -base64 32)
-CRM_EDGE_NETWORK=$edge
 EOF
-export COMPOSE_PROJECT_NAME=$project
-export COMPOSE_FILE="$root/deploy/compose.yml:$root/deploy/compose.smoke.yml"
-export COMPOSE_ENV_FILES="$work/env"
-export COMPOSE_PROFILES=smoke
-stack_started=1
-compose up --detach --quiet-pull >"$work/up" 2>&1 || fail "compose up: $(tail -20 "$work/up")"
+stack_secrets_env "$work/env"
+stack_up "$work/env" smoke "$root/deploy/compose.yml" "$root/deploy/compose.smoke.yml"
 mailpit_published=$(compose port mailpit 8025) || fail "Mailpit publishes no port in the smoke overlay"
-mailpit=$(reachable "$mailpit_published" "${project}-mailpit-1" 8025) || fail "Mailpit's API is not reachable"
-wait_ready
+mailpit=$(stack_reachable "$mailpit_published" "${stack_project}-mailpit-1" 8025) || fail "Mailpit's API is not reachable"
+stack_wait_ready
 
 # header <name>: the last answer's header, without its line end.
 header() { grep -i "^$1:" "$work/headers" | head -1 | cut -d: -f2- | sed -E 's/^ *//' | tr -d '\r'; }
@@ -367,7 +292,7 @@ step "restore the backup (scripts/restore.sh) and find the data again"
 req POST "$host_a" /v1/commands/business_line.create '{"name":"After the backup"}'
 expect 200
 "$here/restore.sh" --yes "$dump" >"$work/restore" 2>&1 || fail "restore.sh: $(tail -20 "$work/restore")"
-wait_ready
+stack_wait_ready
 log_in "$host_a" "$member" "$password_member"
 req GET "$host_a" /v1/business-lines
 expect 200

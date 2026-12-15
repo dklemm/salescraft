@@ -3,3 +3,5 @@
 /coverage/
 *.tsbuildinfo
 /report/
+# The browser suite's results (scripts/e2e.sh copies them here): report, traces, failure screenshots.
+/e2e/results/

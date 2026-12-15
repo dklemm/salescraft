@@ -21,12 +21,23 @@
 #     unset value gives the same alias on both sides (Caddy's {$VAR:default} ignores the default
 #     when the variable is set but empty);
 #   - every Caddy module the guide and the site block build in (xcaddy --with) is pinned to a version;
-#   - every script in scripts/ is executable and runs with `set -euo pipefail`.
+#   - every script in scripts/ is executable and runs with `set -euo pipefail`;
+#   - the browser suite (scripts/e2e.sh, make e2e): its overlay deploy/compose.e2e.yml publishes
+#     nothing; Mailpit runs under the smoke and e2e profiles; the runner image (web/e2e/Dockerfile) is
+#     pinned by digest, runs as a numeric non-root user and checks its Node against mise.toml; its
+#     Playwright version is @playwright/test's in web/package.json and web/package-lock.json (the
+#     browsers in the image are the ones that version drives);
+#   - stack_server_errors (scripts/stack.sh), which fails make e2e on crmd error lines, finds an error
+#     no test declared, a declared one crmd never logged and a line that is not slog JSON (a panic,
+#     a fatal error), and accepts declared ones; stack_no_restarts fails a crmd that restarted.
 # Exits non-zero naming every rule that failed.
 set -euo pipefail
 
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 root=$(cd "$here/.." && pwd)
+# stack_server_errors, the e2e run's log check; sourcing defines functions only.
+# shellcheck source=scripts/stack.sh
+source "$here/stack.sh"
 
 # --- the rules: each prints why it fails and returns non-zero ---------------------------------------
 
@@ -244,6 +255,74 @@ check_scripts() {
 	return "$bad"
 }
 
+# A Compose overlay publishes and exposes nothing: the e2e runner joins the stack's network instead.
+check_no_ports() {
+	local file=$1
+	if grep -Eq '^    (ports|expose):' "$file"; then
+		echo "$file: a service publishes ports (the e2e runner reaches the stack on its own network)"
+		return 1
+	fi
+}
+
+# Mailpit, the slow suites' mail catcher, runs under both their profiles and nothing else (never in
+# production, which sets no profile).
+check_mailpit_profiles() {
+	local file=$1 profiles
+	profiles=$(compose_service "$file" mailpit | sed -nE 's/^    profiles: *\[(.*)\]/\1/p' | tr -d ' ')
+	if [[ $profiles != "smoke,e2e" ]]; then
+		echo "$file: Mailpit's profiles are [${profiles}], not [smoke, e2e]"
+		return 1
+	fi
+}
+
+# The exact version of a package in a package.json (its dependencies or devDependencies) and in the
+# lockfile (packages["node_modules/<name>"].version).
+package_json_version() {
+	sed -nE "s/^ *\"${1//\//\\/}\": *\"([^\"]+)\",?$/\\1/p" "$2" | head -1
+}
+lock_version() {
+	awk -v key="\"node_modules/$1\": {" 'index($0, key) { found = 1; next } found && /"version":/ { gsub(/[",]/, "", $2); print $2; exit }' "$2"
+}
+
+# The runner image's Playwright version (FROM mcr.microsoft.com/playwright:v<version>-…) is
+# @playwright/test's, exactly, in package.json and the lockfile, and playwright-core's in the lockfile:
+# the image's browsers are the builds that version drives (playwright.dev, "Docker").
+check_playwright_version() {
+	local dockerfile=$1 package=$2 lock=$3 image bad=0 name got
+	image=$(sed -nE 's#^FROM mcr\.microsoft\.com/playwright:v([0-9][^-@ ]*)-.*#\1#p' "$dockerfile" | head -1)
+	if [[ -z $image ]]; then
+		echo "$dockerfile: no FROM mcr.microsoft.com/playwright:v<version>-<distribution>"
+		return 1
+	fi
+	got=$(package_json_version @playwright/test "$package")
+	if [[ $got != "$image" ]]; then
+		echo "$package: @playwright/test is ${got:-missing}, the runner image's Playwright is $image"
+		bad=1
+	fi
+	for name in @playwright/test playwright-core; do
+		got=$(lock_version "$name" "$lock")
+		if [[ $got != "$image" ]]; then
+			echo "$lock: $name is ${got:-missing}, the runner image's Playwright is $image"
+			bad=1
+		fi
+	done
+	return "$bad"
+}
+
+# The runner checks at build time that the image's Node is mise.toml's (web/.npmrc: engine-strict), with
+# the version scripts/e2e.sh passes as NODE_VERSION.
+check_runner_node() {
+	local dockerfile=$1 e2e=$2
+	if ! grep -q '^ARG NODE_VERSION$' "$dockerfile" || ! grep -Fq "test \"\$(node --version)\" = \"v\$NODE_VERSION\"" "$dockerfile"; then
+		echo "$dockerfile: does not check the image's Node against NODE_VERSION"
+		return 1
+	fi
+	if ! grep -Fq -- "--build-arg \"NODE_VERSION=\$node_version\"" "$e2e" || ! grep -q 'mise.toml' "$e2e"; then
+		echo "$e2e: does not build the runner with mise.toml's Node version as NODE_VERSION"
+		return 1
+	fi
+}
+
 # --- running them -------------------------------------------------------------------------------------
 
 failed=()
@@ -271,6 +350,11 @@ example=$root/deploy/.env.example
 caddy=$root/deploy/caddy/crm.caddy
 guide=$root/deploy/README.md
 mise=$root/mise.toml
+e2e_overlay=$root/deploy/compose.e2e.yml
+runner=$root/web/e2e/Dockerfile
+e2e_script=$root/scripts/e2e.sh
+package=$root/web/package.json
+lock=$root/web/package-lock.json
 
 expect pass "Dockerfile base images pinned" check_dockerfile_pinned "$dockerfile"
 expect pass "Dockerfile runs as non-root" check_dockerfile_nonroot "$dockerfile"
@@ -284,6 +368,13 @@ expect pass "Caddy site block" check_caddy "$caddy" "$compose"
 expect pass "Caddy modules pinned" check_caddy_modules_pinned "$guide" "$caddy"
 expect pass "guide passes crmd's edge alias to Caddy" check_guide_edge_alias "$guide" "$compose"
 expect pass "scripts are strict and executable" check_scripts "$root"/scripts/*.sh
+expect pass "e2e overlay publishes nothing" check_no_ports "$e2e_overlay"
+expect pass "e2e overlay images pinned" check_compose_pinned "$e2e_overlay"
+expect pass "Mailpit under the smoke and e2e profiles" check_mailpit_profiles "$compose"
+expect pass "e2e runner image pinned" check_dockerfile_pinned "$runner"
+expect pass "e2e runner runs as non-root" check_dockerfile_nonroot "$runner"
+expect pass "e2e runner's Playwright is @playwright/test's" check_playwright_version "$runner" "$package" "$lock"
+expect pass "e2e runner's Node is mise.toml's" check_runner_node "$runner" "$e2e_script"
 
 # The self-test: each rule fails on a copy of the real file that breaks it.
 tmp=$(mktemp -d)
@@ -329,6 +420,56 @@ expect fail "guide passes crmd's edge alias to Caddy" check_guide_edge_alias "$g
 printf '#!/usr/bin/env bash\necho hi\n' >"$tmp/lax.sh"
 chmod +x "$tmp/lax.sh"
 expect fail "scripts are strict and executable" check_scripts "$tmp/lax.sh"
+printf 'services:\n  crmd:\n    ports:\n      - "127.0.0.1::8080"\n' >"$tmp/e2e.ports.yml"
+expect fail "e2e overlay publishes nothing" check_no_ports "$tmp/e2e.ports.yml"
+sed -E 's/^(    profiles: )\[smoke, e2e\]/\1[smoke]/' "$compose" >"$tmp/compose.noe2e.yml"
+expect fail "Mailpit under the smoke and e2e profiles" check_mailpit_profiles "$tmp/compose.noe2e.yml"
+sed -E 's#^(FROM mcr\.microsoft\.com/playwright:[^@ ]*)@sha256:[0-9a-f]+#\1#' "$runner" >"$tmp/Dockerfile.runner.unpinned"
+expect fail "e2e runner image pinned" check_dockerfile_pinned "$tmp/Dockerfile.runner.unpinned"
+sed -E '/^USER /d' "$runner" >"$tmp/Dockerfile.runner.root"
+expect fail "e2e runner runs as non-root" check_dockerfile_nonroot "$tmp/Dockerfile.runner.root"
+sed -E 's#^(FROM mcr\.microsoft\.com/playwright:v)[0-9.]+-#\10.0.1-#' "$runner" >"$tmp/Dockerfile.runner.other"
+expect fail "e2e runner's Playwright is @playwright/test's" check_playwright_version "$tmp/Dockerfile.runner.other" "$package" "$lock"
+sed -E 's#("@playwright/test": )"[^"]+"#\1"0.0.1"#' "$package" >"$tmp/package.json"
+expect fail "e2e runner's Playwright is @playwright/test's" check_playwright_version "$runner" "$tmp/package.json" "$lock"
+awk '/"node_modules\/playwright-core": \{/ { f = 1 } f && /"version":/ { sub(/"[0-9][^"]*"/, "\"0.0.1\""); f = 0 } { print }' "$lock" >"$tmp/package-lock.json"
+expect fail "e2e runner's Playwright is @playwright/test's" check_playwright_version "$runner" "$package" "$tmp/package-lock.json"
+sed -E '/^ARG NODE_VERSION$/d' "$runner" >"$tmp/Dockerfile.runner.nonode"
+expect fail "e2e runner's Node is mise.toml's" check_runner_node "$tmp/Dockerfile.runner.nonode" "$e2e_script"
+sed -E "s/--build-arg \"NODE_VERSION=\\\$node_version\" //" "$e2e_script" >"$tmp/e2e.nonode.sh"
+expect fail "e2e runner's Node is mise.toml's" check_runner_node "$runner" "$tmp/e2e.nonode.sh"
+
+# stack_server_errors over a crmd log: declared errors pass, an undeclared one and a declared one crmd
+# never logged fail, and lines below error level never count.
+cat >"$tmp/crmd.log" <<'LOG'
+{"time":"2026-12-15T10:00:00Z","level":"INFO","msg":"listening","addr":":8080"}
+{"time":"2026-12-15T10:00:01Z","level":"ERROR","msg":"client error","kind":"csp","path":"/e2e-harness-1"}
+{"time":"2026-12-15T10:00:02Z","level":"WARN","msg":"e2e-harness-2"}
+LOG
+printf 'e2e-harness-1\n' >"$tmp/declared"
+printf 'e2e-harness-1\ne2e-harness-2\n' >"$tmp/declared.unseen"
+grep -v ERROR "$tmp/crmd.log" >"$tmp/crmd.clean.log"
+expect pass "crmd log check accepts declared errors" stack_server_errors "$tmp/crmd.log" "$tmp/declared"
+expect pass "crmd log check accepts a log without errors" stack_server_errors "$tmp/crmd.clean.log" "$tmp/none"
+expect fail "crmd log check refuses an undeclared error" stack_server_errors "$tmp/crmd.log" "$tmp/none"
+expect fail "crmd log check refuses a declared error crmd never logged" stack_server_errors "$tmp/crmd.log" "$tmp/declared.unseen"
+# A crash writes plain text, not slog JSON: a panic, a Go fatal error and its stack trace all count.
+{
+	cat "$tmp/crmd.clean.log"
+	printf 'panic: runtime error: invalid memory address or nil pointer dereference\n'
+	printf 'goroutine 42 [running]:\n\tcrm/internal/auth.(*Service).send(...)\n'
+} >"$tmp/crmd.panic.log"
+{
+	cat "$tmp/crmd.clean.log"
+	printf 'fatal error: concurrent map writes\n'
+} >"$tmp/crmd.fatal.log"
+printf '\n' >>"$tmp/crmd.clean.log"
+expect pass "crmd log check ignores empty lines" stack_server_errors "$tmp/crmd.clean.log" "$tmp/none"
+expect fail "crmd log check refuses a panic (a line that is not slog JSON)" stack_server_errors "$tmp/crmd.panic.log" "$tmp/none"
+expect fail "crmd log check refuses a Go fatal error" stack_server_errors "$tmp/crmd.fatal.log" "$tmp/none"
+# A crmd container Docker restarted (restart: unless-stopped) fails the run, however clean its log.
+expect pass "crmd restart check accepts a container that never restarted" stack_no_restarts 0
+expect fail "crmd restart check refuses a restarted container" stack_no_restarts 1
 
 if ((${#failed[@]})); then
 	printf 'deploy_test: FAILED: %s\n' "${failed[@]}" >&2

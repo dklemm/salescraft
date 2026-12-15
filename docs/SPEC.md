@@ -1219,6 +1219,23 @@ so open source, open core or closed all remain possible.
   Mailpit, checks the member sees only that line, fills workspace B with the demo data (`crmd admin
   seed-demo`) and checks a board of B answers cards, checks that B's session is refused on A, then
   backs up and restores and finds the data again. It stops at the first failed step and names it.
+- **Browser end-to-end suite** (`make e2e`, `scripts/e2e.sh`, tests in `web/e2e/`; not part of `make
+  check`): builds the image, starts Compose with the overlay `deploy/compose.e2e.yml` (crmd as one
+  self-hosted workspace at `http://crm.e2e.test:8080`, a name on the stack's own network) and Mailpit
+  (profile `e2e`), creates the workspace with `crmd admin create-workspace`, and runs Playwright in
+  its runner image (`web/e2e/Dockerfile`: Playwright's image pinned by digest, its version the one
+  of `@playwright/test`, its Node the one of `mise.toml`) on the stack's network; nothing is published
+  or bind-mounted, and results (report, traces and screenshots of failures) are copied to
+  `web/e2e/results/`. Chromium runs every test; Firefox and WebKit run those tagged `@cross`. A
+  setup project sets the owner's first password through the printed link before the rest. A test
+  fails on any console error or warning, uncaught page error, CSP violation, failed same-origin
+  request or 5xx answer that it did not declare (`web/e2e/guard.ts`); the run fails on any
+  error-level line in crmd's log that no test declared, and on a declared one crmd never logged.
+  `E2E_GREP` narrows the run, `E2E_IMAGE` tests a given image, `E2E_KEEP=1` keeps the stack;
+  `make e2e-update` rewrites the screenshot baselines. `scripts/stack.sh` holds what this suite
+  and the smoke test share (the run's Compose project and network, reaching crmd, creating a
+  workspace, clean-up). `scripts/deploy_test.sh` checks the runner's pins and versions
+  (docs/decisions/2026-12-15-browser-end-to-end-harness-playwright-runner-on-the-compose-.md).
 
 **The `crmd` binary.** `crmd serve` (the default) migrates the database, then runs the server; it exits
 with status 1, after one error log, when the database cannot be migrated or reached; stopped (SIGTERM or

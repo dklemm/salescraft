@@ -26,7 +26,8 @@ At the end: `make check`, `make smoke`, `make e2e`, local preview on 8081 with `
 
 ## In progress
 
-- Build loop over the v0.1.0 tasks (committed: crm-core/01–11 and 13, design-system/01–10). If the session
+- Build loop wf_58b79c28-400 running, design-system/11 being built (committed: crm-core/01–11, 13, 14,
+  design-system/01–10). If the session
   died: `discipline tasks list`, inspect uncommitted changes, relaunch `/discipline:build-loop`. Recurring
   stops and fixes: commit refused for an unreviewed unit -> retry the commit, else rerun the review on it;
   review fixers touching files outside the task -> widen the task's owns; `tasks built --strict` sees files

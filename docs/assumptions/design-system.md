@@ -414,4 +414,53 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] No description
   - [ ] Other:
 
+- [ ] **A63. Should the browser's own console line for a 4xx answer ("Failed to load resource: ... status of 4xx") fail an e2e test?** — built (task design-system/11 · web/e2e/guard.ts (CLIENT_ERROR_STATUS_LOG))
+  The proposal says a test fails on any console error; Chromium and WebKit write such a line for every 4xx answer, including the app's normal signed-out check.
+  - [x] No: 4xx answers are outcomes the app expects (signed out at start, a wrong password); 5xx answers still fail by their status _(recommended, built)_
+  - [ ] Yes: every console error fails, and each test declares its 4xx lines
+  - [ ] Other:
+
+- [ ] **A64. Should requests the page itself aborted (navigation away, React Query cancelling a fetch) count as failed same-origin requests?** — built (task design-system/11 · web/e2e/guard.ts (ABORTED))
+  The proposal lists failed same-origin requests without saying what counts as failed.
+  - [x] No: ERR_ABORTED, NS_BINDING_ABORTED and "cancelled" are ignored _(recommended, built)_
+  - [ ] Yes: every requestfailed event fails the test
+  - [ ] Other:
+
+- [ ] **A65. How do crmd error-log lines become test failures, given the runner has no access to the Docker daemon?** — built (task design-system/11 · web/e2e/fixtures.ts, scripts/stack.sh (stack_server_errors), scripts/e2e.sh)
+  The proposal says expected crmd errors are declared by the test that causes it, but not how the check works.
+  - [x] Tests declare the errors they cause (expectServerError writes markers to a results file); e2e.sh scans crmd's log after the run and fails on undeclared lines and on declared ones never logged _(recommended, built)_
+  - [ ] Give the runner the Docker socket or a log-shipping sidecar to check per test
+  - [ ] Other:
+
+- [ ] **A66. How is the plain-HTTP test origin (http://crm.e2e.test:8080) handled, since browsers do not treat it as a secure context the way production HTTPS is?** — built (task design-system/11 · web/e2e/playwright.config.ts (chromiumSecure, firefoxSecure), web/e2e/guard.ts (PLAIN_HTTP_ISOLATION_WARNING))
+  Without this, the first run failed: Chromium logged that it ignored crmd's Cross-Origin-Opener-Policy header.
+  - [x] Chromium and Firefox treat the origin as secure via a launch flag/pref; WebKit's one warning about it is declared for http: origins only _(recommended, built)_
+  - [ ] Put HTTPS in front of the stack (Caddy with tls internal), which departs from the proposal's plain HTTP
+  - [ ] Ignore the related console messages in every browser
+  - [ ] Other:
+
+- [ ] **A67. Where does the owner's first password get set, given there is only one set-password link?** — built (task design-system/11 · web/e2e/owner.setup.ts, web/e2e/playwright.config.ts)
+  The link can be used once, and the journey "set the first password from the link and land on Home" has to run before every test that signs the owner in.
+  - [x] A setup project (owner.setup.ts) that every browser project depends on; E2E_GREP never filters it out _(recommended, built)_
+  - [ ] e2e.sh sets the password through the API, skipping the browser journey
+  - [ ] Other:
+
+- [ ] **A68. Should each browser context send its own X-Forwarded-For address so the suite does not share crmd's per-address sign-in (50 per 15 minutes) and report limits?** — built (task design-system/11 · web/e2e/fixtures.ts (clientAddress))
+  crmd's ClientIP reads the last X-Forwarded-For entry; without a proxy in the e2e stack, the header is taken as sent.
+  - [x] Yes: a random 10.x address per context and per API client, as each person has their own address in production _(recommended, built)_
+  - [ ] No: every test shares the runner's address
+  - [ ] Other:
+
+- [ ] **A69. Should WebKit tests take automatic failure screenshots?** — built (task design-system/11 · web/e2e/playwright.config.ts (webkit project), web/e2e/harness.spec.ts (test.use screenshot off))
+  Found when the crmd log scan failed the run after a WebKit test.
+  - [x] No: Playwright injects a <style> to take them, which the CSP blocks and the app reports to crmd; the trace still has screenshots _(recommended, built)_
+  - [ ] Yes, and declare the resulting crmd error
+  - [ ] Other:
+
+- [ ] **A70. Should the harness spec run in Firefox and WebKit as well as Chromium?** — built (task design-system/11 · web/e2e/harness.spec.ts)
+  The proposal lists the harness spec without naming browsers; it adds about 5 seconds.
+  - [x] Yes, tagged @cross, so the guard is shown to work in every browser the @cross journeys use _(recommended, built)_
+  - [ ] Chromium only
+  - [ ] Other:
+
 ## Settled

@@ -1,13 +1,19 @@
 ---
 title: E2E harness
 proposal: docs/proposals/design-system.md
-status: ready                # draft | ready | building | built | blocked | dropped
+status: built                # draft | ready | building | built | blocked | dropped
 owns: [scripts/, deploy/, web/e2e/, web/package.json, web/package-lock.json, web/tsconfig.json, web/tsconfig.node.json, web/eslint.config.js, web/.jscpd.json, web/vite.config.ts, web/.gitignore, Makefile, docs/SPEC.md] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [design-system/02] # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 spec: []                     # the docs/SPEC.md section(s)
 acceptance: [web/e2e/harness.spec.ts, web/e2e/signin.spec.ts, scripts/deploy_test.sh] # the tests or spec rules that show it works
 tracker:                     # the issue in the team's tracker, if any (e.g. LIN-412)
+started: '2026-12-15T09:32:39.863Z'
+base: bbfe7559573e9c6f6151294d5faa82f0c2ee1189
+built: '2026-12-15T09:59:20.344Z'
+built-tree: c9fbb5a3c40149a15834e12f2762950a33852fe2
+units: [dependencies, infra, web, web-e2e]
+blocked-by:
 ---
 
 ## Brief
@@ -42,3 +48,14 @@ Plus the tests docs/proposals/design-system.md §5 assigns to this step.
 
 <!-- Filled in while building: conventions taken without asking, and each assumption made where the
 spec was silent (its item in docs/assumptions/), so they can be confirmed or changed. -->
+
+Technical choices, none visible to users, are recorded in
+docs/decisions/2026-12-15-browser-end-to-end-harness-playwright-runner-on-the-compose-.md. In brief:
+the owner's first password is set by a setup project (`web/e2e/owner.setup.ts`) that every browser
+project depends on; crmd error lines are declared by tests (`expectServerError`) and checked by
+`scripts/e2e.sh` after the run; the browser's own log lines for 4xx answers and requests the page
+aborted are not failures; Chromium and Firefox count the plain-HTTP test origin as secure, and WebKit's
+one warning about it is declared; WebKit takes no automatic screenshots; each browser context sends an
+`X-Forwarded-For` address of its own; the harness spec is tagged `@cross`, so the guard is shown to
+work in all three browsers. `make e2e` ran green here: 47 tests (setup, harness and sign-in in
+Chromium, Firefox and WebKit) and no undeclared crmd error.

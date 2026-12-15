@@ -4,7 +4,8 @@
 #
 #   docker compose -f deploy/compose.yml up -d
 #
-# The `smoke` profile adds Mailpit for scripts/smoke.sh (make smoke); production never starts it.
+# The `smoke` and `e2e` profiles add Mailpit for scripts/smoke.sh (make smoke) and scripts/e2e.sh
+# (make e2e); production never starts it.
 
 name: crm
 
@@ -89,10 +90,10 @@ services:
       edge:
         aliases: ["${CRM_EDGE_ALIAS:-crm-crmd}"]
 
-  # Smoke tests only (scripts/smoke.sh): catches the invitation emails.
+  # The slow suites only (scripts/smoke.sh, scripts/e2e.sh): catches the invitation and reset emails.
   mailpit:
     image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
-    profiles: [smoke]
+    profiles: [smoke, e2e]
     networks: [default]
 
 volumes:
@@ -100,7 +101,7 @@ volumes:
 
 networks:
   default:
-  # Created once on the server with the shared Caddy (deploy/README.md); the smoke test uses its own.
+  # Created once on the server with the shared Caddy (deploy/README.md); the slow suites use their own.
   edge:
     external: true
     name: ${CRM_EDGE_NETWORK:-edge}

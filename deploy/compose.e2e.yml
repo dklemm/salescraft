@@ -1,0 +1,10 @@
+# Overlay for scripts/e2e.sh only (make e2e; docs/proposals/design-system.md §3.9): crmd as one
+# self-hosted workspace at http://crm.e2e.test:8080, a name the browsers in the runner container reach
+# it by on this project's network, and Mailpit (profile e2e) as its SMTP server. Nothing is published:
+# the runner joins the project's network, so the suite runs alike in the sandbox and in CI. Production
+# uses deploy/compose.yml alone.
+services:
+  crmd:
+    networks:
+      default:
+        aliases: ["crm.e2e.test"]

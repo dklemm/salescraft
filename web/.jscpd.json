@@ -1,10 +1,11 @@
 {
-  "path": ["src", "../server"],
+  "path": ["src", "e2e", "../server"],
   "format": ["go", "typescript", "tsx", "javascript", "css", "sql"],
   "ignore": [
     "**/node_modules/**",
     "**/dist/**",
     "**/coverage/**",
+    "**/e2e/results/**",
     "**/src/api/generated/**",
     "**/internal/store/db/**"
   ],

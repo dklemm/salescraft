@@ -1,6 +1,6 @@
 import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 
 // The theme's boot script (src/ui/theme/boot.ts) as /theme.js: a classic script, first in <head>, so a
 // stored theme applies before first paint and before the stylesheet loads. Written in TypeScript and
@@ -96,6 +96,8 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: ['src/test/setup.ts'],
+    // The browser suite (e2e/) is Playwright's, run against the Compose stack by make e2e.
+    exclude: [...configDefaults.exclude, 'e2e/**'],
     restoreMocks: true,
     // Stylesheets stay out of the tests, except their raw text, which the token tests read
     // (src/ui/theme/tokens.test.ts, contrast.test.ts); otherwise Vitest hands ?raw an empty string.

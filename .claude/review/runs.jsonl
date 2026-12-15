@@ -50,3 +50,4 @@
 {"agents": 10, "finished": 1797326336701, "flakes": [], "loop": "review", "repairs": 0, "run": "review-2026-12-15T09:05:53.393Z", "started": 1797325553393, "units": ["web", "web-i18n", "web-crm"]}
 {"agents": 15, "finished": 1797326347909, "flakes": [], "loop": "build", "repairs": 0, "run": "build-2026-12-15T08:20:32.265Z", "started": 1797322832265, "tasks": ["crm-core/13", "crm-core/11"]}
 {"agents": 6, "finished": 1797327004475, "flakes": [], "loop": "review", "repairs": 0, "run": "review-2026-12-15T09:29:20.265Z", "started": 1797326960265, "units": ["server-store", "server-core", "server-crm"]}
+{"agents": 11, "finished": 1797329203038, "flakes": [], "loop": "review", "repairs": 0, "run": "review-2026-12-15T09:59:26.175Z", "started": 1797328766175, "units": ["web-e2e", "web", "dependencies", "infra"]}

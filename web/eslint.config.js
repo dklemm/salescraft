@@ -8,7 +8,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  { ignores: ['dist/', 'coverage/', 'report/', 'node_modules/', 'src/api/generated/'] },
+  { ignores: ['dist/', 'coverage/', 'report/', 'node_modules/', 'src/api/generated/', 'e2e/results/'] },
   js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   tseslint.configs.stylisticTypeChecked,
@@ -52,6 +52,11 @@ export default defineConfig(
         })),
       ],
     },
+  },
+  {
+    // The browser suite (e2e/) runs in Node and drives the browser: both sets of globals.
+    files: ['e2e/**/*.ts'],
+    languageOptions: { globals: { ...globals.browser, ...globals.node } },
   },
   {
     // This file is JavaScript outside the TypeScript project, and its plugins ship no types: the
