@@ -26,8 +26,8 @@ At the end: `make check`, `make smoke`, `make e2e`, local preview on 8081 with `
 
 ## In progress
 
-- inbound/08 (PQL rules) built by wf_ff77a0f1-b85, uncommitted; commit refused (web unit not reviewed since built). Requeued 9 web lenses; review loop on web covered all 9 lenses clean but recorded 0 -> marked by hand (workaround recorded in STATUS.md follow-ups); make check running; then (rc 0), `discipline build commit inbound/08`, relaunch. inbound/13 brief now carries inbound/07's two leftovers (merge moves product users/signals/product leads; required custom fields vs machine sources). 
-- Build loop over the v0.1.0 tasks (done: crm-core/*, design-system/*, inbound/01-07, 11,
+- Build loop relaunched after inbound/08 (93d3e95). Uncommitted files are its builders' work in flight. inbound/13 brief now carries inbound/07's two leftovers (merge moves product users/signals/product leads; required custom fields vs machine sources). 
+- Build loop over the v0.1.0 tasks (done: crm-core/*, design-system/*, inbound/01-08, 11,
   reports/01, 05). Preview on 8081 (crm-local). e2e flake fixed: runner without IPv6 (Chromium
   ERR_NETWORK_CHANGED during IPv6 DAD, decision); e2e output now ends with Playwright's summary (a
   declared CSP log line printed after a Playwright failure had been misread as the cause). If the session
