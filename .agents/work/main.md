@@ -26,8 +26,33 @@ At the end: `make check`, `make smoke`, `make e2e`, local preview on 8081 with `
 
 ## In progress
 
-- inbound/02 (leads) committed after a flaky e2e failure (crmd ERROR "client error" kind csp
-  style-src-elem inline on an /e2e-harness-<uuid> page; next 3 runs green). A background agent finds the
-  root cause and fixes it with a regression test (its edits uncommitted); then `make check`, commit,
-  relaunch the build loop (not before: two e2e runs at once may clash). Leads follow-ups went to inbound/13.
+- Build loop over the v0.1.0 tasks (done: crm-core/*, design-system/*, inbound/01, 02, 06, 11,
+  reports/01, 05). Preview on 8081 (crm-local). e2e flake fixed: runner without IPv6 (Chromium
+  ERR_NETWORK_CHANGED during IPv6 DAD, decision); e2e output now ends with Playwright's summary (a
+  declared CSP log line printed after a Playwright failure had been misread as the cause). If the session
+  died: `discipline tasks list`, inspect uncommitted changes, relaunch `/discipline:build-loop`. Recurring
+  stops and fixes: commit refused for an unreviewed unit -> retry, else rerun the review on it; a task
+  stuck 'built (review pending)' while its unit is clean -> `discipline review requeue --unit U --lens L`
+  for its lenses, rerun the review; files outside the task -> widen its owns (or repoint an acceptance
+  entry of another task); `tasks built --strict` sees other commits' files -> base to HEAD, delete
+  .claude/review/snapshot.index; a question marked blocking that is only technical -> settle it as the
+  agent with a decision. Commit only after `make check` exits 0 (check rc, never chain). Only one
+  `make e2e` / `make check` at a time.
 
+## Goal of this branch
+
+<!-- The roadmap item(s) from STATUS.md this branch delivers, with the proposal and the user's words. -->
+
+## State
+
+- **Done on this branch:** batches 0–3 answered (all recommendations, plus shared Caddy); spec draft committed (c446669); `discipline init` run; `.agents/profile.json`
+  filled (12 locales, web-app/backend-service/public-api, AI lens on by override); `discipline lenses apply`
+  shows all 11 lenses on.
+- **Uncommitted:** nothing.
+- **Open questions (this branch only):** none.
+
+## Assumptions to confirm
+
+<!-- Each assumption built on this branch where nothing written settled the question: its item in
+docs/assumptions/ (`discipline assumptions add`) and where the spec marks it "(assumed <date>, not
+confirmed; docs/assumptions/<proposal>.md#aN)". Removed when it is settled. -->
