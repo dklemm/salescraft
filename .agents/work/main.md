@@ -26,7 +26,7 @@ At the end: `make check`, `make smoke`, `make e2e`, local preview on 8081 with `
 
 ## In progress
 
-- Build loop over the v0.1.0 tasks (committed: crm-core/01–06, design-system/01–08). If the session died:
+- Build loop over the v0.1.0 tasks (committed: crm-core/01–07, design-system/01–09). If the session died:
   `discipline tasks list`, inspect uncommitted changes, relaunch `/discipline:build-loop`.
 
 ## Goal of this branch
