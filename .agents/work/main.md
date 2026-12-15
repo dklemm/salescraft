@@ -26,9 +26,9 @@ At the end: `make check`, `make smoke`, `make e2e`, local preview on 8081 with `
 
 ## In progress
 
-- Build loop over the v0.1.0 tasks (committed: crm-core/01–04, design-system/01). If the session died:
+- Build loop over the v0.1.0 tasks (committed: crm-core/01–05, design-system/01–02). If the session died:
   `discipline tasks list`, inspect uncommitted changes, relaunch `/discipline:build-loop`. Recurring stop:
-  a reviewer skips files -> unit unmarked -> commit refused; fix: rerun review loop on that unit, commit.
+  a reviewer skips files -> unit unmarked -> commit refused; fix: retry `discipline build commit <id>`, else rerun the review loop on that unit. After each run also link bare spec markers (`discipline check` lists them) to their items.
 
 ## Goal of this branch
 
