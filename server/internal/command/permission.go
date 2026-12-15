@@ -29,12 +29,17 @@ const (
 	// PermOperator: the operator commands of `crmd admin` (create a workspace). No role and no agent
 	// holds it, only crmd itself (ActorSystem); no adapter exposes these commands.
 	PermOperator Permission = "operator"
+	// PermIngest: record a product's event (ingest.record). No role and no agent holds it, only an
+	// integration (an ingest key, scoped to that command) and crmd itself; like PermOperator, no REST
+	// command route exposes the commands that need it: they run from the ingest endpoint only.
+	PermIngest Permission = "ingest"
 )
 
 // permissions is every permission a command may require.
 var permissions = map[Permission]bool{
 	PermBilling: true, PermMembers: true, PermAgents: true, PermSettings: true, PermOutreachRules: true,
 	PermData: true, PermOutreachOverride: true, PermReview: true, PermAccount: true, PermOperator: true,
+	PermIngest: true,
 }
 
 // rolePermissions is the table of docs/SPEC.md §2 for people: the one place it lives. The command
@@ -56,11 +61,16 @@ var rolePermissions = map[Role]map[Permission]bool{
 // agent denylist, whatever role the agent was given.
 var agentPermissions = map[Permission]bool{PermData: true}
 
+// integrationPermissions are what an integration (a capture token, an ingest key) may hold at most; its
+// scope narrows them to the commands it may run (the IntegrationScope check).
+var integrationPermissions = map[Permission]bool{PermData: true, PermIngest: true}
+
 // known reports whether p is one of the permissions above.
 func (p Permission) known() bool { return permissions[p] }
 
 // Allowed reports whether the actor's role (and, for agents, the denylist) grants the permission.
-// crmd itself (ActorSystem) runs operator commands and holds every permission.
+// crmd itself (ActorSystem) runs operator commands and holds every permission. An integration has no
+// role: it holds PermData and PermIngest, and its scope decides which commands it runs.
 func Allowed(a *Actor, p Permission) bool {
 	switch a.Kind {
 	case ActorSystem:
@@ -69,6 +79,8 @@ func Allowed(a *Actor, p Permission) bool {
 		return agentPermissions[p] && rolePermissions[a.Role][p]
 	case ActorUser:
 		return rolePermissions[a.Role][p]
+	case ActorIntegration:
+		return integrationPermissions[p]
 	default:
 		return false
 	}

@@ -103,10 +103,12 @@ var (
 	ErrOwnerNoLineAccess = command.Invalid("owner_no_line_access", "the owner must be a member with access to the record's business line")
 )
 
-// Attribution is who created a record: a person (a user), an agent, or the system (crmd itself).
+// Attribution is who created a record: a person (a user), an agent, the system (crmd itself), or an
+// integration (a capture token or an ingest key). The enum lists command.ActorKinds; a test holds the
+// two together.
 type Attribution struct {
-	Kind command.ActorKind `json:"kind" enum:"user,agent,system"`
-	ID   *uuid.UUID        `json:"id,omitempty" doc:"The user or agent; absent for the system"`
+	Kind command.ActorKind `json:"kind" enum:"user,agent,system,integration" doc:"A person (a user), an agent, crmd itself, or an integration (a capture token or an ingest key)"`
+	ID   *uuid.UUID        `json:"id,omitempty" doc:"The user, agent or integration; absent for the system"`
 }
 
 func attribution(kind string, id *uuid.UUID) Attribution {

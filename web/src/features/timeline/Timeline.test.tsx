@@ -472,6 +472,30 @@ describe('Timeline', () => {
     expect(screen.getByText('Nothing planned. Add an activity above.')).toBeInTheDocument();
   });
 
+  it('names an integration (a capture token or an ingest key) as one, never as a member or the CRM', async () => {
+    const page = {
+      planned: [],
+      plannedMore: false,
+      pinned: [],
+      pinnedMore: false,
+      items: [
+        {
+          kind: 'event',
+          at: '2026-12-12T09:00:00Z',
+          actor: { kind: 'integration', id: 'token-1' },
+          event: event('person.create'),
+        },
+      ],
+    };
+    show(server(page));
+    const history = await screen.findByRole('heading', { name: 'History' });
+    const list = present(history.closest('section'));
+    expect(await within(list).findByText(/^An integration /)).toBeInTheDocument();
+    expect(within(list).getByText('Integration')).toBeInTheDocument();
+    expect(list).not.toHaveTextContent('A former member');
+    expect(list).not.toHaveTextContent('System');
+  });
+
   it('names the people and organisations an event named from the event, reading no record', async () => {
     const BEN_ID = 'p-ben';
     const page = {

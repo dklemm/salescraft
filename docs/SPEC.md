@@ -81,6 +81,12 @@ a test, as the proposal that builds an area writes them down; until then section
   autonomy policy (§3.13). The "never" column is the agent denylist.
 - The table lives in one place, `server/internal/command/permission.go`, read by the command layer's
   authorisation chain (§3.12).
+- **Integrations** (capture tokens, §3.9, and ingest keys, §3.10) are principals of their own, not
+  agents and not members (assumed 2026-12-14, not confirmed; docs/assumptions/inbound.md#a1): actor kind `integration`, with no role, exactly
+  one business line and a **scope**, the names of the commands it may run. It holds at most `data` and
+  `ingest`; the scope decides the rest (§3.12). `ingest` (recording a product's event, `ingest.record`)
+  is held by no role and no agent, only by an integration and crmd itself; like `operator`, no REST
+  command route exposes the commands that need it: they run from the ingest endpoint only.
 
 **Rules** (commands `workspace.rename`, `business_line.create`, `business_line.update`,
 `business_line.archive`, `business_line.restore`, `membership.change_role`,
@@ -665,8 +671,10 @@ through. Every update answers the field and `changes`, which its event keeps, as
 - **Event:** append-only; actor (user or agent, and the approver for an approved Proposal), command name,
   arguments, affected entities, result, timestamp. The audit trail and the raw material for analysis.
 - **The command layer** (`server/internal/command`) runs each command as: authorise (a chain of checks:
-  the role's permission from §2, with the agent column as a denylist whatever the agent's role; then
-  access to every business line the input names; agent policy and outreach rules join the chain later)
+  the role's permission from §2, with the agent column as a denylist whatever the agent's role; then an
+  integration's scope (`IntegrationScope`: any command outside it is `403 forbidden`, the detail naming
+  the command, never the token or key); then access to every business line the input names; agent
+  policy and outreach rules join the chain later)
   → validate → in one tenant transaction: the idempotency key's stored result if there is one,
   otherwise the handler, then exactly one event (and the key's result) → commit. A refused, invalid or
   failed command writes nothing, no event either. Handlers never write events. A transaction Postgres
@@ -676,7 +684,13 @@ through. Every update answers the field and `changes`, which its event keeps, as
   commands, actor kind `system`) holds every permission and every line (assumed 2026-12-14, not
   confirmed; docs/assumptions/foundation.md#a13). Operator commands (`workspace.create`) require the
   permission `operator`, which no role and no agent holds; no adapter exposes them.
-- **Event** rows record the actor's kind (`user`, `agent`, `system`) and id, the approver, the command,
+- **Actors** are `user` (a person), `agent`, `system` (crmd itself) and `integration` (a capture token
+  or an ingest key, §2; its id is the token's or key's) (assumed 2026-12-14, not confirmed; docs/assumptions/inbound.md#a1). An actor an adapter
+  builds wrongly (an integration with a role, with other than exactly one line or with no scope; a
+  scope on any other kind; an approver on anything but an agent) is a bug of the server, never a
+  client error. The database accepts exactly these kinds (`app_actor_kind_ok`, used by the actor-kind
+  CHECKs of `events`, `idempotency_keys` and the records that say who created them; migration 12).
+- **Event** rows record the actor's kind (`user`, `agent`, `system`, `integration`) and id, the approver, the command,
   its input (or, for an input holding secrets, what the command declares instead), the affected
   entities (type, id, and for a record of one business line the line: `businessLine`; a line names
   itself) and the output (or, for an output holding secrets, what the command declares
@@ -778,6 +792,17 @@ every outreach command (D17).
 - **Visible before acting:** read tools and the UI show each contact's outreach eligibility per channel;
   it is also available to analysis and the `query` tool.
 - Rules are data (rule sets, verified countries), never code per country.
+- **The outreach hook** (`server/internal/command/outreach.go`): the input of every outreach command
+  implements `command.OutreachScoped`: `OutreachTargets()` lists whom it reaches, each a business line,
+  a person or an organisation (exactly one) and a channel (`email`, `phone`, `linkedin`, `sms`). The
+  layer refuses a target that is incomplete as a bug in the input. A command registry refuses an
+  outreach command (`touch.log`, `prospect_list.add_members`, `command.OutreachCommands`) whose input
+  does not implement it, so the server cannot start with the hook forgotten. An outreach input may
+  carry a person's override, `outreachOverride: {reason}` (`command.OutreachOverride`: the reason not
+  blank, at most 1,000 characters, else `422 outreach_override_reason_required` /
+  `outreach_override_reason_too_long`), recorded with the input in the event. No check reads the
+  targets or the override yet: the outreach-rule check joins the chain with the agents proposal and
+  makes the override do something; until then outreach commands run unchecked.
 
 ### 3.15 Privacy
 

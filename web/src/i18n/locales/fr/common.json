@@ -168,9 +168,11 @@
     "actor": {
       "agent": "Un agent IA",
       "system": "Le CRM",
+      "integration": "Une intégration",
       "someone": "Un ancien membre",
       "agentBadge": "Agent IA",
-      "systemBadge": "Système"
+      "systemBadge": "Système",
+      "integrationBadge": "Intégration"
     },
     "note": {
       "by": "Note de {actor}",

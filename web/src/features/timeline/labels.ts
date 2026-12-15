@@ -9,7 +9,7 @@ import type { Locale } from '../../i18n/locales';
 import type { Messages } from '../../ui/messages';
 import { displayName } from '../../ui/people';
 
-/** Who did something, as a sentence names them: a member by name, an agent, or the CRM itself. */
+/** Who did something, as a sentence names them: a member by name, an agent, an integration, or the CRM itself. */
 export function useActorName(): (actor: {
   kind: Schemas['Actor']['kind'];
   id?: string;
@@ -20,6 +20,7 @@ export function useActorName(): (actor: {
   return (actor) => {
     if (actor.kind === 'agent') return t('timeline.actor.agent');
     if (actor.kind === 'system') return t('timeline.actor.system');
+    if (actor.kind === 'integration') return t('timeline.actor.integration');
     if (actor.name !== undefined && actor.name !== '') return actor.name;
     const member = members.data?.find((m) => m.userId === actor.id);
     return member === undefined ? t('timeline.actor.someone') : displayName(member);

@@ -254,13 +254,17 @@ type Registry struct {
 // ErrDuplicateCommand is returned when two commands share a name.
 var ErrDuplicateCommand = errors.New("command: duplicate name")
 
-// NewRegistry holds the given commands.
+// NewRegistry holds the given commands. It refuses two commands of one name, and an outreach command
+// (OutreachCommands) whose input does not implement OutreachScoped.
 func NewRegistry(cmds ...Command) (*Registry, error) {
 	r := &Registry{byName: make(map[string]Command, len(cmds))}
 	for _, c := range cmds {
 		name := c.Info().Name
 		if _, dup := r.byName[name]; dup {
 			return nil, fmt.Errorf("%w: %s", ErrDuplicateCommand, name)
+		}
+		if err := checkOutreach(c); err != nil {
+			return nil, err
 		}
 		r.byName[name] = c
 	}

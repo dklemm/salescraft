@@ -168,9 +168,11 @@
     "actor": {
       "agent": "Tekoälyagentti",
       "system": "CRM",
+      "integration": "Integraatio",
       "someone": "Entinen jäsen",
       "agentBadge": "Tekoälyagentti",
-      "systemBadge": "Järjestelmä"
+      "systemBadge": "Järjestelmä",
+      "integrationBadge": "Integraatio"
     },
     "note": {
       "by": "Muistiinpano: {actor}",

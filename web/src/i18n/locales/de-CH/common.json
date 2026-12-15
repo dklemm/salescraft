@@ -168,9 +168,11 @@
     "actor": {
       "agent": "Ein KI-Agent",
       "system": "Das CRM",
+      "integration": "Eine Integration",
       "someone": "Ein ehemaliges Mitglied",
       "agentBadge": "KI-Agent",
-      "systemBadge": "Automatisch"
+      "systemBadge": "Automatisch",
+      "integrationBadge": "Integration"
     },
     "note": {
       "by": "Notiz von {actor}",

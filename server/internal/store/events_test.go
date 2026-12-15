@@ -69,3 +69,52 @@ func TestInsertEventOccurredAt(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// The event log and the idempotency keys accept exactly the kinds of actor (migration 12 added
+// `integration`, the capture tokens and ingest keys of docs/SPEC.md §3.12), and the records that say
+// who created them use the same list (app_actor_kind_ok).
+func TestActorKindChecks(t *testing.T) {
+	s, _ := newStore(t)
+	ws := newWorkspace(t, s)
+	insert := func(kind string) (eventErr, keyErr error) {
+		eventErr = s.WithTenant(t.Context(), ws, func(q *db.Queries, _ pgx.Tx) error {
+			id := uuid.Must(uuid.NewV7())
+			return q.InsertEvent(t.Context(), db.InsertEventParams{
+				WorkspaceID: ws, ID: id, ActorKind: kind, ActorID: uuid.Must(uuid.NewV7()), Command: "test.fixture",
+				Arguments: []byte("{}"), Entities: []byte("[]"), Result: []byte("{}"),
+			})
+		})
+		keyErr = s.WithTenant(t.Context(), ws, func(q *db.Queries, _ pgx.Tx) error {
+			event, err := insertEvent(t.Context(), q, ws)
+			if err != nil {
+				return err
+			}
+			now := time.Now()
+			_, err = q.InsertIdempotencyKey(t.Context(), db.InsertIdempotencyKeyParams{
+				WorkspaceID: ws, ActorKind: kind, ActorID: uuid.Must(uuid.NewV7()), Key: "k", Command: "test.fixture",
+				RequestHash: make([]byte, 32), EventID: event, Result: []byte("{}"), Entities: []byte("[]"),
+				CreatedAt: now, ExpiresAt: now.Add(time.Hour),
+			})
+			return err
+		})
+		return eventErr, keyErr
+	}
+	for _, kind := range []string{"user", "agent", "system", "integration"} {
+		eventErr, keyErr := insert(kind)
+		if eventErr != nil || keyErr != nil {
+			t.Errorf("actor kind %s: event %v, idempotency key %v", kind, eventErr, keyErr)
+		}
+	}
+	for _, kind := range []string{"", "robot", "Integration"} {
+		eventErr, keyErr := insert(kind)
+		wantConstraint(t, eventErr, "events_actor_kind_check", "event by "+kind)
+		wantConstraint(t, keyErr, "idempotency_keys_actor_kind_check", "idempotency key by "+kind)
+	}
+	var created bool
+	err := s.WithTenant(t.Context(), ws, func(_ *db.Queries, tx pgx.Tx) error {
+		return tx.QueryRow(t.Context(), "SELECT app_actor_kind_ok('integration') AND NOT app_actor_kind_ok('robot')").Scan(&created)
+	})
+	if err != nil || !created {
+		t.Errorf("app_actor_kind_ok: integration accepted and robot refused = %v, %v", created, err)
+	}
+}

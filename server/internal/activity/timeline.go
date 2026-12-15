@@ -37,11 +37,12 @@ const (
 // maxPlanned is the most planned activities and pinned notes a timeline's first page shows.
 const maxPlanned = 100
 
-// Actor is who did something a timeline shows, with their name.
+// Actor is who did something a timeline shows, with their name. The enum lists command.ActorKinds;
+// a test holds the two together.
 type Actor struct {
-	Kind command.ActorKind `json:"kind" enum:"user,agent,system" doc:"A person (a user), an agent, or crmd itself"`
-	ID   *uuid.UUID        `json:"id,omitempty" doc:"The user or agent; absent for crmd"`
-	Name string            `json:"name,omitempty" doc:"The user's name; absent for agents and crmd, and for users who left without one"`
+	Kind command.ActorKind `json:"kind" enum:"user,agent,system,integration" doc:"A person (a user), an agent, crmd itself, or an integration (a capture token or an ingest key)"`
+	ID   *uuid.UUID        `json:"id,omitempty" doc:"The user, agent or integration; absent for crmd"`
+	Name string            `json:"name,omitempty" doc:"The user's name; absent for agents, integrations and crmd, and for users who left without one"`
 }
 
 // Event is a command that changed the record, as the audit trail shows it.

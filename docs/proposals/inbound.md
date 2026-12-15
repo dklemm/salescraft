@@ -1,6 +1,6 @@
 ---
 title: Inbound (leads inbox, CSV import, capture API, product ingest, PQL rules, prospect lists, logged touches)
-status: accepted             # proposal | accepted | building | built | dropped
+status: building             # proposal | accepted | building | built | dropped
 date: 2026-12-14
 area: [inbound, outbound]
 decisions: [docs/decisions/2026-12-14-build-all-of-v0-1-0-now-as-five-proposals-accepted-with-the-.md, docs/decisions/2026-12-14-visual-direction-crisp-and-modern-design-system-light-and-da.md]                # the docs/decisions/ files this proposal led to

@@ -35,15 +35,18 @@ import styles from './Timeline.module.css';
 
 type Actor = Schemas['Actor'];
 
-/** Who did something: their initials for a member, a badge saying agent or the CRM itself. */
+/** The badge of an actor that is not a member: an agent, an integration, or the CRM itself. */
+const BADGES = {
+  agent: 'timeline.actor.agentBadge',
+  integration: 'timeline.actor.integrationBadge',
+  system: 'timeline.actor.systemBadge',
+} as const satisfies Record<Exclude<Actor['kind'], 'user'>, string>;
+
+/** Who did something: their initials for a member, a badge saying agent, integration or the CRM itself. */
 function Who({ actor, name }: { actor: Pick<Actor, 'kind'>; name: string }) {
   const { t } = useTranslation('common');
   if (actor.kind === 'user') return <Avatar name={name} size="sm" decorative />;
-  return (
-    <Badge tone={actor.kind === 'agent' ? 'accent' : 'neutral'}>
-      {t(actor.kind === 'agent' ? 'timeline.actor.agentBadge' : 'timeline.actor.systemBadge')}
-    </Badge>
-  );
+  return <Badge tone={actor.kind === 'agent' ? 'accent' : 'neutral'}>{t(BADGES[actor.kind])}</Badge>;
 }
 
 interface TimelineProps {

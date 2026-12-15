@@ -168,9 +168,11 @@
     "actor": {
       "agent": "Een AI-agent",
       "system": "Het CRM",
+      "integration": "Een koppeling",
       "someone": "Een voormalig lid",
       "agentBadge": "AI-agent",
-      "systemBadge": "Systeem"
+      "systemBadge": "Systeem",
+      "integrationBadge": "Koppeling"
     },
     "note": {
       "by": "Notitie van {actor}",

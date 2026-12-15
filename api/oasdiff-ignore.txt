@@ -206,3 +206,53 @@ POST /v1/commands/workspace.rename widened 'additionalProperties' of the respons
 POST /v1/commands/workspace.rename widened 'additionalProperties' of the response body from `false` to `true` for the status `415`
 POST /v1/commands/workspace.rename widened 'additionalProperties' of the response body from `false` to `true` for the status `422`
 POST /v1/commands/workspace.rename widened 'additionalProperties' of the response body from `false` to `true` for the status `500`
+# Accepted on 2026-12-15 by decision "The API's actor kind enums list integration; the added response enum value
+# is accepted once": the actor kind integration added to Attribution and Actor. Remove these lines once the
+# commit that made the change is the base of every check.
+GET /v1/activities added the new `integration` enum value to the `activities/items/createdBy/kind` response property for the response status `200` (shared schema: `Attribution`, also at `activities/items/doneBy/kind`)
+POST /v1/commands/activity.complete added the new `integration` enum value to the `createdBy/kind` response property for the response status `200` (shared schema: `Attribution`, also at `next/createdBy/kind`, `doneBy/kind` and 1 more)
+POST /v1/commands/activity.create added the new `integration` enum value to the `createdBy/kind` response property for the response status `200` (shared schema: `Attribution`, also at `doneBy/kind`)
+POST /v1/commands/activity.delete added the new `integration` enum value to the `createdBy/kind` response property for the response status `200` (shared schema: `Attribution`, also at `doneBy/kind`)
+POST /v1/commands/activity.reopen added the new `integration` enum value to the `createdBy/kind` response property for the response status `200` (shared schema: `Attribution`, also at `doneBy/kind`)
+POST /v1/commands/activity.restore added the new `integration` enum value to the `createdBy/kind` response property for the response status `200` (shared schema: `Attribution`, also at `doneBy/kind`)
+POST /v1/commands/activity.update added the new `integration` enum value to the `createdBy/kind` response property for the response status `200` (shared schema: `Attribution`, also at `doneBy/kind`)
+POST /v1/commands/deal.add_person added the new `integration` enum value to the `createdBy/kind` response property for the response status `200`
+POST /v1/commands/deal.create added the new `integration` enum value to the `createdBy/kind` response property for the response status `200`
+POST /v1/commands/deal.delete added the new `integration` enum value to the `createdBy/kind` response property for the response status `200`
+POST /v1/commands/deal.lose added the new `integration` enum value to the `createdBy/kind` response property for the response status `200`
+POST /v1/commands/deal.move added the new `integration` enum value to the `createdBy/kind` response property for the response status `200`
+POST /v1/commands/deal.remove_person added the new `integration` enum value to the `createdBy/kind` response property for the response status `200`
+POST /v1/commands/deal.reopen added the new `integration` enum value to the `createdBy/kind` response property for the response status `200`
+POST /v1/commands/deal.restore added the new `integration` enum value to the `createdBy/kind` response property for the response status `200`
+POST /v1/commands/deal.update added the new `integration` enum value to the `createdBy/kind` response property for the response status `200`
+POST /v1/commands/deal.win added the new `integration` enum value to the `createdBy/kind` response property for the response status `200`
+POST /v1/commands/note.create added the new `integration` enum value to the `author/kind` response property for the response status `200`
+POST /v1/commands/note.delete added the new `integration` enum value to the `author/kind` response property for the response status `200`
+POST /v1/commands/note.pin added the new `integration` enum value to the `author/kind` response property for the response status `200`
+POST /v1/commands/note.restore added the new `integration` enum value to the `author/kind` response property for the response status `200`
+POST /v1/commands/note.update added the new `integration` enum value to the `author/kind` response property for the response status `200`
+POST /v1/commands/organisation.create added the new `integration` enum value to the `createdBy/kind` response property for the response status `200` (shared schema: `Attribution`, also at `relationships/items/createdBy/kind`)
+POST /v1/commands/organisation.delete added the new `integration` enum value to the `createdBy/kind` response property for the response status `200` (shared schema: `Attribution`, also at `relationships/items/createdBy/kind`)
+POST /v1/commands/organisation.merge added the new `integration` enum value to the `createdBy/kind` response property for the response status `200` (shared schema: `Attribution`, also at `relationships/items/createdBy/kind`)
+POST /v1/commands/organisation.restore added the new `integration` enum value to the `createdBy/kind` response property for the response status `200` (shared schema: `Attribution`, also at `relationships/items/createdBy/kind`)
+POST /v1/commands/organisation.update added the new `integration` enum value to the `createdBy/kind` response property for the response status `200` (shared schema: `Attribution`, also at `relationships/items/createdBy/kind`)
+POST /v1/commands/person.create added the new `integration` enum value to the `createdBy/kind` response property for the response status `200` (shared schema: `Attribution`, also at `relationships/items/createdBy/kind`)
+POST /v1/commands/person.delete added the new `integration` enum value to the `createdBy/kind` response property for the response status `200` (shared schema: `Attribution`, also at `relationships/items/createdBy/kind`)
+POST /v1/commands/person.link_organisation added the new `integration` enum value to the `createdBy/kind` response property for the response status `200` (shared schema: `Attribution`, also at `relationships/items/createdBy/kind`)
+POST /v1/commands/person.merge added the new `integration` enum value to the `createdBy/kind` response property for the response status `200` (shared schema: `Attribution`, also at `relationships/items/createdBy/kind`)
+POST /v1/commands/person.restore added the new `integration` enum value to the `createdBy/kind` response property for the response status `200` (shared schema: `Attribution`, also at `relationships/items/createdBy/kind`)
+POST /v1/commands/person.unlink_organisation added the new `integration` enum value to the `createdBy/kind` response property for the response status `200` (shared schema: `Attribution`, also at `relationships/items/createdBy/kind`)
+POST /v1/commands/person.update added the new `integration` enum value to the `createdBy/kind` response property for the response status `200` (shared schema: `Attribution`, also at `relationships/items/createdBy/kind`)
+POST /v1/commands/relationship.create added the new `integration` enum value to the `createdBy/kind` response property for the response status `200`
+POST /v1/commands/relationship.delete added the new `integration` enum value to the `createdBy/kind` response property for the response status `200`
+POST /v1/commands/relationship.update added the new `integration` enum value to the `createdBy/kind` response property for the response status `200`
+GET /v1/deals added the new `integration` enum value to the `deals/items/createdBy/kind` response property for the response status `200`
+GET /v1/deals/{id} added the new `integration` enum value to the `createdBy/kind` response property for the response status `200`
+GET /v1/organisations added the new `integration` enum value to the `organisations/items/createdBy/kind` response property for the response status `200` (shared schema: `Attribution`, also at `organisations/items/relationships/items/createdBy/kind`)
+GET /v1/organisations/{id} added the new `integration` enum value to the `createdBy/kind` response property for the response status `200` (shared schema: `Attribution`, also at `relationships/items/createdBy/kind`)
+GET /v1/people added the new `integration` enum value to the `people/items/createdBy/kind` response property for the response status `200` (shared schema: `Attribution`, also at `people/items/relationships/items/createdBy/kind`)
+GET /v1/people/{id} added the new `integration` enum value to the `createdBy/kind` response property for the response status `200` (shared schema: `Attribution`, also at `relationships/items/createdBy/kind`)
+GET /v1/pipelines/{id}/board added the new `integration` enum value to the `stages/items/deals/items/createdBy/kind` response property for the response status `200`
+GET /v1/timeline added the new `integration` enum value to the `items/items/activity/createdBy/kind` response property for the response status `200` (shared schema: `Attribution`, also at `planned/items/createdBy/kind`, `items/items/activity/doneBy/kind` and 3 more)
+GET /v1/timeline added the new `integration` enum value to the `items/items/actor/kind` response property for the response status `200`
+GET /v1/today added the new `integration` enum value to the `dealsWithoutNextActivity/items/createdBy/kind` response property for the response status `200` (shared schema: `Attribution`, also at `rottingDeals/items/createdBy/kind`, `overdue/items/createdBy/kind` and 3 more)

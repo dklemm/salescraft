@@ -100,4 +100,42 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] no: statuses change only by hand
   - [ ] Other:
 
+- [ ] **A15. What is the outreach hook's method called?** — built (task inbound/01 · server/internal/command/outreach.go (OutreachScoped); docs/SPEC.md §3.14)
+  The two accepted proposals name it differently. It's a technical name users never see, and easy to rename. Recorded in the decision 2026-12-15-outreach-hook-outreachtargets-on-the-input-enforced-when-the.md.
+  - [x] OutreachTargets() []OutreachTarget (what the agents proposal names it; its outreach-rule check is what reads it) _(recommended, built)_
+  - [ ] Outreach() []OutreachTarget (what the inbound proposal §3 names it)
+  - [ ] Other:
+
+- [ ] **A16. How is it enforced that every outreach command implements the hook?** — built (task inbound/01 · server/internal/command/outreach.go (checkOutreach), command.go (NewRegistry))
+  The command package can't see the app's commands, and checking when the registry is built covers every registry, tests' and the server's. touch.log and prospect_list.add_members don't exist yet, so nothing changes until step 11.
+  - [x] NewRegistry refuses a command listed in command.OutreachCommands whose input lacks OutreachScoped (ErrOutreachUnscoped), so the server can't start without it _(recommended, built)_
+  - [ ] Only a registry test in the app package (inbound proposal §3)
+  - [ ] Other:
+
+- [ ] **A17. How does an outreach override travel, and what are its limits?** — built (task inbound/01 · server/internal/command/outreach.go (OutreachOverride, OutreachOverridden), layer.go (prepare); docs/SPEC.md §3.14)
+  The two proposals conflict. I built the inbound version, which this step's brief specifies; agents/01 and agents/05 will have to reconcile the two.
+  - [x] An optional input field outreachOverride {reason}: not blank, at most 1,000 characters, checked by the layer, recorded in the event's arguments (inbound proposal §3) _(recommended, built)_
+  - [ ] Options.OutreachOverride from a CRM-Outreach-Override header, 10–1,000 characters, in a new events.outreach_override column (agents proposal §3)
+  - [ ] Other:
+
+- [ ] **A18. What happens when an outreach input's targets are incomplete (no line, not exactly one of person and organisation, a nil id, an unknown channel)?** — built (task inbound/01 · server/internal/command/outreach.go (checkOutreachTargets), layer.go)
+  An input's own validation should refuse whatever would leave a target incomplete. The check stops a broken hook from reaching the rule check later.
+  - [x] The layer treats it as a server bug (an error that is not a *command.Error, so a 500), checked after the input's own validation _(recommended, built)_
+  - [ ] No check until the outreach-rule check exists
+  - [ ] Other:
+
+- [ ] **A19. Where does the IntegrationScope check sit in the default chain?** — built (task inbound/01 · server/internal/command/checks.go (DefaultChecks))
+  Only the order of refusals changes: a permission refusal comes before a scope refusal. Both are 403 forbidden.
+  - [x] After RolePermission, before BusinessLineAccess _(recommended, built)_
+  - [ ] First in the chain
+  - [ ] Other:
+
+- [ ] **A20. The actor kind 'integration' is added and the database accepts it everywhere, but the API's actor enums still list only user, agent and system** — built (server/internal/command/actor.go:27)
+  Review (contracts): Nothing in the spec, decisions or proposals says how the web should name an integration actor (a capture token or ingest key) in the timeline and attribution sentences. Before this change it fell through to 'A former member' in sentences and the 'System' badge.
+  - [x] A generic 'An integration' in sentences and an 'Integration' badge, in all 12 locales (Dutch: 'Een koppeling' / 'Koppeling') _(recommended, built)_
+  - [ ] The token's or key's own name, which the server would look up and return in Actor.name
+  - [ ] Treat it as the CRM itself ('The CRM' / 'System')
+  - [ ] Other:
+  <!-- review: {"file": "server/internal/command/actor.go", "lens": "contracts", "title": "The actor kind 'integration' is added and the database accepts it everywhere, but the API's actor enums still list only user, agent and system", "unit": "server-core"} -->
+
 ## Settled

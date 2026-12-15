@@ -180,6 +180,9 @@ func (l *Layer) prepare(ctx context.Context, actor *Actor, name string, input an
 			return nil, nil, err
 		}
 	}
+	if err := checkOutreachInput(in); err != nil {
+		return nil, nil, err
+	}
 	if v, ok := in.(Validator); ok {
 		if err := v.Validate(); err != nil {
 			if expected, ok := errors.AsType[*Error](err); ok {
@@ -187,6 +190,9 @@ func (l *Layer) prepare(ctx context.Context, actor *Actor, name string, input an
 			}
 			return nil, nil, Invalid(CodeInvalidInput, err.Error())
 		}
+	}
+	if err := checkOutreachTargets(in); err != nil {
+		return nil, nil, fmt.Errorf("command %s: %w", name, err)
 	}
 	return cmd, in, nil
 }

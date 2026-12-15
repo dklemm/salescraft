@@ -168,9 +168,11 @@
     "actor": {
       "agent": "En AI-agent",
       "system": "CRM:et",
+      "integration": "En integration",
       "someone": "En tidigare medlem",
       "agentBadge": "AI-agent",
-      "systemBadge": "Systemet"
+      "systemBadge": "Systemet",
+      "integrationBadge": "Integration"
     },
     "note": {
       "by": "Anteckning av {actor}",

@@ -1927,15 +1927,15 @@ export interface components {
         Actor: {
             /**
              * Format: uuid
-             * @description The user or agent; absent for crmd
+             * @description The user, agent or integration; absent for crmd
              */
             id?: string;
             /**
-             * @description A person (a user), an agent, or crmd itself
+             * @description A person (a user), an agent, crmd itself, or an integration (a capture token or an ingest key)
              * @enum {string}
              */
-            kind: "user" | "agent" | "system";
-            /** @description The user's name; absent for agents and crmd, and for users who left without one */
+            kind: "user" | "agent" | "system" | "integration";
+            /** @description The user's name; absent for agents, integrations and crmd, and for users who left without one */
             name?: string;
         };
         AddPersonInput: {
@@ -1971,11 +1971,14 @@ export interface components {
         Attribution: {
             /**
              * Format: uuid
-             * @description The user or agent; absent for the system
+             * @description The user, agent or integration; absent for the system
              */
             id?: string;
-            /** @enum {string} */
-            kind: "user" | "agent" | "system";
+            /**
+             * @description A person (a user), an agent, crmd itself, or an integration (a capture token or an ingest key)
+             * @enum {string}
+             */
+            kind: "user" | "agent" | "system" | "integration";
         };
         Board: {
             pipeline: components["schemas"]["BoardPipeline"];
