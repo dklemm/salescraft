@@ -2,7 +2,7 @@
 title: 'Prospects in the contact and activity views: merge moves list members, timelines fold touch.log into its activity, activities show direction'
 proposal: docs/proposals/inbound.md
 status: ready                # draft | ready | building | built | blocked | dropped
-owns: [server/internal/contact/, server/internal/activity/, server/internal/store/, server/internal/prospect/, api/, web/src/api/generated/, docs/SPEC.md] # the paths this task changes; nobody else edits them meanwhile
+owns: [server/internal/contact/, server/internal/activity/, server/internal/store/, server/internal/prospect/, api/, web/src/api/generated/, docs/SPEC.md, server/internal/lead/] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [inbound/11]     # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 spec: []                     # the docs/SPEC.md section(s)
@@ -19,6 +19,9 @@ and touches):
 - The timeline query (package activity) folds `touch.log` events into the activity they created, the way
   it already does for activity.* and note.* events, so a touch is not shown twice.
 - The activity queries show `activities.direction` (inbound/outbound) where touch.log set it.
+- Merging people or organisations also moves their leads to the survivor (left from inbound/02).
+- Notes and activities can be linked to a lead (note.create/activity.create accept a lead, the lead's
+  timeline shows them), as the proposal's §3 lead drawer needs (left from inbound/02).
 Tests against the real database for each, including a cross-workspace case for the merge.
 
 ## Tests
