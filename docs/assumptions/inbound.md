@@ -368,4 +368,77 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "api/openapi.yaml", "lens": "contracts", "title": "lead.reopen: the contract and code reopen only disqualified leads, while SPEC R-3.5.3 and assumption A41 also allow reopening qualified ones", "unit": "api-contract"} -->
 
+- [ ] **A56. Which key converts the current lead in keyboard triage?** — built (task inbound/03 · web/src/features/leads/LeadsPage.tsx (TRIAGE table); docs/SPEC.md R-5.1.18 #a56)
+  The proposal names single-key actions but not which key converts. Since the shortest sequence wins, c on its own would block quick add's c-prefixed shortcuts.
+  - [x] v (c already starts quick add's two-key shortcuts c d/p/o/a) _(recommended, built)_
+  - [ ] c, with quick add moved to other keys
+  - [ ] Other:
+
+- [ ] **A57. Where can a lead be added quickly?** — built (task inbound/03 · web/src/features/leads/LeadsPage.tsx, NewLead.tsx; R-5.1.18 #a57)
+  R-5.1.16 lists the Create group's quick adds; leads are not among them.
+  - [x] On the leads page only (header button, n, the palette) _(recommended, built)_
+  - [ ] Also in the shell's Create group as c l
+  - [ ] Other:
+
+- [ ] **A58. Does the lead drawer show history, notes and activities?** — built (task inbound/03 · web/src/features/leads/LeadDrawer.tsx; R-5.1.18 #a58)
+  The shared timeline component supports only deals, people and organisations; notes and activities are not linked to leads (A43); signals come in step 10.
+  - [x] Not yet: details, score, attribution and consent only _(recommended, built)_
+  - [ ] Show the timeline of lead events
+  - [ ] Other:
+
+- [ ] **A59. What links does the empty inbox show?** — built (task inbound/03 · web/src/features/leads/LeadsPage.tsx (IMPORT_PATH, INTEGRATIONS_PATH); R-5.1.18 #a59)
+  The import and integrations pages are built by later tasks.
+  - [x] Add lead always; Import a CSV and (owners and admins) Connect a form or product only once /import and /settings/integrations exist _(recommended, built)_
+  - [ ] Always show all three
+  - [ ] Other:
+
+- [ ] **A60. What does the Leads badge in the navigation count?** — built (task inbound/03 · web/src/features/shell/Shell.tsx (NewLeadsBadge), nav.ts; R-5.1.2, R-5.1.18 #a60)
+  The spec asks for a badge but doesn't say what it counts or where Leads sits in the navigation.
+  - [x] New leads in the line the switcher shows (every line under All lines); hidden at 0 or when the counts can't be read; Leads after Today, g l _(recommended, built)_
+  - [ ] New PQL leads only
+  - [ ] Qualified leads waiting for conversion
+  - [ ] Other:
+
+- [ ] **A61. How do actions started from the drawer behave, and do qualify and reopen ask for confirmation?** — built (task inbound/03 · web/src/features/leads/LeadsPage.tsx (actions); R-5.1.18 #a61)
+  The spec doesn't say.
+  - [x] The drawer closes first; qualify and reopen act at once and confirm in a toast _(recommended, built)_
+  - [ ] The drawer stays open behind dialogs; ask before qualifying
+  - [ ] Other:
+
+- [ ] **A62. What does the new-lead form ask for?** — built (task inbound/03 · web/src/features/leads/NewLead.tsx; R-5.1.18 #a62)
+  R-3.5.1 says what lead.create takes; the form's defaults are not specified.
+  - [x] Line (the switcher's, else the first), a person by name with an optional email, or an existing organisation, an optional title, the owner (the reader by default) _(recommended, built)_
+  - [ ] Require an email for a person
+  - [ ] Other:
+
+- [ ] **A63. What happens after a conversion?** — built (task inbound/03 · web/src/features/leads/ConvertDialog.tsx; R-5.1.18 #a63)
+  The proposal doesn't say.
+  - [x] Not shown optimistically; a 'is now a deal' dialog offers Open deal or Back to leads _(recommended, built)_
+  - [ ] Go straight to the new deal
+  - [ ] Other:
+
+- [ ] **A64. Is deleting and restoring leads offered in the inbox?** — built (task inbound/03 · web/src/features/leads/LeadsPage.tsx; R-5.1.18 #a64)
+  The task lists triage actions only.
+  - [x] Not yet (the commands exist, no UI) _(recommended, built)_
+  - [ ] A Delete action in the row menu and drawer, with Undo
+  - [ ] Other:
+
+- [ ] **A65. How does Enter open the current lead?** — built (task inbound/03 · web/src/features/leads/LeadsPage.tsx; R-5.1.18 #a65)
+  A page-wide Enter would also fire on a focused filter or Show more.
+  - [x] j/k move the focus to the lead's title button, so Enter is that button's own _(recommended, built)_
+  - [ ] A page-wide Enter shortcut
+  - [ ] Other:
+
+- [ ] **A66. What are the inbox's address parameters?** — built (task inbound/03 · web/src/features/leads/LeadsPage.tsx (filtersFrom); R-5.1.18 #a66)
+  Other lists keep their filters in the address (R-5.1.6); these parameter names follow that pattern.
+  - [x] ?line, ?status (default new), ?pql=1|0, ?owner, ?source, ?q _(recommended, built)_
+  - [ ] Keep the filters in local state, not the address
+  - [ ] Other:
+
+- [ ] **A67. Which words do the translations use for leads and deals?** — built (task inbound/03 · web/src/i18n/locales/*/leads.json)
+  Terminology choice for each market; it can be changed later.
+  - [x] fr Prospects/affaire, es trato/embudo, it trattativa, fi liidit/kauppa, de Leads/Deal, and so on per the existing catalogues _(recommended, built)_
+  - [ ] Different market terms
+  - [ ] Other:
+
 ## Settled

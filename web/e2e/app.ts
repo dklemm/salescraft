@@ -131,6 +131,8 @@ export async function emptyWorkspace(page: Page): Promise<void> {
     '/v1/pipelines': { pipelines: [] },
     '/v1/people': { people: [] },
     '/v1/deals': { deals: [] },
+    // The navigation's new-leads badge (R-5.1.18): none, whatever leads the other tests add.
+    '/v1/leads/counts': { counts: [] },
   };
   await page.route(
     (url) => url.pathname in reads,

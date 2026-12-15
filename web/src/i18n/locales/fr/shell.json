@@ -24,6 +24,8 @@
   "nav": {
     "label": "Navigation principale",
     "today": "Aujourd’hui",
+    "leads": "Prospects",
+    "newLeads": ", {count, plural, one {# nouveau} other {# nouveaux}}",
     "members": "Membres",
     "deals": "Affaires",
     "people": "Contacts",

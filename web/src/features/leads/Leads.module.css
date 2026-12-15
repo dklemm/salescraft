@@ -1,0 +1,116 @@
+/* The leads inbox, its drawer and its dialogs (docs/SPEC.md R-5.1.18). Tokens only; the layout shared
+   with the contact lists and the deal forms is composed from their modules. */
+
+.filters {
+  composes: filters from '../contacts/Contacts.module.css';
+  margin-top: var(--space-4);
+}
+
+.search {
+  flex: 1 1 16rem;
+}
+
+.link {
+  composes: link from '../contacts/Contacts.module.css';
+}
+
+.more {
+  composes: more from '../contacts/Contacts.module.css';
+}
+
+.badges {
+  composes: badges from '../contacts/Contacts.module.css';
+}
+
+.muted {
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+}
+
+.form {
+  composes: form from '../deals/Deals.module.css';
+}
+
+.columnsForm {
+  composes: columnsForm from '../deals/Deals.module.css';
+}
+
+/* A lead's title in the table: the button that opens the drawer, marked while triage works on it. */
+.titleCell {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.title {
+  max-width: 100%;
+  height: auto;
+  padding-inline: var(--space-1);
+  font-weight: var(--weight-medium);
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.title[data-current] {
+  background: var(--accent-subtle);
+  color: var(--accent-text);
+}
+
+.stack {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.contact {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.emptyActions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+}
+
+/* The drawer. */
+.drawer {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.section {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+/* Text as captured (URLs, campaign names): shown whole, broken anywhere. */
+.data {
+  overflow-wrap: anywhere;
+}

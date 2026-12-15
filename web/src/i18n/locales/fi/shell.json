@@ -24,6 +24,8 @@
   "nav": {
     "label": "Päävalikko",
     "today": "Tänään",
+    "leads": "Liidit",
+    "newLeads": ", {count, plural, one {# uusi} other {# uutta}}",
     "members": "Jäsenet",
     "deals": "Kaupat",
     "people": "Henkilöt",

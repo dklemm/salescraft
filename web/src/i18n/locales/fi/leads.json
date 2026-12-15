@@ -1,0 +1,205 @@
+{
+  "page": {
+    "title": "Liidit",
+    "description": "Uudet liidit lomakkeista, tuotteestasi, tuonneista ja tiimiltäsi – kvalifioi, muuta kaupoiksi tai karsi."
+  },
+  "tabs": {
+    "label": "Liidien tila",
+    "new": "Uudet",
+    "qualified": "Kvalifioidut",
+    "disqualified": "Karsitut",
+    "converted": "Kaupoiksi muutetut",
+    "all": "Kaikki"
+  },
+  "status": {
+    "new": "Uusi",
+    "qualified": "Kvalifioitu",
+    "disqualified": "Karsittu",
+    "converted": "Muutettu kaupaksi"
+  },
+  "source": {
+    "manual": "Lisätty käsin",
+    "import": "Tuotu",
+    "ingest": "Tuote",
+    "agent": "Tekoälyagentti",
+    "api": "Rajapinta"
+  },
+  "reason": {
+    "not_a_fit": "Ei sovi",
+    "no_budget": "Ei budjettia",
+    "no_response": "Ei vastausta",
+    "competitor": "Valitsi kilpailijan",
+    "duplicate": "Kaksoiskappale",
+    "spam": "Roskaviesti",
+    "other": "Muu syy"
+  },
+  "columns": {
+    "lead": "Liidi",
+    "contact": "Henkilö ja organisaatio",
+    "source": "Lähde",
+    "status": "Tila",
+    "score": "Pisteet",
+    "owner": "Vastuuhenkilö",
+    "created": "Lisätty"
+  },
+  "pql": {
+    "badge": "PQL {score}"
+  },
+  "filters": {
+    "label": "Suodata liidejä",
+    "search": "Hae liidejä",
+    "pql": "Tuotteen kvalifioimat",
+    "pqlAny": "Kaikki liidit",
+    "pqlOnly": "Vain PQL-liidit",
+    "pqlNot": "Ei PQL-liidejä",
+    "owner": "Vastuuhenkilö",
+    "anyone": "Kuka tahansa",
+    "source": "Lähde",
+    "anySource": "Kaikki lähteet",
+    "clear": "Tyhjennä suodattimet"
+  },
+  "empty": {
+    "noMatches": "Mikään liidi ei vastaa suodattimia",
+    "noMatchesText": "Kokeile toista hakua tai tyhjennä suodattimet.",
+    "none": "Ei vielä liidejä",
+    "noneIn": "Alueella {line} ei ole vielä liidejä",
+    "noneText": "Lisää liidi käsin tai tuo liidit taulukosta, lomakkeesta tai tuotteestasi.",
+    "import": "Tuo CSV-tiedosto",
+    "connect": "Yhdistä lomake tai tuote",
+    "tab": {
+      "new": "Ei uusia liidejä",
+      "qualified": "Ei kvalifioituja liidejä",
+      "disqualified": "Ei karsittuja liidejä",
+      "converted": "Ei kaupoiksi muutettuja liidejä",
+      "all": "Ei liidejä"
+    },
+    "tabText": "Liidit näkyvät täällä heti, kun niillä on tämä tila."
+  },
+  "showMore": "Näytä lisää",
+  "actions": {
+    "open": "Avaa",
+    "qualify": "Kvalifioi",
+    "qualified": "”{title}” kvalifioitiin",
+    "convert": "Muuta kaupaksi",
+    "disqualify": "Karsi",
+    "reopen": "Avaa uudelleen",
+    "reopened": "”{title}” avattiin uudelleen",
+    "assign": "Määritä vastuuhenkilö"
+  },
+  "commands": {
+    "group": "Liidit",
+    "next": "Seuraava liidi",
+    "previous": "Edellinen liidi",
+    "search": "Hae liidejä",
+    "new": "Lisää liidi",
+    "open": "Avaa ”{title}”",
+    "qualify": "Kvalifioi ”{title}”",
+    "disqualify": "Karsi ”{title}”",
+    "convert": "Muuta ”{title}” kaupaksi",
+    "assign": "Määritä vastuuhenkilö: ”{title}”",
+    "reopen": "Avaa ”{title}” uudelleen"
+  },
+  "new": {
+    "open": "Lisää liidi",
+    "title": "Uusi liidi",
+    "description": "Henkilö, organisaatio tai molemmat. Jos henkilö on jo tallennettu samalla sähköpostiosoitteella, hänet tunnistetaan eikä häntä lisätä toista kertaa.",
+    "submit": "Lisää liidi",
+    "done": "”{title}” lisättiin saapuneisiin",
+    "line": "Liiketoiminta-alue",
+    "personName": "Henkilön nimi",
+    "nameRequired": "Anna myös henkilön nimi.",
+    "email": "Sähköpostiosoite",
+    "emailHint": "Valinnainen; sen avulla löytyy jo tallennettu henkilö.",
+    "organisation": "Organisaatio",
+    "someoneRequired": "Anna henkilö tai valitse organisaatio.",
+    "leadTitle": "Otsikko",
+    "titleHint": "Valinnainen. Ilman otsikkoa liidi saa henkilön tai organisaation nimen.",
+    "owner": "Vastuuhenkilö"
+  },
+  "disqualify": {
+    "title": "Karsi ”{title}”",
+    "description": "Syystä tiimi näkee, miksi liidejä putoaa pois.",
+    "submit": "Karsi",
+    "done": "”{title}” karsittiin",
+    "reason": "Syy",
+    "reasonChoose": "Valitse syy",
+    "reasonRequired": "Valitse, miksi liidi karsitaan.",
+    "note": "Muistiinpano",
+    "noteHint": "Valinnainen. Mitä tapahtui, muutamalla sanalla."
+  },
+  "assign": {
+    "title": "Liidin ”{title}” vastuuhenkilö",
+    "submit": "Tallenna",
+    "done": "Liidin ”{title}” vastuuhenkilö vaihdettiin",
+    "owner": "Vastuuhenkilö"
+  },
+  "convert": {
+    "title": "Muuta ”{title}” kaupaksi",
+    "description": "Kauppa saa liidin henkilön, organisaation, vastuuhenkilön ja tunnisteet.",
+    "submit": "Muuta kaupaksi",
+    "done": "”{title}” muutettiin kaupaksi",
+    "doneTitle": "”{title}” on nyt kauppa",
+    "doneText": "Liidi on merkitty kaupaksi muutetuksi, ja kauppa on myyntiputkessaan.",
+    "stay": "Takaisin liideihin",
+    "openDeal": "Avaa kauppa",
+    "noPipeline": "Tällä liiketoiminta-alueella ei ole vielä myyntiputkea. Omistaja tai ylläpitäjä voi luoda sen asetuksissa.",
+    "dealTitle": "Kaupan otsikko",
+    "titleRequired": "Anna kaupalle otsikko.",
+    "pipeline": "Myyntiputki",
+    "pipelineChoose": "Valitse myyntiputki",
+    "stage": "Vaihe"
+  },
+  "drawer": {
+    "none": "Ei asetettu",
+    "deleted": "Poistettu",
+    "line": "Liiketoiminta-alue",
+    "status": "Tila",
+    "person": "Henkilö",
+    "organisation": "Organisaatio",
+    "owner": "Vastuuhenkilö",
+    "source": "Lähde",
+    "created": "Lisätty",
+    "pql": "Tuotteen kvalifioima",
+    "pqlMatched": "{count, plural, one {# sääntö täyttyy} other {# sääntöä täyttyy}}, pisteet {score}",
+    "pqlNone": "Mikään PQL-sääntö ei täyty",
+    "tags": "Tunnisteet",
+    "reason": "Karsinnan syy",
+    "deal": "Kauppa"
+  },
+  "score": {
+    "label": "Pisteet",
+    "hint": "0–100; jätä tyhjäksi, jos pisteitä ei anneta.",
+    "setBy": "0–100. Pisteet antoi {name}.",
+    "invalid": "Anna kokonaisluku väliltä 0–100.",
+    "save": "Tallenna pisteet",
+    "done": "Pisteiksi asetettiin {score}",
+    "cleared": "Pisteet poistettiin"
+  },
+  "attribution": {
+    "title": "Mistä liidi tuli",
+    "none": "Mitään ei tallennettu.",
+    "pageUrl": "Sivu",
+    "referrer": "Viittaava sivu",
+    "utmSource": "Kampanjan lähde",
+    "utmMedium": "Kampanjan media",
+    "utmCampaign": "Kampanja",
+    "utmTerm": "Kampanjan hakusana",
+    "utmContent": "Kampanjan sisältö"
+  },
+  "consent": {
+    "title": "Suostumus",
+    "none": "Tälle liidille ei tallennettu suostumusta.",
+    "wording": "Näytetty teksti",
+    "givenAt": "Annettu",
+    "sourceUrl": "Annettu sivulla"
+  },
+  "errors": {
+    "gone": "Liidiä ei ole enää olemassa, tai sinulla ei ole siihen pääsyä. Päivitä sivu.",
+    "deleted": "Liidi on poistettu.",
+    "status": "Joku muu siirsi liidin jo. Saapuneet näyttää nyt sen nykyisen tilan.",
+    "conflict": "Joku muu on muuttanut liidiä sillä välin. Päivitä sivu ja yritä uudelleen.",
+    "pipeline": "Valitse käytössä oleva myyntiputki liidin liiketoiminta-alueelta.",
+    "noPipeline": "Tällä liiketoiminta-alueella ei ole myyntiputkea, johon kaupan voisi avata. Omistaja tai ylläpitäjä voi luoda sen asetuksissa.",
+    "exists": "Henkilöllä on jo liidi tälle tuotteelle."
+  }
+}

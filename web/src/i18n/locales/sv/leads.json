@@ -1,0 +1,205 @@
+{
+  "page": {
+    "title": "Leads",
+    "description": "Nya leads från formulär, din produkt, importer och ditt team – kvalificera dem, gör om dem till affärer eller sortera bort dem."
+  },
+  "tabs": {
+    "label": "Status för leads",
+    "new": "Nya",
+    "qualified": "Kvalificerade",
+    "disqualified": "Bortsorterade",
+    "converted": "Omvandlade",
+    "all": "Alla"
+  },
+  "status": {
+    "new": "Ny",
+    "qualified": "Kvalificerad",
+    "disqualified": "Bortsorterad",
+    "converted": "Omvandlad"
+  },
+  "source": {
+    "manual": "Tillagd för hand",
+    "import": "Importerad",
+    "ingest": "Produkt",
+    "agent": "AI-agent",
+    "api": "Via API"
+  },
+  "reason": {
+    "not_a_fit": "Passar inte",
+    "no_budget": "Ingen budget",
+    "no_response": "Inget svar",
+    "competitor": "Valde en konkurrent",
+    "duplicate": "Dubblett",
+    "spam": "Spam",
+    "other": "Annat"
+  },
+  "columns": {
+    "lead": "Lead",
+    "contact": "Person och organisation",
+    "source": "Källa",
+    "status": "Status",
+    "score": "Poäng",
+    "owner": "Ansvarig",
+    "created": "Tillagd"
+  },
+  "pql": {
+    "badge": "PQL {score}"
+  },
+  "filters": {
+    "label": "Filtrera leads",
+    "search": "Sök bland leads",
+    "pql": "Produktkvalificerade",
+    "pqlAny": "Alla leads",
+    "pqlOnly": "Bara PQL:er",
+    "pqlNot": "Inga PQL:er",
+    "owner": "Ansvarig",
+    "anyone": "Vem som helst",
+    "source": "Källa",
+    "anySource": "Alla källor",
+    "clear": "Rensa filter"
+  },
+  "empty": {
+    "noMatches": "Inga leads matchar filtren",
+    "noMatchesText": "Prova en annan sökning eller rensa filtren.",
+    "none": "Inga leads än",
+    "noneIn": "Inga leads i {line} än",
+    "noneText": "Lägg till ett för hand, eller hämta in dem från ett kalkylark, ett formulär eller din produkt.",
+    "import": "Importera en CSV-fil",
+    "connect": "Koppla ett formulär eller en produkt",
+    "tab": {
+      "new": "Inga nya leads",
+      "qualified": "Inga kvalificerade leads",
+      "disqualified": "Inga bortsorterade leads",
+      "converted": "Inga omvandlade leads",
+      "all": "Inga leads"
+    },
+    "tabText": "Leads hamnar här så fort de får den här statusen."
+  },
+  "showMore": "Visa fler",
+  "actions": {
+    "open": "Öppna",
+    "qualify": "Kvalificera",
+    "qualified": "”{title}” är kvalificerad",
+    "convert": "Gör till affär",
+    "disqualify": "Sortera bort",
+    "reopen": "Öppna igen",
+    "reopened": "”{title}” är öppnad igen",
+    "assign": "Tilldela"
+  },
+  "commands": {
+    "group": "Inkorg för leads",
+    "next": "Nästa lead",
+    "previous": "Föregående lead",
+    "search": "Sök bland leads",
+    "new": "Lägg till lead",
+    "open": "Öppna ”{title}”",
+    "qualify": "Kvalificera ”{title}”",
+    "disqualify": "Sortera bort ”{title}”",
+    "convert": "Gör ”{title}” till en affär",
+    "assign": "Tilldela ”{title}”",
+    "reopen": "Öppna ”{title}” igen"
+  },
+  "new": {
+    "open": "Lägg till lead",
+    "title": "Nytt lead",
+    "description": "En person, en organisation eller båda. Finns personen redan med den e-postadressen känns hen igen i stället för att läggas till en gång till.",
+    "submit": "Lägg till lead",
+    "done": "”{title}” har lagts i inkorgen",
+    "line": "Affärsområde",
+    "personName": "Personens namn",
+    "nameRequired": "Ange även personens namn.",
+    "email": "E-postadress",
+    "emailHint": "Valfritt; med den hittas en person du redan har.",
+    "organisation": "Organisation",
+    "someoneRequired": "Ange en person eller välj en organisation.",
+    "leadTitle": "Rubrik",
+    "titleHint": "Valfritt. Utan rubrik får leadet personens eller organisationens namn.",
+    "owner": "Ansvarig"
+  },
+  "disqualify": {
+    "title": "Sortera bort ”{title}”",
+    "description": "Orsaken visar teamet varför leads faller bort.",
+    "submit": "Sortera bort",
+    "done": "”{title}” är bortsorterad",
+    "reason": "Orsak",
+    "reasonChoose": "Välj en orsak",
+    "reasonRequired": "Välj varför leadet sorteras bort.",
+    "note": "Anteckning",
+    "noteHint": "Valfritt. Vad som hände, med några ord."
+  },
+  "assign": {
+    "title": "Tilldela ”{title}”",
+    "submit": "Spara",
+    "done": "Ny ansvarig för ”{title}”",
+    "owner": "Ansvarig"
+  },
+  "convert": {
+    "title": "Gör ”{title}” till en affär",
+    "description": "Affären tar över leadets person, organisation, ansvariga och taggar.",
+    "submit": "Gör till affär",
+    "done": "”{title}” är omvandlad",
+    "doneTitle": "”{title}” är nu en affär",
+    "doneText": "Leadet är markerat som omvandlat och affären ligger i sin säljprocess.",
+    "stay": "Tillbaka till leads",
+    "openDeal": "Öppna affären",
+    "noPipeline": "Affärsområdet har ingen säljprocess än. En ägare eller administratör kan skapa en i inställningarna.",
+    "dealTitle": "Affärens rubrik",
+    "titleRequired": "Ge affären en rubrik.",
+    "pipeline": "Säljprocess",
+    "pipelineChoose": "Välj en säljprocess",
+    "stage": "Steg"
+  },
+  "drawer": {
+    "none": "Inte angivet",
+    "deleted": "Raderad",
+    "line": "Affärsområde",
+    "status": "Status",
+    "person": "Kontaktperson",
+    "organisation": "Organisation",
+    "owner": "Ansvarig",
+    "source": "Källa",
+    "created": "Tillagd",
+    "pql": "Produktkvalificerad",
+    "pqlMatched": "{count, plural, one {Uppfyller # regel} other {Uppfyller # regler}}, poäng {score}",
+    "pqlNone": "Uppfyller ingen PQL-regel",
+    "tags": "Taggar",
+    "reason": "Bortsorterad eftersom",
+    "deal": "Affär"
+  },
+  "score": {
+    "label": "Poäng",
+    "hint": "0 till 100; lämna tomt för ingen poäng.",
+    "setBy": "0 till 100. Satt av {name}.",
+    "invalid": "Ange ett heltal från 0 till 100.",
+    "save": "Spara poäng",
+    "done": "Poängen är satt till {score}",
+    "cleared": "Poängen är borttagen"
+  },
+  "attribution": {
+    "title": "Varifrån det kom",
+    "none": "Inget registrerades.",
+    "pageUrl": "Sida",
+    "referrer": "Hänvisad från",
+    "utmSource": "Kampanjkälla",
+    "utmMedium": "Kampanjmedium",
+    "utmCampaign": "Kampanj",
+    "utmTerm": "Kampanjens sökord",
+    "utmContent": "Kampanjinnehåll"
+  },
+  "consent": {
+    "title": "Samtycke",
+    "none": "Inget samtycke registrerades för det här leadet.",
+    "wording": "Text som visades",
+    "givenAt": "Lämnat",
+    "sourceUrl": "Lämnat på"
+  },
+  "errors": {
+    "gone": "Leadet finns inte längre, eller så har du inte åtkomst till det. Ladda om sidan.",
+    "deleted": "Leadet är raderat.",
+    "status": "Någon annan har redan flyttat leadet. Inkorgen visar nu hur det ser ut.",
+    "conflict": "Någon annan har ändrat leadet under tiden. Ladda om sidan och försök igen.",
+    "pipeline": "Välj en säljprocess som används i leadets affärsområde.",
+    "noPipeline": "Affärsområdet har ingen säljprocess att öppna affären i. En ägare eller administratör kan skapa en i inställningarna.",
+    "exists": "Personen har redan ett lead för den här produkten."
+  }
+}

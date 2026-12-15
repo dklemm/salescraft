@@ -269,10 +269,16 @@ describe('People', () => {
     const { user } = show('person', s);
     await user.click(present(screen.getAllByRole('button', { name: 'New person' })[0]));
     const dialog = await screen.findByRole('dialog', { name: 'New person' });
-    await user.type(within(dialog).getByRole('textbox', { name: 'Name' }), ' Ben Ott ');
-    await user.type(within(dialog).getByRole('textbox', { name: 'Email 1' }), 'ben@globex.example');
-    await user.type(within(dialog).getByRole('textbox', { name: 'Phone 1' }), '+1 555 0100');
-    await user.type(within(dialog).getByRole('textbox', { name: 'Type of phone 1' }), 'mobile');
+    // Pasted, not typed key by key: typing ~45 characters made this test the slowest in the suite
+    // (about 4.5 s under coverage, at Vitest's 5 s limit). Typing is covered by the tests below.
+    const fill = async (name: string, text: string) => {
+      await user.click(within(dialog).getByRole('textbox', { name }));
+      await user.paste(text);
+    };
+    await fill('Name', ' Ben Ott ');
+    await fill('Email 1', 'ben@globex.example');
+    await fill('Phone 1', '+1 555 0100');
+    await fill('Type of phone 1', 'mobile');
     await user.click(within(dialog).getByRole('button', { name: 'Create person' }));
     await waitFor(() => {
       expect(window.location.pathname).toBe(`/people/${BEN_ID}`);

@@ -1,0 +1,205 @@
+{
+  "page": {
+    "title": "Leads",
+    "description": "Nye leads fra formularer, dit produkt, importer og dit team – kvalificer dem, gør dem til salgsmuligheder eller sorter dem fra."
+  },
+  "tabs": {
+    "label": "Status for leads",
+    "new": "Nye",
+    "qualified": "Kvalificerede",
+    "disqualified": "Frasorterede",
+    "converted": "Omdannede",
+    "all": "Alle"
+  },
+  "status": {
+    "new": "Ny",
+    "qualified": "Kvalificeret",
+    "disqualified": "Frasorteret",
+    "converted": "Omdannet"
+  },
+  "source": {
+    "manual": "Tilføjet manuelt",
+    "import": "Importeret",
+    "ingest": "Produkt",
+    "agent": "AI-agent",
+    "api": "Via API"
+  },
+  "reason": {
+    "not_a_fit": "Passer ikke",
+    "no_budget": "Intet budget",
+    "no_response": "Intet svar",
+    "competitor": "Valgte en konkurrent",
+    "duplicate": "Dublet",
+    "spam": "Spam",
+    "other": "Andet"
+  },
+  "columns": {
+    "lead": "Lead",
+    "contact": "Person og organisation",
+    "source": "Kilde",
+    "status": "Status",
+    "score": "Point",
+    "owner": "Ansvarlig",
+    "created": "Tilføjet"
+  },
+  "pql": {
+    "badge": "PQL {score}"
+  },
+  "filters": {
+    "label": "Filtrer leads",
+    "search": "Søg i leads",
+    "pql": "Produktkvalificerede",
+    "pqlAny": "Alle leads",
+    "pqlOnly": "Kun PQL'er",
+    "pqlNot": "Ingen PQL'er",
+    "owner": "Ansvarlig",
+    "anyone": "Alle",
+    "source": "Kilde",
+    "anySource": "Alle kilder",
+    "clear": "Ryd filtre"
+  },
+  "empty": {
+    "noMatches": "Ingen leads passer til filtrene",
+    "noMatchesText": "Prøv en anden søgning, eller ryd filtrene.",
+    "none": "Ingen leads endnu",
+    "noneIn": "Ingen leads i {line} endnu",
+    "noneText": "Tilføj et manuelt, eller hent dem ind fra et regneark, en formular eller dit produkt.",
+    "import": "Importér en CSV-fil",
+    "connect": "Forbind en formular eller et produkt",
+    "tab": {
+      "new": "Ingen nye leads",
+      "qualified": "Ingen kvalificerede leads",
+      "disqualified": "Ingen frasorterede leads",
+      "converted": "Ingen omdannede leads",
+      "all": "Ingen leads"
+    },
+    "tabText": "Leads dukker op her, så snart de har denne status."
+  },
+  "showMore": "Vis flere",
+  "actions": {
+    "open": "Åbn",
+    "qualify": "Kvalificer",
+    "qualified": "»{title}« er kvalificeret",
+    "convert": "Gør til salgsmulighed",
+    "disqualify": "Sorter fra",
+    "reopen": "Genåbn",
+    "reopened": "»{title}« er genåbnet",
+    "assign": "Tildel"
+  },
+  "commands": {
+    "group": "Indbakke for leads",
+    "next": "Næste lead",
+    "previous": "Forrige lead",
+    "search": "Søg i leads",
+    "new": "Tilføj lead",
+    "open": "Åbn »{title}«",
+    "qualify": "Kvalificer »{title}«",
+    "disqualify": "Sorter »{title}« fra",
+    "convert": "Gør »{title}« til en salgsmulighed",
+    "assign": "Tildel »{title}«",
+    "reopen": "Genåbn »{title}«"
+  },
+  "new": {
+    "open": "Tilføj lead",
+    "title": "Nyt lead",
+    "description": "En person, en organisation eller begge dele. Findes personen allerede med den e-mailadresse, bliver vedkommende genkendt i stedet for at blive tilføjet igen.",
+    "submit": "Tilføj lead",
+    "done": "»{title}« er lagt i indbakken",
+    "line": "Forretningsområde",
+    "personName": "Personens navn",
+    "nameRequired": "Angiv også personens navn.",
+    "email": "E-mailadresse",
+    "emailHint": "Valgfrit; den finder en person, du allerede har.",
+    "organisation": "Organisation",
+    "someoneRequired": "Angiv en person, eller vælg en organisation.",
+    "leadTitle": "Titel",
+    "titleHint": "Valgfrit. Uden titel får leadet personens eller organisationens navn.",
+    "owner": "Ansvarlig"
+  },
+  "disqualify": {
+    "title": "Sorter »{title}« fra",
+    "description": "Årsagen viser teamet, hvorfor leads falder fra.",
+    "submit": "Sorter fra",
+    "done": "»{title}« er sorteret fra",
+    "reason": "Årsag",
+    "reasonChoose": "Vælg en årsag",
+    "reasonRequired": "Vælg, hvorfor leadet sorteres fra.",
+    "note": "Notat",
+    "noteHint": "Valgfrit. Hvad der skete, med få ord."
+  },
+  "assign": {
+    "title": "Tildel »{title}«",
+    "submit": "Gem",
+    "done": "Ny ansvarlig for »{title}«",
+    "owner": "Ansvarlig"
+  },
+  "convert": {
+    "title": "Gør »{title}« til en salgsmulighed",
+    "description": "Salgsmuligheden overtager leadets person, organisation, ansvarlige og mærkater.",
+    "submit": "Omdan",
+    "done": "»{title}« er omdannet",
+    "doneTitle": "»{title}« er nu en salgsmulighed",
+    "doneText": "Leadet er markeret som omdannet, og salgsmuligheden ligger i sit salgsforløb.",
+    "stay": "Tilbage til leads",
+    "openDeal": "Åbn salgsmuligheden",
+    "noPipeline": "Forretningsområdet har intet salgsforløb endnu. En ejer eller administrator kan oprette et i indstillingerne.",
+    "dealTitle": "Salgsmulighedens titel",
+    "titleRequired": "Giv salgsmuligheden en titel.",
+    "pipeline": "Salgsforløb",
+    "pipelineChoose": "Vælg et salgsforløb",
+    "stage": "Fase"
+  },
+  "drawer": {
+    "none": "Ikke angivet",
+    "deleted": "Slettet",
+    "line": "Forretningsområde",
+    "status": "Status",
+    "person": "Kontaktperson",
+    "organisation": "Organisation",
+    "owner": "Ansvarlig",
+    "source": "Kilde",
+    "created": "Tilføjet",
+    "pql": "Produktkvalificeret",
+    "pqlMatched": "{count, plural, one {Opfylder # regel} other {Opfylder # regler}}, point {score}",
+    "pqlNone": "Opfylder ingen PQL-regel",
+    "tags": "Mærkater",
+    "reason": "Sorteret fra, fordi",
+    "deal": "Salgsmulighed"
+  },
+  "score": {
+    "label": "Point",
+    "hint": "0 til 100; lad feltet stå tomt for ingen point.",
+    "setBy": "0 til 100. Givet af {name}.",
+    "invalid": "Skriv et heltal fra 0 til 100.",
+    "save": "Gem point",
+    "done": "Point sat til {score}",
+    "cleared": "Point fjernet"
+  },
+  "attribution": {
+    "title": "Hvor det kom fra",
+    "none": "Der blev ikke registreret noget.",
+    "pageUrl": "Side",
+    "referrer": "Henvist fra",
+    "utmSource": "Kampagnekilde",
+    "utmMedium": "Kampagnemedie",
+    "utmCampaign": "Kampagne",
+    "utmTerm": "Kampagnens søgeord",
+    "utmContent": "Kampagneindhold"
+  },
+  "consent": {
+    "title": "Samtykke",
+    "none": "Der er ikke registreret noget samtykke for dette lead.",
+    "wording": "Tekst, der blev vist",
+    "givenAt": "Givet",
+    "sourceUrl": "Givet på"
+  },
+  "errors": {
+    "gone": "Leadet findes ikke længere, eller du har ikke adgang til det. Genindlæs siden.",
+    "deleted": "Leadet er slettet.",
+    "status": "En anden har allerede flyttet leadet. Indbakken viser nu, hvordan det står.",
+    "conflict": "En anden har ændret leadet i mellemtiden. Genindlæs siden, og prøv igen.",
+    "pipeline": "Vælg et salgsforløb, der er i brug i leadets forretningsområde.",
+    "noPipeline": "Forretningsområdet har intet salgsforløb at åbne salgsmuligheden i. En ejer eller administrator kan oprette et i indstillingerne.",
+    "exists": "Personen har allerede et lead for dette produkt."
+  }
+}

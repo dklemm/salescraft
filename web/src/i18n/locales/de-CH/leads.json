@@ -1,0 +1,205 @@
+{
+  "page": {
+    "title": "Leads",
+    "description": "Neue Interessenten aus Formularen, Ihrem Produkt, Importen und Ihrem Team – qualifizieren, umwandeln oder aussortieren."
+  },
+  "tabs": {
+    "label": "Lead-Status",
+    "new": "Neu",
+    "qualified": "Qualifiziert",
+    "disqualified": "Disqualifiziert",
+    "converted": "Umgewandelt",
+    "all": "Alle"
+  },
+  "status": {
+    "new": "Neu",
+    "qualified": "Qualifiziert",
+    "disqualified": "Disqualifiziert",
+    "converted": "Umgewandelt"
+  },
+  "source": {
+    "manual": "Von Hand erfasst",
+    "import": "Importiert",
+    "ingest": "Produkt",
+    "agent": "KI-Agent",
+    "api": "Schnittstelle"
+  },
+  "reason": {
+    "not_a_fit": "Passt nicht",
+    "no_budget": "Kein Budget",
+    "no_response": "Keine Rückmeldung",
+    "competitor": "Für Mitbewerber entschieden",
+    "duplicate": "Dublette",
+    "spam": "Spam-Eintrag",
+    "other": "Sonstiges"
+  },
+  "columns": {
+    "lead": "Lead",
+    "contact": "Person und Organisation",
+    "source": "Quelle",
+    "status": "Status",
+    "score": "Bewertung",
+    "owner": "Verantwortlich",
+    "created": "Erfasst"
+  },
+  "pql": {
+    "badge": "PQL {score}"
+  },
+  "filters": {
+    "label": "Leads filtern",
+    "search": "Leads durchsuchen",
+    "pql": "Produktqualifiziert",
+    "pqlAny": "Alle Leads",
+    "pqlOnly": "Nur PQLs",
+    "pqlNot": "Ohne PQLs",
+    "owner": "Verantwortlich",
+    "anyone": "Alle",
+    "source": "Quelle",
+    "anySource": "Alle Quellen",
+    "clear": "Filter zurücksetzen"
+  },
+  "empty": {
+    "noMatches": "Keine Leads passen zu diesen Filtern",
+    "noMatchesText": "Suchen Sie nach etwas anderem, oder setzen Sie die Filter zurück.",
+    "none": "Noch keine Leads",
+    "noneIn": "Noch keine Leads in {line}",
+    "noneText": "Erfassen Sie einen von Hand, oder holen Sie Leads aus einer Tabelle, einem Formular oder Ihrem Produkt.",
+    "import": "CSV-Datei importieren",
+    "connect": "Formular oder Produkt anbinden",
+    "tab": {
+      "new": "Keine neuen Leads",
+      "qualified": "Keine qualifizierten Leads",
+      "disqualified": "Keine disqualifizierten Leads",
+      "converted": "Keine umgewandelten Leads",
+      "all": "Keine Leads"
+    },
+    "tabText": "Sobald Leads diesen Status haben, erscheinen sie hier."
+  },
+  "showMore": "Mehr anzeigen",
+  "actions": {
+    "open": "Öffnen",
+    "qualify": "Qualifizieren",
+    "qualified": "«{title}» qualifiziert",
+    "convert": "In Verkaufschance umwandeln",
+    "disqualify": "Disqualifizieren",
+    "reopen": "Wieder öffnen",
+    "reopened": "«{title}» wieder geöffnet",
+    "assign": "Zuweisen"
+  },
+  "commands": {
+    "group": "Lead-Eingang",
+    "next": "Nächster Lead",
+    "previous": "Vorheriger Lead",
+    "search": "Leads durchsuchen",
+    "new": "Lead erfassen",
+    "open": "«{title}» öffnen",
+    "qualify": "«{title}» qualifizieren",
+    "disqualify": "«{title}» disqualifizieren",
+    "convert": "«{title}» in eine Verkaufschance umwandeln",
+    "assign": "«{title}» zuweisen",
+    "reopen": "«{title}» wieder öffnen"
+  },
+  "new": {
+    "open": "Lead erfassen",
+    "title": "Neuer Lead",
+    "description": "Eine Person, eine Organisation oder beides. Wer mit dieser E-Mail-Adresse schon erfasst ist, wird zugeordnet und nicht doppelt angelegt.",
+    "submit": "Lead erfassen",
+    "done": "«{title}» ist jetzt im Lead-Eingang",
+    "line": "Geschäftsbereich",
+    "personName": "Name der Person",
+    "nameRequired": "Geben Sie auch den Namen der Person an.",
+    "email": "E-Mail",
+    "emailHint": "Optional; damit wird eine bereits erfasste Person gefunden.",
+    "organisation": "Organisation",
+    "someoneRequired": "Nennen Sie eine Person, oder wählen Sie eine Organisation.",
+    "leadTitle": "Titel",
+    "titleHint": "Optional. Ohne Titel trägt der Lead den Namen der Person oder der Organisation.",
+    "owner": "Verantwortlich"
+  },
+  "disqualify": {
+    "title": "«{title}» disqualifizieren",
+    "description": "Am Grund sieht Ihr Team, warum Leads wegfallen.",
+    "submit": "Disqualifizieren",
+    "done": "«{title}» disqualifiziert",
+    "reason": "Grund",
+    "reasonChoose": "Grund wählen",
+    "reasonRequired": "Wählen Sie, warum der Lead disqualifiziert wird.",
+    "note": "Notiz",
+    "noteHint": "Optional. Was passiert ist, in wenigen Worten."
+  },
+  "assign": {
+    "title": "«{title}» zuweisen",
+    "submit": "Speichern",
+    "done": "Verantwortung für «{title}» geändert",
+    "owner": "Verantwortlich"
+  },
+  "convert": {
+    "title": "«{title}» in eine Verkaufschance umwandeln",
+    "description": "Die Verkaufschance übernimmt Person, Organisation, Verantwortliche und Schlagwörter des Leads.",
+    "submit": "Umwandeln",
+    "done": "«{title}» umgewandelt",
+    "doneTitle": "«{title}» ist jetzt eine Verkaufschance",
+    "doneText": "Der Lead ist als umgewandelt markiert, die Verkaufschance steht in ihrer Pipeline.",
+    "stay": "Zurück zu den Leads",
+    "openDeal": "Verkaufschance öffnen",
+    "noPipeline": "Dieser Geschäftsbereich hat noch keine Pipeline. Inhaber und Administratoren legen sie in den Einstellungen an.",
+    "dealTitle": "Titel der Verkaufschance",
+    "titleRequired": "Geben Sie der Verkaufschance einen Titel.",
+    "pipeline": "Vertriebspipeline",
+    "pipelineChoose": "Pipeline wählen",
+    "stage": "Phase"
+  },
+  "drawer": {
+    "none": "Nicht angegeben",
+    "deleted": "Gelöscht",
+    "line": "Geschäftsbereich",
+    "status": "Status",
+    "person": "Ansprechperson",
+    "organisation": "Organisation",
+    "owner": "Verantwortlich",
+    "source": "Quelle",
+    "created": "Erfasst",
+    "pql": "Produktqualifiziert",
+    "pqlMatched": "{count, plural, one {# Regel trifft zu} other {# Regeln treffen zu}}, Bewertung {score}",
+    "pqlNone": "Keine PQL-Regel trifft zu",
+    "tags": "Schlagwörter",
+    "reason": "Disqualifiziert, weil",
+    "deal": "Verkaufschance"
+  },
+  "score": {
+    "label": "Bewertung",
+    "hint": "0 bis 100; leer lassen für keine.",
+    "setBy": "0 bis 100. Vergeben von {name}.",
+    "invalid": "Geben Sie eine ganze Zahl von 0 bis 100 ein.",
+    "save": "Bewertung speichern",
+    "done": "Bewertung auf {score} gesetzt",
+    "cleared": "Bewertung entfernt"
+  },
+  "attribution": {
+    "title": "Herkunft",
+    "none": "Es wurde nichts erfasst.",
+    "pageUrl": "Seite",
+    "referrer": "Verweis von",
+    "utmSource": "Kampagnenquelle",
+    "utmMedium": "Kampagnenmedium",
+    "utmCampaign": "Kampagne",
+    "utmTerm": "Kampagnen-Suchbegriff",
+    "utmContent": "Kampagneninhalt"
+  },
+  "consent": {
+    "title": "Einwilligung",
+    "none": "Zu diesem Lead wurde keine Einwilligung erfasst.",
+    "wording": "Angezeigter Wortlaut",
+    "givenAt": "Erteilt am",
+    "sourceUrl": "Erteilt auf"
+  },
+  "errors": {
+    "gone": "Diesen Lead gibt es nicht mehr, oder Sie können ihn nicht sehen. Laden Sie die Seite neu.",
+    "deleted": "Dieser Lead ist gelöscht.",
+    "status": "Jemand anderes hat diesen Lead bereits verschoben. Der Lead-Eingang zeigt jetzt den aktuellen Stand.",
+    "conflict": "Jemand anderes hat diesen Lead inzwischen geändert. Laden Sie die Seite neu und versuchen Sie es noch einmal.",
+    "pipeline": "Wählen Sie eine aktive Pipeline aus dem Geschäftsbereich dieses Leads.",
+    "noPipeline": "Dieser Geschäftsbereich hat keine Pipeline für die Verkaufschance. Inhaber und Administratoren legen sie in den Einstellungen an.",
+    "exists": "Diese Person hat für dieses Produkt schon einen Lead."
+  }
+}

@@ -102,6 +102,20 @@
   flex: none;
 }
 
+/* The number of new leads beside Leads. */
+.count {
+  margin-inline-start: auto;
+  min-width: 1.25rem;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--accent-subtle);
+  color: var(--accent-text);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
 .foot {
   margin-top: auto;
   padding-top: var(--space-3);

@@ -165,6 +165,7 @@ const screens: Screen[] = [
     },
   },
   // The CRM's own pages (crm-core), empty here: crm-core's journeys check them with data.
+  { name: 'Leads', owner: true, show: (p) => heading(p, '/leads', 'Leads') },
   { name: 'Deals', owner: true, show: (p) => heading(p, '/deals', 'Deals') },
   { name: 'People', owner: true, show: (p) => heading(p, '/people', 'People') },
   { name: 'Organizations', owner: true, show: (p) => heading(p, '/organisations', 'Organizations') },

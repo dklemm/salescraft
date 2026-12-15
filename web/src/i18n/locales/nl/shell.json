@@ -24,6 +24,8 @@
   "nav": {
     "label": "Hoofdmenu",
     "today": "Vandaag",
+    "leads": "Leads",
+    "newLeads": ", {count, plural, one {# nieuw} other {# nieuw}}",
     "members": "Leden",
     "deals": "Verkoopkansen",
     "people": "Personen",

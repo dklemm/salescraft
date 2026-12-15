@@ -1,0 +1,205 @@
+{
+  "page": {
+    "title": "Lead",
+    "description": "I nuovi contatti in arrivo da moduli, dal tuo prodotto, da importazioni o dal tuo team: qualificali, convertili o scartali."
+  },
+  "tabs": {
+    "label": "Stato dei lead",
+    "new": "Nuovi",
+    "qualified": "Qualificati",
+    "disqualified": "Scartati",
+    "converted": "Convertiti",
+    "all": "Tutti"
+  },
+  "status": {
+    "new": "Nuovo",
+    "qualified": "Qualificato",
+    "disqualified": "Scartato",
+    "converted": "Convertito"
+  },
+  "source": {
+    "manual": "Inserito a mano",
+    "import": "Importato",
+    "ingest": "Prodotto",
+    "agent": "Agente",
+    "api": "Integrazione via API"
+  },
+  "reason": {
+    "not_a_fit": "Non in target",
+    "no_budget": "Nessun budget",
+    "no_response": "Nessuna risposta",
+    "competitor": "Ha scelto un concorrente",
+    "duplicate": "Duplicato",
+    "spam": "Spam",
+    "other": "Altro motivo"
+  },
+  "columns": {
+    "lead": "Lead",
+    "contact": "Persona e organizzazione",
+    "source": "Origine",
+    "status": "Stato",
+    "score": "Punteggio",
+    "owner": "Responsabile",
+    "created": "Aggiunto il"
+  },
+  "pql": {
+    "badge": "PQL {score}"
+  },
+  "filters": {
+    "label": "Filtra i lead",
+    "search": "Cerca tra i lead",
+    "pql": "Qualificati dal prodotto",
+    "pqlAny": "Tutti i lead",
+    "pqlOnly": "Solo PQL",
+    "pqlNot": "Esclusi i PQL",
+    "owner": "Responsabile",
+    "anyone": "Chiunque",
+    "source": "Origine",
+    "anySource": "Qualsiasi origine",
+    "clear": "Rimuovi i filtri"
+  },
+  "empty": {
+    "noMatches": "Nessun lead corrisponde a questi filtri",
+    "noMatchesText": "Prova un’altra ricerca oppure rimuovi i filtri.",
+    "none": "Ancora nessun lead",
+    "noneIn": "Ancora nessun lead in {line}",
+    "noneText": "Aggiungine uno a mano oppure importali da un foglio di calcolo, da un modulo o dal tuo prodotto.",
+    "import": "Importa un CSV",
+    "connect": "Collega un modulo o un prodotto",
+    "tab": {
+      "new": "Nessun lead nuovo",
+      "qualified": "Nessun lead qualificato",
+      "disqualified": "Nessun lead scartato",
+      "converted": "Nessun lead convertito",
+      "all": "Nessun lead"
+    },
+    "tabText": "I lead compaiono qui non appena hanno questo stato."
+  },
+  "showMore": "Mostra altri",
+  "actions": {
+    "open": "Apri",
+    "qualify": "Qualifica",
+    "qualified": "«{title}» qualificato",
+    "convert": "Converti in trattativa",
+    "disqualify": "Scarta",
+    "reopen": "Riapri",
+    "reopened": "«{title}» riaperto",
+    "assign": "Assegna"
+  },
+  "commands": {
+    "group": "Lead in arrivo",
+    "next": "Lead successivo",
+    "previous": "Lead precedente",
+    "search": "Cerca tra i lead",
+    "new": "Aggiungi un lead",
+    "open": "Apri «{title}»",
+    "qualify": "Qualifica «{title}»",
+    "disqualify": "Scarta «{title}»",
+    "convert": "Converti «{title}» in trattativa",
+    "assign": "Assegna «{title}»",
+    "reopen": "Riapri «{title}»"
+  },
+  "new": {
+    "open": "Aggiungi un lead",
+    "title": "Nuovo lead",
+    "description": "Una persona, un’organizzazione o entrambe. Se hai già qualcuno con questo indirizzo email, viene riconosciuto e non duplicato.",
+    "submit": "Aggiungi il lead",
+    "done": "«{title}» è tra i lead in arrivo",
+    "line": "Linea di business",
+    "personName": "Nome della persona",
+    "nameRequired": "Indica anche il nome della persona.",
+    "email": "Indirizzo email",
+    "emailHint": "Facoltativo; serve a trovare una persona che hai già.",
+    "organisation": "Organizzazione",
+    "someoneRequired": "Indica una persona o scegli un’organizzazione.",
+    "leadTitle": "Titolo",
+    "titleHint": "Facoltativo. Senza titolo, il lead prende il nome della persona o dell’organizzazione.",
+    "owner": "Responsabile"
+  },
+  "disqualify": {
+    "title": "Scarta «{title}»",
+    "description": "Il motivo mostra al tuo team perché i lead si perdono per strada.",
+    "submit": "Scarta",
+    "done": "«{title}» scartato",
+    "reason": "Motivo",
+    "reasonChoose": "Scegli un motivo",
+    "reasonRequired": "Scegli perché il lead viene scartato.",
+    "note": "Nota",
+    "noteHint": "Facoltativo. Cos’è successo, in poche parole."
+  },
+  "assign": {
+    "title": "Assegna «{title}»",
+    "submit": "Salva",
+    "done": "Responsabile di «{title}» cambiato",
+    "owner": "Responsabile"
+  },
+  "convert": {
+    "title": "Converti «{title}» in trattativa",
+    "description": "La trattativa riprende persona, organizzazione, responsabile e tag del lead.",
+    "submit": "Converti",
+    "done": "«{title}» convertito",
+    "doneTitle": "«{title}» ora è una trattativa",
+    "doneText": "Il lead risulta convertito e la trattativa è nella sua pipeline.",
+    "stay": "Torna ai lead",
+    "openDeal": "Apri la trattativa",
+    "noPipeline": "Questa linea di business non ha ancora una pipeline. Un proprietario o un amministratore può crearla nelle impostazioni.",
+    "dealTitle": "Titolo della trattativa",
+    "titleRequired": "Dai un titolo alla trattativa.",
+    "pipeline": "Pipeline di vendita",
+    "pipelineChoose": "Scegli una pipeline",
+    "stage": "Fase"
+  },
+  "drawer": {
+    "none": "Non indicato",
+    "deleted": "Eliminato",
+    "line": "Linea di business",
+    "status": "Stato",
+    "person": "Persona",
+    "organisation": "Organizzazione",
+    "owner": "Responsabile",
+    "source": "Origine",
+    "created": "Aggiunto il",
+    "pql": "Qualificato dal prodotto",
+    "pqlMatched": "{count, plural, one {Soddisfa # regola} other {Soddisfa # regole}}, punteggio {score}",
+    "pqlNone": "Nessuna regola PQL soddisfatta",
+    "tags": "Tag",
+    "reason": "Scartato perché",
+    "deal": "Trattativa"
+  },
+  "score": {
+    "label": "Punteggio",
+    "hint": "Da 0 a 100; lascia vuoto per nessun punteggio.",
+    "setBy": "Da 0 a 100. Assegnato da {name}.",
+    "invalid": "Inserisci un numero intero da 0 a 100.",
+    "save": "Salva il punteggio",
+    "done": "Punteggio impostato a {score}",
+    "cleared": "Punteggio rimosso"
+  },
+  "attribution": {
+    "title": "Da dove arriva",
+    "none": "Non è stato registrato nulla.",
+    "pageUrl": "Pagina",
+    "referrer": "Arrivato da",
+    "utmSource": "Sorgente della campagna",
+    "utmMedium": "Mezzo della campagna",
+    "utmCampaign": "Campagna",
+    "utmTerm": "Parola chiave della campagna",
+    "utmContent": "Contenuto della campagna"
+  },
+  "consent": {
+    "title": "Consenso",
+    "none": "Per questo lead non è stato registrato alcun consenso.",
+    "wording": "Testo mostrato",
+    "givenAt": "Dato il",
+    "sourceUrl": "Dato su"
+  },
+  "errors": {
+    "gone": "Questo lead non esiste più oppure non hai accesso. Ricarica la pagina.",
+    "deleted": "Questo lead è stato eliminato.",
+    "status": "Qualcun altro ha già spostato questo lead. L’elenco dei lead in arrivo ora lo mostra com’è.",
+    "conflict": "Qualcun altro ha modificato questo lead nel frattempo. Ricarica la pagina e riprova.",
+    "pipeline": "Scegli una pipeline attiva della linea di business di questo lead.",
+    "noPipeline": "Questa linea di business non ha una pipeline in cui aprire la trattativa. Un proprietario o un amministratore può crearla nelle impostazioni.",
+    "exists": "Questa persona ha già un lead per questo prodotto."
+  }
+}

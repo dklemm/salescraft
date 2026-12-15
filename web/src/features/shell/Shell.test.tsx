@@ -69,9 +69,11 @@ describe('Shell', () => {
     // R-5.1.2 (crm-core/09): the pages with a route, Settings for owners and admins. People and
     // Organisations come from features/contacts/routes.tsx (crm-core/10), Deals from
     // features/deals/routes.tsx (crm-core/11). Today, the home page, from features/today/routes.tsx
-    // (crm-core/12, R-5.1.15), named Today.
+    // (crm-core/12, R-5.1.15), named Today. Leads, the inbox, from features/leads/routes.tsx (inbound/03,
+    // R-5.1.18), after Today.
     expect(links.map((l) => l.textContent)).toEqual([
       'Today',
+      'Leads',
       'Deals',
       'People',
       'Organizations',
@@ -80,6 +82,7 @@ describe('Shell', () => {
     ]);
     expect(links.map((l) => l.getAttribute('href'))).toEqual([
       '/',
+      '/leads',
       '/deals',
       '/people',
       '/organisations',
@@ -213,6 +216,7 @@ describe('Shell', () => {
         .map((o) => o.textContent);
     expect(group('Pages')).toEqual([
       'Go to TodayGthenH',
+      'Go to LeadsGthenL',
       'Go to DealsGthenD',
       'Go to PeopleGthenP',
       'Go to OrganizationsGthenO',
@@ -356,6 +360,71 @@ describe('NotFound', () => {
   });
 });
 
+// R-5.1.2, R-5.1.18: Leads carries the number of new leads in the line the switcher shows.
+describe('the new-leads badge', () => {
+  const counts = (businessLineId: string, fresh: number) => ({
+    businessLineId,
+    new: fresh,
+    qualified: 2,
+    disqualified: 0,
+    converted: 1,
+    newPql: 0,
+  });
+
+  // Two lines with new leads, so a badge that counted only the first line could not pass; a third with
+  // none, where the badge hides.
+  const events = { ...LINE_B, id: '01900000-0000-7000-8000-00000000000d', name: 'Events' };
+  it('counts every line under "All lines", only the chosen one otherwise, and hides at none', async () => {
+    const s = server();
+    s.on('GET /v1/business-lines', json(200, { businessLines: [LINE_A, LINE_B, events] }));
+    s.on(
+      'GET /v1/leads/counts',
+      json(200, { counts: [counts(LINE_A.id, 3), counts(LINE_B.id, 2), counts(events.id, 0)] }),
+    );
+    renderShell(s);
+    const nav = within(sidebar()).getByRole('navigation', { name: 'Main' });
+    expect(await within(nav).findByRole('link', { name: 'Leads, 5 new' })).toHaveAttribute('href', '/leads');
+    const user = userEvent.setup();
+    await runCommand(user, 'Switch to Product X');
+    expect(await within(nav).findByRole('link', { name: 'Leads, 2 new' })).toHaveTextContent('Leads2');
+    await runCommand(user, 'Switch to Events');
+    await waitFor(() => {
+      expect(within(nav).getByRole('link', { name: 'Leads' })).toHaveTextContent(/^Leads$/);
+    });
+    await runCommand(user, 'Switch to Consulting');
+    expect(await within(nav).findByRole('link', { name: 'Leads, 3 new' })).toHaveTextContent('Leads3');
+  });
+
+  // .agents/review-context.md "localisation": numbers go through Intl, so the badge groups digits as
+  // the screen reader's text beside it does.
+  it('groups the count as the reader’s locale does', async () => {
+    const s = server();
+    s.on('GET /v1/leads/counts', json(200, { counts: [counts(LINE_A.id, 1234)] }));
+    renderWith(
+      <Shell me={me()} apple={false}>
+        <p>x</p>
+      </Shell>,
+      s.api,
+      { locale: 'de-CH' },
+    );
+    const nav = within(screen.getByRole('complementary', { name: 'Arbeitsbereich' })).getByRole('navigation');
+    const link = await within(nav).findByRole('link', { name: /1['’]234 neu$/ });
+    // The visible badge, beside the hidden text.
+    expect(within(link).getByText(/^1['’]234$/)).toHaveAttribute('aria-hidden', 'true');
+  });
+
+  it('shows nothing when the counts cannot be read', async () => {
+    const s = server();
+    s.on('GET /v1/leads/counts', problem(500, 'internal'));
+    renderShell(s);
+    const nav = within(sidebar()).getByRole('navigation', { name: 'Main' });
+    await waitFor(() => {
+      expect(s.to('GET /v1/leads/counts').length).toBeGreaterThan(0);
+    });
+    expect(within(nav).getByRole('link', { name: 'Leads' })).toHaveTextContent(/^Leads$/);
+  });
+});
+
 describe('nav', () => {
   it('marks a page current on its own path and the paths below it, Today only on its own', () => {
     expect(isCurrent('/', '/')).toBe(true);
@@ -374,6 +443,7 @@ describe('nav', () => {
     const all = () => true;
     expect(visibleNav('owner', all).map((p) => p.to)).toEqual([
       '/',
+      '/leads',
       '/deals',
       '/people',
       '/organisations',
@@ -396,7 +466,7 @@ describe('nav', () => {
       within(nav)
         .getAllByRole('link')
         .map((l) => l.textContent),
-    ).toEqual(['Today', 'Deals', 'People', 'Organizations', 'Members']);
+    ).toEqual(['Today', 'Leads', 'Deals', 'People', 'Organizations', 'Members']);
     const user = userEvent.setup();
     await user.keyboard('gs');
     expect(window.location.pathname).toBe('/');

@@ -1,0 +1,205 @@
+{
+  "page": {
+    "title": "Leads",
+    "description": "Nieuwe leads uit formulieren, je product, imports en je team: kwalificeer ze, zet ze om of leg ze opzij."
+  },
+  "tabs": {
+    "label": "Status van leads",
+    "new": "Nieuw",
+    "qualified": "Gekwalificeerd",
+    "disqualified": "Afgewezen",
+    "converted": "Omgezet",
+    "all": "Alle"
+  },
+  "status": {
+    "new": "Nieuw",
+    "qualified": "Gekwalificeerd",
+    "disqualified": "Afgewezen",
+    "converted": "Omgezet"
+  },
+  "source": {
+    "manual": "Handmatig toegevoegd",
+    "import": "Geïmporteerd",
+    "ingest": "Product",
+    "agent": "AI-agent",
+    "api": "Via de API"
+  },
+  "reason": {
+    "not_a_fit": "Past niet",
+    "no_budget": "Geen budget",
+    "no_response": "Geen reactie",
+    "competitor": "Koos een concurrent",
+    "duplicate": "Dubbel",
+    "spam": "Ongewenst",
+    "other": "Anders"
+  },
+  "columns": {
+    "lead": "Lead",
+    "contact": "Persoon en organisatie",
+    "source": "Bron",
+    "status": "Status",
+    "score": "Score",
+    "owner": "Eigenaar",
+    "created": "Toegevoegd"
+  },
+  "pql": {
+    "badge": "PQL {score}"
+  },
+  "filters": {
+    "label": "Leads filteren",
+    "search": "Leads zoeken",
+    "pql": "Productgekwalificeerd",
+    "pqlAny": "Alle leads",
+    "pqlOnly": "Alleen PQL's",
+    "pqlNot": "Geen PQL's",
+    "owner": "Eigenaar",
+    "anyone": "Iedereen",
+    "source": "Bron",
+    "anySource": "Elke bron",
+    "clear": "Filters wissen"
+  },
+  "empty": {
+    "noMatches": "Geen leads die bij deze filters passen",
+    "noMatchesText": "Probeer een andere zoekopdracht of wis de filters.",
+    "none": "Nog geen leads",
+    "noneIn": "Nog geen leads in {line}",
+    "noneText": "Voeg er een handmatig toe, of haal ze binnen uit een spreadsheet, een formulier of je product.",
+    "import": "Een CSV-bestand importeren",
+    "connect": "Een formulier of product koppelen",
+    "tab": {
+      "new": "Geen nieuwe leads",
+      "qualified": "Geen gekwalificeerde leads",
+      "disqualified": "Geen afgewezen leads",
+      "converted": "Geen omgezette leads",
+      "all": "Geen leads"
+    },
+    "tabText": "Leads verschijnen hier zodra ze deze status hebben."
+  },
+  "showMore": "Meer tonen",
+  "actions": {
+    "open": "Openen",
+    "qualify": "Kwalificeren",
+    "qualified": "„{title}” gekwalificeerd",
+    "convert": "Omzetten in verkoopkans",
+    "disqualify": "Afwijzen",
+    "reopen": "Heropenen",
+    "reopened": "„{title}” heropend",
+    "assign": "Toewijzen"
+  },
+  "commands": {
+    "group": "Inbox voor leads",
+    "next": "Volgende lead",
+    "previous": "Vorige lead",
+    "search": "Leads zoeken",
+    "new": "Lead toevoegen",
+    "open": "„{title}” openen",
+    "qualify": "„{title}” kwalificeren",
+    "disqualify": "„{title}” afwijzen",
+    "convert": "„{title}” omzetten in een verkoopkans",
+    "assign": "„{title}” toewijzen",
+    "reopen": "„{title}” heropenen"
+  },
+  "new": {
+    "open": "Lead toevoegen",
+    "title": "Nieuwe lead",
+    "description": "Een persoon, een organisatie of allebei. Staat iemand met dit e-mailadres er al in, dan wordt die herkend en niet dubbel toegevoegd.",
+    "submit": "Lead toevoegen",
+    "done": "„{title}” staat in de inbox",
+    "line": "Bedrijfsonderdeel",
+    "personName": "Naam van de persoon",
+    "nameRequired": "Vul ook de naam van de persoon in.",
+    "email": "E-mailadres",
+    "emailHint": "Optioneel; hiermee wordt iemand gevonden die er al in staat.",
+    "organisation": "Organisatie",
+    "someoneRequired": "Vul een persoon in of kies een organisatie.",
+    "leadTitle": "Titel",
+    "titleHint": "Optioneel. Zonder titel krijgt de lead de naam van de persoon of de organisatie.",
+    "owner": "Eigenaar"
+  },
+  "disqualify": {
+    "title": "„{title}” afwijzen",
+    "description": "Aan de reden ziet je team waarom leads afhaken.",
+    "submit": "Afwijzen",
+    "done": "„{title}” afgewezen",
+    "reason": "Reden",
+    "reasonChoose": "Kies een reden",
+    "reasonRequired": "Kies waarom de lead wordt afgewezen.",
+    "note": "Notitie",
+    "noteHint": "Optioneel. Wat er gebeurde, in een paar woorden."
+  },
+  "assign": {
+    "title": "„{title}” toewijzen",
+    "submit": "Opslaan",
+    "done": "Eigenaar van „{title}” gewijzigd",
+    "owner": "Eigenaar"
+  },
+  "convert": {
+    "title": "„{title}” omzetten in een verkoopkans",
+    "description": "De verkoopkans neemt de persoon, organisatie, eigenaar en labels van de lead over.",
+    "submit": "Omzetten",
+    "done": "„{title}” omgezet",
+    "doneTitle": "„{title}” is nu een verkoopkans",
+    "doneText": "De lead staat als omgezet en de verkoopkans staat in de verkooptrechter.",
+    "stay": "Terug naar leads",
+    "openDeal": "Verkoopkans openen",
+    "noPipeline": "Dit bedrijfsonderdeel heeft nog geen verkooptrechter. Een eigenaar of beheerder kan er een aanmaken in de instellingen.",
+    "dealTitle": "Titel van de verkoopkans",
+    "titleRequired": "Geef de verkoopkans een titel.",
+    "pipeline": "Verkooptrechter",
+    "pipelineChoose": "Kies een verkooptrechter",
+    "stage": "Fase"
+  },
+  "drawer": {
+    "none": "Niet ingevuld",
+    "deleted": "Verwijderd",
+    "line": "Bedrijfsonderdeel",
+    "status": "Status",
+    "person": "Contactpersoon",
+    "organisation": "Organisatie",
+    "owner": "Eigenaar",
+    "source": "Bron",
+    "created": "Toegevoegd",
+    "pql": "Productgekwalificeerd",
+    "pqlMatched": "{count, plural, one {Voldoet aan # regel} other {Voldoet aan # regels}}, score {score}",
+    "pqlNone": "Voldoet aan geen enkele PQL-regel",
+    "tags": "Labels",
+    "reason": "Afgewezen omdat",
+    "deal": "Verkoopkans"
+  },
+  "score": {
+    "label": "Score",
+    "hint": "0 tot en met 100; laat leeg voor geen score.",
+    "setBy": "0 tot en met 100. Gegeven door {name}.",
+    "invalid": "Vul een heel getal van 0 tot en met 100 in.",
+    "save": "Score opslaan",
+    "done": "Score ingesteld op {score}",
+    "cleared": "Score gewist"
+  },
+  "attribution": {
+    "title": "Waar het vandaan kwam",
+    "none": "Er is niets vastgelegd.",
+    "pageUrl": "Pagina",
+    "referrer": "Doorverwezen vanaf",
+    "utmSource": "Campagnebron",
+    "utmMedium": "Campagnemedium",
+    "utmCampaign": "Campagne",
+    "utmTerm": "Zoekwoord van de campagne",
+    "utmContent": "Campagne-inhoud"
+  },
+  "consent": {
+    "title": "Toestemming",
+    "none": "Bij deze lead is geen toestemming vastgelegd.",
+    "wording": "Getoonde tekst",
+    "givenAt": "Gegeven op",
+    "sourceUrl": "Gegeven via"
+  },
+  "errors": {
+    "gone": "Deze lead bestaat niet meer, of je hebt er geen toegang toe. Laad de pagina opnieuw.",
+    "deleted": "Deze lead is verwijderd.",
+    "status": "Iemand anders heeft deze lead al verplaatst. De inbox toont nu hoe hij ervoor staat.",
+    "conflict": "Iemand anders heeft deze lead intussen gewijzigd. Laad de pagina opnieuw en probeer het nog eens.",
+    "pipeline": "Kies een verkooptrechter die in gebruik is bij het bedrijfsonderdeel van deze lead.",
+    "noPipeline": "Dit bedrijfsonderdeel heeft geen verkooptrechter om de verkoopkans in te openen. Een eigenaar of beheerder kan er een aanmaken in de instellingen.",
+    "exists": "Deze persoon heeft al een lead voor dit product."
+  }
+}

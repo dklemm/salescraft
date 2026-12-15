@@ -26,6 +26,7 @@ At the end: `make check`, `make smoke`, `make e2e`, local preview on 8081 with `
 
 ## In progress
 
+- inbound/03 built; commit was refused by the gate (People.test.tsx "creates a person" at the 5 s timeout under coverage; now pastes, 0.4 s; added to inbound/03 owns). Running `make check`, then `discipline build commit inbound/03`, then relaunch the loop.
 - Build loop over the v0.1.0 tasks (done: crm-core/*, design-system/*, inbound/01, 02, 06, 11,
   reports/01, 05). Preview on 8081 (crm-local). e2e flake fixed: runner without IPv6 (Chromium
   ERR_NETWORK_CHANGED during IPv6 DAD, decision); e2e output now ends with Playwright's summary (a

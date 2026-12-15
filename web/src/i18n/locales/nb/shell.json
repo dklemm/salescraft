@@ -24,6 +24,8 @@
   "nav": {
     "label": "Hovedmeny",
     "today": "I dag",
+    "leads": "Leads",
+    "newLeads": ", {count, plural, one {# ny} other {# nye}}",
     "members": "Medlemmer",
     "deals": "Salgsmuligheter",
     "people": "Personer",

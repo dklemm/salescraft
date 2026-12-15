@@ -24,6 +24,8 @@
   "nav": {
     "label": "Main",
     "today": "Today",
+    "leads": "Leads",
+    "newLeads": ", {count, plural, one {# new} other {# new}}",
     "members": "Members",
     "deals": "Deals",
     "people": "People",

@@ -1,0 +1,205 @@
+{
+  "page": {
+    "title": "Leads",
+    "description": "New prospects from forms, your product, imports and your team: qualify them, convert them or set them aside."
+  },
+  "tabs": {
+    "label": "Lead status",
+    "new": "New",
+    "qualified": "Qualified",
+    "disqualified": "Disqualified",
+    "converted": "Converted",
+    "all": "All"
+  },
+  "status": {
+    "new": "New",
+    "qualified": "Qualified",
+    "disqualified": "Disqualified",
+    "converted": "Converted"
+  },
+  "source": {
+    "manual": "Added by hand",
+    "import": "Imported",
+    "ingest": "Product",
+    "agent": "Agent",
+    "api": "API"
+  },
+  "reason": {
+    "not_a_fit": "Not a fit",
+    "no_budget": "No budget",
+    "no_response": "No response",
+    "competitor": "Chose a competitor",
+    "duplicate": "Duplicate",
+    "spam": "Spam",
+    "other": "Other"
+  },
+  "columns": {
+    "lead": "Lead",
+    "contact": "Person and organization",
+    "source": "Source",
+    "status": "Status",
+    "score": "Score",
+    "owner": "Owner",
+    "created": "Added"
+  },
+  "pql": {
+    "badge": "PQL {score}"
+  },
+  "filters": {
+    "label": "Filter leads",
+    "search": "Search leads",
+    "pql": "Product-qualified",
+    "pqlAny": "All leads",
+    "pqlOnly": "PQLs only",
+    "pqlNot": "No PQLs",
+    "owner": "Owner",
+    "anyone": "Anyone",
+    "source": "Source",
+    "anySource": "Any source",
+    "clear": "Clear filters"
+  },
+  "empty": {
+    "noMatches": "No leads match these filters",
+    "noMatchesText": "Try another search, or clear the filters.",
+    "none": "No leads yet",
+    "noneIn": "No leads yet in {line}",
+    "noneText": "Add one by hand, or bring them in from a spreadsheet, a form or your product.",
+    "import": "Import a CSV",
+    "connect": "Connect a form or product",
+    "tab": {
+      "new": "No new leads",
+      "qualified": "No qualified leads",
+      "disqualified": "No disqualified leads",
+      "converted": "No converted leads",
+      "all": "No leads"
+    },
+    "tabText": "Leads show up here once they have this status."
+  },
+  "showMore": "Show more",
+  "actions": {
+    "open": "Open",
+    "qualify": "Qualify",
+    "qualified": "“{title}” qualified",
+    "convert": "Convert to deal",
+    "disqualify": "Disqualify",
+    "reopen": "Reopen",
+    "reopened": "“{title}” reopened",
+    "assign": "Assign"
+  },
+  "commands": {
+    "group": "Leads",
+    "next": "Next lead",
+    "previous": "Previous lead",
+    "search": "Search leads",
+    "new": "Add lead",
+    "open": "Open “{title}”",
+    "qualify": "Qualify “{title}”",
+    "disqualify": "Disqualify “{title}”",
+    "convert": "Convert “{title}” to a deal",
+    "assign": "Assign “{title}”",
+    "reopen": "Reopen “{title}”"
+  },
+  "new": {
+    "open": "Add lead",
+    "title": "New lead",
+    "description": "A person, an organization or both. Someone whose email address you already have is matched, not added twice.",
+    "submit": "Add lead",
+    "done": "“{title}” added to the inbox",
+    "line": "Business line",
+    "personName": "Person's name",
+    "nameRequired": "Give the person's name as well.",
+    "email": "Email",
+    "emailHint": "Optional; it finds a person you already have.",
+    "organisation": "Organization",
+    "someoneRequired": "Name a person or choose an organization.",
+    "leadTitle": "Title",
+    "titleHint": "Optional. Without one, the lead takes the person's or the organization's name.",
+    "owner": "Owner"
+  },
+  "disqualify": {
+    "title": "Disqualify “{title}”",
+    "description": "The reason shows your team why leads drop out.",
+    "submit": "Disqualify",
+    "done": "“{title}” disqualified",
+    "reason": "Reason",
+    "reasonChoose": "Choose a reason",
+    "reasonRequired": "Choose why the lead is disqualified.",
+    "note": "Note",
+    "noteHint": "Optional. What happened, in a few words."
+  },
+  "assign": {
+    "title": "Assign “{title}”",
+    "submit": "Save",
+    "done": "Owner of “{title}” changed",
+    "owner": "Owner"
+  },
+  "convert": {
+    "title": "Convert “{title}” to a deal",
+    "description": "The deal takes the lead's person, organization, owner and tags.",
+    "submit": "Convert",
+    "done": "“{title}” converted",
+    "doneTitle": "“{title}” is now a deal",
+    "doneText": "The lead is marked as converted, and the deal is in its pipeline.",
+    "stay": "Back to leads",
+    "openDeal": "Open deal",
+    "noPipeline": "This business line has no pipeline yet. An owner or admin can add one in the settings.",
+    "dealTitle": "Deal title",
+    "titleRequired": "Give the deal a title.",
+    "pipeline": "Pipeline",
+    "pipelineChoose": "Choose a pipeline",
+    "stage": "Stage"
+  },
+  "drawer": {
+    "none": "Not set",
+    "deleted": "Deleted",
+    "line": "Business line",
+    "status": "Status",
+    "person": "Person",
+    "organisation": "Organization",
+    "owner": "Owner",
+    "source": "Source",
+    "created": "Added",
+    "pql": "Product-qualified",
+    "pqlMatched": "{count, plural, one {Matched # rule} other {Matched # rules}}, score {score}",
+    "pqlNone": "No PQL rule matched",
+    "tags": "Tags",
+    "reason": "Disqualified because",
+    "deal": "Deal"
+  },
+  "score": {
+    "label": "Score",
+    "hint": "0 to 100; leave it empty for none.",
+    "setBy": "0 to 100. Set by {name}.",
+    "invalid": "Enter a whole number from 0 to 100.",
+    "save": "Save score",
+    "done": "Score set to {score}",
+    "cleared": "Score cleared"
+  },
+  "attribution": {
+    "title": "Where it came from",
+    "none": "Nothing was recorded.",
+    "pageUrl": "Page",
+    "referrer": "Referred by",
+    "utmSource": "Campaign source",
+    "utmMedium": "Campaign medium",
+    "utmCampaign": "Campaign",
+    "utmTerm": "Campaign keyword",
+    "utmContent": "Campaign content"
+  },
+  "consent": {
+    "title": "Consent",
+    "none": "No consent was recorded with this lead.",
+    "wording": "Wording shown",
+    "givenAt": "Given",
+    "sourceUrl": "Given on"
+  },
+  "errors": {
+    "gone": "This lead no longer exists, or you can't see it. Reload the page.",
+    "deleted": "This lead is deleted.",
+    "status": "Someone else moved this lead first. The inbox now shows it as it is.",
+    "conflict": "Someone else changed this lead in the meantime. Reload the page and try again.",
+    "pipeline": "Choose a pipeline of this lead's business line that is in use.",
+    "noPipeline": "This business line has no pipeline to open the deal in. An owner or admin can add one in the settings.",
+    "exists": "This person already has a lead for this product."
+  }
+}

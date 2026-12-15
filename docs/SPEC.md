@@ -1659,7 +1659,7 @@ Modelled on Pipedrive:
   docs/assumptions/design-system.md#a1) with the workspace's name, the business-line switcher
   ("All lines" and the lines the reader may see, R-2.6; the choice lasts while the page is open,
   assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a47), a "Search or jump to…" button showing the palette's keys
-  (R-5.1.5), the navigation with icons (Today, Deals, People, Organisations, Members, Settings; the
+  (R-5.1.5), the navigation with icons (Today, Leads with its count of new leads (R-5.1.18), Deals, People, Organisations, Members, Settings; the
   list is `web/src/features/shell/nav.ts`; an entry shows only once the app has its page (R-5.1.7), and
   Settings only to owners and admins (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a115); a page is current on its own
   path and the paths below it, Today only on `/`) and, at its foot, the user menu (their name and email, the language, the theme, sign out).
@@ -1716,7 +1716,7 @@ Modelled on Pipedrive:
   2026-12-14, not confirmed; docs/assumptions/design-system.md#a5). The shell's commands: "Go to"
   each page of the navigation the reader is shown (R-5.1.2), with `g` then the page's letter as its
   shortcut (`g h` Today, the home page, keeping the letter it had as Home (assumed 2026-12-15, not
-  confirmed; docs/assumptions/crm-core.md#a145), `g d` Deals, `g p` People, `g o` Organisations, `g m` Members, `g s` Settings;
+  confirmed; docs/assumptions/crm-core.md#a145), `g l` Leads, `g d` Deals, `g p` People, `g o` Organisations, `g m` Members, `g s` Settings;
   the letters are the same in every language); show all business lines or switch to one of
   the lines the reader may see; use the system's, the light or the dark theme (R-5.1.4); change the
   language to any of the 12 (saved as their setting, as in the user menu, R-5.2.1); sign out. The
@@ -1941,6 +1941,50 @@ Modelled on Pipedrive:
     therefore drawn on the raised surface, not the inverted one of other tooltips, so its swatches keep
     that contrast. No inline styles: sizes
     come from the `viewBox`, kept to the measured width; no animation under reduced motion.
+- **R-5.1.18** Leads (`/leads`, `web/src/features/leads/`), the inbox of §3.5:
+  - The leads of the line the switcher shows (`?line=` keeps another, `all` every line), as a table
+    that stacks into cards at phone width: the title (which opens the lead), a PQL badge with the rule
+    score, the person and organisation (links to their pages), source, status, score, owner and the day
+    it was added, 50 at a time with "Show more", in the server's order (R-3.5.6). Tabs New (the
+    default), Qualified, Disqualified, Converted and All, each with its count from `GET
+    /v1/leads/counts`; filters PQL (all, PQLs only, no PQLs), owner, source and a search; the tab is
+    `?status=` and the filters `?pql=1|0`, `?owner=`, `?source=`, `?q=` (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a66).
+  - Keyboard triage (R-5.1.5's shortcuts, also in the palette while the page shows): `j` and `k` make
+    the next or previous lead current and move the focus to its title, so Enter opens it (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a65);
+    on the current lead `q` qualifies, `d` disqualifies, `v` converts (not `c`, which starts quick add's
+    `c d`, `c p`, `c o`, `c a`, R-5.1.16; assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a56), `a` assigns; `n` adds a lead and `/` goes to the
+    search. A lead that leaves the list (qualified out of New) hands its place to the lead that took it
+    (`web/src/features/leads/triage.property.test.ts`); another tab, filter or search is another list,
+    where the current lead stays current only if it is listed. Each action is also in the row's menu and
+    the drawer, in the palette's order; only those its status allows are offered (R-3.5.3).
+  - Qualify, reopen, disqualify and assign show at once (the lead leaves a tab it no longer belongs
+    to) and send the version read (`If-Match`); a refusal puts the lead back (only its own move: another still in flight keeps its effect) and is said above the table
+    or in the dialog, and the inbox is read again. Qualify and reopen ask nothing and confirm in a toast;
+    an action started from the drawer closes it first (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a61). Disqualify asks for one of the reasons
+    of R-3.5.3 and an optional note (docs/assumptions/inbound.md#a13); assign for an owner who may work
+    in the line, or nobody (choosing the current one sends nothing).
+  - The drawer: line, status, person and organisation (name, main email or domain, "Deleted"), owner,
+    source, the day it was added, whether a PQL rule matched (how many rules, the PQL score), tags, a
+    disqualification's reason and note, the converted deal ("Open deal"), the score (0–100 or empty for
+    none, with who set it; one `lead.set_score`), and the attribution and consent as captured, shown as
+    text and never as links. Its history, notes, activities and signals are not shown yet
+    (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a58).
+  - "Convert to deal": the deal's title (the lead's), a pipeline of the lead's line (its target
+    pipeline, else the first), a stage (the first), the line's deal fields and the value fields of the
+    pipeline's motion type as "New deal" takes them, the value shown live (R-5.1.13); another pipeline
+    starts its value fields empty. One `lead.convert` (R-3.5.4); then "“<title>” is now a deal" offers
+    "Open deal" or "Back to leads" (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a63). A line without a pipeline says so and sends nothing.
+  - "Add lead" (the header, the empty inbox, `n`): the line (the switcher's, else the first), a person
+    by name with an optional email (matched by it or created, R-3.5.1), an existing organisation, or
+    both; an optional title; the owner, the reader by default (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a57, #a62). Deleting and restoring
+    leads is not offered yet (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a64).
+  - An inbox without any lead says "No leads yet in <line>" with "Add lead", and "Import a CSV" and
+    (owners and admins) "Connect a form or product" once the app has those pages (`/import`,
+    `/settings/integrations`; assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a59). A tab without leads says so; filters that leave nothing offer
+    to clear them.
+  - The navigation's Leads carries the number of new leads in the line the switcher shows (every line
+    under "All lines"), none at 0 or when the counts cannot be read; screen readers hear "Leads, 3 new"
+    (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a60).
 
 ### 5.2 Languages and formats
 

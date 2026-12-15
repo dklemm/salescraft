@@ -4,9 +4,13 @@ import { useTranslation } from 'react-i18next';
 import type { Me } from '../../api/client';
 import { useBusinessLines } from '../../api/queries';
 import { Link, useRouter } from '../../app/router';
+import { formatInteger } from '../../i18n/format';
+import { useLocale } from '../../i18n/useLocale';
 import { IconButton, Button } from '../../ui/base';
+import a11y from '../../ui/base/a11y.module.css';
 import { CommandProvider, PALETTE_CHORD, ShortcutKeys, useCommandCenter } from '../../ui/command';
 import { Drawer, ToastProvider } from '../../ui/overlay';
+import { countsOf, useLeadCounts } from '../leads/api';
 import { QuickAddProvider } from '../search/QuickAdd';
 import { SearchPalette } from '../search/SearchPalette';
 import { AccountFailure, AccountProvider } from './account';
@@ -14,7 +18,7 @@ import { MenuGlyph, SearchGlyph } from './glyphs';
 import { LineSwitcher } from './LineSwitcher';
 import { hasRoute } from '../../app/routes';
 import { isCurrent, visibleNav } from './nav';
-import { ALL_LINES, SelectedLineContext } from './selectedLine';
+import { ALL_LINES, SelectedLineContext, useSelectedLine } from './selectedLine';
 import styles from './Shell.module.css';
 import { ShellCommands } from './ShellCommands';
 import { UserMenu } from './UserMenu';
@@ -133,6 +137,7 @@ function SidebarBody({ me, onLeave }: { me: Me; onLeave?: () => void }) {
                 >
                   <Glyph size={16} />
                   {t(page.label)}
+                  {page.to === LEADS ? <NewLeadsBadge /> : null}
                 </Link>
               </li>
             );
@@ -143,5 +148,29 @@ function SidebarBody({ me, onLeave }: { me: Me; onLeave?: () => void }) {
         <UserMenu me={me} />
       </div>
     </div>
+  );
+}
+
+const LEADS = '/leads';
+
+/**
+ * The new leads in the line the switcher shows (every line under "All lines"), beside Leads in the
+ * navigation (docs/proposals/inbound.md §3 "Web", R-5.1.2); nothing while there are none or the counts
+ * cannot be read. Screen readers hear "Leads, 3 new".
+ */
+function NewLeadsBadge() {
+  const { t } = useTranslation('shell');
+  const { locale } = useLocale();
+  const { line } = useSelectedLine();
+  const counts = useLeadCounts();
+  const fresh = counts.data === undefined ? 0 : countsOf(counts.data, line).new;
+  if (fresh === 0) return null;
+  return (
+    <>
+      <span className={styles['count']} aria-hidden="true">
+        {formatInteger(locale, fresh)}
+      </span>
+      <span className={a11y['visuallyHidden']}>{t('nav.newLeads', { count: fresh })}</span>
+    </>
   );
 }

@@ -1,0 +1,205 @@
+{
+  "page": {
+    "title": "Prospects",
+    "description": "Les nouveaux prospects venus de vos formulaires, de votre produit, d’imports ou de votre équipe : qualifiez-les, convertissez-les ou écartez-les."
+  },
+  "tabs": {
+    "label": "Statut des prospects",
+    "new": "Nouveaux",
+    "qualified": "Qualifiés",
+    "disqualified": "Écartés",
+    "converted": "Convertis",
+    "all": "Tous"
+  },
+  "status": {
+    "new": "Nouveau",
+    "qualified": "Qualifié",
+    "disqualified": "Écarté",
+    "converted": "Converti"
+  },
+  "source": {
+    "manual": "Saisi à la main",
+    "import": "Importé",
+    "ingest": "Produit",
+    "agent": "Agent IA",
+    "api": "Interface API"
+  },
+  "reason": {
+    "not_a_fit": "Ne correspond pas",
+    "no_budget": "Pas de budget",
+    "no_response": "Aucune réponse",
+    "competitor": "A choisi un concurrent",
+    "duplicate": "Doublon",
+    "spam": "Indésirable",
+    "other": "Autre raison"
+  },
+  "columns": {
+    "lead": "Prospect",
+    "contact": "Contact et organisation",
+    "source": "Origine",
+    "status": "Statut",
+    "score": "Note",
+    "owner": "Responsable",
+    "created": "Ajouté le"
+  },
+  "pql": {
+    "badge": "PQL {score}"
+  },
+  "filters": {
+    "label": "Filtrer les prospects",
+    "search": "Rechercher un prospect",
+    "pql": "Qualifiés par le produit",
+    "pqlAny": "Tous les prospects",
+    "pqlOnly": "PQL uniquement",
+    "pqlNot": "Hors PQL",
+    "owner": "Responsable",
+    "anyone": "Tout le monde",
+    "source": "Origine",
+    "anySource": "Toutes les origines",
+    "clear": "Effacer les filtres"
+  },
+  "empty": {
+    "noMatches": "Aucun prospect ne correspond à ces filtres",
+    "noMatchesText": "Essayez une autre recherche ou effacez les filtres.",
+    "none": "Aucun prospect pour l’instant",
+    "noneIn": "Aucun prospect pour l’instant dans {line}",
+    "noneText": "Ajoutez-en un à la main, ou faites-les venir d’un tableur, d’un formulaire ou de votre produit.",
+    "import": "Importer un fichier CSV",
+    "connect": "Relier un formulaire ou un produit",
+    "tab": {
+      "new": "Aucun nouveau prospect",
+      "qualified": "Aucun prospect qualifié",
+      "disqualified": "Aucun prospect écarté",
+      "converted": "Aucun prospect converti",
+      "all": "Aucun prospect"
+    },
+    "tabText": "Les prospects apparaissent ici dès qu’ils ont ce statut."
+  },
+  "showMore": "Afficher plus",
+  "actions": {
+    "open": "Ouvrir",
+    "qualify": "Qualifier",
+    "qualified": "« {title} » qualifié",
+    "convert": "Convertir en affaire",
+    "disqualify": "Écarter",
+    "reopen": "Rouvrir",
+    "reopened": "« {title} » rouvert",
+    "assign": "Attribuer"
+  },
+  "commands": {
+    "group": "Prospects",
+    "next": "Prospect suivant",
+    "previous": "Prospect précédent",
+    "search": "Rechercher un prospect",
+    "new": "Ajouter un prospect",
+    "open": "Ouvrir « {title} »",
+    "qualify": "Qualifier « {title} »",
+    "disqualify": "Écarter « {title} »",
+    "convert": "Convertir « {title} » en affaire",
+    "assign": "Attribuer « {title} »",
+    "reopen": "Rouvrir « {title} »"
+  },
+  "new": {
+    "open": "Ajouter un prospect",
+    "title": "Nouveau prospect",
+    "description": "Une personne, une organisation, ou les deux. Une personne dont vous avez déjà l’adresse e-mail est retrouvée, pas créée une seconde fois.",
+    "submit": "Ajouter le prospect",
+    "done": "« {title} » ajouté aux prospects",
+    "line": "Pôle d’activité",
+    "personName": "Nom de la personne",
+    "nameRequired": "Indiquez aussi le nom de la personne.",
+    "email": "Adresse e-mail",
+    "emailHint": "Facultatif ; elle permet de retrouver une personne déjà enregistrée.",
+    "organisation": "Organisation",
+    "someoneRequired": "Indiquez une personne ou choisissez une organisation.",
+    "leadTitle": "Titre",
+    "titleHint": "Facultatif. Sans titre, le prospect porte le nom de la personne ou de l’organisation.",
+    "owner": "Responsable"
+  },
+  "disqualify": {
+    "title": "Écarter « {title} »",
+    "description": "Le motif montre à votre équipe pourquoi des prospects sont perdus en route.",
+    "submit": "Écarter",
+    "done": "« {title} » écarté",
+    "reason": "Motif",
+    "reasonChoose": "Choisir un motif",
+    "reasonRequired": "Choisissez pourquoi ce prospect est écarté.",
+    "note": "Remarque",
+    "noteHint": "Facultatif. Ce qui s’est passé, en quelques mots."
+  },
+  "assign": {
+    "title": "Attribuer « {title} »",
+    "submit": "Enregistrer",
+    "done": "Responsable de « {title} » modifié",
+    "owner": "Responsable"
+  },
+  "convert": {
+    "title": "Convertir « {title} » en affaire",
+    "description": "L’affaire reprend le contact, l’organisation, le responsable et les étiquettes du prospect.",
+    "submit": "Convertir",
+    "done": "« {title} » converti",
+    "doneTitle": "« {title} » est désormais une affaire",
+    "doneText": "Le prospect est marqué comme converti et l’affaire figure dans son pipeline.",
+    "stay": "Retour aux prospects",
+    "openDeal": "Ouvrir l’affaire",
+    "noPipeline": "Ce pôle d’activité n’a pas encore de pipeline. Un propriétaire ou un administrateur peut en créer un dans les paramètres.",
+    "dealTitle": "Titre de l’affaire",
+    "titleRequired": "Donnez un titre à l’affaire.",
+    "pipeline": "Pipeline de vente",
+    "pipelineChoose": "Choisir un pipeline",
+    "stage": "Étape"
+  },
+  "drawer": {
+    "none": "Non renseigné",
+    "deleted": "Supprimé",
+    "line": "Pôle d’activité",
+    "status": "Statut",
+    "person": "Contact",
+    "organisation": "Organisation",
+    "owner": "Responsable",
+    "source": "Origine",
+    "created": "Ajouté le",
+    "pql": "Qualifié par le produit",
+    "pqlMatched": "{count, plural, one {# règle remplie} other {# règles remplies}}, note {score}",
+    "pqlNone": "Aucune règle PQL remplie",
+    "tags": "Étiquettes",
+    "reason": "Écarté pour ce motif",
+    "deal": "Affaire"
+  },
+  "score": {
+    "label": "Note",
+    "hint": "De 0 à 100 ; laissez vide pour aucune note.",
+    "setBy": "De 0 à 100. Attribuée par {name}.",
+    "invalid": "Saisissez un nombre entier de 0 à 100.",
+    "save": "Enregistrer la note",
+    "done": "Note fixée à {score}",
+    "cleared": "Note retirée"
+  },
+  "attribution": {
+    "title": "Provenance",
+    "none": "Rien n’a été enregistré.",
+    "pageUrl": "Page",
+    "referrer": "Site d’origine",
+    "utmSource": "Source de la campagne",
+    "utmMedium": "Support de la campagne",
+    "utmCampaign": "Campagne",
+    "utmTerm": "Mot-clé de la campagne",
+    "utmContent": "Contenu de la campagne"
+  },
+  "consent": {
+    "title": "Consentement",
+    "none": "Aucun consentement n’a été enregistré pour ce prospect.",
+    "wording": "Texte affiché",
+    "givenAt": "Donné le",
+    "sourceUrl": "Donné sur"
+  },
+  "errors": {
+    "gone": "Ce prospect n’existe plus, ou vous n’y avez pas accès. Rechargez la page.",
+    "deleted": "Ce prospect a été supprimé.",
+    "status": "Quelqu’un d’autre a déjà déplacé ce prospect. La liste des prospects l’affiche maintenant tel qu’il est.",
+    "conflict": "Quelqu’un d’autre a modifié ce prospect entre-temps. Rechargez la page, puis réessayez.",
+    "pipeline": "Choisissez un pipeline en service du pôle d’activité de ce prospect.",
+    "noPipeline": "Ce pôle d’activité n’a aucun pipeline où ouvrir l’affaire. Un propriétaire ou un administrateur peut en créer un dans les paramètres.",
+    "exists": "Cette personne a déjà un prospect pour ce produit."
+  }
+}
