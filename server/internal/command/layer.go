@@ -117,15 +117,31 @@ func (l *Layer) Run(ctx context.Context, actor *Actor, name string, input any, o
 		return Result{}, err
 	}
 	// A run that loses the race for its idempotency key rolls back and runs once more, which then
-	// finds the winner's stored result.
-	for range 2 {
+	// finds the winner's stored result. A run Postgres aborted to break a deadlock (or a serialization
+	// failure) rolled back everything it did, so it runs again from the start, up to transientRetries
+	// times: commands cannot all lock in one order (a merge finds the records that refer to the merged
+	// one only once it holds it, while an update of one of them holds it and share-locks the
+	// records its references name), so a cycle is broken by Postgres and resolved here.
+	raced, retries := false, 0
+	for {
 		res, err := l.runTx(ctx, a, cmd, in, opts)
-		if !errors.Is(err, errKeyRaced) {
+		switch {
+		case errors.Is(err, errKeyRaced) && !raced:
+			raced = true
+		case errors.Is(err, errKeyRaced):
+			return Result{}, fmt.Errorf("command %s: %w twice", name, errKeyRaced)
+		case store.Transient(err) && retries < transientRetries:
+			retries++
+			span.AddEvent("command.retry", trace.WithAttributes(attribute.Int("command.retry", retries)))
+		default:
 			return res, err
 		}
 	}
-	return Result{}, fmt.Errorf("command %s: %w twice", name, errKeyRaced)
 }
+
+// transientRetries is how often a run is run again after Postgres aborted it as a deadlock victim or
+// for a serialization failure, before its error is returned.
+const transientRetries = 3
 
 // prepare finds the command, checks the input's type and runs the checks that need no transaction.
 func (l *Layer) prepare(ctx context.Context, actor *Actor, name string, input any, opts Options) (Command, any, error) {

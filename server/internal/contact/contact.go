@@ -7,7 +7,8 @@
 //
 // Creating a person whose address, or an organisation whose domain, the workspace already has gives
 // the existing record back (created: false) instead of a second one. Records are deleted softly and
-// restored; a deleted record is not changed.
+// restored; a deleted record is not changed. Two people, or two organisations, are merged into one
+// (merge.go): every reference to the one merged away moves to the survivor.
 package contact
 
 import (
@@ -318,8 +319,8 @@ func timeOrNil(t *time.Time) any {
 // Commands are this package's commands.
 func Commands() []command.Command {
 	return []command.Command{
-		CreateOrganisation, UpdateOrganisation, DeleteOrganisation, RestoreOrganisation,
-		CreatePerson, UpdatePerson, DeletePerson, RestorePerson, LinkOrganisation, UnlinkOrganisation,
+		CreateOrganisation, UpdateOrganisation, DeleteOrganisation, RestoreOrganisation, MergeOrganisations,
+		CreatePerson, UpdatePerson, DeletePerson, RestorePerson, MergePeople, LinkOrganisation, UnlinkOrganisation,
 		CreateRelationship, UpdateRelationship, DeleteRelationship,
 	}
 }

@@ -997,6 +997,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/commands/organisation.merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge one organisation into another
+         * @description Moves everything of the merged organisation (domains, people's links, deals, activities, notes, relationships, org_ref custom values naming it) to the survivor and deletes the merged organisation, with mergedInto naming the survivor. Where both had a relationship in use with a line, the survivor's stays, with the tags of both, and becomes do_not_contact when either was. A merge that changes a record of a business line you may not work in is 403 business_line_forbidden.
+         */
+        post: operations["organisation.merge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/commands/organisation.restore": {
         parameters: {
             query?: never;
@@ -1079,6 +1099,26 @@ export interface paths {
         put?: never;
         /** Link a person to an organisation they work for, or change the link */
         post: operations["person.link_organisation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/person.merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Merge one person into another
+         * @description Moves everything of the merged person (emails, phones, organisation links, deal places, activities, notes, relationships, person_ref custom values naming them) to the survivor and deletes the merged person, with mergedInto naming the survivor. Where both had a relationship in use with a line, the survivor's stays, with the tags of both, and becomes do_not_contact when either was. A merge that changes a record of a business line you may not work in is 403 business_line_forbidden.
+         */
+        post: operations["person.merge"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1672,6 +1712,26 @@ export interface paths {
          * @description The products of the business lines you may work in, by line and name; archived ones only with archived=true.
          */
         get: operations["products.list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search people, organisations and deals
+         * @description Up to 5 of each kind, the best match first: people by name, email address or phone number, organisations by name or domain, deals of the business lines you may work in by title. Near spellings match too; deleted records are left out. Every member may read it.
+         */
+        get: operations["search.get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2528,6 +2588,17 @@ export interface components {
             /** Format: date-time */
             wonAt?: string;
         };
+        DealHit: {
+            /** Format: uuid */
+            businessLineId: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            pipelineId: string;
+            /** @enum {string} */
+            status: "open" | "won" | "lost";
+            title: string;
+        };
         DealsOutput: {
             deals: components["schemas"]["Deal"][];
             /** @description Pass as cursor to read the next page; absent on the last page. */
@@ -2686,6 +2757,142 @@ export interface components {
             role: "owner" | "admin" | "member";
             /** Format: uuid */
             userId: string;
+            /** Format: int64 */
+            version: number;
+        };
+        MergeOrganisationsInput: {
+            /** @description The fields whose value is taken from the merged organisation: name, address (street, postal code, city and region together), country, size, industry, ownerId or custom.<key>. The others keep the survivor's value, or take the merged organisation's where the survivor has none */
+            fields?: string[] | null;
+            /**
+             * Format: uuid
+             * @description The organisation merged into the survivor: deleted afterwards, with mergedInto naming the survivor
+             */
+            mergedId: string;
+            /**
+             * Format: int64
+             * @description The merged organisation's version you read; 409 version_conflict when it changed since
+             */
+            mergedVersion?: number;
+            /**
+             * Format: uuid
+             * @description The organisation that stays
+             */
+            survivorId: string;
+        };
+        MergePeopleInput: {
+            /** @description The fields whose value is taken from the merged person: name, title, country, ownerId or custom.<key>. The others keep the survivor's value, or take the merged person's where the survivor has none */
+            fields?: string[] | null;
+            /**
+             * Format: uuid
+             * @description The person merged into the survivor: deleted afterwards, with mergedInto naming the survivor
+             */
+            mergedId: string;
+            /**
+             * Format: int64
+             * @description The merged person's version you read; 409 version_conflict when they changed since
+             */
+            mergedVersion?: number;
+            /**
+             * Format: uuid
+             * @description The person who stays
+             */
+            survivorId: string;
+        };
+        MergedOrganisations: {
+            changes: components["schemas"]["Change"][];
+            city?: string;
+            /** @description ISO 3166-1 alpha-2 code; absent when not known */
+            country?: string;
+            /** Format: date-time */
+            createdAt: string;
+            createdBy: components["schemas"]["Attribution"];
+            /** @description The custom field values by key */
+            custom: {
+                [key: string]: unknown;
+            };
+            /**
+             * Format: date-time
+             * @description When the organisation was deleted; absent while it is not
+             */
+            deletedAt?: string;
+            /** @description Lower-cased, without www., internationalised ones as A-labels (xn--); the first is the main one */
+            domains: string[];
+            /** Format: uuid */
+            id: string;
+            industry?: string;
+            /**
+             * Format: uuid
+             * @description The organisation merged away (deleted, mergedInto naming the survivor)
+             */
+            mergedId: string;
+            /**
+             * Format: uuid
+             * @description The organisation this one was merged into
+             */
+            mergedInto?: string;
+            moved: components["schemas"]["OrganisationMoved"];
+            name: string;
+            /**
+             * Format: uuid
+             * @description The member who owns the organisation (a user id); absent: nobody
+             */
+            ownerId?: string;
+            postalCode?: string;
+            region?: string;
+            /** @description The organisation's relationships with the business lines you may see */
+            relationships: components["schemas"]["Relationship"][];
+            /**
+             * @description Employees; absent when not known
+             * @enum {string}
+             */
+            size?: "1-10" | "11-50" | "51-200" | "201-500" | "501-1000" | "1001-5000" | "5001+";
+            street?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        MergedPeople: {
+            changes: components["schemas"]["Change"][];
+            /** @description ISO 3166-1 alpha-2 code; absent when not known */
+            country?: string;
+            /** Format: date-time */
+            createdAt: string;
+            createdBy: components["schemas"]["Attribution"];
+            /** @description The custom field values by key */
+            custom: {
+                [key: string]: unknown;
+            };
+            /**
+             * Format: date-time
+             * @description When the person was deleted; absent while they are not
+             */
+            deletedAt?: string;
+            /** @description Lower-cased; the first is the main one */
+            emails: string[];
+            /** Format: uuid */
+            id: string;
+            /**
+             * Format: uuid
+             * @description The person merged away (deleted, mergedInto naming the survivor)
+             */
+            mergedId: string;
+            /**
+             * Format: uuid
+             * @description The person this one was merged into
+             */
+            mergedInto?: string;
+            moved: components["schemas"]["PersonMoved"];
+            name: string;
+            /** @description The organisations (not deleted) the person works for, the main one first */
+            organisations: components["schemas"]["PersonOrganisation"][];
+            /**
+             * Format: uuid
+             * @description The member who owns the person (a user id); absent: nobody
+             */
+            ownerId?: string;
+            phones: components["schemas"]["Phone"][];
+            /** @description The person's relationships with the business lines you may see */
+            relationships: components["schemas"]["Relationship"][];
+            title?: string;
             /** Format: int64 */
             version: number;
         };
@@ -2999,9 +3206,34 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        OrganisationHit: {
+            /** @description Its main domain; absent when it has none */
+            domain?: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
         OrganisationInput: {
             /** Format: uuid */
             organisationId: string;
+        };
+        OrganisationMoved: {
+            /** @description The activities linked to the merged record, now linked to the survivor */
+            activities: string[];
+            /** @description The merged record's relationships in use with a line the survivor also had one in use with: combined into the survivor's and deleted; never also in relationships */
+            combinedRelationships: string[];
+            /** @description The deals the merged record was on (a person) or of (an organisation), now the survivor's */
+            deals: string[];
+            /** @description The merged organisation's domains, now the survivor's (after its own) */
+            domains: string[];
+            /** @description The notes linked to the merged record, now linked to the survivor */
+            notes: string[];
+            /** @description The people who worked for the merged organisation and not for the survivor, now linked to the survivor */
+            people: string[];
+            /** @description The records whose person_ref or org_ref custom values named the merged record and now name the survivor */
+            references: components["schemas"]["RecordRef"][];
+            /** @description The merged record's relationships that now belong to the survivor (deleted ones too), apart from those in combinedRelationships */
+            relationships: string[];
         };
         OrganisationPerson: {
             jobTitle?: string;
@@ -3110,9 +3342,36 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        PersonHit: {
+            /** @description Their main email address; absent when they have none */
+            email?: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
         PersonInput: {
             /** Format: uuid */
             personId: string;
+        };
+        PersonMoved: {
+            /** @description The activities linked to the merged record, now linked to the survivor */
+            activities: string[];
+            /** @description The merged record's relationships in use with a line the survivor also had one in use with: combined into the survivor's and deleted; never also in relationships */
+            combinedRelationships: string[];
+            /** @description The deals the merged record was on (a person) or of (an organisation), now the survivor's */
+            deals: string[];
+            /** @description The merged person's email addresses, now the survivor's (after theirs) */
+            emails: string[];
+            /** @description The notes linked to the merged record, now linked to the survivor */
+            notes: string[];
+            /** @description The organisations the merged person was linked to and the survivor was not, now linked to the survivor */
+            organisations: string[];
+            /** @description The merged person's phone numbers the survivor did not have, now theirs (after theirs) */
+            phones: components["schemas"]["Phone"][];
+            /** @description The records whose person_ref or org_ref custom values named the merged record and now name the survivor */
+            references: components["schemas"]["RecordRef"][];
+            /** @description The merged record's relationships that now belong to the survivor (deleted ones too), apart from those in combinedRelationships */
+            relationships: string[];
         };
         PersonOrganisation: {
             /** @description The person's job title there */
@@ -3211,6 +3470,12 @@ export interface components {
         ProductsOutput: {
             products: components["schemas"]["Product"][];
         };
+        RecordRef: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            type: "person" | "organisation" | "relationship" | "deal";
+        };
         Relationship: {
             /** Format: uuid */
             businessLineId: string;
@@ -3294,6 +3559,11 @@ export interface components {
         };
         ResetRequestInput: {
             email: string;
+        };
+        SearchOutput: {
+            deals: components["schemas"]["DealHit"][];
+            organisations: components["schemas"]["OrganisationHit"][];
+            people: components["schemas"]["PersonHit"][];
         };
         SetLocaleInput: {
             /**
@@ -9930,6 +10200,120 @@ export interface operations {
             };
         };
     };
+    "organisation.merge": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The version of the surviving organisation you read, as an entity tag ("3"); the command fails with 409 if it has changed since. */
+                "If-Match"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeOrganisationsInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergedOrganisations"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     "organisation.restore": {
         parameters: {
             query?: never;
@@ -10413,6 +10797,120 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UpdatedPerson"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "person.merge": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The version of the surviving person you read, as an entity tag ("3"); the command fails with 409 if it has changed since. */
+                "If-Match"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergePeopleInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MergedPeople"];
                 };
             };
             /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
@@ -13489,6 +13987,74 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductsOutput"];
+                };
+            };
+            /** @description No valid credentials (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not read this (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A path or query parameter is invalid (invalid_input with every reason). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "search.get": {
+        parameters: {
+            query: {
+                /** @description What to find, whatever its case: part of a name, email address, phone number, domain or deal title; a near spelling finds it too. Not blank and without control characters, else 422 invalid_input */
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer, as of now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchOutput"];
                 };
             };
             /** @description No valid credentials (unauthenticated). */

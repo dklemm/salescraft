@@ -595,4 +595,49 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "server/internal/activity/activities.go", "lens": "behaviour", "title": "activity.complete with next is refused outright when the completed activity's assignee may no longer be assigned to the line", "unit": "server-crm"} -->
 
+- [ ] **A91. Can a member restricted to some business lines merge two people or organisations when the merge would change a record in a line they cannot see (a relationship, a deal, an activity or note of a deal, a deal's or relationship's reference value)?** — built (task crm-core/07 · server/internal/contact/merge.go checkMergeLines; docs/SPEC.md R-3.3.8)
+  R-2.6 says a restricted member never changes a record of another line, but people and organisations belong to the whole workspace.
+  - [x] No: 403 business_line_forbidden and nothing changes; someone who can see every line affected must do it _(recommended, built)_
+  - [ ] Yes: the merge moves hidden records too, but the answer leaves them out
+  - [ ] Yes, with no restriction
+  - [ ] Other:
+
+- [ ] **A92. Which field values does the survivor end up with?** — built (task crm-core/07 · server/internal/contact/merge_people.go mergedPersonFields, merge_organisations.go mergedOrganisationFields; docs/SPEC.md R-3.3.8)
+  The proposal only says the dialog chooses the survivor and field values.
+  - [x] Its own values; fields it has empty are filled from the merged record; `fields` picks the merged record's value per field (an organisation's address moves as one block); custom keys only the merged record has are added _(recommended, built)_
+  - [ ] Always the survivor's values except the fields named in `fields`
+  - [ ] Other:
+
+- [ ] **A93. What happens to the merged record's other relationships, and to relationship custom values when two are combined?** — built (task crm-core/07 · server/internal/contact/merge.go moveRelationships, combineRelationship; docs/SPEC.md R-3.3.8)
+  A5 settles status, contact basis, owner and tags, but not deleted relationships or custom values.
+  - [x] All of its relationships, deleted ones too, move to the survivor; when both had one in a line, the merged one is deleted and the survivor's takes the merged one's custom values for keys it has none of _(recommended, built)_
+  - [ ] Only relationships in use move; deleted ones stay pointing at the merged record
+  - [ ] Other:
+
+- [ ] **A94. Do the per-record limits cut a merge?** — built (task crm-core/07 · server/internal/store/queries/merge.sql MovePersonEmails etc.; contact.UniteTags; docs/SPEC.md R-3.3.8)
+  Dropping an address would let a duplicate person be created later; the database allows at most 50 tags.
+  - [x] No: every email, phone and domain is kept even past 20 (an address is a dedupe key); combined tags are capped at 50, the survivor's first _(recommended, built)_
+  - [ ] Refuse the merge when the result would exceed a limit
+  - [ ] Other:
+
+- [ ] **A95. Can a merged record be restored?** — built (task crm-core/07 · server/internal/contact/people.go and organisations.go setPersonDeleted/setOrganisationDeleted; docs/SPEC.md R-3.3.8, §5.3)
+  The data model only allows mergedInto on a deleted record, so restoring one would break that rule; nothing can be split back out after a merge.
+  - [x] No: 409 person_merged or organisation_merged, naming the survivor _(recommended, built)_
+  - [ ] Allow it, splitting the record back out
+  - [ ] Other:
+
+- [ ] **A96. What does a search hit contain, and who finds people and organisations?** — built (task crm-core/07 · server/internal/search/search.go; docs/SPEC.md R-3.3.9)
+  People and organisations belong to the whole workspace (D2); the list endpoints already show them to every member.
+  - [x] Person: id, name, main email. Organisation: id, name, main domain. Deal: id, title, line, pipeline, status. Every member finds every live person and organisation; deals only in their lines _(recommended, built)_
+  - [ ] Also hide people and organisations whose only relationships are in lines the reader cannot see
+  - [ ] Other:
+
+- [ ] **A97. A 1–2 character term scans and scores every person, email and organisation; search has no benchmark against the 300 ms API budget** — built (server/internal/search/search.go:150)
+  Review (performance): R-3.3.9 says a record matches when the term is part of a field. The new BenchmarkSearch (50,000 people with emails and phones, 10,000 organisations, 5,000 deals) measured 650 ms for the people query alone on the term 'a', which is over the 300 ms p95 API budget. With terms under 3 characters matched only at the start of a field, or by word similarity at the start of one of its words, each term takes 200-270 ms for all three kinds together. Neither the spec nor the decisions say whether a one- or two-character term may skip mid-word matches.
+  - [x] A term under 3 characters (search.MinAnywhere) matches the start of a field or of one of its words, never the middle of a word; 3 or more characters match anywhere, as before _(recommended, built)_
+  - [ ] Every term matches anywhere in a field, whatever its length (over the time budget for 1-2 characters at the expected sizes)
+  - [ ] Refuse terms under 3 characters with 422 (the palette would show nothing for the first two keystrokes)
+  - [ ] Other:
+  <!-- review: {"file": "server/internal/search/search.go", "lens": "performance", "title": "A 1\u20132 character term scans and scores every person, email and organisation; search has no benchmark against the 300 ms API budget", "unit": "server-crm"} -->
+
 ## Settled

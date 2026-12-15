@@ -77,8 +77,8 @@ func TestCommandsHoldTheWorkspaceCommands(t *testing.T) {
 		"lost_reason.archive", "lost_reason.create", "lost_reason.reorder", "lost_reason.update",
 		"membership.change", "membership.change_access", "membership.change_role", "membership.remove",
 		"note.create", "note.delete", "note.pin", "note.restore", "note.update",
-		"organisation.create", "organisation.delete", "organisation.restore", "organisation.update",
-		"person.create", "person.delete", "person.link_organisation", "person.restore", "person.unlink_organisation", "person.update",
+		"organisation.create", "organisation.delete", "organisation.merge", "organisation.restore", "organisation.update",
+		"person.create", "person.delete", "person.link_organisation", "person.merge", "person.restore", "person.unlink_organisation", "person.update",
 		"pipeline.archive", "pipeline.create", "pipeline.update",
 		"product.archive", "product.create", "product.update",
 		"relationship.create", "relationship.delete", "relationship.update",
@@ -148,6 +148,8 @@ type sessionClient struct {
 	svc   *auth.Service
 	out   workspace.CreateOutput
 	query func(path string) (int, map[string]any)
+	// f is the app's fixture: the spans and logs the requests leave.
+	f fixture
 }
 
 func newSessionClient(t *testing.T) sessionClient {
@@ -185,7 +187,7 @@ func newSessionClient(t *testing.T) sessionClient {
 		_ = json.NewDecoder(resp.Body).Decode(&body) // an empty body leaves it nil
 		return resp.StatusCode, body
 	}
-	return sessionClient{st: st, svc: svc, out: out, query: query}
+	return sessionClient{st: st, svc: svc, out: out, query: query, f: f}
 }
 
 // The server's queries over REST with a session: every member reads the members and their own lines;
@@ -413,13 +415,13 @@ func TestQueriesOverREST(t *testing.T) {
 
 // Each query is tagged with the resource as its commands name it (the prefix of their names), so the
 // contract has one tag per resource, never invite and invites side by side. A resource no command
-// changes (currency, timeline) has a tag of its own, in the singular like the others (docs/SPEC.md §5.3).
+// changes (currency, timeline, search) has a tag of its own, in the singular like the others (docs/SPEC.md §5.3).
 func TestQueriesShareTheirCommandsTags(t *testing.T) {
 	tags := map[string]bool{}
 	for _, c := range Commands(nil).All() {
 		tags[strings.SplitN(c.Info().Name, ".", 2)[0]] = true
 	}
-	withoutCommands := map[string]bool{"currency": true, "timeline": true}
+	withoutCommands := map[string]bool{"currency": true, "timeline": true, "search": true}
 	for _, q := range Queries(nil, nil) {
 		if !tags[q.Tag] && !withoutCommands[q.Tag] {
 			t.Errorf("%s is tagged %q, which no command uses", q.ID, q.Tag)

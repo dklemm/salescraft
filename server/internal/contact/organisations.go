@@ -394,6 +394,9 @@ func setOrganisationDeleted(ctx context.Context, tx command.Tx, actor *command.A
 	if (o.DeletedAt != nil) == deleted {
 		return updatedOrganisation(ctx, tx, actor, &o, []command.Change{})
 	}
+	if o.MergedInto != nil {
+		return UpdatedOrganisation{}, nil, ErrOrganisationMerged.WithDetail("the organisation was merged into " + o.MergedInto.String() + "; it cannot be restored")
+	}
 	before := o.DeletedAt
 	if o, err = tx.Q.SetOrganisationDeleted(ctx, db.SetOrganisationDeletedParams{WorkspaceID: actor.Workspace, ID: id, Deleted: deleted}); err != nil {
 		return UpdatedOrganisation{}, nil, fmt.Errorf("delete or restore the organisation: %w", err)

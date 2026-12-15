@@ -446,6 +446,9 @@ func setPersonDeleted(ctx context.Context, tx command.Tx, actor *command.Actor, 
 	if (p.DeletedAt != nil) == deleted {
 		return updatedPerson(ctx, tx, actor, &p, []command.Change{})
 	}
+	if p.MergedInto != nil {
+		return UpdatedPerson{}, nil, ErrPersonMerged.WithDetail("the person was merged into " + p.MergedInto.String() + "; they cannot be restored")
+	}
 	before := p.DeletedAt
 	if p, err = tx.Q.SetPersonDeleted(ctx, db.SetPersonDeletedParams{WorkspaceID: actor.Workspace, ID: id, Deleted: deleted}); err != nil {
 		return UpdatedPerson{}, nil, fmt.Errorf("delete or restore the person: %w", err)

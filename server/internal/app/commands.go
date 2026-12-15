@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -16,6 +17,7 @@ import (
 	"github.com/chaordic-io/crm/server/internal/httpapi"
 	"github.com/chaordic-io/crm/server/internal/money"
 	"github.com/chaordic-io/crm/server/internal/pipeline"
+	"github.com/chaordic-io/crm/server/internal/search"
 	"github.com/chaordic-io/crm/server/internal/store"
 	"github.com/chaordic-io/crm/server/internal/workspace"
 )
@@ -222,6 +224,32 @@ type CurrenciesOutput struct {
 	Currencies []money.Currency `json:"currencies" nullable:"false"`
 }
 
+// SearchInput is the input of the search.
+type SearchInput struct {
+	// maxLength is search.MaxTerm (a tag cannot name a constant; TestSearchOverREST pins the two together).
+	Q string `query:"q" required:"true" minLength:"1" maxLength:"100" doc:"What to find, whatever its case: part of a name, email address, phone number, domain or deal title; a near spelling finds it too. Not blank and without control characters, else 422 invalid_input"`
+}
+
+// SearchOutput is the answer of GET /v1/search: the hits by kind, the best first.
+type SearchOutput struct {
+	search.Results
+}
+
+// searchQuery answers a search; a term that is blank or holds a control character is 422 invalid_input
+// at query.q.
+func searchQuery(r *search.Reader) func(ctx context.Context, actor *command.Actor, in SearchInput) (SearchOutput, error) {
+	return func(ctx context.Context, actor *command.Actor, in SearchInput) (SearchOutput, error) {
+		if _, err := search.ParseTerm(in.Q); err != nil {
+			return SearchOutput{}, httpapi.InvalidParam("query.q", search.ErrTerm.Detail)
+		}
+		res, err := r.Search(ctx, actor, in.Q)
+		if err != nil {
+			return SearchOutput{}, fmt.Errorf("search: %w", err)
+		}
+		return SearchOutput{Results: res}, nil
+	}
+}
+
 // Queries is every query the server offers, as GET /v1/<path>. st and svc may be nil where only the
 // definitions are needed (the OpenAPI document).
 func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
@@ -231,6 +259,7 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 	contacts := contact.NewReader(st)
 	deals := deal.NewReader(st)
 	activities := activity.NewReader(st)
+	finder := search.NewReader(st)
 	return []httpapi.Query{
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "members.list", Path: "members", Tag: "membership", Summary: "List the members",
@@ -387,6 +416,10 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 				"404": "deal_not_found, person_not_found, organisation_not_found: no such record (a deal of a line you may not work in included).",
 			},
 		}, timeline(activities)),
+		httpapi.DefineQuery(&httpapi.QueryInfo{
+			ID: "search.get", Path: "search", Tag: "search", Summary: "Search people, organisations and deals",
+			Description: "Up to 5 of each kind, the best match first: people by name, email address or phone number, organisations by name or domain, deals of the business lines you may work in by title. Near spellings match too; deleted records are left out. Every member may read it.",
+		}, searchQuery(finder)),
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "invites.list", Path: "invites", Tag: "invite", Permission: command.PermMembers, Summary: "List the open invites",
 			Description: "The invites that were neither accepted nor revoked, expired ones included, newest first. Owners and admins only.",

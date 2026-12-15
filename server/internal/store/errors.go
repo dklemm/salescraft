@@ -20,3 +20,11 @@ func ForeignKeyViolation(err error, constraint string) bool {
 	var pgErr *pgconn.PgError
 	return errors.As(err, &pgErr) && pgErr.Code == "23503" && (constraint == "" || pgErr.ConstraintName == constraint)
 }
+
+// Transient reports whether err is Postgres aborting a transaction that may succeed when run again
+// from the start: a deadlock (40P01), where it chose this transaction to break a lock cycle, or a
+// serialization failure (40001).
+func Transient(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && (pgErr.Code == "40P01" || pgErr.Code == "40001")
+}

@@ -230,7 +230,8 @@ archived, or restoring what is in use, changes nothing and still succeeds (assum
 | **Relationship** | Links a Person or Organisation to a business line, with its own status for that line (`prospect`, `active`, `customer`, `former`, `partner`, `do_not_contact`), contact basis (§3.14), owner, tags and custom fields. A person can be a consulting `customer` and a Product X `prospect` at once. |
 
 - **Deduplication:** email (person) and domain (organisation) are unique within a workspace. Creating a
-  record that matches an existing one returns the existing record; a merge command handles the rest.
+  record that matches an existing one returns the existing record; a merge command handles the rest
+  (R-3.3.8).
 
 Package `server/internal/contact` holds their commands (permission `data`: every role, and agents by
 their policy, §3.13), their queries, and the normalisation of email addresses, domains and countries.
@@ -316,6 +317,55 @@ created them (`createdBy`: `user`, `agent` or `system`, with the id).
   not count: the next link is then the main one, and the deleted organisation, restored, is not (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md#a61). `person.unlink_organisation` removes a link; a person not linked to the
   organisation is left as they are. Both change the person's version (If-Match: the person's version).
   A deleted organisation is not linked (`409 organisation_deleted`).
+- **R-3.3.8 Merge.** `person.merge` and `organisation.merge` (`survivorId`, `mergedId`, optional
+  `mergedVersion` and `fields`; If-Match: the survivor's version, `mergedVersion` the merged record's,
+  each `409 version_conflict` when stale) fold the merged record into the survivor in one transaction:
+  every reference to the merged record moves to the survivor. For people: the email addresses (after
+  the survivor's), the phone numbers the survivor does not have (the same number as entered), the
+  organisation links (to an organisation both work for, the survivor's link stays; the merged one's
+  main organisation stays main only while the survivor has none), the places on deals (on a deal both
+  are on, the survivor's role stays), activities, notes and relationships. For organisations: the
+  domains (after the survivor's), the people's links (a person linked to both keeps the survivor,
+  as their main one when the merged one was), deals, activities, notes and relationships. Every
+  `person_ref` or `org_ref` custom value (R-3.8.6) naming the merged record names the survivor. Where
+  both had a relationship in use with a line, the survivor's stays with its status, contact basis and
+  owner, the tags of both (the survivor's first, at most 50) and is `do_not_contact` when either was
+  (docs/assumptions/crm-core.md#a5); the merged one's is deleted. The merged one's other
+  relationships, deleted ones too, become the survivor's (assumed 2026-12-15, not confirmed;
+  docs/assumptions/crm-core.md). The survivor keeps its own fields, takes the merged record's where it
+  has none (an organisation's address as one: street, postal code, city and region), and takes the
+  merged record's for every field `fields` names (people: `name`, `title`, `country`, `ownerId`,
+  `custom.<key>`; organisations: `name`, `address`, `country`, `size`, `industry`, `ownerId`,
+  `custom.<key>`); custom values the survivor has none of come from the merged record (assumed
+  2026-12-15, not confirmed; docs/assumptions/crm-core.md). The limits on a record's addresses,
+  phones and domains (R-3.3.1, R-3.3.3) do not cut a merge: no address or domain is dropped (assumed
+  2026-12-15, not confirmed; docs/assumptions/crm-core.md). The merged record is deleted, with
+  `mergedInto` naming the survivor; it is not restored (`409 person_merged`, `409
+  organisation_merged`; assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md), and its
+  addresses or domains now find the survivor on create. Every record a merge changes gets a new
+  version. A merge that would change a record of a line the actor may not work in (a relationship, a
+  deal, an activity or note of a deal, a line record's reference value) is `403
+  business_line_forbidden` and changes nothing (R-2.6; assumed 2026-12-15, not confirmed;
+  docs/assumptions/crm-core.md); archived lines do not stop it. A survivor or merged record that is
+  deleted is `409 person_deleted` or `409 organisation_deleted`; the same record twice is `422
+  invalid_input`. The answer is the survivor with its `changes` (as for an update), `mergedId` and
+  `moved`: the ids (or addresses, phones, domains) of what moved, the relationships combined and the
+  records whose reference values were rewritten. The event names both records, no business line, and
+  keeps the survivor without relationships (§3.12).
+- **R-3.3.9 Search.** `GET /v1/search?q=` (`{people, organisations, deals}`; `q` 1–100 characters,
+  not blank, without control characters, else `422 invalid_input` at `query.q`) finds, whatever the
+  case, people by name, email address or phone number (a term written as a phone number, with at least
+  3 digits, matches the digits of a number whatever its spaces and punctuation), organisations by name
+  or domain, and deals by title, of the lines the reader may see (R-2.6); notes and activities are not
+  searched (docs/assumptions/crm-core.md#a9). A record matches when the term is part of a field or
+  near one of its words (trigram word similarity of at least 0.3, `pg_trgm`), so a misspelt name finds
+  it; the best first (the whole field, then its start, then a word's start, then anywhere, then near
+  matches; closer spellings first), at most 5 of each kind. Deleted and merged records are left out.
+  People and organisations belong to the workspace, so every member finds them whatever lines their
+  relationships are with. A hit is a person's id, name and main email, an organisation's id, name and
+  main domain, a deal's id, title, line, pipeline and status (assumed 2026-12-15, not confirmed;
+  docs/assumptions/crm-core.md). The term never reaches logs, spans or metrics; the span records the
+  number of hits of each kind.
 
 ### 3.4 Motion types and deal values
 
@@ -618,7 +668,10 @@ through. Every update answers the field and `changes`, which its event keeps, as
   access to every business line the input names; agent policy and outreach rules join the chain later)
   → validate → in one tenant transaction: the idempotency key's stored result if there is one,
   otherwise the handler, then exactly one event (and the key's result) → commit. A refused, invalid or
-  failed command writes nothing, no event either. Handlers never write events. crmd itself (operator
+  failed command writes nothing, no event either. Handlers never write events. A transaction Postgres
+  aborts as a deadlock victim (40P01) or for a serialization failure (40001) is run again from the
+  start, up to three more times, and is recorded as a span event, not an error log
+  (docs/decisions/2026-12-15-the-command-layer-runs-a-transaction-again-when-postgres-abo.md). crmd itself (operator
   commands, actor kind `system`) holds every permission and every line (assumed 2026-12-14, not
   confirmed; docs/assumptions/foundation.md#a13). Operator commands (`workspace.create`) require the
   permission `operator`, which no role and no agent holds; no adapter exposes them.
@@ -975,6 +1028,16 @@ so open source, open core or closed all remain possible.
   same links and line, `author_*`, `version`, `created_at`, `edited_at`, `deleted_at`). Indexes serve the
   next open activity per deal and the open activities per assignee by due; a GIN index on
   `events.entities` serves the timeline. The app role may read, insert and update them.
+- **Search** (migration 10): the `pg_trgm` extension (trusted: the database owner creates it, no
+  superuser), trigram GIN indexes on people's and organisations' lower-cased names, email addresses,
+  domains, the digits of phone numbers (`app_phone_digits`) and deals' lower-cased titles, and
+  `app_search_score`, which ranks a match (R-3.3.9)
+  (docs/decisions/2026-12-15-search-ranks-with-pg-trgm-word-similarity-and-one-sql-scorin.md).
+- **Merge** (migration 11): `app_rewrite_ref`, which makes the reference values of given keys that name
+  one record name another (R-3.3.8); the app role may change the owner and position of addresses,
+  phones and domains (only those columns), which a merge moves to the survivor; indexes on the person
+  and the organisation of relationships, deleted ones included, serve a merge's reads of them
+  (docs/decisions/2026-12-15-merges-move-rows-in-place-under-column-level-grants-referenc.md).
 - **Countries** are the 249 officially assigned ISO 3166-1 alpha-2 codes, kept as data in the server
   (`server/internal/contact`, as of 2026-12-14); names are the web app's (`Intl.DisplayNames`).
 - **Memberships:** `workspace_id`, `id`, `user_id` (one per user and workspace), `role`
@@ -1188,7 +1251,9 @@ up to 8 s, then flushes telemetry and exits.
 every error body (`application/problem+json`) carries `traceId`. Log lines are JSON on stdout; a line
 logged within a request carries `trace_id` and `span_id`. Trace ids exist even with no collector
 configured. There is no access log: requests are visible in traces and metrics, and logs are only for
-exceptional events. With `OTEL_EXPORTER_OTLP_ENDPOINT`
+exceptional events. A request's query string carries what people type (a search term, a name or
+address to filter by), so no span keeps it: `url.query`, and the query of `url.full`, read `REDACTED`.
+With `OTEL_EXPORTER_OTLP_ENDPOINT`
 set, traces, metrics (otelhttp's HTTP server metrics, labelled by route) and logs are exported over
 OTLP/HTTP. A panic in a request is logged once at error level and answered `500` with code `internal`.
 
@@ -1295,7 +1360,7 @@ Modelled on Pipedrive:
   outreach rule that denied a command).
 - **REST shape:** every command is `POST /v1/commands/<name>` (e.g. `/v1/commands/workspace.rename`)
   with its input as the JSON body and its output as the `200` body; queries are resource-style
-  `GET` routes under `/v1` (`/v1/members`, `/v1/business-lines`, `/v1/invites`, §2, `/v1/currencies`, §4.4, `/v1/people`, `/v1/organisations`, R-3.3.6, `/v1/deals`, `/v1/pipelines/{id}/board`, R-3.6.8, `/v1/activity-types`, R-3.7.1, `/v1/today`, R-3.7.8, `/v1/timeline`, R-3.7.9, `/v1/activities`, R-3.7.10).
+  `GET` routes under `/v1` (`/v1/members`, `/v1/business-lines`, `/v1/invites`, §2, `/v1/currencies`, §4.4, `/v1/people`, `/v1/organisations`, R-3.3.6, `/v1/deals`, `/v1/pipelines/{id}/board`, R-3.6.8, `/v1/activity-types`, R-3.7.1, `/v1/today`, R-3.7.8, `/v1/timeline`, R-3.7.9, `/v1/activities`, R-3.7.10, `/v1/search`, R-3.3.9).
   A query's input is its path parameters (a record's id: `/v1/<things>/{id}`) and query parameters, each
   in the OpenAPI document with its schema; one that breaks its schema (a path id that is not a UUID, a
   limit of 0, a value given twice that is not a list) is `422 invalid_input` with every reason at
@@ -1320,7 +1385,7 @@ Modelled on Pipedrive:
   | 401 | no valid credentials | `unauthenticated`, `invalid_credentials` (sign-in) |
   | 403 | refused by authorisation | `forbidden` (role or agent denylist), `business_line_forbidden`, `csrf_token_invalid` |
   | 404 | a record the input names does not exist | per command (`<thing>_not_found`: `membership_not_found`, `business_line_not_found`, `workspace_not_found`, `invite_not_found`, `product_not_found`, `pipeline_not_found`, `stage_not_found`, `lost_reason_not_found`, `custom_field_not_found`, `person_not_found`, `organisation_not_found`, `relationship_not_found`, `deal_not_found`, `activity_type_not_found`, `activity_not_found`, `note_not_found`), `password_link_invalid` |
-  | 409 | conflict | `version_conflict`, `idempotency_key_reused`, `last_owner`, `business_line_name_taken`, `workspace_slug_taken`, `already_member`, `invite_accepted`, `invite_revoked`, `invite_expired`, `business_line_archived`, `product_name_taken`, `product_archived`, `pipeline_name_taken`, `pipeline_archived`, `stage_name_taken`, `stage_has_deals`, `lost_reason_label_taken`, `lost_reason_archived`, `custom_field_key_taken`, `custom_field_label_taken`, `custom_field_archived`, `person_deleted`, `person_email_taken`, `organisation_deleted`, `organisation_domain_taken`, `relationship_exists`, `deal_deleted`, `deal_closed`, `activity_type_key_taken`, `activity_type_label_taken`, `activity_type_archived`, `activity_deleted`, `note_deleted` |
+  | 409 | conflict | `version_conflict`, `idempotency_key_reused`, `last_owner`, `business_line_name_taken`, `workspace_slug_taken`, `already_member`, `invite_accepted`, `invite_revoked`, `invite_expired`, `business_line_archived`, `product_name_taken`, `product_archived`, `pipeline_name_taken`, `pipeline_archived`, `stage_name_taken`, `stage_has_deals`, `lost_reason_label_taken`, `lost_reason_archived`, `custom_field_key_taken`, `custom_field_label_taken`, `custom_field_archived`, `person_deleted`, `person_email_taken`, `person_merged`, `organisation_deleted`, `organisation_domain_taken`, `organisation_merged`, `relationship_exists`, `deal_deleted`, `deal_closed`, `activity_type_key_taken`, `activity_type_label_taken`, `activity_type_archived`, `activity_deleted`, `note_deleted` |
   | 413 | input over 1 MiB | `body_too_large` |
   | 415 | the body is not sent as JSON (`application/json` or `application/*+json`) | `unsupported_media_type` |
   | 422 | invalid input | `invalid_input` (with `errors: [{location, message}]`, every reason), `invalid_idempotency_key`, per command (`access_fixed_for_role`, `unknown_currency`, `owner_not_member`, `owner_no_line_access`, `pipeline_motion_mismatch`, `amount_out_of_range`) |

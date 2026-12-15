@@ -1167,6 +1167,8 @@ func (q *Queries) ListRelationshipsOf(ctx context.Context, arg ListRelationships
 const liveOrganisations = `-- name: LiveOrganisations :many
 SELECT id FROM organisations
 WHERE workspace_id = $1 AND id = ANY ($2::uuid[]) AND deleted_at IS NULL
+ORDER BY id
+FOR SHARE
 `
 
 type LiveOrganisationsParams struct {
@@ -1174,7 +1176,8 @@ type LiveOrganisationsParams struct {
 	Ids         []uuid.UUID
 }
 
-// Those of the ids that are organisations of the workspace and not deleted.
+// Those of the ids that are organisations of the workspace and not deleted, share-locked (in id order)
+// until the transaction ends, as LivePeople.
 func (q *Queries) LiveOrganisations(ctx context.Context, arg LiveOrganisationsParams) ([]uuid.UUID, error) {
 	rows, err := q.db.Query(ctx, liveOrganisations, arg.WorkspaceID, arg.Ids)
 	if err != nil {
@@ -1198,6 +1201,8 @@ func (q *Queries) LiveOrganisations(ctx context.Context, arg LiveOrganisationsPa
 const livePeople = `-- name: LivePeople :many
 SELECT id FROM people
 WHERE workspace_id = $1 AND id = ANY ($2::uuid[]) AND deleted_at IS NULL
+ORDER BY id
+FOR SHARE
 `
 
 type LivePeopleParams struct {
@@ -1205,7 +1210,11 @@ type LivePeopleParams struct {
 	Ids         []uuid.UUID
 }
 
-// Those of the ids that are people of the workspace and not deleted.
+// Those of the ids that are people of the workspace and not deleted, share-locked (in id order) until
+// the transaction ends: a reference value naming one is written before a merge or delete of them reads
+// the references, or is refused after it (R-3.3.8). A command holding its own record takes these
+// after it, the reverse of a merge, so the two may deadlock; the command layer runs the aborted one
+// again (docs/decisions/2026-12-15-the-command-layer-runs-a-transaction-again-when-postgres-abo.md).
 func (q *Queries) LivePeople(ctx context.Context, arg LivePeopleParams) ([]uuid.UUID, error) {
 	rows, err := q.db.Query(ctx, livePeople, arg.WorkspaceID, arg.Ids)
 	if err != nil {

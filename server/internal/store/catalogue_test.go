@@ -2,10 +2,12 @@ package store_test
 
 import (
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
+	"pgregory.net/rapid"
 
 	"github.com/chaordic-io/crm/server/internal/store"
 	"github.com/chaordic-io/crm/server/internal/testutil"
@@ -86,6 +88,23 @@ func TestConstraintViolations(t *testing.T) {
 	}
 	if store.ForeignKeyViolation(unique, "") || store.ForeignKeyViolation(nil, "") {
 		t.Error("ForeignKeyViolation matches a unique violation or nil")
+	}
+}
+
+// Transient is true exactly for a deadlock or a serialization failure, however deeply wrapped.
+func TestTransient(t *testing.T) {
+	rapid.Check(t, func(t *rapid.T) {
+		code := rapid.OneOf(rapid.SampledFrom([]string{"40P01", "40001", "40000", "23505", "55P03"}), rapid.StringMatching(`[0-9A-Z]{5}`)).Draw(t, "code")
+		var err error = &pgconn.PgError{Code: code}
+		for range rapid.IntRange(0, 3).Draw(t, "wraps") {
+			err = fmt.Errorf("context: %w", err)
+		}
+		if got, want := store.Transient(err), code == "40P01" || code == "40001"; got != want {
+			t.Fatalf("Transient(%s) = %v, want %v", code, got, want)
+		}
+	})
+	if store.Transient(nil) || store.Transient(errors.New("40P01")) {
+		t.Error("Transient matches an error that is not Postgres's")
 	}
 }
 

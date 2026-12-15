@@ -90,10 +90,13 @@ func Setup(ctx context.Context, endpoint, serviceVersion string) (*Telemetry, er
 // NewTracerProvider is a tracer provider that samples every span, whatever the caller's traceparent
 // says. The caller's trace id is continued (docs/SPEC.md §4.6), but the sampling decision is the
 // server's: with the SDK's default ParentBased sampler, a request sent with the flags `-00` would get a
-// span that is never recorded or exported, so any client could leave no trace (E9).
+// span that is never recorded or exported, so any client could leave no trace (E9). Its first span
+// processor replaces every URL query on a span (queryRedactor), so no other processor or exporter sees
+// one.
 func NewTracerProvider(opts ...sdktrace.TracerProviderOption) *sdktrace.TracerProvider {
 	return sdktrace.NewTracerProvider(append([]sdktrace.TracerProviderOption{
 		sdktrace.WithSampler(sdktrace.AlwaysSample()),
+		sdktrace.WithSpanProcessor(queryRedactor{}),
 	}, opts...)...)
 }
 
