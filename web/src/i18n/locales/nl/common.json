@@ -21,5 +21,8 @@
   "access": {
     "allLines": "Alle bedrijfsonderdelen",
     "lineCount": "{count, plural, one {# bedrijfsonderdeel} other {# bedrijfsonderdelen}}"
+  },
+  "ui": {
+    "showPassword": "Wachtwoord tonen"
   }
 }

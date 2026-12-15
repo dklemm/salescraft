@@ -21,5 +21,8 @@
   "access": {
     "allLines": "Kaikki liiketoiminta-alueet",
     "lineCount": "{count, plural, one {# liiketoiminta-alue} other {# liiketoiminta-aluetta}}"
+  },
+  "ui": {
+    "showPassword": "Näytä salasana"
   }
 }

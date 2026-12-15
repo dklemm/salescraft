@@ -37,11 +37,17 @@ const regionalDefaults = new Map<string, Locale>([
   ['de', 'de-DE'],
 ]);
 
-/** Norwegian: Bokmål is what "no" means in practice. (Maps, so a tag such as "__proto__" is no key.) */
+/**
+ * Norwegian: Bokmål is what "no" means in practice, and every Nynorsk ("nn") reader reads it
+ * (assumed 2026-12-15, not confirmed; see docs/assumptions/). Maps, so a tag such as "__proto__" is
+ * no key.
+ */
 const aliases = new Map<string, Locale>([
   ['no', 'nb'],
   ['nb-no', 'nb'],
   ['no-no', 'nb'],
+  ['nn', 'nb'],
+  ['nn-no', 'nb'],
 ]);
 
 /** One browser language tag as a supported locale, if it is one. */
@@ -52,7 +58,8 @@ function match(tag: string): Locale | undefined {
   const aliased = aliases.get(lower);
   if (aliased) return aliased;
   const language = lower.split('-')[0] ?? '';
-  if (language === 'de' && lower.endsWith('-ch')) return 'de-CH';
+  // Liechtenstein writes "ss" like Switzerland (assumed 2026-12-15, not confirmed; docs/assumptions/).
+  if (language === 'de' && /-(ch|li)$/.test(lower)) return 'de-CH';
   if (language === 'en' && /-(gb|uk|ie|au|nz)$/.test(lower)) return 'en-GB';
   return regionalDefaults.get(language) ?? aliases.get(language) ?? LOCALES.find((l) => l === language);
 }

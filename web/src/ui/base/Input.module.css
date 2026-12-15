@@ -1,0 +1,71 @@
+/* Text controls: TextInput, PasswordInput, Textarea, and the Select trigger. */
+.control {
+  width: 100%;
+  min-width: 0;
+  height: var(--control-height);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-2);
+  background: var(--bg-raised);
+  color: var(--fg);
+  font-size: var(--text-md);
+  line-height: var(--leading-normal);
+  box-shadow: var(--shadow-1);
+  transition:
+    border-color var(--duration-1) var(--ease-out),
+    box-shadow var(--duration-1) var(--ease-out);
+}
+
+.control::placeholder {
+  color: var(--fg-muted);
+  opacity: 1;
+}
+
+.control:hover:not(:disabled) {
+  border-color: var(--gray-9);
+}
+
+.control:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: 0;
+  border-color: var(--accent);
+}
+
+.control[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.control:disabled {
+  background: var(--bg-subtle);
+  color: var(--fg-muted);
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.textarea {
+  height: auto;
+  min-height: calc(var(--control-height) * 2.5);
+  padding: var(--space-2) var(--space-3);
+  resize: vertical;
+}
+
+/* PasswordInput: the show/hide button inside the field's right edge. */
+.password {
+  position: relative;
+  display: flex;
+}
+
+.password .control {
+  padding-right: calc(var(--control-height) + var(--space-1));
+}
+
+.reveal {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  margin: auto 2px;
+  height: calc(var(--control-height) - var(--space-1));
+  width: calc(var(--control-height) - var(--space-1));
+  color: var(--fg-muted);
+}

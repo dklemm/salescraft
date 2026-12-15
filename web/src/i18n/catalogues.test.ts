@@ -99,6 +99,62 @@ describe('catalogues', () => {
     }
   });
 
+  // The British counterpart of the ß check: en-GB is skipped by "not left in English", so this keeps
+  // American-only spellings out of it (.agents/review-context.md "localisation": en-GB spelling distinct
+  // from en-US). Only forms British English never uses; -ize is left alone (Oxford spelling takes it).
+  const americanOnly = new RegExp(
+    String.raw`(?<!\p{L})(` +
+      [
+        'color(s|ed|ing|ful)?',
+        'favor(s|ed|ing|ite|ites)?',
+        'behavior(s|al)?',
+        'honor(s|ed|ing)?',
+        'labor(s|ed)?',
+        'neighbor(s|hood)?',
+        'cancel(ed|ing)',
+        'label(ed|ing)',
+        'travel(ed|ing|er)',
+        'model(ed|ing)',
+        'center(s|ed)?',
+        'catalog(s|ed)?',
+        'gray',
+        'defense',
+        'offense',
+        'analyz(e|es|ed|ing)',
+        'paralyz(e|es|ed|ing)',
+        'enroll(s|ment)?',
+        'fulfill(s|ment)?',
+      ].join('|') +
+      String.raw`)(?!\p{L})`,
+    'iu',
+  );
+
+  it('en-GB writes British spellings, not American ones', () => {
+    for (const ns of NAMESPACES) {
+      for (const [key, message] of flatten(resources['en-GB']?.[ns])) {
+        expect(message, `en-GB/${ns}:${key}`).not.toMatch(americanOnly);
+      }
+    }
+  });
+
+  it('would catch American spellings and pass British ones', () => {
+    for (const us of ['Color', 'Favorites', 'Canceled', 'the center', 'Catalog', 'Analyze', 'labeled']) {
+      expect(us, us).toMatch(americanOnly);
+    }
+    for (const gb of [
+      'Colour',
+      'Favourites',
+      'Cancelled',
+      'the centre',
+      'Catalogue',
+      'Analyse',
+      'labelled',
+      'Organization',
+    ]) {
+      expect(gb, gb).not.toMatch(americanOnly);
+    }
+  });
+
   it('formal German and French address the reader formally', () => {
     const all = (locale: string) =>
       NAMESPACES.flatMap((ns) => [...flatten(resources[locale]?.[ns]).values()]).join('\n');

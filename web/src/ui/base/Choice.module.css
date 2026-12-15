@@ -1,0 +1,138 @@
+/* Checkbox, RadioGroup and Switch: a small control with its label beside it. */
+.choice {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-height: 24px;
+}
+
+.label {
+  padding-top: 1px;
+  font-size: var(--text-md);
+  line-height: var(--leading-snug);
+  cursor: pointer;
+}
+
+.choice[data-disabled] .label {
+  color: var(--fg-muted);
+  cursor: not-allowed;
+}
+
+/* The box and the circle: 18 px, inside a 24 px target. */
+.box,
+.radio {
+  all: unset;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-raised);
+  color: var(--accent-fg);
+  cursor: pointer;
+  transition:
+    background-color var(--duration-1) var(--ease-out),
+    border-color var(--duration-1) var(--ease-out);
+}
+
+.box {
+  border-radius: var(--radius-1);
+}
+
+.radio {
+  border-radius: var(--radius-full);
+}
+
+.box:focus-visible,
+.radio:focus-visible,
+.switch:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.box:hover:not(:disabled),
+.radio:hover:not(:disabled) {
+  border-color: var(--gray-9);
+}
+
+.box[data-state='checked'],
+.box[data-state='indeterminate'] {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.radio[data-state='checked'] {
+  border-color: var(--accent);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+}
+
+.box:disabled,
+.radio:disabled,
+.switch:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.horizontal {
+  flex-flow: row wrap;
+  gap: var(--space-2) var(--space-5);
+}
+
+.legend {
+  margin-bottom: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  line-height: var(--leading-snug);
+}
+
+/* The switch: a 32 × 18 track and its thumb. */
+.switch {
+  all: unset;
+  flex: none;
+  position: relative;
+  width: 32px;
+  height: 18px;
+  margin: 1px 0;
+  border-radius: var(--radius-full);
+  background: var(--gray-8);
+  cursor: pointer;
+  transition: background-color var(--duration-2) var(--ease-out);
+}
+
+.switch[data-state='checked'] {
+  background: var(--accent);
+}
+
+.thumb {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-full);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-1);
+  transform: translateX(2px);
+  transition: transform var(--duration-2) var(--ease-out);
+}
+
+.thumb[data-state='checked'] {
+  transform: translateX(16px);
+}

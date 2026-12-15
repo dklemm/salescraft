@@ -42,9 +42,10 @@
   --accent-11: light-dark(#4a43cf, #a9b4ff);
   --accent-12: light-dark(#1f1c52, #dfe3ff);
 
-  /* Status: background (3), solid (9), text (11). */
+  /* Status: background (3), solid (9), text (11); red also its solid hover (10). */
   --red-3: light-dark(#feecec, #3a1519);
   --red-9: #d42a32;
+  --red-10: #b8232a;
   --red-11: light-dark(#c0222a, #ff9b96);
   --amber-3: light-dark(#fff5d6, #30230b);
   --amber-9: light-dark(#bd8400, #ffc53d);
@@ -71,6 +72,7 @@
   --danger: var(--red-11);
   --danger-subtle: var(--red-3);
   --danger-solid: var(--red-9);
+  --danger-solid-hover: var(--red-10);
   --danger-fg: #ffffff;
   --warning: var(--amber-11);
   --warning-subtle: var(--amber-3);

@@ -64,6 +64,7 @@ describe('tokens.css', () => {
     ...steps('gray', twelve),
     ...steps('accent', twelve),
     ...['red', 'amber', 'green'].flatMap((s) => steps(s, [3, 9, 11])),
+    '--red-10',
     ...[
       '--bg',
       '--bg-subtle',
@@ -82,6 +83,7 @@ describe('tokens.css', () => {
       '--danger',
       '--danger-subtle',
       '--danger-solid',
+      '--danger-solid-hover',
       '--danger-fg',
       '--warning',
       '--warning-subtle',

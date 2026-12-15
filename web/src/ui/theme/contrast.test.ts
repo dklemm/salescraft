@@ -59,14 +59,15 @@ describe('parseHex', () => {
   });
 });
 
-// Foreground tokens and the backgrounds each is used on.
+// Foreground tokens and the backgrounds each is used on, including the pairs the component stylesheets
+// in web/src/ui/base make (hover fills, the switch thumb, hover borders).
 const TEXT: [string, string[]][] = [
   ['--fg', ['--bg', '--bg-subtle', '--bg-raised', '--bg-hover', '--bg-active']],
   ['--fg-muted', ['--bg', '--bg-subtle', '--bg-raised', '--bg-hover']],
   ['--accent-text', ['--bg', '--bg-subtle', '--bg-raised', '--accent-subtle']],
   ['--accent-fg', ['--accent', '--accent-hover']],
   ['--danger', ['--bg', '--bg-subtle', '--bg-raised', '--danger-subtle']],
-  ['--danger-fg', ['--danger-solid']],
+  ['--danger-fg', ['--danger-solid', '--danger-solid-hover']],
   ['--warning', ['--bg', '--bg-subtle', '--bg-raised', '--warning-subtle']],
   ['--warning-fg', ['--warning-solid']],
   ['--success', ['--bg', '--bg-subtle', '--bg-raised', '--success-subtle']],
@@ -74,6 +75,10 @@ const TEXT: [string, string[]][] = [
 ];
 const NON_TEXT: [string, string[]][] = [
   ['--border-strong', ['--bg', '--bg-subtle', '--bg-raised']],
+  // Hover border of inputs, checkboxes and radios.
+  ['--gray-9', ['--bg', '--bg-subtle', '--bg-raised']],
+  // The switch thumb on its track, off and on.
+  ['--bg-raised', ['--gray-8', '--accent']],
   ['--focus-ring', ['--bg', '--bg-subtle', '--bg-raised']],
   ['--accent', ['--bg', '--bg-subtle', '--bg-raised']],
   ['--danger-solid', ['--bg', '--bg-subtle', '--bg-raised']],

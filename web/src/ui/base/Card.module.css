@@ -1,0 +1,11 @@
+.card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-3);
+  background: var(--bg-raised);
+  color: var(--fg);
+  box-shadow: var(--shadow-1);
+}
+
+.padded {
+  padding: var(--space-5);
+}

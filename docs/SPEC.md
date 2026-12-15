@@ -666,7 +666,15 @@ See `docs/decisions/2026-12-14-working-method-set-up-with-discipline-0-6-0.md` f
   the one source of visual values, and no other stylesheet holds a colour literal
   (`web/src/ui/theme/tokens.test.ts`). The typeface is Inter, self-hosted from the build (latin and
   latin-ext subsets; its OFL licence served beside it at `/licences/inter.txt`; assumed 2026-12-14, not
-  confirmed; docs/assumptions/design-system.md#a4).
+  confirmed; docs/assumptions/design-system.md#a4). Shared components live in `web/src/ui/`, each with a
+  CSS Module beside it and holding no business logic; the base controls (`web/src/ui/base/`: buttons,
+  text inputs, password input with show/hide, select, checkbox, radio group, switch, form field, badge,
+  avatar, key, spinner, card): the select, checkbox, radio group and switch are built on Radix
+  primitives, the rest on native elements. A `FormField` labels its control and wires
+  its hint and error to it (`aria-describedby`, `aria-invalid`;
+  docs/decisions/2026-12-15-formfield-wires-its-control-through-react-context.md); a loading button
+  keeps its width and focus, is `aria-busy` and does not act; an avatar shows at most two initials,
+  cut by grapheme. Icons are lucide-react, imported only through `web/src/ui/base/Icon.tsx`.
 - **Dependency licences:** every npm package in `web/package-lock.json` is under a permissive licence
   (MIT, ISC, Apache-2.0, BSD-2-Clause, BSD-3-Clause, 0BSD, BlueOak-1.0.0, CC0-1.0) or a named exception
   with its reason (the font under OFL-1.1; MPL-2.0 and data licences for development tooling only),
@@ -1082,7 +1090,8 @@ Modelled on Pipedrive:
 - **R-5.2.1** The web app speaks the signed-in person's own locale (`users.locale`, chosen in the user
   menu: `user.set_locale`); before sign-in, the locale last chosen on this browser, else the first of
   the browser's languages it supports (a bare `de` is de-DE, `en` en-US, en-AU/NZ/IE en-GB, `no`
-  nb), else en-US (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a46).
+  nb), else en-US (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a46); de-LI is
+  de-CH and `nn`/nn-NO nb (assumed 2026-12-15, not confirmed; see docs/assumptions/).
 - **R-5.2.2** The web app's texts are ICU messages in `web/src/i18n/locales/<locale>/<area>.json`: every
   locale has the keys and placeholders of en-US, no message of another language is the English one
   unless allow-listed (the product's name), and de-CH never writes "ß". The words for business lines

@@ -35,8 +35,8 @@
     "expires": "Caduca el {date}",
     "expired": "Caducada",
     "revoke": "Retirar",
-    "revokeLabel": "Retirar la invitación de {email}",
-    "revoked": "Se ha retirado la invitación de {email}."
+    "revokeLabel": "Retirar la invitación enviada a {email}",
+    "revoked": "Se ha retirado la invitación enviada a {email}."
   },
   "errors": {
     "lastOwner": "Un espacio de trabajo necesita al menos un propietario. Primero haz propietaria a otra persona.",

@@ -21,5 +21,8 @@
   "access": {
     "allLines": "Tous les pôles d’activité",
     "lineCount": "{count, plural, one {# pôle d’activité} other {# pôles d’activité}}"
+  },
+  "ui": {
+    "showPassword": "Afficher le mot de passe"
   }
 }

@@ -23,6 +23,11 @@ describe('negotiate', () => {
     [['fr-CA', 'en'], 'fr'],
     [['no'], 'nb'],
     [['nb-NO'], 'nb'],
+    // Assumed 2026-12-15, not confirmed (docs/assumptions/): Liechtenstein reads de-CH, and Nynorsk
+    // readers read Bokmål.
+    [['de-LI'], 'de-CH'],
+    [['nn'], 'nb'],
+    [['nn-NO', 'en'], 'nb'],
     [['pt-BR', 'sv-SE'], 'sv'],
     [['pt-BR', 'ja'], 'en-US'],
     [[], 'en-US'],

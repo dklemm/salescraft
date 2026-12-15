@@ -1,0 +1,15 @@
+.spinner {
+  display: inline-flex;
+  flex: none;
+  color: currentColor;
+}
+
+.spinner svg {
+  animation: spin 700ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

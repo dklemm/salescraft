@@ -126,4 +126,38 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "web/src/app/csp.ts", "lens": "behaviour", "title": "E9: CSP violations caused by browser extensions are reported and logged at error level like the app's own", "unit": "web"} -->
 
+- [ ] **A19. Where do the base components' own texts go, given that a new `ui` namespace needs `web/src/i18n/index.ts` (NAMESPACES and the catalogue test), which no task owns?** — built (task design-system/03 · web/src/i18n/locales/*/common.json (key ui.showPassword); web/src/ui/base/TextInput.tsx (PasswordInput))
+  Proposal §3.2/§3.7 names a `ui` namespace. The catalogue test requires the locale files to match NAMESPACES exactly. Later steps (04–07) will need the same choice or an owner for i18n/index.ts.
+  - [x] Under a `ui` key in the existing `common` namespace (`common:ui.showPassword`), in all 12 locales. The parity tests cover it, and it can move to its own namespace later. _(recommended, built)_
+  - [ ] Add `ui` to NAMESPACES in web/src/i18n/index.ts and use `ui.json` per locale. That edits a file outside this task's paths.
+  - [ ] Load a `ui` bundle at runtime from web/src/ui/base/. The catalogue parity tests would not cover it.
+  - [ ] Other:
+
+- [ ] **A20. How does a loading Button behave?** — built (task design-system/03 · web/src/ui/base/Button.tsx)
+  §3.2 says only 'loading keeps its width and sets aria-busy'.
+  - [x] It stays focusable, with aria-busy and aria-disabled. Clicks do not run and do not submit the form. The label stays in place but hidden, so the width holds, and it still names the button. _(recommended, built)_
+  - [ ] It is natively disabled while loading. Focus is lost, and screen readers may skip it.
+  - [ ] Other:
+
+- [ ] **A21. How is PasswordInput's show/hide button named?** — built (task design-system/03 · web/src/ui/base/TextInput.tsx; common:ui.showPassword)
+  The proposal says 'show/hide' without saying how it is exposed to assistive technology.
+  - [x] Always 'Show password', with aria-pressed showing its state (the APG toggle-button pattern). There is one catalogue key. _(recommended, built)_
+  - [ ] The name switches between 'Show password' and 'Hide password', without aria-pressed.
+  - [ ] Other:
+
+- [ ] **A22. How does Avatar read to screen readers, and what initials does it compute?** — built (task design-system/03 · web/src/ui/base/Avatar.tsx, web/src/ui/base/initials.ts)
+  §3.2 says only 'initials from the display name by grapheme, via Intl.Segmenter'.
+  - [x] It is role=img named by the person's name unless `decorative` (then aria-hidden). A blank name gives a person icon. Initials are the first letter or digit of the first and last words, by grapheme, uppercased unless uppercasing would make more than one grapheme (ß stays ß). _(recommended, built)_
+  - [ ] It is always aria-hidden. Its initials are the first two graphemes of the name.
+  - [ ] Other:
+
+- [ ] **A23. Browser tags the spec doesn't settle: de-LI gets de-DE (with ß), nn/nn-NO gets en-US** — built (web/src/i18n/locales.ts:55)
+  Review (behaviour): R-5.2.1 settles bare de → de-DE, en-AU/NZ/IE → en-GB and no → nb. It does not settle two cases match() handles today. First, a browser asking for de-LI (Liechtenstein, which like Switzerland writes "ss", never "ß") falls through to de-DE, so those users see ß. Second, a browser asking only for nn or nn-NO (Norwegian Nynorsk) matches nothing and gets en-US, though every Nynorsk reader reads Bokmål. Both affect only the pages before sign-in and can be changed later, but they decide which language some users see first.
+  - [x] Map de-LI to de-CH and nn/nn-NO to nb, add both to the negotiate table test, and note the mapping in R-5.2.1 as assumed. _(recommended, built)_
+  - [ ] Keep the current behaviour: de-LI → de-DE, nn/nn-NO → next preference or en-US
+  - [ ] Map de-LI to de-CH and nn/nn-NO to nb (extend the aliases/regional rules, and add cases to the negotiate test table)
+  - [ ] Map only de-LI to de-CH
+  - [ ] Other:
+  <!-- review: {"file": "web/src/i18n/locales.ts", "lens": "behaviour", "title": "Browser tags the spec doesn't settle: de-LI gets de-DE (with \u00df), nn/nn-NO gets en-US", "unit": "web-i18n"} -->
+
 ## Settled

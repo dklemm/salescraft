@@ -21,5 +21,8 @@
   "access": {
     "allLines": "Alla affärsområden",
     "lineCount": "{count, plural, one {# affärsområde} other {# affärsområden}}"
+  },
+  "ui": {
+    "showPassword": "Visa lösenord"
   }
 }

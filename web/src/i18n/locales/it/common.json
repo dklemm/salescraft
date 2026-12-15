@@ -21,5 +21,8 @@
   "access": {
     "allLines": "Tutte le linee di business",
     "lineCount": "{count, plural, one {# linea di business} other {# linee di business}}"
+  },
+  "ui": {
+    "showPassword": "Mostra password"
   }
 }

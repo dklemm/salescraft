@@ -35,8 +35,8 @@
     "expires": "Expire le {date}",
     "expired": "Expirée",
     "revoke": "Retirer",
-    "revokeLabel": "Retirer l’invitation de {email}",
-    "revoked": "Invitation de {email} retirée."
+    "revokeLabel": "Retirer l’invitation envoyée à {email}",
+    "revoked": "L’invitation envoyée à {email} a été retirée."
   },
   "errors": {
     "lastOwner": "Un espace de travail doit compter au moins un propriétaire. Désignez d’abord une autre personne comme propriétaire.",
