@@ -687,6 +687,15 @@ through. Every update answers the field and `changes`, which its event keeps, as
 - **Event lines:** the layer records the business lines of an event's entities with the event, each
   once (`event_lines`), so a reader who may not see one of them never sees the event in a timeline or
   an audit trail (R-2.6).
+- **Dated runs (the layer's clock):** a layer may be given a clock (`command.WithClock`); idempotency
+  keys expire by it, and it dates no run. A layer built with `command.WithDatedClock` also dates every
+  run of crmd itself (actor `system`) at the clock's time: its event's `occurred_at`, every timestamp the database set to the transaction's time
+  (`now()`) in the rows the run wrote, in the tenant tables whose columns the app role may update, the
+  output's copies of them, and `Tx.Now()`, the time a handler takes when it computes one in Go. Runs of
+  people and agents are dated by the real time whatever the clock says, so only crmd's operator can
+  backdate a record. Append-only tables other than the events keep the real time (today:
+  `deal_stage_changes.changed_at`). Only `crmd admin seed-demo` sets the clock back (§4.6, "Demo
+  data"; docs/decisions/2026-12-15-demo-data-dated-runs-move-the-transaction-s-timestamps-after.md).
 - **Optimistic concurrency:** records carry a version; a write against a stale version fails with a conflict.
   The caller sends the version it read as `If-Match: "<version>"` (assumed 2026-12-14, not confirmed;
   docs/assumptions/foundation.md#a14); the conflict is `409 version_conflict`.
@@ -1203,7 +1212,8 @@ so open source, open core or closed all remain possible.
 - **Smoke test** (`make smoke`, `scripts/smoke.sh`; not part of `make check`): builds the image, starts
   Compose with Mailpit (profile `smoke`, overlay `deploy/compose.smoke.yml`), creates two workspaces,
   sets the owner's password through the printed link, signs in, invites a member to one line through
-  Mailpit, checks the member sees only that line and that workspace B's session is refused on A, then
+  Mailpit, checks the member sees only that line, fills workspace B with the demo data (`crmd admin
+  seed-demo`) and checks a board of B answers cards, checks that B's session is refused on A, then
   backs up and restores and finds the data again. It stops at the first failed step and names it.
 
 **The `crmd` binary.** `crmd serve` (the default) migrates the database, then runs the server; it exits
@@ -1214,8 +1224,41 @@ info level, flushes telemetry and exits with status 0. `crmd admin
 applied (it needs only `CRM_DATABASE_OWNER_URL`); `create-workspace` creates a workspace and its first
 owner (R-3.1.1; it needs only `CRM_DATABASE_URL` and the links' origin, `CRM_BASE_DOMAIN` or
 `CRM_SINGLE_WORKSPACE` with `CRM_PUBLIC_URL`, and does not migrate; missing or unknown flags exit
-with status 2, a refusal with status 1 and the refusal's code).
+with status 2, a refusal with status 1 and the refusal's code); `seed-demo --slug <slug> [--seed <n>]`
+fills a workspace with demo data (below; it needs only `CRM_DATABASE_URL`, does not migrate; missing
+or unknown flags or a seed that is not an integer exit with status 2; an unknown slug, a workspace
+with CRM data or a failed command with status 1, naming it).
 `crmd help`.
+
+**Demo data** (`crmd admin seed-demo`, package `server/internal/demo`; docs/assumptions/crm-core.md#a8).
+Demo data comes only from this operator command, never from the app, into a workspace without CRM data
+(no business line, person, organisation, custom field, activity type of its own or lost reason; one
+that has any is refused and nothing is written). The seed (`--seed`, default 1) decides the content:
+the same seed gives the same records, dated back from the moment it runs. Every record comes from an
+ordinary command run through the command layer as crmd itself, with the layer's clock set to the
+step's time (§3.12, "Dated runs"), so records, events and the audit trail are real and dated over the
+last 120 days, in time order. Content, all fictional, in English (assumed 2026-12-15, not confirmed;
+docs/assumptions/crm-core.md):
+
+- Three lines with their pipelines from the templates: Consulting (EUR, `consulting`), Software (USD,
+  `saas_sales`, with two products) and Partnerships (GBP, `generic`); two custom fields per line (a deal
+  select field and a relationship field).
+- 40 organisations in thirteen countries, among them DE, AT and CH, so the outreach rules have cases;
+  90 people, 80 of them working for one; relationships with a mix of statuses and contact bases.
+- 50 deals across stages, valued per motion type: 9 won and 7 lost (with a lost reason) in the past,
+  the open ones moved stage by stage; some rotting, some without a next activity; activities logged
+  done, held, overdue, due today and upcoming; notes.
+- Names are made up from common given names and surnames and generic company words; every email
+  address and web domain is under `.example` (RFC 2606, RFC 6761), and phone numbers are from the
+  ranges kept for fiction (Ofcom 020 7946 0xxx, North American 555-01xx).
+- Records are owned by, and activities assigned to, the members who may work in every line (owners,
+  admins, members with all lines), in turn; without one, unowned and unassigned (assumed 2026-12-15,
+  not confirmed; docs/assumptions/crm-core.md).
+- A failed command stops the seed and names the step; what ran before it stays. It logs one info line
+  with the counts and prints a summary.
+
+`make demo` runs it in the local preview (.agents/ENVIRONMENT.md, "Local preview"): it creates the
+workspace with its owner unless it exists, then seeds it.
 
 **Configuration** comes from environment variables only, validated at start; every problem is reported
 at once, naming the variable, and the process exits with status 1. Values that hold secrets (passwords

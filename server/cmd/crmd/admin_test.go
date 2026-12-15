@@ -211,3 +211,102 @@ func TestCreateWorkspaceFromRun(t *testing.T) {
 		t.Error("a workspace was created without a link origin")
 	}
 }
+
+// seedDemoCmd runs crmd admin seed-demo with the arguments.
+func seedDemoCmd(t *testing.T, env map[string]string, args ...string) (code int, stdout, stderr string) {
+	t.Helper()
+	var out, errOut bytes.Buffer
+	code = run(t.Context(), append([]string{"admin", "seed-demo"}, args...), getenv(env), &out, &errOut)
+	return code, out.String(), errOut.String()
+}
+
+// crmd admin seed-demo fills a workspace without CRM data with the demo data, through the command
+// layer as crmd itself, logs one info line with the counts and prints a summary; the same seed gives
+// another workspace the same data; a second run into the same workspace is refused and writes nothing.
+func TestSeedDemo(t *testing.T) {
+	a := newAdminDB(t)
+	for _, slug := range []string{"acme", "copy"} {
+		if code, stdout, stderr := createWorkspaceCmd(t, a.env, workspace.NoSetPasswordLinks{}, "--slug", slug, "--name", slug, "--owner-email", slug+"@crm.example"); code != 0 {
+			t.Fatalf("create %s: exit %d, %s %s", slug, code, stdout, stderr)
+		}
+	}
+	code, stdout, stderr := seedDemoCmd(t, a.env, "--slug", "acme", "--seed", "3")
+	if code != 0 || stderr != "" {
+		t.Fatalf("exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+	lines := strings.Split(strings.TrimSpace(stdout), "\n")
+	if len(lines) != 2 || !strings.Contains(lines[0], `"level":"INFO","msg":"demo data seeded"`) || !strings.Contains(lines[0], `"deals":50`) ||
+		!strings.HasPrefix(lines[1], "seeded workspace acme (seed 3): 3 business lines, 40 organisations, 90 people, 50 deals (9 won, 7 lost), ") {
+		t.Errorf("stdout %q", stdout)
+	}
+	for query, want := range map[string]int{
+		"SELECT count(*) FROM deals d JOIN workspaces w ON w.id = d.workspace_id WHERE w.slug = 'acme'":                     50,
+		"SELECT count(*) FROM organisations o JOIN workspaces w ON w.id = o.workspace_id WHERE w.slug = 'acme'":             40,
+		"SELECT count(*) FROM people p JOIN workspaces w ON w.id = p.workspace_id WHERE w.slug = 'acme'":                    90,
+		"SELECT count(*) FROM events e WHERE e.actor_kind <> 'system'":                                                      0,
+		"SELECT count(*) FROM events e WHERE e.command <> 'workspace.create' AND e.occurred_at > now() - interval '1 hour'": 0,
+	} {
+		if n := a.count(t, query); n != want {
+			t.Errorf("%s = %d, want %d", query, n, want)
+		}
+	}
+
+	// The same seed into another workspace: the same names, titles and values.
+	if code, _, stderr = seedDemoCmd(t, a.env, "--slug", "copy", "--seed", "3"); code != 0 {
+		t.Fatalf("copy: exit %d, %s", code, stderr)
+	}
+	const content = `SELECT string_agg(d.title || ' ' || d.value_minor || ' ' || d.status, '|' ORDER BY d.title, d.value_minor, d.status)
+		FROM deals d JOIN workspaces w ON w.id = d.workspace_id WHERE w.slug = $1`
+	var acme, copied string
+	if err := a.super.QueryRow(t.Context(), content, "acme").Scan(&acme); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.super.QueryRow(t.Context(), content, "copy").Scan(&copied); err != nil {
+		t.Fatal(err)
+	}
+	if acme == "" || acme != copied {
+		t.Errorf("the same seed gave different deals:\n%s\n%s", acme, copied)
+	}
+
+	// Again into acme: refused, nothing written.
+	events := a.count(t, "SELECT count(*) FROM events")
+	code, stdout, stderr = seedDemoCmd(t, a.env, "--slug", "acme")
+	if code != 1 || stdout != "" || !strings.Contains(stderr, "the workspace has CRM data") {
+		t.Errorf("second run: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+	if n := a.count(t, "SELECT count(*) FROM events"); n != events {
+		t.Errorf("the refused run wrote %d events", n-events)
+	}
+}
+
+func TestSeedDemoArguments(t *testing.T) {
+	a := newAdminDB(t)
+	tests := []struct {
+		name   string
+		env    map[string]string
+		args   []string
+		code   int
+		stderr string
+	}{
+		{"no flags", a.env, nil, 2, "--slug required"},
+		{"extra argument", a.env, []string{"--slug", "acme", "extra"}, 2, "nothing else"},
+		{"seed not a number", a.env, []string{"--slug", "acme", "--seed", "seven"}, 2, "invalid value"},
+		{"unknown workspace", a.env, []string{"--slug", "nowhere"}, 1, `no workspace has this slug: "nowhere"`},
+		{"no database", nil, []string{"--slug", "acme"}, 1, "CRM_DATABASE_URL: is required"},
+		{"unreachable database", map[string]string{config.EnvDatabaseURL: "postgres://crm_app:secret-pw@127.0.0.1:1/crm?connect_timeout=1"}, []string{"--slug", "acme"}, 1, "crmd:"}, //nolint:gosec // G101: a test credential for a port nothing listens on
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			code, stdout, stderr := seedDemoCmd(t, tt.env, tt.args...)
+			if code != tt.code || !strings.Contains(stderr, tt.stderr) || stdout != "" {
+				t.Errorf("exit %d, stdout %q, stderr %q; want %d and %q", code, stdout, stderr, tt.code, tt.stderr)
+			}
+			if strings.Contains(stderr, "secret-pw") {
+				t.Errorf("the database password leaked: %q", stderr)
+			}
+		})
+	}
+	if n := a.count(t, "SELECT count(*) FROM events"); n != 0 {
+		t.Errorf("%d events written by refused runs", n)
+	}
+}

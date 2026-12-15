@@ -50,7 +50,10 @@ type Layer struct {
 	registry *Registry
 	checks   []Check
 	now      func() time.Time
-	tracer   trace.Tracer
+	// dating: the clock dates runs of crmd itself (WithDatedClock); WithClock alone never does.
+	dating bool
+	dated  datedColumns
+	tracer trace.Tracer
 }
 
 // LayerOption configures a Layer.
@@ -59,8 +62,20 @@ type LayerOption func(*Layer)
 // WithChecks replaces the authorisation chain (DefaultChecks).
 func WithChecks(checks ...Check) LayerOption { return func(l *Layer) { l.checks = checks } }
 
-// WithClock sets the clock idempotency keys expire by.
-func WithClock(now func() time.Time) LayerOption { return func(l *Layer) { l.now = now } }
+// WithClock sets the clock idempotency keys expire by. It dates no run: a layer that also dates runs
+// of crmd itself is built with WithDatedClock.
+func WithClock(now func() time.Time) LayerOption {
+	return func(l *Layer) { l.now, l.dating = now, false }
+}
+
+// WithDatedClock sets the layer's clock as WithClock does, and also dates every run of crmd itself
+// (actor system) at its time: the run's event, the timestamps the database sets in its transaction
+// (now()) and the output's copies of them, and Tx.Now (docs/SPEC.md §3.12). Runs of people and agents
+// are dated by the real time whatever the clock says, so no client can backdate a record. Only crmd
+// admin seed-demo (internal/demo) builds a layer with it, setting the clock back per command.
+func WithDatedClock(now func() time.Time) LayerOption {
+	return func(l *Layer) { l.now, l.dating = now, true }
+}
 
 // WithTracerProvider traces each run as a span named after the command.
 func WithTracerProvider(tp trace.TracerProvider) LayerOption {
@@ -219,11 +234,15 @@ func (l *Layer) runTx(ctx context.Context, actor *Actor, cmd Command, in any, op
 	}
 	now := l.now()
 	key := &keyParams{actor: actor, key: opts.IdempotencyKey, hash: requestHash(info.Name, inputJSON), now: now}
+	var at time.Time // zero: the run is not dated
+	if l.dating && actor.Kind == ActorSystem {
+		at = now.Truncate(time.Microsecond) // what a timestamptz keeps
+	}
 
 	var res Result
 	err = l.store.WithTenant(ctx, actor.Workspace, func(q *db.Queries, tx pgx.Tx) error {
 		var txErr error
-		res, txErr = inTx(ctx, Tx{Q: q, SQL: tx, expectedVersion: opts.ExpectedVersion}, actor, cmd, in, inputJSON, key)
+		res, txErr = l.inTx(ctx, Tx{Q: q, SQL: tx, expectedVersion: opts.ExpectedVersion, now: at}, actor, cmd, in, inputJSON, key)
 		return txErr
 	})
 	if err != nil {
@@ -233,8 +252,9 @@ func (l *Layer) runTx(ctx context.Context, actor *Actor, cmd Command, in any, op
 }
 
 // inTx is the part of a run inside its transaction: the stored result under the idempotency key if
-// there is one; otherwise the handler, the event and the key's result.
-func inTx(ctx context.Context, tx Tx, actor *Actor, cmd Command, in any, inputJSON []byte, key *keyParams) (Result, error) {
+// there is one; otherwise the handler, the dating of what it wrote (a dated run: Tx.now set), the event
+// and the key's result.
+func (l *Layer) inTx(ctx context.Context, tx Tx, actor *Actor, cmd Command, in any, inputJSON []byte, key *keyParams) (Result, error) {
 	if key.key != "" {
 		stored, found, err := lookupKey(ctx, tx.Q, cmd, key)
 		if err != nil || found {
@@ -245,6 +265,11 @@ func inTx(ctx context.Context, tx Tx, actor *Actor, cmd Command, in any, inputJS
 	if err != nil {
 		return Result{}, err
 	}
+	if !tx.now.IsZero() {
+		if out, err = l.date(ctx, tx, cmd, out); err != nil {
+			return Result{}, err
+		}
+	}
 	if refs == nil {
 		refs = []EntityRef{}
 	}
@@ -253,7 +278,7 @@ func inTx(ctx context.Context, tx Tx, actor *Actor, cmd Command, in any, inputJS
 		return Result{}, err
 	}
 	res := Result{Output: out, Entities: refs}
-	if res.EventID, err = writeEvent(ctx, tx.Q, actor, cmd.Info().Name, rec, refs); err != nil {
+	if res.EventID, err = writeEvent(ctx, tx, actor, cmd.Info().Name, rec, refs); err != nil {
 		return Result{}, err
 	}
 	if key.key != "" {
@@ -296,16 +321,23 @@ func encodeRecord(in any, inputJSON []byte, out any, refs []EntityRef) (record, 
 	return rec, nil
 }
 
-// writeEvent inserts the command's one event, and the business lines of its entities.
-func writeEvent(ctx context.Context, q *db.Queries, actor *Actor, name string, rec record, refs []EntityRef) (uuid.UUID, error) {
+// writeEvent inserts the command's one event, occurred now or, for a dated run, at its time, and the
+// business lines of its entities.
+func writeEvent(ctx context.Context, tx Tx, actor *Actor, name string, rec record, refs []EntityRef) (uuid.UUID, error) {
 	id, err := uuid.NewV7()
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("event id: %w", err)
 	}
-	err = q.InsertEvent(ctx, db.InsertEventParams{
+	ev := db.InsertEventParams{
 		WorkspaceID: actor.Workspace, ID: id, ActorKind: string(actor.Kind), ActorID: actor.ID,
 		ApprovedBy: actor.ApprovedBy, Command: name, Arguments: rec.arguments, Entities: rec.entities, Result: rec.output,
-	})
+	}
+	q := tx.Q
+	if tx.now.IsZero() {
+		err = q.InsertEvent(ctx, ev)
+	} else {
+		err = insertDatedEvent(ctx, tx.SQL, &ev, tx.now)
+	}
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("write the event: %w", err)
 	}
@@ -327,4 +359,17 @@ func linesOf(refs []EntityRef) []uuid.UUID {
 		}
 	}
 	return lines
+}
+
+// insertDatedEvent writes the event of a dated run, occurred at its time: the generated InsertEvent
+// leaves the time to the database (now()), and events are append-only, so the time is written with the
+// row (docs/decisions/2026-12-15-demo-data-dated-runs-move-the-transaction-s-timestamps-after.md).
+func insertDatedEvent(ctx context.Context, tx pgx.Tx, ev *db.InsertEventParams, at time.Time) error {
+	_, err := tx.Exec(ctx, `INSERT INTO events (workspace_id, id, actor_kind, actor_id, approved_by, command, arguments, entities, result, occurred_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+		ev.WorkspaceID, ev.ID, ev.ActorKind, ev.ActorID, ev.ApprovedBy, ev.Command, ev.Arguments, ev.Entities, ev.Result, at)
+	if err != nil {
+		return fmt.Errorf("insert the dated event: %w", err)
+	}
+	return nil
 }

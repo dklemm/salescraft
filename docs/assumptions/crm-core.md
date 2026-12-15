@@ -640,4 +640,41 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "server/internal/search/search.go", "lens": "performance", "title": "A 1\u20132 character term scans and scores every person, email and organisation; search has no benchmark against the 300 ms API budget", "unit": "server-crm"} -->
 
+- [ ] **A98. What language is the demo content written in?** — built (task crm-core/08 · server/internal/demo/names.go, generate.go; docs/SPEC.md §4.6 "Demo data")
+  The proposal says realistic, fictional data but names no language. Translating 12 locales of demo content would be a large addition.
+  - [x] English only, whatever the workspace's locale (stage names still follow the workspace's locale through the templates) _(recommended, built)_
+  - [ ] The workspace's default locale (names, notes, subjects per locale)
+  - [ ] Other:
+
+- [ ] **A99. Who owns the seeded records and is assigned the activities?** — built (task crm-core/08 · server/internal/demo/seed.go allLineMembers/owner; docs/SPEC.md §4.6)
+  Today only shows the reader's own activities and deals, so unowned data would leave Today empty. Restricted members cannot own records in lines they lack.
+  - [x] Members who may work in every line (owners, admins, all-lines members), in turn; unowned and unassigned when there are none _(recommended, built)_
+  - [ ] Always unowned and unassigned
+  - [ ] Only the workspace's first owner
+  - [ ] Other:
+
+- [ ] **A100. What counts as 'CRM data' that makes seed-demo refuse a workspace?** — built (task crm-core/08 · server/internal/demo/seed.go crmData; docs/SPEC.md §4.6)
+  Lost reasons, custom fields and activity types would clash with the demo's settings. Every other record hangs off a line, person or organisation.
+  - [x] Any business line, person, organisation, custom field, own activity type or lost reason _(recommended, built)_
+  - [ ] Only business lines, people, organisations and deals
+  - [ ] Other:
+
+- [ ] **A101. What seed does crmd admin seed-demo use without --seed?** — built (task crm-core/08 · server/cmd/crmd/seed_demo.go defaultDemoSeed)
+  The proposal only says the output is deterministic for a given seed.
+  - [x] 1, so a plain run always gives the same data _(recommended, built)_
+  - [ ] A random seed, printed so it can be repeated
+  - [ ] Other:
+
+- [ ] **A102. What does make demo do when the workspace exists?** — built (task crm-core/08 · Makefile target demo)
+  The proposal only says make demo documents the local-preview flow (create the workspace, then seed).
+  - [x] Keeps it and seeds it (seed-demo still refuses one that has CRM data) _(recommended, built)_
+  - [ ] Fails
+  - [ ] Other:
+
+- [ ] **A103. Is it acceptable that seeded deals' stage history (deal_stage_changes.changed_at) shows the seeding time rather than the backdated one?** — built (task crm-core/08 · docs/SPEC.md §3.12 "Dated runs"; docs/decisions/2026-12-15-demo-data-dated-runs-move-the-transaction-s-timestamps-after.md)
+  The table is append-only for the app role, and its insert lives in server/internal/deal and store/queries, outside this task's paths. Nothing reads it yet except the reports proposal (later).
+  - [x] Accept for now; a follow-up moves the deal handlers to Tx.Now() so the history is dated too _(recommended, built)_
+  - [ ] Widen this task to change the deal handlers, queries and migration
+  - [ ] Other:
+
 ## Settled

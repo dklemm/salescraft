@@ -13,6 +13,7 @@ import (
 	"reflect"
 	"regexp"
 	"slices"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -84,6 +85,17 @@ type Tx struct {
 	SQL pgx.Tx
 
 	expectedVersion *int64
+	now             time.Time
+}
+
+// Now is the time the run is dated at: the layer's clock for a run of crmd itself (actor system) on
+// a layer that dates them (WithDatedClock), else the wall clock. A handler that writes a time it
+// computes in Go takes it from here, never from time.Now, so a dated run (demo data) dates it too.
+func (t Tx) Now() time.Time {
+	if t.now.IsZero() {
+		return time.Now()
+	}
+	return t.now
 }
 
 // ExpectedVersion is the record version the caller read before sending the command, if it sent one

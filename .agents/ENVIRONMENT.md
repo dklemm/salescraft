@@ -43,6 +43,14 @@ network `crm-local-edge`, random passwords and session key) without publishing p
 `docker exec crm-local-crmd-1 /crmd admin create-workspace ...` prints the owner's link. Emails (invites,
 resets) go to `docker logs crm-local-crmd-1` (no SMTP). Stop: kill socat, `compose -p crm-local down -v`.
 
+To show the app with data in it, run `make demo` once the preview runs: it creates the workspace `demo`
+(the one CRM_SINGLE_WORKSPACE names) with the owner `owner@demo.example` unless it exists, printing the
+owner's set-password link (open it with the `http://localhost:8081` origin), then fills it with the
+demo data (`crmd admin seed-demo`: three lines, 40 organisations, 90 people, 50 deals, dated over the
+last 120 days). Variables: `DEMO_CONTAINER` (default `crm-local-crmd-1`), `DEMO_SLUG`, `DEMO_OWNER`,
+`DEMO_SEED` (the same seed gives the same data). Seeding refuses a workspace that has CRM data already:
+to start over, `compose -p crm-local down -v` and start the preview again.
+
 ## Gotchas
 
 - **Test containers' published ports unreachable from the sandbox.** Cause: the sandbox is a Podman

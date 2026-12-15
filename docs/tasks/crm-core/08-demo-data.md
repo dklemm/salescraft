@@ -1,13 +1,19 @@
 ---
 title: Demo data
 proposal: docs/proposals/crm-core.md
-status: ready                # draft | ready | building | built | blocked | dropped
+status: built                # draft | ready | building | built | blocked | dropped
 owns: [server/internal/command/, server/internal/demo/, server/cmd/crmd/, Makefile, scripts/smoke.sh, .agents/ENVIRONMENT.md, docs/SPEC.md] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [crm-core/07]    # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 spec: []                     # the docs/SPEC.md section(s)
 acceptance: [server/internal/command/clock_test.go, server/internal/demo/demo_test.go, server/cmd/crmd/admin_test.go] # the tests or spec rules that show it works
 tracker:                     # the issue in the team's tracker, if any (e.g. LIN-412)
+started: '2026-12-15T05:22:17.991Z'
+base: c89b38f58f9a95af099d8f28201fec7cbe21ffcf
+built: '2026-12-15T05:48:04.005Z'
+built-tree: c5005010147043c4696746dd92e3ce021997b457
+units: [infra, server-core, server-crm]
+blocked-by:
 ---
 
 ## Brief
@@ -42,3 +48,21 @@ Plus the tests docs/proposals/crm-core.md §5 assigns to this step.
 
 <!-- Filled in while building: conventions taken without asking, and each assumption made where the
 spec was silent (its item in docs/assumptions/), so they can be confirmed or changed. -->
+
+- Dated runs: `command.WithClock` dates runs of actor `system` (event `occurred_at`, the `now()`
+  timestamps the run's transaction wrote in updatable tenant columns, the output's copies, `Tx.Now()`);
+  people and agents never. How and why:
+  docs/decisions/2026-12-15-demo-data-dated-runs-move-the-transaction-s-timestamps-after.md
+  (`server/internal/command/clock.go`, `layer.go`). The guard test `TestOnlyTheLayerWritesEvents`
+  allows the layer's one dated-event statement in `layer.go`, citing that decision.
+- `server/internal/demo`: `New(seed, now)` deterministic plan, `Seed` executor; `crmd admin seed-demo
+  --slug <s> [--seed <n>]` (default seed 1) in `server/cmd/crmd/seed_demo.go`; `make demo`; smoke
+  step 13 seeds workspace B and checks a board answers cards (`make smoke` passed, 16 steps).
+- Assumptions (reported to the workflow): demo content in English only; records owned by and
+  activities assigned to the members with every line, in turn (unowned without one); "CRM data" that
+  refuses a seed = any business line, person, organisation, custom field, own activity type or lost
+  reason; `make demo` keeps an existing workspace and seeds it; seed-demo prints a JSON info line with
+  the counts plus a one-line summary.
+- Known limit: `deal_stage_changes.changed_at` is append-only for the app role, so a seeded deal's
+  stage history keeps the seeding time; fixing it needs the deal handlers to take `Tx.Now()` (outside
+  this task's paths).

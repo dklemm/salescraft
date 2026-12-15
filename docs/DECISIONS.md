@@ -17,6 +17,7 @@ decisions that concern you with `discipline decisions list --area <area>` (or `-
 | 2026-12-15 | [Merges move rows in place under column-level grants; references rewritten by a SQL function](decisions/2026-12-15-merges-move-rows-in-place-under-column-level-grants-referenc.md) | technical | agent | crm |  |
 | 2026-12-15 | [Kanban primitives: dnd-kit for the pointer only, keyboard moves on the board's model, optimistic moves laid over the server's board](decisions/2026-12-15-kanban-primitives-dnd-kit-for-the-pointer-only-keyboard-move.md) | technical | agent | ux |  |
 | 2026-12-15 | [FormField wires its control through React context](decisions/2026-12-15-formfield-wires-its-control-through-react-context.md) | technical | agent | ux |  |
+| 2026-12-15 | [Demo data: dated runs move the transaction's timestamps after the handler](decisions/2026-12-15-demo-data-dated-runs-move-the-transaction-s-timestamps-after.md) | technical | agent | crm, architecture |  |
 | 2026-12-15 | [Deal values stored on the deal; board totals summed in Go with per-deal weighting](decisions/2026-12-15-deal-values-stored-on-the-deal-board-totals-summed-in-go-wit.md) | technical | agent | crm/deals |  |
 | 2026-12-15 | [Deal stage history keeps no foreign key to stages](decisions/2026-12-15-deal-stage-history-keeps-no-foreign-key-to-stages.md) | technical | agent | crm/deals |  |
 | 2026-12-15 | [Deal flags and due states computed in Go in the reader's time zone](decisions/2026-12-15-deal-flags-and-due-states-computed-in-go-in-the-reader-s-tim.md) | technical | agent | server |  |

@@ -60,6 +60,9 @@ Commands:
             create a workspace and its first owner, and print the owner's one-time link to set
             their password (needs CRM_DATABASE_URL, and CRM_BASE_DOMAIN or CRM_SINGLE_WORKSPACE
             with CRM_PUBLIC_URL for the link)
+  seed-demo --slug <slug> [--seed <n>]
+            fill a workspace without CRM data with fictional demo data, dated over the last 120
+            days; the same seed gives the same data (needs CRM_DATABASE_URL)
 `
 
 func main() {
@@ -260,6 +263,8 @@ func admin(ctx context.Context, args []string, getenv func(string) string, stdou
 		return 0
 	case "create-workspace":
 		return createWorkspace(ctx, args[1:], getenv, stdout, stderr, links)
+	case "seed-demo":
+		return seedDemo(ctx, args[1:], getenv, stdout, stderr)
 	default:
 		_, _ = fmt.Fprintf(stderr, "crmd admin: unknown command %q\n\n%s", args[0], adminUsage)
 		return 2

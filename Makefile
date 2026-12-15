@@ -40,7 +40,7 @@ IMAGE ?= crm:dev
 SHELLCHECK_IMAGE := koalaman/shellcheck-alpine:v0.12.0@sha256:6c27438a73fe4eefccc8ec6043f212f3fa13c29d7588abc24338ecd11c4245dd
 SHELL_SCRIPTS := $(wildcard scripts/*.sh server/scripts/*.sh)
 
-.PHONY: check lint test vuln gen dup discipline-check lint-server lint-api lint-web lint-scripts test-server test-web test-deploy vuln-server vuln-web gen-server gen-web build-web image smoke
+.PHONY: check lint test vuln gen dup discipline-check lint-server lint-api lint-web lint-scripts test-server test-web test-deploy vuln-server vuln-web gen-server gen-web build-web image smoke demo
 
 # build-web first: the production build is checked on every run, and the server's tests then see the
 # real build embedded (the CSP check in server/internal/webui).
@@ -146,3 +146,19 @@ image:
 # needs Docker: run on demand and before a release, not part of `check`.
 smoke:
 	scripts/smoke.sh
+
+# The local preview's demo workspace (.agents/ENVIRONMENT.md "Local preview"; docs/SPEC.md §4.6 "Demo
+# data"): in the running crmd container DEMO_CONTAINER, creates workspace DEMO_SLUG with its owner
+# DEMO_OWNER (crmd prints the owner's set-password link; a workspace that exists already is kept), then
+# fills it with the demo data of seed DEMO_SEED (crmd admin seed-demo, which refuses a workspace that
+# has CRM data). Start the preview first; with CRM_SINGLE_WORKSPACE set, DEMO_SLUG must be its slug.
+DEMO_CONTAINER ?= crm-local-crmd-1
+DEMO_SLUG ?= demo
+DEMO_OWNER ?= owner@demo.example
+DEMO_SEED ?= 1
+demo:
+	@out=$$(docker exec $(DEMO_CONTAINER) /crmd admin create-workspace --slug "$(DEMO_SLUG)" --name "Demo" \
+		--owner-email "$(DEMO_OWNER)" --owner-name "Demo Owner" 2>&1) || \
+		{ grep -q workspace_slug_taken <<<"$$out" || { echo "$$out" >&2; exit 1; }; out="workspace $(DEMO_SLUG) exists: seeding it"; }; \
+	echo "$$out"
+	docker exec $(DEMO_CONTAINER) /crmd admin seed-demo --slug "$(DEMO_SLUG)" --seed "$(DEMO_SEED)"

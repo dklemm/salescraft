@@ -8,9 +8,9 @@
 # Steps: build the image; validate the Caddy site block; start Compose; create workspace A with
 # `crmd admin create-workspace`; set the owner's password through the printed link and sign in; create
 # two business lines; invite a member restricted to one of them and accept through the link in
-# Mailpit; check the member sees only that line; create workspace B and check B's session is refused on
-# A; back up, restore and check the data is back. Exits non-zero at the first failed step and names
-# it.
+# Mailpit; check the member sees only that line; create workspace B, fill it with the demo data
+# (`crmd admin seed-demo`) and check a board answers cards; check B's session is refused on A; back
+# up, restore and check the data is back. Exits non-zero at the first failed step and names it.
 #
 # Environment: SMOKE_IMAGE=<image> skips the build and tests that image; SMOKE_KEEP=1 leaves the stack
 # running afterwards (its project name is printed; remove it with `docker compose -p <name> down -v`).
@@ -332,6 +332,19 @@ log_in "$host_b" "$owner_b" "$password_owner_b"
 req GET "$host_b" /v1/business-lines
 expect 200
 [[ $(jq '.businessLines | length' "$work/body") == 0 ]] || fail "workspace B sees lines: $(line_names)"
+
+step "fill workspace B with the demo data (crmd admin seed-demo); its board answers cards"
+compose exec -T crmd /crmd admin seed-demo --slug beta --seed 1 >"$work/seeded" 2>&1 ||
+	fail "crmd admin seed-demo failed: $(tail -5 "$work/seeded")"
+grep -q '"msg":"demo data seeded"' "$work/seeded" || fail "seed-demo logged no counts: $(cat "$work/seeded")"
+req GET "$host_b" /v1/pipelines
+expect 200
+[[ $(jq '.pipelines | length' "$work/body") == 3 ]] || fail "workspace B has $(jq '.pipelines | length' "$work/body") pipelines after seeding, not 3"
+pipeline_b=$(jq -er '.pipelines[0].id' "$work/body") || fail "GET /v1/pipelines names no pipeline"
+req GET "$host_b" "/v1/pipelines/$pipeline_b/board"
+expect 200
+cards=$(jq '[.stages[].deals | length] | add // 0' "$work/body")
+[[ $cards -gt 0 ]] || fail "the board of a seeded pipeline answers no cards: $(head -c 600 "$work/body")"
 
 step "B's session is refused on workspace A"
 req GET "$host_a" /v1/auth/me
