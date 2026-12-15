@@ -704,6 +704,27 @@ See `docs/decisions/2026-12-14-working-method-set-up-with-discipline-0-6-0.md` f
   what is missing, one sentence and the first action), placeholders while loading (sized by classes,
   never inline styles) and description lists. Their own texts are under `common:ui.*` (assumed
   2026-12-15, not confirmed; docs/assumptions/design-system.md#a19).
+  The kanban board (`web/src/ui/kanban/`, the only code that imports dnd-kit): columns side by side,
+  each a section named by its heading, with a slot beside the title for the caller's counts and totals
+  and one below its cards; a card is a button named by its content and described by the board's
+  instructions. A card moves three ways: with the pointer (dnd-kit; a drag with the mouse, a long press
+  then a drag on touch, so a swipe still scrolls; drop zones the caller names, such as Won and Lost,
+  shown while a card is dragged); with the keyboard, computed from the board's model, never from where
+  things are drawn (Space or Enter picks up the focused card, the arrows move it up and down its column
+  and left and right to the next column at the same height or that column's end, Space or Enter drops
+  it, and Escape, Tab or a press elsewhere puts it back); or from the card's menu (to the top of another
+  column, as `deal.move` places a card with no neighbour named, R-3.6.3; up or down one place; then the
+  caller's own items), so every move needs no dragging (WCAG 2.5.7) (assumed 2026-12-15, not confirmed;
+  docs/assumptions/design-system.md). Each step is announced in the board's one live region, and the
+  card being moved keeps the focus. The board changes no data: it asks `onMove({cardId, toColumn,
+  index})`, the index counted once the card has left its place, and one pure function, `move()`, places
+  a card for every way of moving it. `useOptimisticMove` shows a move at once, keeps it until the server
+  has accepted it and a newer board has arrived (newer by the version of the server's data the caller
+  gives, or else by where its cards are; a board merely rebuilt keeps the move, so screens over server data give the version: without it a refetch that puts the cards back where they were before the move keeps the move shown), and takes back only that move when the server refuses
+  it; the board then says the card could not be moved and where it is again. A click on a card (not the
+  end of a drag) opens it when the caller says how, as does the first item of its menu (assumed
+  2026-12-15, not confirmed; docs/assumptions/design-system.md). Its texts are under `common:ui.kanban.*`
+  (assumed 2026-12-14, not confirmed; docs/assumptions/design-system.md#a19).
 - **Dependency licences:** every npm package in `web/package-lock.json` is under a permissive licence
   (MIT, ISC, Apache-2.0, BSD-2-Clause, BSD-3-Clause, 0BSD, BlueOak-1.0.0, CC0-1.0) or a named exception
   with its reason (the font under OFL-1.1; MPL-2.0 and data licences for development tooling only),

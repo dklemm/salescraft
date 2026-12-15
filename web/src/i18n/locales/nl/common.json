@@ -30,6 +30,21 @@
     "notifications": "Meldingen ({hotkey})",
     "selectAllRows": "Alle rijen selecteren",
     "selectRow": "{name} selecteren",
-    "rowActions": "Acties"
+    "rowActions": "Acties",
+    "kanban": {
+      "card": "verplaatsbare kaart",
+      "instructions": "Druk op spatie of Enter om een kaart op te pakken, verplaats hem met de pijltjestoetsen en druk nog een keer op spatie of Enter om hem neer te zetten, of op Esc om te annuleren. Je kunt een kaart ook via het menu verplaatsen.",
+      "pickedUp": "Je hebt {card} opgepakt. {column}, positie {position} van {total}.",
+      "moved": "{column}, positie {position} van {total}.",
+      "dropped": "Je hebt {card} neergezet. {column}, positie {position} van {total}.",
+      "droppedOn": "Je hebt {card} op {zone} neergezet.",
+      "cancelled": "Verplaatsen geannuleerd. {card} staat weer in {column}, positie {position} van {total}.",
+      "failed": "{card} kon niet worden verplaatst en staat weer in {column}.",
+      "cardMenu": "Acties voor {card}",
+      "open": "Openen",
+      "moveTo": "Verplaatsen naar",
+      "moveUp": "Omhoog",
+      "moveDown": "Omlaag"
+    }
   }
 }

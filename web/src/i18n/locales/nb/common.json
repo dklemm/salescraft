@@ -30,6 +30,21 @@
     "notifications": "Varsler ({hotkey})",
     "selectAllRows": "Velg alle rader",
     "selectRow": "Velg {name}",
-    "rowActions": "Handlinger"
+    "rowActions": "Handlinger",
+    "kanban": {
+      "card": "flyttbart kort",
+      "instructions": "Trykk på mellomrom eller Enter for å ta opp et kort, flytt det med piltastene, og trykk på mellomrom eller Enter igjen for å slippe det, eller på Esc for å avbryte. Du kan også flytte kortet fra menyen til kortet.",
+      "pickedUp": "Du flytter {card}. {column}, plass {position} av {total}.",
+      "moved": "{column}, plass {position} av {total}.",
+      "dropped": "Du slapp {card}. {column}, plass {position} av {total}.",
+      "droppedOn": "Du slapp {card} på {zone}.",
+      "cancelled": "Flyttingen er avbrutt. {card} er tilbake i {column}, plass {position} av {total}.",
+      "failed": "{card} kunne ikke flyttes og er tilbake i {column}.",
+      "cardMenu": "Handlinger for {card}",
+      "open": "Åpne",
+      "moveTo": "Flytt til",
+      "moveUp": "Flytt opp",
+      "moveDown": "Flytt ned"
+    }
   }
 }

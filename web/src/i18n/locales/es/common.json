@@ -30,6 +30,21 @@
     "notifications": "Notificaciones ({hotkey})",
     "selectAllRows": "Seleccionar todas las filas",
     "selectRow": "Seleccionar {name}",
-    "rowActions": "Acciones"
+    "rowActions": "Acciones",
+    "kanban": {
+      "card": "tarjeta movible",
+      "instructions": "Para mover una tarjeta, pulsa Espacio o Intro para cogerla, muévela con las flechas y vuelve a pulsar Espacio o Intro para soltarla, o Esc para cancelar. También puedes moverla desde el menú de cada tarjeta.",
+      "pickedUp": "Moviendo {card}. {column}, posición {position} de {total}.",
+      "moved": "{column}, posición {position} de {total}.",
+      "dropped": "Has soltado {card}. {column}, posición {position} de {total}.",
+      "droppedOn": "Has soltado {card} en {zone}.",
+      "cancelled": "Movimiento cancelado. {card} vuelve a {column}, posición {position} de {total}.",
+      "failed": "No se ha podido mover {card}; vuelve a {column}.",
+      "cardMenu": "Acciones de {card}",
+      "open": "Abrir",
+      "moveTo": "Mover a",
+      "moveUp": "Subir",
+      "moveDown": "Bajar"
+    }
   }
 }

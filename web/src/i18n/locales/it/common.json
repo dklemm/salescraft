@@ -30,6 +30,21 @@
     "notifications": "Notifiche ({hotkey})",
     "selectAllRows": "Seleziona tutte le righe",
     "selectRow": "Seleziona {name}",
-    "rowActions": "Azioni"
+    "rowActions": "Azioni",
+    "kanban": {
+      "card": "scheda spostabile",
+      "instructions": "Per spostare una scheda, premi Spazio o Invio per afferrarla, spostala con le frecce e premi di nuovo Spazio o Invio per rilasciarla, oppure Esc per annullare. Puoi spostarla anche dal menu della scheda.",
+      "pickedUp": "Stai spostando {card}. {column}, posizione {position} di {total}.",
+      "moved": "{column}, posizione {position} di {total}.",
+      "dropped": "Hai rilasciato {card}. {column}, posizione {position} di {total}.",
+      "droppedOn": "Hai rilasciato {card} su {zone}.",
+      "cancelled": "Spostamento annullato. {card} torna in {column}, posizione {position} di {total}.",
+      "failed": "Non è stato possibile spostare {card}: torna in {column}.",
+      "cardMenu": "Azioni per {card}",
+      "open": "Apri",
+      "moveTo": "Sposta in",
+      "moveUp": "Sposta su",
+      "moveDown": "Sposta giù"
+    }
   }
 }

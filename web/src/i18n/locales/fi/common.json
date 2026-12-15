@@ -30,6 +30,21 @@
     "notifications": "Ilmoitukset ({hotkey})",
     "selectAllRows": "Valitse kaikki rivit",
     "selectRow": "Valitse {name}",
-    "rowActions": "Toiminnot"
+    "rowActions": "Toiminnot",
+    "kanban": {
+      "card": "siirrettävä kortti",
+      "instructions": "Nosta kortti painamalla välilyöntiä tai Enteriä, siirrä sitä nuolinäppäimillä ja pudota se painamalla uudelleen välilyöntiä tai Enteriä. Esc peruuttaa siirron. Kortin voi siirtää myös sen valikosta.",
+      "pickedUp": "Siirrät korttia {card}. {column}, paikka {position}/{total}.",
+      "moved": "{column}, paikka {position}/{total}.",
+      "dropped": "Kortti {card} pudotettu. {column}, paikka {position}/{total}.",
+      "droppedOn": "Kortti {card} pudotettu kohteeseen {zone}.",
+      "cancelled": "Siirto peruttu. Kortti {card} palasi sarakkeeseen {column}, paikka {position}/{total}.",
+      "failed": "Korttia {card} ei voitu siirtää, joten se palasi sarakkeeseen {column}.",
+      "cardMenu": "Kortin {card} toiminnot",
+      "open": "Avaa",
+      "moveTo": "Siirrä sarakkeeseen",
+      "moveUp": "Siirrä ylös",
+      "moveDown": "Siirrä alas"
+    }
   }
 }

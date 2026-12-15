@@ -30,6 +30,21 @@
     "notifications": "Notifikationer ({hotkey})",
     "selectAllRows": "Vælg alle rækker",
     "selectRow": "Vælg {name}",
-    "rowActions": "Handlinger"
+    "rowActions": "Handlinger",
+    "kanban": {
+      "card": "flytbart kort",
+      "instructions": "Tryk på mellemrum eller Enter for at tage et kort op, flyt det med piletasterne, og tryk på mellemrum eller Enter igen for at slippe det, eller på Esc for at annullere. Du kan også flytte kortet fra dets menu.",
+      "pickedUp": "Du flytter {card}. {column}, plads {position} af {total}.",
+      "moved": "{column}, plads {position} af {total}.",
+      "dropped": "Du slap {card}. {column}, plads {position} af {total}.",
+      "droppedOn": "Du slap {card} på {zone}.",
+      "cancelled": "Flytningen er annulleret. {card} er tilbage i {column}, plads {position} af {total}.",
+      "failed": "{card} kunne ikke flyttes og er tilbage i {column}.",
+      "cardMenu": "Handlinger for {card}",
+      "open": "Åbn",
+      "moveTo": "Flyt til",
+      "moveUp": "Flyt op",
+      "moveDown": "Flyt ned"
+    }
   }
 }

@@ -30,6 +30,21 @@
     "notifications": "Benachrichtigungen ({hotkey})",
     "selectAllRows": "Alle Zeilen auswählen",
     "selectRow": "{name} auswählen",
-    "rowActions": "Aktionen"
+    "rowActions": "Aktionen",
+    "kanban": {
+      "card": "verschiebbare Karte",
+      "instructions": "Um eine Karte zu verschieben, nehmen Sie sie mit der Leertaste oder der Eingabetaste auf, bewegen sie mit den Pfeiltasten und legen sie mit der Leertaste oder der Eingabetaste wieder ab. Mit Esc brechen Sie ab. Über das Menü der Karte können Sie sie ebenfalls verschieben.",
+      "pickedUp": "{card} aufgenommen. {column}, Position {position} von {total}.",
+      "moved": "{column}, Position {position} von {total}.",
+      "dropped": "{card} abgelegt. {column}, Position {position} von {total}.",
+      "droppedOn": "{card} auf {zone} abgelegt.",
+      "cancelled": "Verschieben abgebrochen. {card} ist wieder in {column}, Position {position} von {total}.",
+      "failed": "{card} konnte nicht verschoben werden und ist wieder in {column}.",
+      "cardMenu": "Aktionen für {card}",
+      "open": "Öffnen",
+      "moveTo": "Verschieben nach",
+      "moveUp": "Nach oben",
+      "moveDown": "Nach unten"
+    }
   }
 }

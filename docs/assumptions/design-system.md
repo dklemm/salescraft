@@ -228,4 +228,36 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] A new 'ui' namespace (needs web/src/i18n/index.ts, outside this task's paths).
   - [ ] Other:
 
+- [ ] **A34. Where does "Move to <column>" in a card's menu put the card, and does the menu also reorder within a column?** — built (task design-system/06 · web/src/ui/kanban/Card.tsx (the menu); docs/SPEC.md §4.2 kanban paragraph)
+  The proposal says every card has a "Move to…" menu but not where the card lands or whether reordering is offered without dragging.
+  - [x] At the top of the chosen column (as deal.move does with no neighbour named, R-3.6.3), plus Move up and Move down items so the single-pointer alternative covers reordering too (WCAG 2.5.7) _(recommended, built)_
+  - [ ] At the end of the chosen column
+  - [ ] Only column moves, with no reordering in the menu
+  - [ ] Other:
+
+- [ ] **A35. What puts a card that was picked up by keyboard back where it was?** — built (task design-system/06 · web/src/ui/kanban/Board.tsx (onCardKeyDown, onCardBlur, the pointerdown effect))
+  The proposal names only Esc as the cancel key; leaving the card with Tab or the pointer is not settled.
+  - [x] Escape, Tab, focus moving to another element, or a pointer press anywhere; a card mounted again in another column during the move does not count as leaving _(recommended, built)_
+  - [ ] Escape only (the card stays lifted until it is dropped or Escape is pressed)
+  - [ ] Other:
+
+- [ ] **A36. Should the board primitives offer the hooks the deal board needs (opening a card, extra menu items, Won/Lost drop zones), given that crm-core/11 owns only web/src/features/deals/ and cannot edit ui/kanban/?** — built (task design-system/06 · web/src/ui/kanban/Board.tsx (BoardProps), web/src/ui/kanban/Card.tsx)
+  crm-core's design (§3) needs Won/Lost drop zones and a way to open a deal, and its task cannot change this folder.
+  - [x] Yes: onOpen (a click that is not the end of a drag, and the menu's first item), cardActions (the caller's MenuItems at the end of the card's menu), and zones with onDropInZone (shown while a card is dragged with the pointer) _(recommended, built)_
+  - [ ] No: build only what §3.2 lists, and let crm-core/11 ask for a change to ui/kanban later
+  - [ ] Other:
+
+- [ ] **A37. Where do the menu button's three dots come from, given that ui/base/Icon.tsx (outside this task) does not export lucide's Ellipsis?** — built (task design-system/06 · web/src/ui/kanban/MoreGlyph.tsx)
+  lucide may be imported only through Icon.tsx, and a test enforces that.
+  - [x] A local SVG drawn in lucide's grid (web/src/ui/kanban/MoreGlyph.tsx), as A27 did for the close cross, to be replaced when Icon.tsx exports Ellipsis _(recommended, built)_
+  - [ ] Use Icon's ChevronDown as the menu button's icon
+  - [ ] Edit ui/base/Icon.tsx (outside this task's paths)
+  - [ ] Other:
+
+- [ ] **A38. Where do the kanban texts go?** — built (task design-system/06 · web/src/i18n/locales/*/common.json)
+  Follows docs/assumptions/design-system.md#a19 and #a33.
+  - [x] common:ui.kanban.* in all 12 locales, following A19 _(recommended, built)_
+  - [ ] A new 'ui' namespace (needs web/src/i18n/index.ts, outside this task's paths)
+  - [ ] Other:
+
 ## Settled

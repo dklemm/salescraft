@@ -30,6 +30,21 @@
     "notifications": "Notifications ({hotkey})",
     "selectAllRows": "Select all rows",
     "selectRow": "Select {name}",
-    "rowActions": "Row actions"
+    "rowActions": "Row actions",
+    "kanban": {
+      "card": "movable card",
+      "instructions": "To move a card, press Space or Enter to pick it up, use the arrow keys to move it, and press Space or Enter again to drop it, or Escape to cancel. Each card's menu moves it too.",
+      "pickedUp": "Picked up {card}. {column}, position {position} of {total}.",
+      "moved": "{column}, position {position} of {total}.",
+      "dropped": "Dropped {card}. {column}, position {position} of {total}.",
+      "droppedOn": "Dropped {card} on {zone}.",
+      "cancelled": "Move cancelled. {card} is back in {column}, position {position} of {total}.",
+      "failed": "{card} couldn't be moved and is back in {column}.",
+      "cardMenu": "Actions for {card}",
+      "open": "Open",
+      "moveTo": "Move to",
+      "moveUp": "Move up",
+      "moveDown": "Move down"
+    }
   }
 }

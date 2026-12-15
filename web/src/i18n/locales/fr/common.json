@@ -30,6 +30,21 @@
     "notifications": "Notifications (touche {hotkey})",
     "selectAllRows": "Sélectionner toutes les lignes",
     "selectRow": "Sélectionner {name}",
-    "rowActions": "Actions"
+    "rowActions": "Actions",
+    "kanban": {
+      "card": "carte déplaçable",
+      "instructions": "Pour déplacer une carte, appuyez sur Espace ou Entrée pour la saisir, déplacez-la avec les flèches, puis appuyez de nouveau sur Espace ou Entrée pour la déposer, ou sur Échap pour annuler. Le menu de chaque carte permet aussi de la déplacer.",
+      "pickedUp": "Carte {card} prête à être déplacée. {column}, position {position} sur {total}.",
+      "moved": "{column}, position {position} sur {total}.",
+      "dropped": "Vous avez déposé {card}. {column}, position {position} sur {total}.",
+      "droppedOn": "Vous avez déposé {card} sur {zone}.",
+      "cancelled": "Déplacement annulé. {card} retrouve sa place dans {column}, position {position} sur {total}.",
+      "failed": "Impossible de déplacer {card}, qui retrouve sa place dans {column}.",
+      "cardMenu": "Actions pour {card}",
+      "open": "Ouvrir",
+      "moveTo": "Déplacer vers",
+      "moveUp": "Monter",
+      "moveDown": "Descendre"
+    }
   }
 }

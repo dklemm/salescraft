@@ -30,6 +30,21 @@
     "notifications": "Aviseringar ({hotkey})",
     "selectAllRows": "Markera alla rader",
     "selectRow": "Markera {name}",
-    "rowActions": "Åtgärder"
+    "rowActions": "Åtgärder",
+    "kanban": {
+      "card": "flyttbart kort",
+      "instructions": "Tryck på blanksteg eller Retur för att ta upp ett kort, flytta det med piltangenterna och tryck på blanksteg eller Retur igen för att släppa det, eller på Esc för att avbryta. Du kan också flytta kortet via dess meny.",
+      "pickedUp": "Du flyttar {card}. {column}, plats {position} av {total}.",
+      "moved": "{column}, plats {position} av {total}.",
+      "dropped": "Du släppte {card}. {column}, plats {position} av {total}.",
+      "droppedOn": "Du släppte {card} på {zone}.",
+      "cancelled": "Flytten avbröts. {card} är tillbaka i {column}, plats {position} av {total}.",
+      "failed": "{card} kunde inte flyttas och är tillbaka i {column}.",
+      "cardMenu": "Åtgärder för {card}",
+      "open": "Öppna",
+      "moveTo": "Flytta till",
+      "moveUp": "Flytta upp",
+      "moveDown": "Flytta ned"
+    }
   }
 }
