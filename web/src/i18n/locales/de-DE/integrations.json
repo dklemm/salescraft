@@ -1,0 +1,69 @@
+{
+  "copy": {
+    "copied": "Kopiert",
+    "done": "In die Zwischenablage kopiert.",
+    "failed": "Ihr Browser lässt das Kopieren nicht zu. Markieren Sie den Text und kopieren Sie ihn selbst."
+  },
+  "tokens": {
+    "title": "Erfassungstokens",
+    "description": "Damit kann das Backend einer anderen Anwendung (ein Anmeldeformular, Zapier, ein Skript) über capture.submit Leads in einem Geschäftsbereich anlegen.",
+    "new": "Neues Erfassungstoken",
+    "emptyTitle": "Noch keine Erfassungstokens",
+    "emptyText": "Legen Sie für jede Anwendung, die Ihnen Leads schickt, ein eigenes an – so können Sie es einzeln widerrufen.",
+    "hint": "…{hint}",
+    "never": "Unbefristet",
+    "neverUsed": "Noch nie",
+    "revoke": "Widerrufen",
+    "columns": {
+      "name": "Bezeichnung",
+      "line": "Geschäftsbereich",
+      "token": "Token",
+      "state": "Status",
+      "expires": "Gültig bis",
+      "lastUsed": "Zuletzt verwendet",
+      "created": "Angelegt"
+    },
+    "state": {
+      "active": "Aktiv",
+      "expired": "Abgelaufen",
+      "revoked": "Widerrufen"
+    },
+    "form": {
+      "title": "Neues Erfassungstoken",
+      "description": "Das Token erlaubt nur capture.submit, und zwar in den Bereich, den Sie wählen.",
+      "create": "Token anlegen",
+      "name": "Bezeichnung",
+      "nameHint": "Wofür es dient, etwa „Anmeldeformular Website“.",
+      "line": "Geschäftsbereich",
+      "lineHint": "Jeder erfasste Lead landet im Eingang dieses Bereichs.",
+      "lineChoose": "Bereich wählen",
+      "allowDeals": "Darf statt Leads auch Verkaufschancen anlegen",
+      "expires": "Letzter Gültigkeitstag",
+      "expiresHint": "Leer lassen, wenn es bis zum Widerruf gelten soll.",
+      "expiresPast": "Wählen Sie heute oder einen späteren Tag."
+    }
+  },
+  "shown": {
+    "title": "{name} ist bereit",
+    "description": "Hinterlegen Sie das Token jetzt im Backend der aufrufenden Anwendung.",
+    "replayed": "Das Token wurde angelegt, ist in dieser Antwort aber nicht mehr enthalten. Widerrufen Sie es und legen Sie ein neues an.",
+    "warning": "Das Token wird nur dieses eine Mal angezeigt. Sobald Sie dieses Fenster schließen, lässt es sich nicht mehr abrufen.",
+    "token": "Token",
+    "copyToken": "Token kopieren",
+    "example": "Beispiel",
+    "copyExample": "Beispiel kopieren",
+    "exampleText": "Rufen Sie es von einem Server aus auf, nie im Browser. Senden Sie die eigene ID jeder Formularübermittlung als Idempotency-Key, damit ein erneuter Versuch nichts doppelt erfasst.",
+    "done": "Fertig"
+  },
+  "revoke": {
+    "title": "{name} widerrufen?",
+    "text": "Anwendungen, die es nutzen, können keine Leads mehr erfassen. Das lässt sich nicht rückgängig machen.",
+    "confirm": "Token widerrufen",
+    "done": "{name} wurde widerrufen."
+  },
+  "errors": {
+    "lineArchived": "Dieser Geschäftsbereich ist archiviert. Wählen Sie einen anderen.",
+    "lineGone": "Diesen Geschäftsbereich gibt es nicht mehr.",
+    "gone": "Dieses Token gibt es nicht mehr."
+  }
+}

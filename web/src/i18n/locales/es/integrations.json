@@ -1,0 +1,69 @@
+{
+  "copy": {
+    "copied": "Copiado",
+    "done": "Copiado al portapapeles.",
+    "failed": "Tu navegador no permite copiar. Selecciona el texto y cópialo tú."
+  },
+  "tokens": {
+    "title": "Tokens de captura",
+    "description": "Permiten que el backend de otra aplicación (un formulario de registro, Zapier, un script) cree leads en una línea de negocio con capture.submit.",
+    "new": "Nuevo token de captura",
+    "emptyTitle": "Todavía no hay tokens de captura",
+    "emptyText": "Crea uno para cada aplicación que te envíe leads; así podrás revocarlo por separado.",
+    "hint": "…{hint}",
+    "never": "Nunca",
+    "neverUsed": "Nunca",
+    "revoke": "Revocar",
+    "columns": {
+      "name": "Nombre",
+      "line": "Línea de negocio",
+      "token": "Token",
+      "state": "Estado",
+      "expires": "Caduca",
+      "lastUsed": "Último uso",
+      "created": "Creado"
+    },
+    "state": {
+      "active": "Activo",
+      "expired": "Caducado",
+      "revoked": "Revocado"
+    },
+    "form": {
+      "title": "Nuevo token de captura",
+      "description": "El token solo sirve para capture.submit, en la línea que elijas.",
+      "create": "Crear token",
+      "name": "Nombre",
+      "nameHint": "Para qué sirve, por ejemplo «Formulario de registro de la web».",
+      "line": "Línea de negocio",
+      "lineHint": "Cada lead que capture llega a la bandeja de leads de esta línea.",
+      "lineChoose": "Elige una línea",
+      "allowDeals": "Puede abrir tratos en lugar de leads",
+      "expires": "Último día de validez",
+      "expiresHint": "Déjalo vacío para que funcione hasta que lo revoques.",
+      "expiresPast": "Elige hoy o un día posterior."
+    }
+  },
+  "shown": {
+    "title": "{name} está listo",
+    "description": "Guarda ya el token en el backend de la aplicación que lo va a usar.",
+    "replayed": "El token se ha creado, pero esta respuesta ya no lo incluye. Revócalo y crea uno nuevo.",
+    "warning": "Es la única vez que verás el token. En cuanto cierres esta ventana, ya no se podrá mostrar.",
+    "token": "Token",
+    "copyToken": "Copiar token",
+    "example": "Ejemplo",
+    "copyExample": "Copiar ejemplo",
+    "exampleText": "Ejecútalo desde un servidor, nunca desde el navegador. Envía el id propio de cada envío del formulario como Idempotency-Key para que un reintento no lo capture dos veces.",
+    "done": "Listo"
+  },
+  "revoke": {
+    "title": "¿Revocar {name}?",
+    "text": "Las aplicaciones que lo usan ya no podrán capturar leads. No se puede deshacer.",
+    "confirm": "Revocar token",
+    "done": "{name} revocado."
+  },
+  "errors": {
+    "lineArchived": "Esa línea de negocio está archivada. Elige otra.",
+    "lineGone": "Esa línea de negocio ya no existe.",
+    "gone": "Ese token ya no existe."
+  }
+}

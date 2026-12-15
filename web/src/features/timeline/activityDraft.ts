@@ -1,6 +1,7 @@
 // An activity as the composer and the "schedule the next one" dialog hold it, and the API's fields made
 // from it (docs/SPEC.md R-3.7.2): a day, or a day and a time of the reader's clock sent as an instant.
 import type { Schemas } from '../../api/client';
+import { localDay } from '../../i18n/format';
 import { isIsoDate } from '../records/CustomFieldInput';
 
 export type ActivityFields = Schemas['ActivityFields'];
@@ -14,12 +15,6 @@ export interface ActivityDraft {
   time: string;
   assigneeId: string | null;
   body: string;
-}
-
-/** A day as the API writes it, of a date's local calendar. */
-export function isoDay(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${String(date.getFullYear()).padStart(4, '0')}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 /** A time of day typed as HH:MM, 00:00 to 23:59. */
@@ -36,7 +31,7 @@ export function dueProblem(d: Pick<ActivityDraft, 'date' | 'time'>): 'date' | 't
 
 /** A new activity: a call, due today, assigned to whoever writes it. */
 export function newActivity(assigneeId: string | null, type = 'call', today = new Date()): ActivityDraft {
-  return { type, subject: '', date: isoDay(today), time: '', assigneeId, body: '' };
+  return { type, subject: '', date: localDay(today), time: '', assigneeId, body: '' };
 }
 
 /**

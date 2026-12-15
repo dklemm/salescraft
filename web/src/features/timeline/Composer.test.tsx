@@ -8,7 +8,8 @@ import { json, me, problem } from '../../test/fakeApi';
 import { renderWith } from '../../test/render';
 import { ToastProvider } from '../../ui/overlay';
 import { ANNA_ID, contactServer } from '../contacts/fixtures';
-import { activityFields, dueProblem, isClockTime, isoDay, newActivity } from './activityDraft';
+import { localDay } from '../../i18n/format';
+import { activityFields, dueProblem, isClockTime, newActivity } from './activityDraft';
 import { linksOf } from './api';
 import { Composer } from './Composer';
 
@@ -66,7 +67,7 @@ describe('Composer', () => {
     await user.click(await screen.findByRole('option', { name: 'Site visit' }));
     await user.type(screen.getByRole('textbox', { name: 'Subject' }), ' Visit the plant ');
     const date = screen.getByRole('textbox', { name: 'Due date' });
-    expect(date).toHaveValue(isoDay(new Date()));
+    expect(date).toHaveValue(localDay(new Date()));
     await user.clear(date);
     await user.type(date, '2026-12-24');
     await user.click(screen.getByRole('button', { name: 'Add activity' }));
@@ -171,7 +172,7 @@ describe('activity drafts', () => {
           expect('dueAt' in fields).toBe(clock !== null);
           if (clock !== null) {
             const at = new Date(fields.dueAt ?? '');
-            expect(isoDay(at)).toBe(draft.date);
+            expect(localDay(at)).toBe(draft.date);
             expect([at.getHours(), at.getMinutes()]).toEqual(clock);
           }
         },

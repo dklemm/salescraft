@@ -3,7 +3,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { formatDateTime, formatDay, formatInteger, formatPercent } from './format';
+import { formatDateTime, formatDay, formatInteger, formatPercent, localDay } from './format';
 import { LOCALES } from './locales';
 
 const days = fc
@@ -30,6 +30,41 @@ describe('formatDay', () => {
   it('is written for the locale', () => {
     expect(formatDay('en-US', '2026-12-21')).toBe('Dec 21, 2026');
     expect(formatDay('de-DE', '2026-12-21')).toBe('21.12.2026');
+  });
+});
+
+describe('localDay', () => {
+  it('writes the day a moment falls on, on the reader’s clock, as YYYY-MM-DD, and reads back as that day', () => {
+    fc.assert(
+      fc.property(
+        fc.date({
+          min: new Date('0001-01-02T00:00:00Z'),
+          max: new Date('9999-12-30T00:00:00Z'),
+          noInvalidDate: true,
+        }),
+        (moment) => {
+          const day = localDay(moment);
+          expect(day).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+          const [y = 0, m = 1, d = 1] = day.split('-').map(Number);
+          const back = new Date(0);
+          back.setFullYear(y, m - 1, d);
+          back.setHours(0, 0, 0, 0);
+          expect([back.getFullYear(), back.getMonth(), back.getDate()]).toEqual([
+            moment.getFullYear(),
+            moment.getMonth(),
+            moment.getDate(),
+          ]);
+          expect(moment.getTime()).toBeGreaterThanOrEqual(back.getTime());
+        },
+      ),
+      { numRuns: 1000 },
+    );
+  });
+
+  it('pads a year before 1000 to four digits', () => {
+    const early = new Date(0);
+    early.setFullYear(987, 0, 5);
+    expect(localDay(early)).toBe('0987-01-05');
   });
 });
 

@@ -1,0 +1,69 @@
+{
+  "copy": {
+    "copied": "Kopioitu",
+    "done": "Kopioitu leikepöydälle.",
+    "failed": "Selain ei salli kopiointia. Valitse teksti ja kopioi se itse."
+  },
+  "tokens": {
+    "title": "Keruutunnukset",
+    "description": "Toisen sovelluksen taustajärjestelmä (rekisteröitymislomake, Zapier, skripti) voi niillä luoda liidejä yhdelle liiketoiminta-alueelle capture.submit-kutsulla.",
+    "new": "Uusi keruutunnus",
+    "emptyTitle": "Keruutunnuksia ei ole vielä",
+    "emptyText": "Luo oma tunnus jokaiselle sovellukselle, joka lähettää sinulle liidejä. Silloin voit perua sen erikseen.",
+    "hint": "…{hint}",
+    "never": "Toistaiseksi",
+    "neverUsed": "Ei vielä käytetty",
+    "revoke": "Peru",
+    "columns": {
+      "name": "Nimi",
+      "line": "Liiketoiminta-alue",
+      "token": "Tunnus",
+      "state": "Tila",
+      "expires": "Voimassa",
+      "lastUsed": "Viimeksi käytetty",
+      "created": "Luotu"
+    },
+    "state": {
+      "active": "Käytössä",
+      "expired": "Vanhentunut",
+      "revoked": "Peruttu"
+    },
+    "form": {
+      "title": "Uusi keruutunnus",
+      "description": "Tunnus kelpaa vain capture.submit-kutsuun ja vain valitsemallesi alueelle.",
+      "create": "Luo tunnus",
+      "name": "Nimi",
+      "nameHint": "Mihin sitä käytetään, esimerkiksi Verkkosivun rekisteröitymislomake.",
+      "line": "Liiketoiminta-alue",
+      "lineHint": "Jokainen kerätty liidi menee tämän alueen saapuneisiin.",
+      "lineChoose": "Valitse alue",
+      "allowDeals": "Saa avata kauppoja liidien sijaan",
+      "expires": "Viimeinen voimassaolopäivä",
+      "expiresHint": "Jätä tyhjäksi, jos tunnus on voimassa, kunnes perut sen.",
+      "expiresPast": "Valitse tämä päivä tai myöhempi päivä."
+    }
+  },
+  "shown": {
+    "title": "{name} on valmis",
+    "description": "Tallenna tunnus nyt kutsuvan sovelluksen taustajärjestelmään.",
+    "replayed": "Tunnus luotiin, mutta tämä vastaus ei enää sisällä sitä. Peru se ja luo uusi.",
+    "warning": "Tunnus näytetään vain tämän kerran. Kun suljet ikkunan, sitä ei voi enää näyttää.",
+    "token": "Tunnus",
+    "copyToken": "Kopioi tunnus",
+    "example": "Esimerkki",
+    "copyExample": "Kopioi esimerkki",
+    "exampleText": "Tee kutsu palvelimelta, ei koskaan selaimesta. Lähetä kunkin lomakelähetyksen oma tunniste Idempotency-Key-otsakkeessa, jotta uusintayritys ei kerää samaa kahdesti.",
+    "done": "Valmis"
+  },
+  "revoke": {
+    "title": "Perutaanko {name}?",
+    "text": "Sitä käyttävät sovellukset eivät voi enää kerätä liidejä. Toimintoa ei voi kumota.",
+    "confirm": "Peru tunnus",
+    "done": "{name} on peruttu."
+  },
+  "errors": {
+    "lineArchived": "Liiketoiminta-alue on arkistoitu. Valitse toinen.",
+    "lineGone": "Liiketoiminta-aluetta ei ole enää.",
+    "gone": "Tunnusta ei ole enää."
+  }
+}

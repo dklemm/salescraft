@@ -60,7 +60,8 @@
       "products": "Productos",
       "fields": "Campos personalizados",
       "activityTypes": "Tipos de actividad",
-      "lostReasons": "Motivos de pérdida"
+      "lostReasons": "Motivos de pérdida",
+      "integrations": "Integraciones"
     },
     "forbidden": {
       "title": "La configuración es cosa de propietarios y administradores",

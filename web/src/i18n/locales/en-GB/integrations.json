@@ -1,0 +1,69 @@
+{
+  "copy": {
+    "copied": "Copied",
+    "done": "Copied to the clipboard.",
+    "failed": "Your browser didn't allow copying. Select the text and copy it yourself."
+  },
+  "tokens": {
+    "title": "Capture tokens",
+    "description": "Let another app's backend (a signup form, Zapier, a script) add leads to one business line with capture.submit.",
+    "new": "New capture token",
+    "emptyTitle": "No capture tokens yet",
+    "emptyText": "Create one for each app that sends you leads, so you can revoke it on its own.",
+    "hint": "…{hint}",
+    "never": "Never",
+    "neverUsed": "Never",
+    "revoke": "Revoke",
+    "columns": {
+      "name": "Name",
+      "line": "Business line",
+      "token": "Token",
+      "state": "Status",
+      "expires": "Expires",
+      "lastUsed": "Last used",
+      "created": "Created"
+    },
+    "state": {
+      "active": "Active",
+      "expired": "Expired",
+      "revoked": "Revoked"
+    },
+    "form": {
+      "title": "New capture token",
+      "description": "The token works only for capture.submit, into the line you choose.",
+      "create": "Create token",
+      "name": "Name",
+      "nameHint": "What it's for, such as Website signup form.",
+      "line": "Business line",
+      "lineHint": "Every lead it captures goes to this line's inbox.",
+      "lineChoose": "Choose a line",
+      "allowDeals": "May open deals instead of leads",
+      "expires": "Last day it works",
+      "expiresHint": "Leave empty to keep it until you revoke it.",
+      "expiresPast": "Choose today or a later day."
+    }
+  },
+  "shown": {
+    "title": "{name} is ready",
+    "description": "Store the token in the calling app's backend now.",
+    "replayed": "The token was created, but this answer doesn't include it any more. Revoke it and create a new one.",
+    "warning": "This is the only time the token is shown. Once you close this, it can't be shown again.",
+    "token": "Token",
+    "copyToken": "Copy token",
+    "example": "Example",
+    "copyExample": "Copy example",
+    "exampleText": "Run it from a server, never a browser. Send each form submission's own id as the Idempotency-Key, so a retry doesn't capture it twice.",
+    "done": "Done"
+  },
+  "revoke": {
+    "title": "Revoke {name}?",
+    "text": "Apps using it can no longer capture leads. This can't be undone.",
+    "confirm": "Revoke token",
+    "done": "{name} revoked."
+  },
+  "errors": {
+    "lineArchived": "That business line is archived. Choose another one.",
+    "lineGone": "That business line no longer exists.",
+    "gone": "That token no longer exists."
+  }
+}

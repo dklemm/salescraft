@@ -13,6 +13,15 @@ export function formatDay(locale: Locale, isoDay: string): string {
   );
 }
 
+/**
+ * The day a moment falls on, on the reader's clock, as the API writes a day (YYYY-MM-DD, the year in four
+ * digits): not a locale's form, so it is the one place this is done by hand.
+ */
+export function localDay(moment: Date): string {
+  const pad = (n: number, width = 2) => String(n).padStart(width, '0');
+  return `${pad(moment.getFullYear(), 4)}-${pad(moment.getMonth() + 1)}-${pad(moment.getDate())}`;
+}
+
 /** A moment (an API timestamp) as the locale writes a day and a time, on the reader's clock. */
 export function formatDateTime(locale: Locale, iso: string): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));

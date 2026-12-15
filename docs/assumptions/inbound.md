@@ -539,4 +539,46 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "server/internal/app/capture.go", "lens": "behaviour", "title": "crm_capture_total counts an idempotent replay as another 'created' (or 'existing') capture, although nothing ran", "unit": "server-core"} -->
 
+- [ ] **A82. How is a new capture token shown once?** — built (task inbound/05 · web/src/features/integrations/CaptureTokens.tsx (ShownOnce); docs/SPEC.md R-5.1.19 (#a82))
+  The proposal says "shown once in a copy field with a ready curl example and the warning" but not where it appears.
+  - [x] In a dialog after creating it: a warning that it is shown only now, the token in a read-only field with "Copy token", the curl example with "Copy example"; closing it removes the token from the page _(recommended, built)_
+  - [ ] Shown in a banner on the page above the table until the person dismisses it
+  - [ ] Shown in the create dialog itself, which turns into the result
+  - [ ] Other:
+
+- [ ] **A83. How is a token's expiry chosen and shown?** — built (task inbound/05 · web/src/features/integrations/api.ts (expiryOf, lastDayOf, dayProblem), CaptureTokens.tsx (NewToken); docs/SPEC.md R-5.1.19 (#a83))
+  R-3.9.1 takes an optional expiresAt in the future; the UI form is not specified. Date fields elsewhere are typed as YYYY-MM-DD (records' DateInput).
+  - [x] An optional last day typed as YYYY-MM-DD, today or later on the reader's clock; sent as the start of the next day there; the table shows that last day or "Never" _(recommended, built)_
+  - [ ] A fixed choice of 30 days, 90 days, 1 year or never
+  - [ ] A date and time picker sending the exact moment
+  - [ ] Other:
+
+- [ ] **A84. What does the ready curl example contain?** — built (task inbound/05 · web/src/features/integrations/api.ts (curlExample); docs/SPEC.md R-5.1.19 (#a84))
+  The proposal asks for "a ready curl example" without saying what it holds.
+  - [x] POST to the workspace's own address /v1/commands/capture.submit with Authorization: Bearer <token>, Content-Type, an example Idempotency-Key, and a body with the token's line, a person (ada@example.com, Ada Lovelace) and attribution (utmSource, pageUrl); plus advice to run it from a server and send each form submission's id as the key _(recommended, built)_
+  - [ ] Just the minimal body (line and email)
+  - [ ] Examples in several languages (shell, Node)
+  - [ ] Other:
+
+- [ ] **A85. Does part 1 offer renaming tokens or narrowing the list to a line?** — built (task inbound/05 · web/src/features/integrations/CaptureTokens.tsx; docs/SPEC.md R-5.1.19 (#a85))
+  The step lists create, revoke and last used; R-3.9.1 also has rename and a line filter.
+  - [x] No: list, create and revoke only; capture_token.rename and the businessLine filter exist in the API but aren't offered yet _(recommended, built)_
+  - [ ] Offer rename in the row menu and a line filter now
+  - [ ] Other:
+
+- [ ] **A86. What are capture tokens called in each language?** — built (task inbound/05 · web/src/i18n/locales/*/integrations.json; docs/SPEC.md R-5.1.19 (#a86))
+  The product's name for these has no settled translation in the existing catalogues; a native reviewer may prefer other words, especially for nl and fi.
+  - [x] Erfassungstoken (de), jeton de capture (fr), token de captura (es), token di acquisizione (it), insamlingstoken (sv), keruutunnus (fi), innsamlingstoken (nb), capturetoken (nl), indsamlingstoken (da) _(recommended, built)_
+  - [ ] Keep the English "capture token" in every language
+  - [ ] Other:
+
+- [ ] **A87. Should a stray click outside or Esc close the shown-once token dialog?** — built (web/src/features/integrations/CaptureTokens.tsx:281)
+  Review (behaviour): ShownOnce uses the design system's Dialog. Per ui/overlay/Dialog.tsx, Esc, the close button and a click on the scrim all close it. Closing discards the secret for good: setCreated(null), and the token can't be shown again. A single accidental click outside the panel, for example while switching to the terminal to paste, means revoking the token and creating another. R-5.1.19 and assumption inbound.md#a82 say the token is shown once in a dialog and gone when closed, but not which gestures close it.
+  - [x] Only 'Done' and the close button close it. Ignore a click outside, and keep Esc for keyboard users. Record this as an assumption under inbound.md#a82. _(recommended, built)_
+  - [ ] Current: Esc, the close button and a click outside close it like any dialog
+  - [ ] Only 'Done' and the close button close it; ignore a click outside (onPointerDownOutside preventDefault) and keep Esc
+  - [ ] Ask 'Close without copying?' when nothing was copied yet
+  - [ ] Other:
+  <!-- review: {"file": "web/src/features/integrations/CaptureTokens.tsx", "lens": "behaviour", "title": "Should a stray click outside or Esc close the shown-once token dialog?", "unit": "web-inbound"} -->
+
 ## Settled

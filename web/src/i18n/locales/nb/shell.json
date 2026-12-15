@@ -60,7 +60,8 @@
       "products": "Produkter",
       "fields": "Egne felt",
       "activityTypes": "Aktivitetstyper",
-      "lostReasons": "Tapsårsaker"
+      "lostReasons": "Tapsårsaker",
+      "integrations": "Integrasjoner"
     },
     "forbidden": {
       "title": "Innstillingene er for eiere og administratorer",

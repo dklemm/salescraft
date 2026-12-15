@@ -1,0 +1,69 @@
+{
+  "copy": {
+    "copied": "Kopieret",
+    "done": "Kopieret til udklipsholderen.",
+    "failed": "Din browser tillader ikke kopiering. Markér teksten, og kopiér den selv."
+  },
+  "tokens": {
+    "title": "Indsamlingstokens",
+    "description": "Lader en anden apps backend (en tilmeldingsformular, Zapier, et script) oprette leads i et forretningsområde med capture.submit.",
+    "new": "Nyt indsamlingstoken",
+    "emptyTitle": "Ingen indsamlingstokens endnu",
+    "emptyText": "Opret ét til hver app, der sender dig leads, så du kan tilbagekalde det for sig.",
+    "hint": "…{hint}",
+    "never": "Indtil videre",
+    "neverUsed": "Aldrig",
+    "revoke": "Tilbagekald",
+    "columns": {
+      "name": "Navn",
+      "line": "Forretningsområde",
+      "token": "Token",
+      "state": "Status",
+      "expires": "Gælder til",
+      "lastUsed": "Senest brugt",
+      "created": "Oprettet"
+    },
+    "state": {
+      "active": "Aktivt",
+      "expired": "Udløbet",
+      "revoked": "Tilbagekaldt"
+    },
+    "form": {
+      "title": "Nyt indsamlingstoken",
+      "description": "Tokenet virker kun til capture.submit, i det område, du vælger.",
+      "create": "Opret token",
+      "name": "Navn",
+      "nameHint": "Hvad det bruges til, fx Tilmeldingsformular på websitet.",
+      "line": "Forretningsområde",
+      "lineHint": "Alle leads, det indsamler, lander i dette områdes indbakke.",
+      "lineChoose": "Vælg et område",
+      "allowDeals": "Må oprette salgsmuligheder i stedet for leads",
+      "expires": "Sidste gyldige dag",
+      "expiresHint": "Lad feltet stå tomt, hvis det skal gælde, til du tilbagekalder det.",
+      "expiresPast": "Vælg i dag eller en senere dag."
+    }
+  },
+  "shown": {
+    "title": "{name} er klar",
+    "description": "Gem tokenet i den kaldende apps backend nu.",
+    "replayed": "Tokenet blev oprettet, men dette svar indeholder det ikke længere. Tilbagekald det, og opret et nyt.",
+    "warning": "Det er eneste gang, tokenet vises. Når du lukker vinduet, kan det ikke vises igen.",
+    "token": "Token",
+    "copyToken": "Kopiér token",
+    "example": "Eksempel",
+    "copyExample": "Kopiér eksempel",
+    "exampleText": "Kør kaldet fra en server, aldrig fra en browser. Send hver formularindsendelses eget id som Idempotency-Key, så et nyt forsøg ikke indsamler den to gange.",
+    "done": "Færdig"
+  },
+  "revoke": {
+    "title": "Tilbagekald {name}?",
+    "text": "Apps, der bruger det, kan ikke længere indsamle leads. Det kan ikke fortrydes.",
+    "confirm": "Tilbagekald token",
+    "done": "{name} er tilbagekaldt."
+  },
+  "errors": {
+    "lineArchived": "Forretningsområdet er arkiveret. Vælg et andet.",
+    "lineGone": "Forretningsområdet findes ikke længere.",
+    "gone": "Tokenet findes ikke længere."
+  }
+}

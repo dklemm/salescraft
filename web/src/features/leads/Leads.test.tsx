@@ -538,8 +538,21 @@ describe('the leads inbox', () => {
     expect(await screen.findByRole('heading', { name: 'No leads yet in Consulting' })).toBeInTheDocument();
     // The header's and the empty state's.
     expect(screen.getAllByRole('button', { name: 'Add lead' })).toHaveLength(2);
-    // The import and the integrations have no page yet (inbound/05, inbound/10): no link to nowhere.
+    // The import has no page yet (inbound/10): no link to nowhere. The integrations have one (inbound/05).
     expect(screen.queryByRole('link', { name: 'Import a CSV' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Connect a form or product' })).toHaveAttribute(
+      'href',
+      '/settings/integrations',
+    );
+  });
+
+  it('offers a member no way to the integrations, which are for owners and admins', async () => {
+    const s = leadServer({
+      'GET /v1/leads': json(200, { leads: [] }),
+      'GET /v1/leads/counts': json(200, { counts: [] }),
+    });
+    show(s, { line: LINE_A.id, who: me('member') });
+    expect(await screen.findByRole('heading', { name: 'No leads yet in Consulting' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Connect a form or product' })).toBeNull();
   });
 

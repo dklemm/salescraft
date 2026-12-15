@@ -60,7 +60,8 @@
       "products": "Products",
       "fields": "Custom fields",
       "activityTypes": "Activity types",
-      "lostReasons": "Lost reasons"
+      "lostReasons": "Lost reasons",
+      "integrations": "Integrations"
     },
     "forbidden": {
       "title": "Settings are for owners and admins",

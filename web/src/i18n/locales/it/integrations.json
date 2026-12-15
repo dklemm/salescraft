@@ -1,0 +1,69 @@
+{
+  "copy": {
+    "copied": "Copiato",
+    "done": "Copiato negli appunti.",
+    "failed": "Il browser non consente la copia. Seleziona il testo e copialo a mano."
+  },
+  "tokens": {
+    "title": "Token di acquisizione",
+    "description": "Consentono al backend di un’altra app (un modulo di iscrizione, Zapier, uno script) di creare lead in una linea di business con capture.submit.",
+    "new": "Nuovo token di acquisizione",
+    "emptyTitle": "Ancora nessun token di acquisizione",
+    "emptyText": "Creane uno per ogni app che ti invia lead: così potrai revocarlo singolarmente.",
+    "hint": "…{hint}",
+    "never": "Mai",
+    "neverUsed": "Mai",
+    "revoke": "Revoca",
+    "columns": {
+      "name": "Nome",
+      "line": "Linea di business",
+      "token": "Token",
+      "state": "Stato",
+      "expires": "Scade",
+      "lastUsed": "Ultimo utilizzo",
+      "created": "Creato"
+    },
+    "state": {
+      "active": "Attivo",
+      "expired": "Scaduto",
+      "revoked": "Revocato"
+    },
+    "form": {
+      "title": "Nuovo token di acquisizione",
+      "description": "Il token vale solo per capture.submit, nella linea che scegli.",
+      "create": "Crea token",
+      "name": "Nome",
+      "nameHint": "A cosa serve, ad esempio «Modulo di iscrizione del sito».",
+      "line": "Linea di business",
+      "lineHint": "Ogni lead acquisito finisce tra i lead in arrivo di questa linea.",
+      "lineChoose": "Scegli una linea",
+      "allowDeals": "Può aprire trattative invece di lead",
+      "expires": "Ultimo giorno di validità",
+      "expiresHint": "Lascia vuoto per tenerlo attivo finché non lo revochi.",
+      "expiresPast": "Scegli oggi o un giorno successivo."
+    }
+  },
+  "shown": {
+    "title": "{name} è pronto",
+    "description": "Salva subito il token nel backend dell’app che lo userà.",
+    "replayed": "Il token è stato creato, ma questa risposta non lo contiene più. Revocalo e creane uno nuovo.",
+    "warning": "Il token viene mostrato solo adesso. Una volta chiusa questa finestra, non potrai più vederlo.",
+    "token": "Token",
+    "copyToken": "Copia token",
+    "example": "Esempio",
+    "copyExample": "Copia esempio",
+    "exampleText": "Eseguilo da un server, mai dal browser. Invia l’id di ciascun invio del modulo come Idempotency-Key, così un nuovo tentativo non crea un doppione.",
+    "done": "Fatto"
+  },
+  "revoke": {
+    "title": "Revocare {name}?",
+    "text": "Le app che lo usano non potranno più acquisire lead. L’operazione è irreversibile.",
+    "confirm": "Revoca token",
+    "done": "{name} revocato."
+  },
+  "errors": {
+    "lineArchived": "Questa linea di business è archiviata. Scegline un’altra.",
+    "lineGone": "Questa linea di business non esiste più.",
+    "gone": "Questo token non esiste più."
+  }
+}

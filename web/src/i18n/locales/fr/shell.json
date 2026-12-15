@@ -60,7 +60,8 @@
       "products": "Produits",
       "fields": "Champs personnalisés",
       "activityTypes": "Types d’activité",
-      "lostReasons": "Motifs de perte"
+      "lostReasons": "Motifs de perte",
+      "integrations": "Intégrations"
     },
     "forbidden": {
       "title": "Les paramètres sont réservés aux propriétaires et aux administrateurs",

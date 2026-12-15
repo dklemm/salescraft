@@ -60,7 +60,8 @@
       "products": "Prodotti",
       "fields": "Campi personalizzati",
       "activityTypes": "Tipi di attività",
-      "lostReasons": "Motivi di perdita"
+      "lostReasons": "Motivi di perdita",
+      "integrations": "Integrazioni"
     },
     "forbidden": {
       "title": "Le impostazioni sono riservate a proprietari e amministratori",

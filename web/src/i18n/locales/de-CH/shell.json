@@ -60,7 +60,8 @@
       "products": "Produkte",
       "fields": "Eigene Felder",
       "activityTypes": "Aktivitätsarten",
-      "lostReasons": "Verlustgründe"
+      "lostReasons": "Verlustgründe",
+      "integrations": "Integrationen"
     },
     "forbidden": {
       "title": "Die Einstellungen sind Inhabern und Administratoren vorbehalten",

@@ -121,6 +121,20 @@ describe('Dialog', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('stays open on a press outside when asked to keep, and still closes on Esc', async () => {
+    const user = userEvent.setup();
+    renderUi(
+      <Dialog keepOnPressOutside trigger={<Button>Show secret</Button>} title="Your secret">
+        <p>s3cret</p>
+      </Dialog>,
+    );
+    await user.click(screen.getByRole('button', { name: 'Show secret' }));
+    await pressOutside();
+    expect(screen.getByRole('dialog', { name: 'Your secret' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('names its close button in the reader’s language', async () => {
     const user = userEvent.setup();
     renderUi(<Invite />, 'de-CH');

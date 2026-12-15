@@ -60,7 +60,8 @@
       "products": "Tuotteet",
       "fields": "Omat kentät",
       "activityTypes": "Toimenpidetyypit",
-      "lostReasons": "Häviön syyt"
+      "lostReasons": "Häviön syyt",
+      "integrations": "Integraatiot"
     },
     "forbidden": {
       "title": "Asetukset ovat omistajien ja ylläpitäjien käytössä",

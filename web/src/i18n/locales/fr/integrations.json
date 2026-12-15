@@ -1,0 +1,69 @@
+{
+  "copy": {
+    "copied": "Copié",
+    "done": "Copié dans le presse-papiers.",
+    "failed": "Votre navigateur n’autorise pas la copie. Sélectionnez le texte et copiez-le vous-même."
+  },
+  "tokens": {
+    "title": "Jetons de capture",
+    "description": "Ces jetons permettent au back-end d’une autre application (un formulaire d’inscription, Zapier, un script) de créer des prospects dans un pôle d’activité via capture.submit.",
+    "new": "Nouveau jeton de capture",
+    "emptyTitle": "Aucun jeton de capture pour l’instant",
+    "emptyText": "Créez-en un par application qui vous envoie des prospects : vous pourrez ainsi le révoquer séparément.",
+    "hint": "…{hint}",
+    "never": "Jamais",
+    "neverUsed": "Jamais utilisé",
+    "revoke": "Révoquer",
+    "columns": {
+      "name": "Nom",
+      "line": "Pôle d’activité",
+      "token": "Jeton",
+      "state": "État",
+      "expires": "Expire le",
+      "lastUsed": "Dernière utilisation",
+      "created": "Créé le"
+    },
+    "state": {
+      "active": "Actif",
+      "expired": "Expiré",
+      "revoked": "Révoqué"
+    },
+    "form": {
+      "title": "Nouveau jeton de capture",
+      "description": "Ce jeton ne sert qu’à capture.submit, dans le pôle que vous choisissez.",
+      "create": "Créer le jeton",
+      "name": "Nom",
+      "nameHint": "Son usage, par exemple « Formulaire d’inscription du site ».",
+      "line": "Pôle d’activité",
+      "lineHint": "Chaque prospect capturé arrive dans la liste des prospects de ce pôle.",
+      "lineChoose": "Choisissez un pôle",
+      "allowDeals": "Peut créer des affaires au lieu de prospects",
+      "expires": "Dernier jour de validité",
+      "expiresHint": "Laissez vide pour qu’il reste valable jusqu’à sa révocation.",
+      "expiresPast": "Choisissez aujourd’hui ou un jour ultérieur."
+    }
+  },
+  "shown": {
+    "title": "{name} est prêt",
+    "description": "Enregistrez dès maintenant le jeton dans le back-end de l’application appelante.",
+    "replayed": "Le jeton a bien été créé, mais cette réponse ne le contient plus. Révoquez-le et créez-en un nouveau.",
+    "warning": "Le jeton ne s’affiche qu’une seule fois. Une fois cette fenêtre fermée, il ne pourra plus être affiché.",
+    "token": "Jeton",
+    "copyToken": "Copier le jeton",
+    "example": "Exemple",
+    "copyExample": "Copier l’exemple",
+    "exampleText": "Lancez cet appel depuis un serveur, jamais depuis un navigateur. Envoyez l’identifiant propre à chaque envoi de formulaire comme Idempotency-Key, pour qu’une nouvelle tentative ne crée pas de doublon.",
+    "done": "Terminé"
+  },
+  "revoke": {
+    "title": "Révoquer {name} ?",
+    "text": "Les applications qui l’utilisent ne pourront plus capturer de prospects. Cette action est irréversible.",
+    "confirm": "Révoquer le jeton",
+    "done": "{name} a été révoqué."
+  },
+  "errors": {
+    "lineArchived": "Ce pôle d’activité est archivé. Choisissez-en un autre.",
+    "lineGone": "Ce pôle d’activité n’existe plus.",
+    "gone": "Ce jeton n’existe plus."
+  }
+}

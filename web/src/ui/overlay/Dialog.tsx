@@ -27,6 +27,11 @@ interface PanelProps extends OpenStateProps {
 export type DialogProps = PanelProps & {
   /** Width: sm 24 rem, md 32 rem (default), lg 44 rem; never wider than the screen. */
   size?: DialogSize;
+  /**
+   * A press outside leaves it open: for a dialog whose content is lost when it closes (a secret shown
+   * once). Esc, the close button and its own actions still close it.
+   */
+  keepOnPressOutside?: boolean;
 };
 
 export type DrawerProps = PanelProps & {
@@ -34,12 +39,16 @@ export type DrawerProps = PanelProps & {
   side?: DrawerSide;
 };
 
-type SheetProps = PanelProps & { className: string | undefined; kind: 'dialog' | 'drawer' };
+type SheetProps = PanelProps & {
+  className: string | undefined;
+  kind: 'dialog' | 'drawer';
+  keepOnPressOutside?: boolean | undefined;
+};
 
 /**
  * A modal panel (Radix Dialog): the focus moves in, stays in (Tab wraps) and returns to what opened it;
  * Esc, the close button and a click outside close it (without a trigger, the focus returns to what had
- * it when the dialog opened); the page behind is inert and does not scroll.
+ * it when the dialog opened), unless `keepOnPressOutside`; the page behind is inert and does not scroll.
  */
 function Sheet({
   open,
@@ -52,6 +61,7 @@ function Sheet({
   footer,
   className,
   kind,
+  keepOnPressOutside = false,
 }: SheetProps) {
   const { t } = useTranslation('common');
   const returnFocus = useReturnFocus(trigger);
@@ -69,6 +79,11 @@ function Sheet({
           // Modal (WAI-ARIA dialog pattern); Radix also hides the rest of the page from screen readers.
           aria-modal="true"
           {...returnFocus}
+          {...(keepOnPressOutside && {
+            onInteractOutside: (e: Event) => {
+              e.preventDefault();
+            },
+          })}
           // Without a description nothing describes the dialog (Radix's documented opt-out).
           {...(description === undefined && { 'aria-describedby': undefined })}
         >

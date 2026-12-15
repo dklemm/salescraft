@@ -1,0 +1,69 @@
+{
+  "copy": {
+    "copied": "Gekopieerd",
+    "done": "Gekopieerd naar het klembord.",
+    "failed": "Je browser staat kopiëren niet toe. Selecteer de tekst en kopieer hem zelf."
+  },
+  "tokens": {
+    "title": "Capturetokens",
+    "description": "Hiermee kan de backend van een andere app (een aanmeldformulier, Zapier, een script) via capture.submit leads aanmaken in één bedrijfsonderdeel.",
+    "new": "Nieuw capturetoken",
+    "emptyTitle": "Nog geen capturetokens",
+    "emptyText": "Maak er een aan voor elke app die je leads stuurt, dan kun je het los intrekken.",
+    "hint": "…{hint}",
+    "never": "Onbeperkt",
+    "neverUsed": "Nooit",
+    "revoke": "Intrekken",
+    "columns": {
+      "name": "Naam",
+      "line": "Bedrijfsonderdeel",
+      "token": "Token",
+      "state": "Status",
+      "expires": "Geldig tot",
+      "lastUsed": "Laatst gebruikt",
+      "created": "Aangemaakt"
+    },
+    "state": {
+      "active": "Actief",
+      "expired": "Verlopen",
+      "revoked": "Ingetrokken"
+    },
+    "form": {
+      "title": "Nieuw capturetoken",
+      "description": "Het token werkt alleen voor capture.submit, in het onderdeel dat je kiest.",
+      "create": "Token aanmaken",
+      "name": "Naam",
+      "nameHint": "Waarvoor het dient, bijvoorbeeld Aanmeldformulier website.",
+      "line": "Bedrijfsonderdeel",
+      "lineHint": "Elke lead die het vastlegt, komt in de inbox van dit onderdeel.",
+      "lineChoose": "Kies een onderdeel",
+      "allowDeals": "Mag verkoopkansen openen in plaats van leads",
+      "expires": "Laatste geldige dag",
+      "expiresHint": "Laat leeg als het moet blijven werken tot je het intrekt.",
+      "expiresPast": "Kies vandaag of een latere dag."
+    }
+  },
+  "shown": {
+    "title": "{name} staat klaar",
+    "description": "Sla het token nu op in de backend van de app die het gaat gebruiken.",
+    "replayed": "Het token is aangemaakt, maar dit antwoord bevat het niet meer. Trek het in en maak een nieuw aan.",
+    "warning": "Je ziet het token alleen nu. Zodra je dit venster sluit, kan het niet meer worden getoond.",
+    "token": "Token",
+    "copyToken": "Token kopiëren",
+    "example": "Voorbeeld",
+    "copyExample": "Voorbeeld kopiëren",
+    "exampleText": "Roep het aan vanaf een server, nooit vanuit een browser. Stuur de eigen id van elke formulierinzending mee als Idempotency-Key, zodat een nieuwe poging niets dubbel vastlegt.",
+    "done": "Klaar"
+  },
+  "revoke": {
+    "title": "{name} intrekken?",
+    "text": "Apps die het gebruiken, kunnen geen leads meer vastleggen. Dit kun je niet ongedaan maken.",
+    "confirm": "Token intrekken",
+    "done": "{name} is ingetrokken."
+  },
+  "errors": {
+    "lineArchived": "Dat bedrijfsonderdeel is gearchiveerd. Kies een ander.",
+    "lineGone": "Dat bedrijfsonderdeel bestaat niet meer.",
+    "gone": "Dat token bestaat niet meer."
+  }
+}

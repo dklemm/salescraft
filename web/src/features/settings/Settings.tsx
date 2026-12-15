@@ -9,7 +9,10 @@ import { EmptyState, PageHeader } from '../../ui/data';
 import { mayConfigure } from '../../ui/people';
 import styles from './Settings.module.css';
 
-/** The settings sections, in order, each a page of its own (docs/SPEC.md R-5.1.8). */
+/**
+ * The settings sections, in order, each a page of its own (docs/SPEC.md R-5.1.8); Integrations' page is
+ * its feature's own (features/integrations, R-5.1.19).
+ */
 export const SECTIONS = [
   { path: '/settings/lines', label: 'settings.nav.lines' },
   { path: '/settings/pipelines', label: 'settings.nav.pipelines' },
@@ -17,6 +20,7 @@ export const SECTIONS = [
   { path: '/settings/fields', label: 'settings.nav.fields' },
   { path: '/settings/activity-types', label: 'settings.nav.activityTypes' },
   { path: '/settings/lost-reasons', label: 'settings.nav.lostReasons' },
+  { path: '/settings/integrations', label: 'settings.nav.integrations' },
 ] as const;
 
 /**

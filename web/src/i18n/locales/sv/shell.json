@@ -60,7 +60,8 @@
       "products": "Produkter",
       "fields": "Egna fält",
       "activityTypes": "Aktivitetstyper",
-      "lostReasons": "Förlustorsaker"
+      "lostReasons": "Förlustorsaker",
+      "integrations": "Integrationer"
     },
     "forbidden": {
       "title": "Inställningarna är till för ägare och administratörer",

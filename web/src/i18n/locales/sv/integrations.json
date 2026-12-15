@@ -1,0 +1,69 @@
+{
+  "copy": {
+    "copied": "Kopierat",
+    "done": "Kopierat till urklipp.",
+    "failed": "Webbläsaren tillåter inte kopiering. Markera texten och kopiera den själv."
+  },
+  "tokens": {
+    "title": "Insamlingstokens",
+    "description": "Låter en annan apps backend (ett registreringsformulär, Zapier, ett skript) lägga till leads i ett affärsområde med capture.submit.",
+    "new": "Ny insamlingstoken",
+    "emptyTitle": "Inga insamlingstokens än",
+    "emptyText": "Skapa en för varje app som skickar leads till dig, så kan du återkalla den för sig.",
+    "hint": "…{hint}",
+    "never": "Tills vidare",
+    "neverUsed": "Aldrig",
+    "revoke": "Återkalla",
+    "columns": {
+      "name": "Namn",
+      "line": "Affärsområde",
+      "token": "Token",
+      "state": "Status",
+      "expires": "Gäller till",
+      "lastUsed": "Senast använd",
+      "created": "Skapad"
+    },
+    "state": {
+      "active": "Aktiv",
+      "expired": "Har gått ut",
+      "revoked": "Återkallad"
+    },
+    "form": {
+      "title": "Ny insamlingstoken",
+      "description": "Token fungerar bara för capture.submit, i det område du väljer.",
+      "create": "Skapa token",
+      "name": "Namn",
+      "nameHint": "Vad den används till, till exempel Registreringsformulär på webben.",
+      "line": "Affärsområde",
+      "lineHint": "Alla leads den samlar in hamnar i det här områdets inkorg.",
+      "lineChoose": "Välj ett område",
+      "allowDeals": "Får skapa affärer i stället för leads",
+      "expires": "Sista giltighetsdag",
+      "expiresHint": "Lämna tomt så gäller den tills du återkallar den.",
+      "expiresPast": "Välj i dag eller en senare dag."
+    }
+  },
+  "shown": {
+    "title": "{name} är klar",
+    "description": "Spara token i den anropande appens backend nu.",
+    "replayed": "Token skapades, men det här svaret innehåller den inte längre. Återkalla den och skapa en ny.",
+    "warning": "Det här är enda gången token visas. När du har stängt rutan går den inte att visa igen.",
+    "token": "Token",
+    "copyToken": "Kopiera token",
+    "example": "Exempel",
+    "copyExample": "Kopiera exempel",
+    "exampleText": "Kör anropet från en server, aldrig från en webbläsare. Skicka varje formulärinskickning med sitt eget id som Idempotency-Key, så att ett nytt försök inte samlar in den två gånger.",
+    "done": "Klar"
+  },
+  "revoke": {
+    "title": "Återkalla {name}?",
+    "text": "Appar som använder den kan inte längre samla in leads. Det går inte att ångra.",
+    "confirm": "Återkalla token",
+    "done": "{name} har återkallats."
+  },
+  "errors": {
+    "lineArchived": "Affärsområdet är arkiverat. Välj ett annat.",
+    "lineGone": "Affärsområdet finns inte längre.",
+    "gone": "Token finns inte längre."
+  }
+}

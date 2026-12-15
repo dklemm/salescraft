@@ -1823,10 +1823,11 @@ Modelled on Pipedrive:
   part of the built app passes Vite's 500 kB chunk-size warning
   (`web/src/app/bundle.test.ts`).
 - **R-5.1.8** Settings (`/settings`, which opens `/settings/lines`): owners and admins configure the
-  workspace on six pages, each its own path with a section list beside it (assumed 2026-12-15, not
+  workspace on seven pages, each its own path with a section list beside it (assumed 2026-12-15, not
   confirmed; docs/assumptions/crm-core.md#a114): business lines (`/settings/lines`), pipelines (`/settings/pipelines`), products
   (`/settings/products`), custom fields (`/settings/fields`), activity types
-  (`/settings/activity-types`) and lost reasons (`/settings/lost-reasons`). A member sees "Settings are
+  (`/settings/activity-types`), lost reasons (`/settings/lost-reasons`) and integrations
+  (`/settings/integrations`, R-5.1.19). A member sees "Settings are
   for owners and admins" instead (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a106); the server refuses their commands
   anyway (R-2.2).
   - Business lines: a table (name, colour as its swatch beside its name, default currency, "Archived"),
@@ -2072,6 +2073,37 @@ Modelled on Pipedrive:
   - The navigation's Leads carries the number of new leads in the line the switcher shows (every line
     under "All lines"), none at 0 or when the counts cannot be read; screen readers hear "Leads, 3 new"
     (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a60).
+- **R-5.1.19** Settings › Integrations (`/settings/integrations`, `web/src/features/integrations/`; a
+  page of R-5.1.8, so for owners and admins): how other apps reach the workspace. Capture tokens
+  (R-3.9.1), named "capture tokens" in each language as its catalogue says (assumed 2026-12-15, not
+  confirmed; docs/assumptions/inbound.md#a86):
+  - A table of every token, revoked and expired ones too, in the server's order: its name, its line,
+    its last 4 characters ("…k3Qa"), its status (Active, Expired from its expiry on, Revoked), the last
+    day it works or "Never", when it was last used or "Never", and the day it was created. A token in
+    use offers "Revoke" in its row's menu; a revoked one offers nothing. Renaming a token and narrowing
+    the table to a line are not offered yet (assumed 2026-12-15, not confirmed;
+    docs/assumptions/inbound.md#a85).
+  - "New capture token" asks for a name (1–100), the line (a line in use; the only one when there is one),
+    whether it may open deals instead of leads (unticked) and, optionally, the last day it works, typed as
+    year-month-day: today or later, on the reader's clock; the token then works until the start of the
+    next day there, sent as `expiresAt` (assumed 2026-12-15, not confirmed;
+    docs/assumptions/inbound.md#a83). A day that is not real, or is past, is said at the field and
+    nothing is sent. One `capture_token.create`.
+  - The new token is then shown this once, in a dialog (assumed 2026-12-15, not confirmed;
+    docs/assumptions/inbound.md#a82): the warning that it is shown only now, the token in a read-only
+    field with "Copy token", and a ready `curl` call of `capture.submit` with it, into its line, on the
+    workspace's own address (a person with an email and a name, a UTM source and a page URL, and an
+    `Idempotency-Key`), with "Copy example" and the advice to run it from a server and send each form
+    submission's id as the key (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a84).
+    A copy says "Copied" on its button and to screen readers; a browser that refuses says to copy by
+    hand. Closed, the token is gone from the page; an answer without the token (a replay) says to revoke
+    it and create another.
+  - "Revoke" asks first ("Apps using it can no longer capture leads. This can't be undone."), then
+    one `capture_token.revoke`, confirmed in a toast.
+  - Tests: `web/src/features/integrations/CaptureTokens.test.tsx`,
+    `web/src/features/integrations/api.property.test.ts` (the last day and the expiry round-trip on the
+    reader's clock), and the journey `web/e2e/capture.spec.ts`, which captures a lead with the token from
+    the copy field.
 
 ### 5.2 Languages and formats
 
