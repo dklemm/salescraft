@@ -55,6 +55,14 @@
       "shortcuts": "Kortkommandon",
       "shortcutsHint": "De fungerar överallt på sidan, utom när du skriver i ett fält eller har en dialogruta eller meny öppen. ⌘K / Ctrl+K fungerar även i ett fält.",
       "then": "sedan"
+    },
+    "charts": {
+      "showTable": "Visa som tabell",
+      "showChart": "Visa som diagram",
+      "legend": "Teckenförklaring",
+      "value": "{series}: {value}",
+      "item": "{label}: {values}",
+      "ofTotal": "{numerator} av {denominator}"
     }
   },
   "records": {

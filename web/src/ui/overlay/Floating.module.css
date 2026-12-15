@@ -120,6 +120,14 @@
   animation: appear var(--duration-1) var(--ease-out);
 }
 
+/* A tooltip on the raised surface instead of the inverted one: for content whose own colours (a chart's
+   series swatches) are checked against the page's surfaces and would vanish on the inverted one. */
+.tooltipRaised {
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+  color: var(--fg);
+}
+
 @keyframes appear {
   from {
     opacity: 0;

@@ -55,6 +55,14 @@
       "shortcuts": "Atajos de teclado",
       "shortcutsHint": "Funcionan en toda la página, salvo mientras escribes en un campo o mientras haya un cuadro de diálogo o un menú abierto. ⌘K / Ctrl+K funciona también dentro de un campo.",
       "then": "y luego"
+    },
+    "charts": {
+      "showTable": "Ver como tabla",
+      "showChart": "Ver como gráfico",
+      "legend": "Leyenda",
+      "value": "{series}: {value}",
+      "item": "{label}: {values}",
+      "ofTotal": "{numerator} de {denominator}"
     }
   },
   "records": {

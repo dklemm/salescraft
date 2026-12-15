@@ -74,4 +74,22 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] A limit in days (e.g. 1,826)
   - [ ] Other:
 
+- [ ] **A11. What role does the chart's SVG take: a group named by the caption, or role="img" as the proposal says?** — built (task reports/05 · web/src/ui/charts/BarList.tsx, ColumnChart.tsx; docs/SPEC.md R-5.1.17 (marker #a11))
+  Screen readers hide everything inside role="img", so the bars the proposal makes focusable and named by their values would not be exposed. A group keeps both.
+  - [x] A group (role="group") named by the caption; each bar or column is its own named element (role="img", or role="button" when it can be selected) _(recommended, built)_
+  - [ ] role="img" on the whole chart, labelled by the caption (the proposal's wording)
+  - [ ] Other:
+
+- [ ] **A12. How does the keyboard reach a chart's bars: one tab stop per chart with arrow keys between bars, or every bar its own tab stop?** — built (task reports/05 · web/src/ui/charts/behaviour.tsx (useRovingFocus); docs/SPEC.md R-5.1.17 (marker #a12))
+  A weekly forecast has 13 to 52 columns. As separate tab stops they would make tabbing past a chart slow. The proposal only says every bar is focusable.
+  - [x] One tab stop per chart (roving tabindex); Arrow keys move between bars, Home and End go to the first and last, Enter or Space select _(recommended, built)_
+  - [ ] Every bar and column is a tab stop
+  - [ ] Other:
+
+- [ ] **A13. Which four chart colours, and how is the lighter bar behind drawn?** — built (task reports/05 · web/src/ui/charts/charts.module.css (.chart1-.chart4, .outline); docs/SPEC.md R-5.1.17 (marker #a13))
+  The proposal says the colours are built from the accent and greys and checked at 3:1. It does not name them. A reduced-opacity fill would fail 3:1, so the pale fill gets an outline that passes.
+  - [x] indigo (accent-9); deep indigo, light indigo in dark (accent-12/11); grey (gray-10/9); amber (amber-11/9). The bar behind is a pale fill (--bg-hover) with an outline in its colour _(recommended, built)_
+  - [ ] Other accent and grey steps, or line colours, with the bar behind drawn in a reduced-opacity solid
+  - [ ] Other:
+
 ## Settled

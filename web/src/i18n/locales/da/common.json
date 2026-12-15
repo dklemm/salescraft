@@ -55,6 +55,14 @@
       "shortcuts": "Tastaturgenveje",
       "shortcutsHint": "De virker overalt på siden, undtagen når du skriver i et felt eller har en dialogboks eller menu åben. ⌘K / Ctrl+K virker også i et felt.",
       "then": "derefter"
+    },
+    "charts": {
+      "showTable": "Vis som tabel",
+      "showChart": "Vis som diagram",
+      "legend": "Signaturforklaring",
+      "value": "{series}: {value}",
+      "item": "{label}: {values}",
+      "ofTotal": "{numerator} af {denominator}"
     }
   },
   "records": {

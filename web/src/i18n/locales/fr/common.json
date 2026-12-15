@@ -55,6 +55,14 @@
       "shortcuts": "Raccourcis clavier",
       "shortcutsHint": "Ils fonctionnent partout sur la page, sauf pendant la saisie dans un champ ou tant qu’une boîte de dialogue ou un menu est ouvert. ⌘K / Ctrl+K fonctionne aussi dans un champ.",
       "then": "puis"
+    },
+    "charts": {
+      "showTable": "Afficher en tableau",
+      "showChart": "Afficher en graphique",
+      "legend": "Légende",
+      "value": "{series} : {value}",
+      "item": "{label} : {values}",
+      "ofTotal": "{numerator} sur {denominator}"
     }
   },
   "records": {

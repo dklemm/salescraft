@@ -55,6 +55,14 @@
       "shortcuts": "Hurtigtaster",
       "shortcutsHint": "De virker overalt på siden, unntatt når du skriver i et felt eller har en dialogboks eller meny åpen. ⌘K / Ctrl+K virker også i et felt.",
       "then": "deretter"
+    },
+    "charts": {
+      "showTable": "Vis som tabell",
+      "showChart": "Vis som diagram",
+      "legend": "Tegnforklaring",
+      "value": "{series}: {value}",
+      "item": "{label}: {values}",
+      "ofTotal": "{numerator} av {denominator}"
     }
   },
   "records": {

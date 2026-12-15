@@ -55,6 +55,14 @@
       "shortcuts": "Tastenkürzel",
       "shortcutsHint": "Sie funktionieren überall auf der Seite – ausser während Sie in ein Feld tippen oder solange ein Dialog oder Menü offen ist. ⌘K / Ctrl+K klappt auch in einem Feld.",
       "then": "dann"
+    },
+    "charts": {
+      "showTable": "Als Tabelle anzeigen",
+      "showChart": "Als Diagramm anzeigen",
+      "legend": "Legende",
+      "value": "{series}: {value}",
+      "item": "{label}: {values}",
+      "ofTotal": "{numerator} von {denominator}"
     }
   },
   "records": {

@@ -55,6 +55,14 @@
       "shortcuts": "Pikanäppäimet",
       "shortcutsHint": "Ne toimivat kaikkialla sivulla paitsi silloin, kun kirjoitat kenttään tai kun valintaikkuna tai valikko on auki. ⌘K / Ctrl+K toimii myös kentässä.",
       "then": "ja sitten"
+    },
+    "charts": {
+      "showTable": "Näytä taulukkona",
+      "showChart": "Näytä kaaviona",
+      "legend": "Selite",
+      "value": "{series}: {value}",
+      "item": "{label}: {values}",
+      "ofTotal": "{numerator}/{denominator}"
     }
   },
   "records": {

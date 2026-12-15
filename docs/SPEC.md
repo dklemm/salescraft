@@ -1847,6 +1847,36 @@ Modelled on Pipedrive:
     members to ask one (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a150). "New activity" takes the composer's fields
     (R-5.1.11) and a person, an organisation or both, at least one (R-3.7.2); an activity of a deal is
     added on the deal's page (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a151).
+- **R-5.1.17** Charts (`web/src/ui/charts/`, the design system's; the reports use them): hand-rolled SVG
+  on the tokens, no chart library.
+  - `ChartFrame` is a `<figure>` named by its caption, with a legend (each series' swatch and name) and
+    a "Show as table" button that puts the same data in a table (`Table`, ui/data) in the chart's place,
+    and "Show as chart" back (WCAG 1.1.1). The chart inside is a group named by the caption (assumed
+    2026-12-15, not confirmed; docs/assumptions/reports.md#a11).
+  - `BarList`: a row per datum, its name and value above a horizontal bar, an optional lighter bar
+    behind it (the pipeline's total behind its weighted value) and a note under it (the conversion to
+    the next stage); the longest bar spans the width. `ColumnChart`: columns per bucket, stacked or
+    grouped, on a y axis of "nice" ticks (at most six, from 0 to cover the largest column, steps of 1,
+    2 or 5 × 10ⁿ; whole numbers for counts; compact numbers in the reader's locale); below 32 px per
+    column it keeps its width and scrolls sideways, and bucket labels that would collide are thinned
+    out. `StatTile`: one figure under its label, with "<numerator> of <denominator>" where it has them.
+    Values below 0 or not numbers are drawn as 0: no bar is negative or leaves the plot
+    (`web/src/ui/charts/scale.test.ts`).
+  - Every bar or column is named by its values ("Qualified: Weighted: €4,000, Total: €40,000") and
+    shows them in a tooltip on hover and on keyboard focus, which stays while hovered and closes on
+    Escape (WCAG 1.4.13). A chart's bars are one tab stop: the arrow keys move between them, Home and
+    End to the first and last (assumed 2026-12-15, not confirmed; docs/assumptions/reports.md#a12).
+    Where a figure opens the deals behind it, its bar, column or tile is a button (a click, Enter or
+    Space).
+  - Series differ by fill as well as colour (WCAG 1.4.1): solid, hatched (diagonal stripes, outlined:
+    weighted values, lost deals) or outlined (a pale fill with an outline: the lighter bar behind).
+    Four chart colours, `.chart1` … `.chart4` in `web/src/ui/charts/charts.module.css`, built from the
+    tokens (indigo, deep indigo, grey, amber; assumed 2026-12-15, not confirmed;
+    docs/assumptions/reports.md#a13), each at least 3:1 against the page's backgrounds and the outlined
+    fill in light and dark (WCAG 1.4.11; `web/src/ui/charts/colours.test.ts`); the chart tooltip is
+    therefore drawn on the raised surface, not the inverted one of other tooltips, so its swatches keep
+    that contrast. No inline styles: sizes
+    come from the `viewBox`, kept to the measured width; no animation under reduced motion.
 
 ### 5.2 Languages and formats
 

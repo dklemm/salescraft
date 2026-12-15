@@ -55,6 +55,14 @@
       "shortcuts": "Sneltoetsen",
       "shortcutsHint": "Ze werken overal op de pagina, behalve terwijl je in een veld typt of zolang er een dialoogvenster of menu openstaat. ⌘K / Ctrl+K werkt ook in een veld.",
       "then": "dan"
+    },
+    "charts": {
+      "showTable": "Als tabel tonen",
+      "showChart": "Als grafiek tonen",
+      "legend": "Legenda",
+      "value": "{series}: {value}",
+      "item": "{label}: {values}",
+      "ofTotal": "{numerator} van {denominator}"
     }
   },
   "records": {

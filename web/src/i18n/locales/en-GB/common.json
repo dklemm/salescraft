@@ -55,6 +55,14 @@
       "shortcuts": "Keyboard shortcuts",
       "shortcutsHint": "They work anywhere on the page, except while you're typing in a field or while a dialog or menu is open. ⌘K / Ctrl+K also works in a field.",
       "then": "then"
+    },
+    "charts": {
+      "showTable": "Show as table",
+      "showChart": "Show as chart",
+      "legend": "Legend",
+      "value": "{series}: {value}",
+      "item": "{label}: {values}",
+      "ofTotal": "{numerator} of {denominator}"
     }
   },
   "records": {

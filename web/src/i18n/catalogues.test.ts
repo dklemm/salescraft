@@ -95,6 +95,8 @@ const sameAsEnglish: Record<string, string> = {
   'nb/deals:people.person': 'the word is "Person" in this language too',
   'da/deals:people.person': 'the word is "Person" in this language too',
   'search:palette.closedDeal': 'placeholders and signs only',
+  'common:ui.charts.value': 'placeholders and signs only; French spaces the colon',
+  'common:ui.charts.item': 'placeholders and signs only; French spaces the colon',
   'search:quickAdd.pipeline.option': 'placeholders and signs only',
   'de-DE/search:quickAdd.pipeline.label': 'German says "Pipeline", as the settings do ("Neue Pipeline")',
   'de-CH/search:quickAdd.pipeline.label': 'German says "Pipeline", as the settings do ("Neue Pipeline")',

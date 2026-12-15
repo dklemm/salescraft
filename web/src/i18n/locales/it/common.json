@@ -55,6 +55,14 @@
       "shortcuts": "Scorciatoie da tastiera",
       "shortcutsHint": "Funzionano ovunque nella pagina, tranne mentre scrivi in un campo o finché è aperta una finestra di dialogo o un menu. ⌘K / Ctrl+K funziona anche dentro un campo.",
       "then": "poi"
+    },
+    "charts": {
+      "showTable": "Mostra come tabella",
+      "showChart": "Mostra come grafico",
+      "legend": "Legenda",
+      "value": "{series}: {value}",
+      "item": "{label}: {values}",
+      "ofTotal": "{numerator} su {denominator}"
     }
   },
   "records": {
