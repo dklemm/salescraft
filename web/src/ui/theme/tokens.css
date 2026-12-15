@@ -187,11 +187,14 @@
   --control-height: 32px;
   --row-height: 36px;
 
-  /* Layers. */
+  /*
+   * Layers, bottom to top. Popovers, menus and select lists open from inside dialogs and drawers too,
+   * so they sit above the modal layer; toasts and tooltips stay above everything.
+   */
   --z-base: 0;
   --z-sticky: 10;
-  --z-overlay: 100;
-  --z-modal: 200;
+  --z-modal: 100;
+  --z-popover: 200;
   --z-toast: 300;
   --z-tooltip: 400;
 }

@@ -90,7 +90,7 @@ describe('App', () => {
     s.on('POST /v1/commands/user.set_locale', json(200, { ...me().user, locale: 'fr' }));
     open('/', s);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Account menu' }));
+    await user.click(await screen.findByRole('button', { name: /, account menu$/ }));
     // By keyboard: jsdom has no layout for the pointer's path into the submenu.
     const language = await screen.findByRole('menuitem', { name: 'Language' });
     act(() => {
@@ -114,7 +114,7 @@ describe('App', () => {
     s.on('POST /v1/auth/logout', json(204));
     open('/', s);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Account menu' }));
+    await user.click(await screen.findByRole('button', { name: /, account menu$/ }));
     s.on('GET /v1/auth/me', problem(401, 'unauthenticated'));
     await user.click(await screen.findByRole('menuitem', { name: 'Sign out' }));
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
@@ -124,20 +124,20 @@ describe('App', () => {
   it('switches the business line from the lines the person may see', async () => {
     open('/', signedIn());
     const user = userEvent.setup();
-    const switcher = await screen.findByRole('button', { name: 'Business line' });
+    const switcher = await screen.findByRole('button', { name: /, business line$/ });
     expect(switcher).toHaveTextContent('All lines');
     await user.click(switcher);
     const items = await screen.findAllByRole('menuitemradio');
     expect(items.map((i) => i.textContent)).toEqual(['All lines', 'Consulting', 'Product X']);
     await user.click(screen.getByRole('menuitemradio', { name: 'Product X' }));
-    expect(await screen.findByRole('button', { name: 'Business line' })).toHaveTextContent('Product X');
+    expect(await screen.findByRole('button', { name: /, business line$/ })).toHaveTextContent('Product X');
   });
 
   it('says so when there are no business lines yet', async () => {
     const s = signedIn();
     s.on('GET /v1/business-lines', json(200, { businessLines: [] }));
     open('/', s);
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Business line' }));
+    await userEvent.setup().click(await screen.findByRole('button', { name: /, business line$/ }));
     expect(await screen.findByRole('menuitem', { name: 'No business lines yet' })).toHaveAttribute(
       'aria-disabled',
       'true',
@@ -188,7 +188,7 @@ describe('App', () => {
     s.on('POST /v1/commands/user.set_locale', problem(500, 'internal'));
     open('/', s);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Account menu' }));
+    await user.click(await screen.findByRole('button', { name: /, account menu$/ }));
     const language = await screen.findByRole('menuitem', { name: 'Language' });
     act(() => {
       language.focus();
@@ -209,7 +209,7 @@ describe('App', () => {
     s.on('POST /v1/auth/logout', problem(500, 'internal', { traceId: 't-9' }));
     open('/', s);
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Account menu' }));
+    await user.click(await screen.findByRole('button', { name: /, account menu$/ }));
     await user.click(await screen.findByRole('menuitem', { name: 'Sign out' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('Reference: t-9');
     expect(window.location.pathname).toBe('/');

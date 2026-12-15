@@ -100,6 +100,18 @@
   gap: inherit;
 }
 
+/*
+ * A full-width button's content takes the button's width and may shrink below its text, so a part of
+ * it can take the rest (flex: 1) and cut its text short with an ellipsis (min-width: 0) while what
+ * follows stays inside the button (the sidebar's search and its Ctrl K keys). It keeps the button's
+ * alignment.
+ */
+.fullWidth .content {
+  flex: 1;
+  min-width: 0;
+  justify-content: inherit;
+}
+
 .loading .content {
   /* Not visibility: hidden, which takes the label out of the button's accessible name in browsers. */
   opacity: 0;

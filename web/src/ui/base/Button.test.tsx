@@ -81,6 +81,22 @@ describe('Button', () => {
     expect(rule.replace(/\/\*[\s\S]*?\*\//g, '')).not.toMatch(/visibility|display/);
   });
 
+  // Found by web/e2e (the sidebar's search button): in a full-width button the content kept the width
+  // of its text, so the Ctrl K keys after a shrinking label ran past the button's right edge. jsdom
+  // does not lay out, so the rule is pinned on the stylesheet.
+  it("lets a full-width button's content fill it and shrink, keeping its alignment", () => {
+    const rule = (/\.fullWidth \.content\s*\{([^}]*)\}/.exec(buttonCss)?.[1] ?? '').replace(
+      /\/\*[\s\S]*?\*\//g,
+      '',
+    );
+    expect(rule).toMatch(/(^|;)\s*flex:\s*1\s*;/);
+    expect(rule).toMatch(/min-width:\s*0\s*;/);
+    expect(rule).toMatch(/justify-content:\s*inherit\s*;/);
+    render(<Button fullWidth>Search</Button>);
+    const content = screen.getByRole('button', { name: 'Search' }).firstElementChild;
+    expect(content?.className).toMatch(/content/);
+  });
+
   it('is not busy when not loading, and honours disabled', async () => {
     const user = userEvent.setup();
     const onClick = vi.fn();

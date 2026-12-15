@@ -398,8 +398,9 @@ var (
 )
 
 // writeError answers err: an expected outcome (*command.Error, a request the adapter cannot read, an
-// input that fails its schema) as its problem, quietly; anything else as 500, logged once at error
-// level as msg with the attributes given. A refusal by the input's own rules is reported at the body.
+// input that fails its schema) as its problem, quietly; a request its client abandoned with 499 and a
+// debug record; anything else as 500, logged once at error level as msg with the attributes given. A
+// refusal by the input's own rules is reported at the body.
 func writeError(w http.ResponseWriter, r *http.Request, logger *slog.Logger, msg string, err error, attrs ...any) {
 	writeErrorFor(w, r, commandInputRefusal, logger, msg, err, attrs...)
 }
@@ -433,6 +434,25 @@ func writeErrorFor(w http.ResponseWriter, r *http.Request, at inputRefusal, logg
 		writeProblem(w, http.StatusUnprocessableEntity, ValidationProblem{Problem: p, Errors: e.errs})
 		return
 	}
+	if clientGone(r, err) {
+		// An expected outcome, not a failure: the client stopped waiting (a page left, a fetch aborted)
+		// and the work was cancelled with its request. Nobody reads the answer; the status is for the
+		// request's trace, metrics and access log.
+		logger.DebugContext(r.Context(), "request abandoned by the client", append(attrs, "error", err.Error())...)
+		w.WriteHeader(StatusClientClosedRequest)
+		return
+	}
 	logger.ErrorContext(r.Context(), msg, append(attrs, "error", err.Error())...)
 	WriteProblem(w, r, http.StatusInternalServerError, "internal", "")
+}
+
+// StatusClientClosedRequest is the status recorded for a request its client abandoned before the
+// answer (nginx's 499; HTTP has none): an expected outcome, not a failure of the server.
+const StatusClientClosedRequest = 499
+
+// clientGone reports whether err is the request's own cancellation: the client closed the connection
+// (or abandoned the HTTP/2 stream), so the request's context was cancelled and the work with it. A
+// cancellation while the request is still wanted, or a deadline, is a real failure.
+func clientGone(r *http.Request, err error) bool {
+	return errors.Is(err, context.Canceled) && errors.Is(r.Context().Err(), context.Canceled)
 }

@@ -26,12 +26,12 @@ At the end: `make check`, `make smoke`, `make e2e`, local preview on 8081 with `
 
 ## In progress
 
-- Build loop wf_58b79c28-400 running, design-system/11 being built (committed: crm-core/01–11, 13, 14,
-  design-system/01–10). If the session
-  died: `discipline tasks list`, inspect uncommitted changes, relaunch `/discipline:build-loop`. Recurring
-  stops and fixes: commit refused for an unreviewed unit -> retry the commit, else rerun the review on it;
-  review fixers touching files outside the task -> widen the task's owns; `tasks built --strict` sees files
-  from other commits -> move the task's base to HEAD; bare spec markers -> link them.
+- design-system/12 (e2e journeys): the 4 defects its journeys found + Ctrl K overflow fixed with regression
+  tests (z-index layers, shell button names, inertOutside for modal menus, 499 for abandoned requests +
+  decision, full-width button content); e2e selectors patched; baselines remade; `make e2e` 144 passed;
+  `tasks built --strict` ok (owns + web/src/app/). Review loop wf_2cd043ec-329 on 7 units; then `make
+  check`, `make e2e`, `discipline build commit design-system/12`, relaunch the build loop.
+  Committed: crm-core/01–14 except 12, design-system/01–11.
 
 ## Goal of this branch
 

@@ -1,11 +1,12 @@
 {
   "lineSwitcher": {
     "label": "Liiketoiminta-alue",
+    "button": "{line}, liiketoiminta-alue",
     "all": "Kaikki alueet",
     "none": "Ei vielä liiketoiminta-alueita"
   },
   "userMenu": {
-    "label": "Tilivalikko",
+    "button": "{name}, tilivalikko",
     "language": "Kieli",
     "theme": "Teema",
     "logout": "Kirjaudu ulos"

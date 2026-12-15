@@ -239,7 +239,7 @@ describe('tokens.css', () => {
     for (const n of twelve) expect(tokens.get(`--space-${String(n)}`)).toBe(`${String(4 * n)}px`);
   });
 
-  it('has the type scale, radii, shadows, motion, focus, density and layers', () => {
+  it('has the type scale, radii, shadows, motion, focus and density', () => {
     expect(['12px', '13px', '14px', '16px', '20px', '24px', '30px']).toEqual(
       ['xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl'].map((s) => tokens.get(`--text-${s}`)),
     );
@@ -252,11 +252,6 @@ describe('tokens.css', () => {
     expect(tokens.get('--focus-ring-width')).toBe('2px');
     expect(tokens.get('--control-height')).toBe('32px');
     expect(tokens.get('--row-height')).toBe('36px');
-    const layers = ['base', 'sticky', 'overlay', 'modal', 'toast', 'tooltip'].map((l) =>
-      Number(tokens.get(`--z-${l}`)),
-    );
-    expect(layers).toEqual([...layers].sort((a, b) => a - b));
-    expect(new Set(layers).size).toBe(layers.length);
   });
 
   it('follows the system unless data-theme pins a scheme', () => {
@@ -314,5 +309,52 @@ describe('the token parser', () => {
   it('reads only the first :root block', () => {
     const tokens = parseTokens(':root { --a: 1px; } @media (pointer: coarse) { :root { --a: 2px; } }');
     expect(tokens.get('--a')).toBe('1px');
+  });
+});
+
+// The layers (found by web/e2e: a Select's options and a Menu opened inside a Dialog or Drawer showed
+// behind it). Floating content can be opened from inside a modal, so its layer is above the modal's;
+// toasts and tooltips stay above both.
+describe('layers', () => {
+  const tokens = parseTokens(tokensCss);
+  const layer = (name: string): number => {
+    const value = tokens.get(name);
+    if (value === undefined) throw new Error(`${name} is not declared`);
+    return Number(value);
+  };
+  const sheets = import.meta.glob<string>('/src/**/*.css', {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  });
+  /** The layer tokens a stylesheet's rule for the class reads in its z-index. */
+  const zIndexOf = (path: string, className: string): string[] => {
+    const code = (sheets[path] ?? '').replace(/\/\*[\s\S]*?\*\//g, '');
+    const rule = new RegExp(`\\.${className}\\s*\\{([^}]*)\\}`).exec(code)?.[1] ?? '';
+    return Array.from(rule.matchAll(/z-index:\s*var\((--z-[\w-]+)\)/g), (m) => m[1] ?? '');
+  };
+
+  it('stack the page, sticky parts, modals, floating content, toasts and tooltips in that order', () => {
+    const order = ['--z-base', '--z-sticky', '--z-modal', '--z-popover', '--z-toast', '--z-tooltip'].map(
+      layer,
+    );
+    expect(order.every((z) => Number.isInteger(z))).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(new Set(order).size).toBe(order.length);
+  });
+
+  it('put dialogs and drawers on the modal layer', () => {
+    expect(zIndexOf('/src/ui/overlay/Dialog.module.css', 'scrim')).toEqual(['--z-modal']);
+    expect(zIndexOf('/src/ui/overlay/Dialog.module.css', 'panel')).toEqual(['--z-modal']);
+  });
+
+  it('put select lists, menus and popovers above the modal layer, so they show over a dialog', () => {
+    expect(zIndexOf('/src/ui/base/Select.module.css', 'content')).toEqual(['--z-popover']);
+    expect(zIndexOf('/src/ui/overlay/Floating.module.css', 'surface')).toEqual(['--z-popover']);
+  });
+
+  it('put toasts on the toast layer', () => {
+    const toast = sheets['/src/ui/overlay/Toast.module.css'] ?? '';
+    expect(Array.from(toast.matchAll(/z-index:\s*var\((--z-[\w-]+)\)/g), (m) => m[1])).toEqual(['--z-toast']);
   });
 });

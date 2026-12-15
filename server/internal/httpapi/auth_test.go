@@ -4,7 +4,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -52,12 +54,17 @@ func TestClientIP(t *testing.T) {
 func TestResolveWorkspace(t *testing.T) {
 	logger, logs := testutil.CaptureLogs(t)
 	id := uuid.Must(uuid.NewV7())
-	resolve := func(_ context.Context, host string) (uuid.UUID, error) {
+	resolve := func(ctx context.Context, host string) (uuid.UUID, error) {
+		if err := ctx.Err(); err != nil {
+			return uuid.Nil, fmt.Errorf("resolve: %w", err)
+		}
 		switch host {
 		case "acme.crm.test":
 			return id, nil
 		case "broken.crm.test":
 			return uuid.Nil, errors.New("the database is down")
+		case "cancelled.crm.test":
+			return uuid.Nil, fmt.Errorf("resolve: %w", context.Canceled)
 		}
 		return uuid.Nil, command.NotFound("workspace_not_found", "")
 	}
@@ -84,6 +91,22 @@ func TestResolveWorkspace(t *testing.T) {
 	logs.ExpectError("workspace resolution failed")
 	if status, code := serve("broken.crm.test"); status != http.StatusInternalServerError || code != "internal" {
 		t.Errorf("broken: %d %s", status, code)
+	}
+	// A client that abandons its request while the workspace is looked up: 499, no error log. A
+	// cancellation the request did not ask for (its context still live) remains a failure.
+	gone, cancel := context.WithCancel(t.Context())
+	cancel()
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequestWithContext(gone, http.MethodGet, "/v1/auth/me", http.NoBody))
+	if rec.Code != httpapi.StatusClientClosedRequest || rec.Body.Len() != 0 {
+		t.Errorf("abandoned: %d %s", rec.Code, rec.Body)
+	}
+	if r, ok := logs.Find("request abandoned by the client"); !ok || r.Level != slog.LevelDebug {
+		t.Errorf("abandoned: log %+v", r)
+	}
+	logs.ExpectError("workspace resolution failed")
+	if status, code := serve("cancelled.crm.test"); status != http.StatusInternalServerError || code != "internal" {
+		t.Errorf("cancelled while wanted: %d %s", status, code)
 	}
 	if _, ok := httpapi.WorkspaceFrom(context.Background()); ok {
 		t.Error("a workspace without the middleware")

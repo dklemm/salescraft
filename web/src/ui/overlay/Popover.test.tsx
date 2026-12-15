@@ -55,4 +55,27 @@ describe('Popover', () => {
     expect(screen.queryByRole('button', { name: 'Outside' })).not.toBeInTheDocument();
     expect(scrollLockStyle()).toBeDefined();
   });
+
+  // A26 (docs/assumptions/design-system.md): modal means the page behind is inert, not only hidden
+  // with aria-hidden (axe aria-hidden-focus, found by web/e2e/a11y.spec.ts on the modal Menu).
+  it('when modal, makes the page behind inert while open, and gives it back on close', async () => {
+    const user = userEvent.setup();
+    renderUi(<Filter modal />);
+    const outside = screen.getByRole('button', { name: 'Outside' });
+    await user.click(screen.getByRole('button', { name: 'Filter' }));
+    const panel = await screen.findByRole('dialog', { name: 'Filter deals' });
+    expect(outside.closest('[inert]')).not.toBeNull();
+    expect(panel.closest('[inert]')).toBeNull();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(document.querySelector('[inert]')).toBeNull();
+  });
+
+  it('when not modal, makes nothing inert', async () => {
+    const user = userEvent.setup();
+    renderUi(<Filter />);
+    await user.click(screen.getByRole('button', { name: 'Filter' }));
+    await screen.findByRole('dialog', { name: 'Filter deals' });
+    expect(document.querySelector('[inert]')).toBeNull();
+  });
 });

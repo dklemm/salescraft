@@ -1,6 +1,6 @@
 /* Popover, Menu and Tooltip: panels anchored to what opened them. */
 .surface {
-  z-index: var(--z-overlay);
+  z-index: var(--z-popover);
   border: 1px solid var(--border);
   border-radius: var(--radius-3);
   background: var(--bg-raised);

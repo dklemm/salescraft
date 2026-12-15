@@ -51,7 +51,9 @@ describe('Shell', () => {
     renderShell(server(), { path: '/members' });
     const side = sidebar();
     expect(within(side).getByText('Acme')).toBeInTheDocument();
-    expect(await within(side).findByRole('button', { name: 'Business line' })).toHaveTextContent('All lines');
+    expect(await within(side).findByRole('button', { name: /, business line$/ })).toHaveTextContent(
+      'All lines',
+    );
     const search = within(side).getByRole('button', { name: /^Search or jump to/ });
     expect(search).toHaveTextContent('Search or jump to…CtrlK');
     expect(search).toHaveAttribute('aria-keyshortcuts', 'Control+K');
@@ -78,8 +80,29 @@ describe('Shell', () => {
     ]);
     expect(within(nav).getByRole('link', { name: 'Members' })).toHaveAttribute('aria-current', 'page');
     expect(within(nav).getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current');
-    expect(within(side).getByRole('button', { name: 'Account menu' })).toHaveTextContent('Olive Owner');
+    expect(within(side).getByRole('button', { name: /, account menu$/ })).toHaveTextContent('Olive Owner');
     expect(screen.getByRole('main')).toHaveTextContent('The page');
+  });
+
+  // WCAG 2.5.3 (label in name; axe label-content-name-mismatch, found by web/e2e/a11y.spec.ts): the
+  // switcher's and the user menu's names start with the text they show, whichever line is chosen.
+  it('names the line switcher and the user menu by the text they show', async () => {
+    renderShell(server());
+    const user = userEvent.setup();
+    const switcher = await within(sidebar()).findByRole('button', { name: /, business line$/ });
+    expect(switcher).toHaveAccessibleName('All lines, business line');
+    expect(switcher).toHaveTextContent(/^All lines$/);
+    await runCommand(user, 'Switch to Product X');
+    expect(within(sidebar()).getByRole('button', { name: /, business line$/ })).toHaveAccessibleName(
+      'Product X, business line',
+    );
+    // The user menu is named by its content, not an aria-label: axe reads the avatar's initials as
+    // visible text, so an aria-label ("Olive Owner, account menu") would not contain "OO Olive Owner".
+    const account = within(sidebar()).getByRole('button', { name: /, account menu$/ });
+    expect(account).not.toHaveAttribute('aria-label');
+    expect(account).not.toHaveAttribute('aria-labelledby');
+    expect(account).toHaveAccessibleName('Olive Owner, account menu');
+    expect(within(account).getByText('Olive Owner')).toBeVisible();
   });
 
   // R-5.1.12: each line in the switcher with its colour's dot beside its name, the chosen one on the
@@ -87,7 +110,7 @@ describe('Shell', () => {
   it('shows each line’s colour beside its name in the line switcher', async () => {
     renderShell(server());
     const user = userEvent.setup();
-    const button = await within(sidebar()).findByRole('button', { name: 'Business line' });
+    const button = await within(sidebar()).findByRole('button', { name: /, business line$/ });
     expect(button.querySelector('[data-colour]')).toBeNull();
     await user.click(button);
     const items = await screen.findAllByRole('menuitemradio');
@@ -122,7 +145,7 @@ describe('Shell', () => {
     renderShell(server());
     const user = userEvent.setup();
     const chooseTheme = async (name: string) => {
-      await user.click(within(sidebar()).getByRole('button', { name: 'Account menu' }));
+      await user.click(within(sidebar()).getByRole('button', { name: /, account menu$/ }));
       // By keyboard: jsdom has no layout for the pointer's path into the submenu.
       const theme = await screen.findByRole('menuitem', { name: 'Theme' });
       act(() => {
@@ -153,8 +176,8 @@ describe('Shell', () => {
     expect(within(bar).getByText('Acme')).toBeInTheDocument();
     await user.click(within(bar).getByRole('button', { name: 'Open the menu' }));
     const drawer = await screen.findByRole('dialog', { name: 'Acme' });
-    expect(within(drawer).getByRole('button', { name: 'Business line' })).toBeInTheDocument();
-    expect(within(drawer).getByRole('button', { name: 'Account menu' })).toBeInTheDocument();
+    expect(within(drawer).getByRole('button', { name: /, business line$/ })).toBeInTheDocument();
+    expect(within(drawer).getByRole('button', { name: /, account menu$/ })).toBeInTheDocument();
     await user.click(within(drawer).getByRole('link', { name: 'Members' }));
     await waitFor(() => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -204,11 +227,15 @@ describe('Shell', () => {
   it('switches the business line from the palette', async () => {
     renderShell(server());
     const user = userEvent.setup();
-    await within(sidebar()).findByRole('button', { name: 'Business line' });
+    await within(sidebar()).findByRole('button', { name: /, business line$/ });
     await runCommand(user, 'Switch to Product X');
-    expect(within(sidebar()).getByRole('button', { name: 'Business line' })).toHaveTextContent('Product X');
+    expect(within(sidebar()).getByRole('button', { name: /, business line$/ })).toHaveTextContent(
+      'Product X',
+    );
     await runCommand(user, 'Show all business lines');
-    expect(within(sidebar()).getByRole('button', { name: 'Business line' })).toHaveTextContent('All lines');
+    expect(within(sidebar()).getByRole('button', { name: /, business line$/ })).toHaveTextContent(
+      'All lines',
+    );
   });
 
   it('switches the theme from the palette', async () => {

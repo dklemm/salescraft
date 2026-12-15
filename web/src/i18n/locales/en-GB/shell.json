@@ -1,11 +1,12 @@
 {
   "lineSwitcher": {
     "label": "Business line",
+    "button": "{line}, business line",
     "all": "All lines",
     "none": "No business lines yet"
   },
   "userMenu": {
-    "label": "Account menu",
+    "button": "{name}, account menu",
     "language": "Language",
     "theme": "Theme",
     "logout": "Sign out"

@@ -194,6 +194,26 @@ describe('Menu', () => {
     expect(scrollLockStyle()?.getAttribute('nonce')).toBe('bWVudS1ub25jZS0wMDAwMDE');
   });
 
+  // Found by web/e2e/a11y.spec.ts (axe aria-hidden-focus): Radix hid the page with aria-hidden alone,
+  // leaving its buttons focusable. A26 (docs/assumptions/design-system.md): the page behind is inert.
+  it('makes the page behind inert while open, and gives it back on close', async () => {
+    const user = userEvent.setup();
+    renderUi(<RowActions onEdit={vi.fn()} onRevoke={vi.fn()} />);
+    const outside = screen.getByRole('button', { name: 'Outside' });
+    const trigger = screen.getByRole('button', { name: 'Actions for Ana Lima' });
+    await user.click(trigger);
+    const menu = await screen.findByRole('menu');
+    expect(outside.closest('[inert]')).not.toBeNull();
+    expect(trigger.closest('[inert]')).not.toBeNull();
+    expect(menu.closest('[inert]')).toBeNull();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(document.querySelector('[inert]')).toBeNull();
+    await waitFor(() => {
+      expect(trigger).toHaveFocus();
+    });
+  });
+
   it('can be non-modal: nothing locked, the page stays reachable', async () => {
     const user = userEvent.setup();
     renderUi(<RowActions onEdit={vi.fn()} onRevoke={vi.fn()} modal={false} />);
@@ -201,6 +221,7 @@ describe('Menu', () => {
     expect(screen.getByRole('menu')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Outside' })).toBeInTheDocument();
     expect(scrollLockStyle()).toBeUndefined();
+    expect(document.querySelector('[inert]')).toBeNull();
   });
 
   describe('a danger item that asks with a Confirm beside the menu', () => {

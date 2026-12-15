@@ -15,6 +15,8 @@ export function LineSwitcher() {
   const lines = useBusinessLines();
   const { line, select } = useSelectedLine();
   const current = lines.data?.find((l) => l.id === line);
+  // The button's name starts with the text it shows (WCAG 2.5.3, label in name), then says what it is.
+  const shown = current ? current.name : t('lineSwitcher.all');
   return (
     <Menu
       trigger={
@@ -22,7 +24,7 @@ export function LineSwitcher() {
           variant="secondary"
           fullWidth
           className={styles['switcher']}
-          aria-label={t('lineSwitcher.label')}
+          aria-label={t('lineSwitcher.button', { line: shown })}
         >
           <span className={styles['switcherText']}>
             {current ? (
@@ -30,7 +32,7 @@ export function LineSwitcher() {
                 {current.name}
               </LineBadge>
             ) : (
-              t('lineSwitcher.all')
+              shown
             )}
           </span>
           <Icon.ChevronDown size={14} aria-hidden="true" />

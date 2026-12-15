@@ -33,6 +33,28 @@ jobs:
           # where they left main.
           OPENAPI_BASE: ${{ github.event_name == 'push' && github.event.before || '' }}
 
+  # The browser end-to-end suite (make e2e; docs/SPEC.md §4.6, §6), beside the gate on every push and
+  # pull request (docs/assumptions/design-system.md#a6): builds the image and the Playwright runner,
+  # starts the Compose stack with Mailpit, runs the journeys, axe and the screenshot baselines, and
+  # fails on any crmd error log no test declared. Needs only Docker (with Compose), openssl, git and
+  # tar, which the runner has; the Node and Playwright versions are pinned inside the runner image.
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # git describe names the version crmd reports
+      - run: make e2e
+      # The report, and the traces, screenshots and screenshot diffs of what failed.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: e2e-results
+          path: web/e2e/results/
+          retention-days: 14
+          if-no-files-found: ignore
+
   # The image crmd ships in, built as `make image` builds it, and the deployment files checked:
   # deploy/compose.yml resolves with the names in deploy/.env.example filled in. Publishing to GHCR
   # comes with the first release; the end-to-end smoke test (make smoke) is run on demand.

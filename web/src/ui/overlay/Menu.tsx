@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useRef, type ReactElement, type
 import { Icon } from '../base';
 import { cx } from '../base/cx';
 import styles from './Floating.module.css';
+import { useInertOutside } from './inertOutside';
 import type { OpenStateProps } from './useOpenState';
 
 export type MenuProps = OpenStateProps & {
@@ -46,6 +47,8 @@ export function Menu({
   const defer = useCallback((action: () => void) => {
     pendingRef.current = action;
   }, []);
+  // Radix only hides the page with aria-hidden; inert also takes it out of the focus order.
+  const inertRef = useInertOutside(modal);
   return (
     <MenuPrimitive.Root
       modal={modal}
@@ -56,6 +59,7 @@ export function Menu({
       <MenuPrimitive.Trigger asChild>{trigger}</MenuPrimitive.Trigger>
       <MenuPrimitive.Portal>
         <MenuPrimitive.Content
+          ref={inertRef}
           className={cx(styles['surface'], styles['menu'])}
           side={side}
           align={align}

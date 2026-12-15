@@ -5,6 +5,7 @@ import { languageName } from '../../i18n/format';
 import { isLocale, LOCALES } from '../../i18n/locales';
 import { useLocale } from '../../i18n/useLocale';
 import { Avatar, Button } from '../../ui/base';
+import a11y from '../../ui/base/a11y.module.css';
 import {
   Menu,
   MenuItem,
@@ -33,9 +34,14 @@ export function UserMenu({ me }: { me: Me }) {
     <Menu
       side="top"
       trigger={
-        <Button variant="ghost" fullWidth className={styles['account']} aria-label={t('userMenu.label')}>
+        // Named by its content, which starts with the name it shows, then says what it is (WCAG 2.5.3,
+        // label in name). Not an aria-label: axe would count the avatar's initials as its visible text.
+        <Button variant="ghost" fullWidth className={styles['account']}>
           <Avatar name={name} size="sm" decorative />
-          <span className={styles['accountName']}>{name}</span>
+          <span className={styles['accountName']} aria-hidden="true">
+            {name}
+          </span>
+          <span className={a11y['visuallyHidden']}>{t('userMenu.button', { name })}</span>
         </Button>
       }
     >

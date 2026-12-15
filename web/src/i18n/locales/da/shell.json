@@ -1,11 +1,12 @@
 {
   "lineSwitcher": {
     "label": "Forretningsområde",
+    "button": "{line}, forretningsområde",
     "all": "Alle områder",
     "none": "Ingen forretningsområder endnu"
   },
   "userMenu": {
-    "label": "Kontomenu",
+    "button": "{name}, kontomenu",
     "language": "Sprog",
     "theme": "Tema",
     "logout": "Log ud"

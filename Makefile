@@ -151,8 +151,9 @@ smoke:
 # (web/e2e/Dockerfile), starts deploy/compose.yml with the e2e overlay and Mailpit, runs Playwright on
 # the stack's network (Chromium; Firefox and WebKit for the @cross journeys) and fails on any browser
 # problem or crmd error log no test declared. Results land in web/e2e/results/. Slow and needs Docker:
-# not part of `check`. E2E_GREP=<regex> narrows it, E2E_IMAGE=<image> skips the build, E2E_KEEP=1 keeps
-# the stack. e2e-update rewrites the screenshot baselines (web/e2e/__screenshots__/) in the runner.
+# not part of `check`; CI runs it as the job `e2e` beside the gate. E2E_GREP=<regex> narrows it,
+# E2E_IMAGE=<image> skips the build, E2E_KEEP=1 keeps the stack. e2e-update rewrites the screenshot
+# baselines (web/e2e/__screenshots__/) in the runner.
 e2e:
 	scripts/e2e.sh
 

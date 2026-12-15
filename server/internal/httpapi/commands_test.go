@@ -2,8 +2,10 @@ package httpapi_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -182,6 +184,30 @@ func TestServerFailureIsLoggedOnce(t *testing.T) {
 	msg, _ := rec.Attrs["error"].(string)
 	if !ok || rec.Attrs["command"] != "counter.bump" || !strings.Contains(msg, "disk is on fire") {
 		t.Errorf("log = %+v", rec)
+	}
+}
+
+// Found by web/e2e: a page that navigated away mid-request left crmd logging "command failed" and
+// "query failed" at error level with context canceled, and answering 500. A request its client
+// abandoned is an expected outcome: 499, a debug record, no error log (CLAUDE.md "Observable, with
+// quiet logs"). The command reaches the real database with the request's cancelled context.
+func TestAbandonedRequestIsNotAFailure(t *testing.T) {
+	e := newAPIEnv(t)
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	req := httptest.NewRequestWithContext(ctx, http.MethodPost, httpapi.CommandPathPrefix+"counter.bump", strings.NewReader(`{"name":"a"}`))
+	req.Header.Set("Content-Type", "application/json")
+	r := e.serve(req, "member")
+	if r.status != httpapi.StatusClientClosedRequest {
+		t.Errorf("status %d, want %d: %s", r.status, httpapi.StatusClientClosedRequest, r.body)
+	}
+	rec, ok := e.logs.Find("request abandoned by the client")
+	msg, _ := rec.Attrs["error"].(string)
+	if !ok || rec.Level != slog.LevelDebug || rec.Attrs["command"] != "counter.bump" || !strings.Contains(msg, "context canceled") {
+		t.Errorf("log = %+v", rec)
+	}
+	if n := e.events(t); n != 0 {
+		t.Errorf("%d events written by an abandoned command", n)
 	}
 }
 

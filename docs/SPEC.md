@@ -1232,7 +1232,22 @@ so open source, open core or closed all remain possible.
   request or 5xx answer that it did not declare (`web/e2e/guard.ts`); the run fails on any
   error-level line in crmd's log that no test declared, and on a declared one crmd never logged.
   `E2E_GREP` narrows the run, `E2E_IMAGE` tests a given image, `E2E_KEEP=1` keeps the stack;
-  `make e2e-update` rewrites the screenshot baselines. `scripts/stack.sh` holds what this suite
+  `make e2e-update` rewrites the screenshot baselines. What it covers (docs/proposals/design-system.md
+  §3.9): the journeys (the first password, sign-in and sign-out, a reset through the emailed link,
+  inviting a member to one line in the invite dialog and their accepting in a browser of their own,
+  changing a member's access and role in the drawer, revoking an invitation through its
+  confirmation, language and theme held across a reload, the theme applied by `/theme.js` before the
+  app runs, the palette and the shortcuts by keyboard, the sidebar as a drawer at phone width); axe
+  (WCAG 2.2 A and AA) on every screen of the shell, Members and the pages before sign-in, and each of
+  their overlays open, in the light and the dark theme (`web/e2e/a11y.spec.ts`); and screenshot
+  baselines (`web/e2e/__screenshots__/`, made in the runner image) of sign-in, Home, Members, the
+  invite dialog, the member drawer and the palette in both themes at 1280 × 800, and of sign-in and
+  Members at 390 × 844, taken in Chromium with a fixed clock and with the team, invitations and
+  business lines the screens show answered by the test, so tests running beside them in the same
+  workspace cannot change the pictures
+  (docs/decisions/2026-12-15-screenshot-baselines-on-fixed-data-the-screens-team-invitati.md). It runs in CI as the job `e2e` beside the gate on every push
+  and pull request, uploading `web/e2e/results/` when it fails (assumed 2026-12-14, not confirmed;
+  docs/assumptions/design-system.md#a6). `scripts/stack.sh` holds what this suite
   and the smoke test share (the run's Compose project and network, reaching crmd, creating a
   workspace, clean-up). `scripts/deploy_test.sh` checks the runner's pins and versions
   (docs/decisions/2026-12-15-browser-end-to-end-harness-playwright-runner-on-the-compose-.md).
@@ -1632,6 +1647,7 @@ Modelled on Pipedrive:
   | 415 | the body is not sent as JSON (`application/json` or `application/*+json`) | `unsupported_media_type` |
   | 422 | invalid input | `invalid_input` (with `errors: [{location, message}]`, every reason), `invalid_idempotency_key`, per command (`access_fixed_for_role`, `unknown_currency`, `owner_not_member`, `owner_no_line_access`, `pipeline_motion_mismatch`, `amount_out_of_range`) |
   | 429 | too many attempts | `too_many_attempts` (sign-in, invite acceptance, password set; R-4.5.7) |
+  | 499 | the client abandoned the request (closed the connection) before the answer, and the work was cancelled with it | none: no body is written; the status is for the trace, metrics and access log; a debug record, never an error log |
   | 500 | the server failed | `internal` (no detail; logged once at error level with the trace id) |
 
   Only 500 is logged at error level; every other status is an expected outcome (CLAUDE.md "Observable,
@@ -1641,6 +1657,16 @@ Modelled on Pipedrive:
 ## 6. Quality workflow
 
 The gate, the slow suites and the review loop (see CLAUDE.md and /discipline:working).
+
+- **The gate** (`make check`): lint, tests with coverage, duplication, the vulnerability scans and the
+  method's checks; it passes before any work is declared done, and CI runs it (job `gate`) on every
+  push and pull request.
+- **The slow suites**, not part of `make check`, each needing Docker (§4.6): `make smoke` drives the
+  deployment over HTTP, on demand and before a release; `make e2e` runs the browser end-to-end suite
+  (journeys, axe in both themes, screenshot baselines; `make e2e-update` rewrites the baselines), and
+  CI runs it as the job `e2e` beside the gate on every push and pull request (assumed 2026-12-14, not
+  confirmed; docs/assumptions/design-system.md#a6).
+- **The review loop** (`/discipline:review-loop`) at the end of each phase or sizeable feature.
 
 ## 7. Phases
 

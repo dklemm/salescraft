@@ -1,11 +1,12 @@
 {
   "lineSwitcher": {
     "label": "Geschäftsbereich",
+    "button": "{line}, Geschäftsbereich",
     "all": "Alle Bereiche",
     "none": "Noch keine Geschäftsbereiche"
   },
   "userMenu": {
-    "label": "Kontomenü",
+    "button": "{name}, Kontomenü",
     "language": "Sprache",
     "theme": "Erscheinungsbild",
     "logout": "Abmelden"

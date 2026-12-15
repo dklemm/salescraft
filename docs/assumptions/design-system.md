@@ -463,4 +463,22 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Chromium only
   - [ ] Other:
 
+- [ ] **A71. Does "axe on every screen" also cover crm-core's pages that exist already (Deals, People, Organizations, Settings)?** — built (task design-system/12 · web/e2e/a11y.spec.ts (the Deals, People, Organizations and Settings entries))
+  The proposal was written before crm-core built these pages. crm-core/12 adds journeys for them but doesn't mention axe.
+  - [x] Yes: they are checked empty, in both themes, in this step's a11y.spec.ts; crm-core/12 checks them with data _(recommended, built)_
+  - [ ] No: only the screens the design-system proposal built (pages before sign-in, shell, Home, Members, Not found, overlays)
+  - [ ] Other:
+
+- [ ] **A72. Which journeys run in Firefox and WebKit as well (@cross)?** — built (task design-system/12 · the @cross tags in web/e2e/auth.spec.ts, members.spec.ts, palette.spec.ts and shell.spec.ts)
+  Proposal §3.9 names "sign-in, palette, a dialog, theme" and leaves the exact set open.
+  - [x] Sign-in, the reset through the emailed link, the invite dialog with accepting in a second browser, the palette chord and the palette theme switch, and the theme held across a reload _(recommended, built)_
+  - [ ] Only sign-in and the palette
+  - [ ] Other:
+
+- [ ] **A73. Are sign-in and Members at phone width pictured in both themes?** — built (task design-system/12 · web/e2e/visual.spec.ts (the 'at phone width' describe))
+  §3.9 says "in light and dark ... plus sign-in and Members at phone width" without saying which theme the phone-width pictures use.
+  - [x] Yes, light and dark (4 of the 16 baselines) _(recommended, built)_
+  - [ ] Light only
+  - [ ] Other:
+
 ## Settled

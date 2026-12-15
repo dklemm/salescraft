@@ -3,6 +3,7 @@ import type { ReactElement, ReactNode } from 'react';
 
 import { cx } from '../base/cx';
 import styles from './Floating.module.css';
+import { useInertOutside } from './inertOutside';
 import type { OpenStateProps } from './useOpenState';
 
 export type PopoverProps = OpenStateProps & {
@@ -32,6 +33,8 @@ export function Popover({
   defaultOpen,
   onOpenChange,
 }: PopoverProps) {
+  // Modal: Radix only hides the page with aria-hidden; inert also takes it out of the focus order.
+  const inertRef = useInertOutside(modal);
   return (
     <PopoverPrimitive.Root
       modal={modal}
@@ -42,6 +45,7 @@ export function Popover({
       <PopoverPrimitive.Trigger asChild>{trigger}</PopoverPrimitive.Trigger>
       <PopoverPrimitive.Portal>
         <PopoverPrimitive.Content
+          ref={inertRef}
           className={cx(styles['surface'], styles['popover'])}
           aria-label={label}
           side={side}

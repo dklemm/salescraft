@@ -1,11 +1,12 @@
 {
   "lineSwitcher": {
     "label": "Pôle d’activité",
+    "button": "{line}, pôle d’activité",
     "all": "Tous les pôles d’activité",
     "none": "Aucun pôle d’activité pour l’instant"
   },
   "userMenu": {
-    "label": "Menu du compte",
+    "button": "{name}, menu du compte",
     "language": "Langue",
     "theme": "Thème",
     "logout": "Se déconnecter"

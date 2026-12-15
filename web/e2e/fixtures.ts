@@ -10,7 +10,7 @@
 //   owner               the default page, signed in as the workspace's owner
 //   api                 REST commands and queries as the owner, for seeding (business_line.create, …)
 //   signedIn({role, lines})  a new person invited through the API and accepted through the Mailpit link
-//   mailpit             the latest message to an address, and the link in it
+//   mailpit             the latest message to an address, and the link in it (nextLink: once it came)
 //   theme(light|dark)   the theme the next page load starts in
 //   axe()               no WCAG 2.2 AA violation on the page
 import { randomUUID } from 'node:crypto';
@@ -164,6 +164,24 @@ export class Mailpit {
     if (link === undefined) {
       throw new Error(`the message "${message.Subject}" to ${address} holds no link to ${prefix}…`);
     }
+    return link;
+  }
+
+  /**
+   * The link at the path once a message holding one is the latest to the address: for a second email
+   * to someone who has one already (a reset link after the invitation), waiting up to 20 s.
+   */
+  async nextLink(address: string, path: string): Promise<string> {
+    let link = '';
+    await expect
+      .poll(
+        async () => {
+          link = await this.link(address, path).catch(() => '');
+          return link;
+        },
+        { message: `a message to ${address} with a link to ${path}`, timeout: 20_000 },
+      )
+      .not.toBe('');
     return link;
   }
 }

@@ -1,11 +1,12 @@
 {
   "lineSwitcher": {
     "label": "Bedrijfsonderdeel",
+    "button": "{line}, bedrijfsonderdeel",
     "all": "Alle onderdelen",
     "none": "Nog geen bedrijfsonderdelen"
   },
   "userMenu": {
-    "label": "Accountmenu",
+    "button": "{name}, accountmenu",
     "language": "Taal",
     "theme": "Thema",
     "logout": "Uitloggen"
