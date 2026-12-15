@@ -243,10 +243,16 @@ func paramQueries(all []thing) []httpapi.Query {
 				}
 				return thing{}, command.NotFound("thing_not_found", "no such thing")
 			}),
-		httpapi.DefineQuery(&httpapi.QueryInfo{ID: "things.find", Path: "thing-by-name", Tag: "thing", Summary: "Find a thing by name"},
+		httpapi.DefineQuery(&httpapi.QueryInfo{
+			ID: "things.find", Path: "thing-by-name", Tag: "thing", Summary: "Find a thing by name",
+			Errors: map[string]string{"404": "Also thing_not_found for a name no thing has."},
+		},
 			func(_ context.Context, _ *command.Actor, in findInput) (thing, error) {
-				if in.Name == "reject" {
+				switch in.Name {
+				case "reject":
 					return thing{}, command.Invalid(command.CodeInvalidInput, "that name is refused")
+				case "reserved":
+					return thing{}, httpapi.InvalidParam("query.name", "a reserved name")
 				}
 				for _, t := range all {
 					if t.Name == in.Name {
@@ -395,6 +401,41 @@ func TestQueryReaderRefusalIsAtTheParameters(t *testing.T) {
 	if detail, _ := body["detail"].(string); strings.Contains(detail, "command") {
 		t.Errorf("detail %q speaks of a command", detail)
 	}
+}
+
+// A reader's refusal of one parameter is 422 invalid_input at that parameter.
+func TestQueryReaderRefusesOneParameter(t *testing.T) {
+	e := newQueryEnv(t, paramQueries(newThings(1)))
+	status, _, body := e.get(t, "/v1/thing-by-name?name=reserved", "member")
+	errs, _ := body["errors"].([]any)
+	if status != http.StatusUnprocessableEntity || body["code"] != "invalid_input" || len(errs) != 1 {
+		t.Fatalf("%d %v", status, body)
+	}
+	if first, _ := errs[0].(map[string]any); first["location"] != "query.name" || first["message"] != "a reserved name" {
+		t.Errorf("errors %v", errs)
+	}
+}
+
+// A query's own refusals are added to the description of the status that answers them; describing a
+// status the query does not answer is a programming error.
+func TestQueryErrorsAreDescribed(t *testing.T) {
+	data, err := httpapi.Spec(command.MustRegistry(), paramQueries(nil)...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := parseSpec(t, data)
+	d := doc.Paths["/v1/thing-by-name"]["get"].Responses["404"].Description
+	if !strings.HasPrefix(d, "The host names no workspace") || !strings.HasSuffix(d, " Also thing_not_found for a name no thing has.") {
+		t.Errorf("404: %q", d)
+	}
+	bad := httpapi.DefineQuery(&httpapi.QueryInfo{ID: "bad.list", Path: "bad", Summary: "Bad", Errors: map[string]string{"409": "never"}},
+		func(context.Context, *command.Actor, httpapi.NoInput) (namesOutput, error) { return namesOutput{}, nil })
+	defer func() {
+		if recover() == nil {
+			t.Error("a description of a status the query does not answer was accepted")
+		}
+	}()
+	_, _ = httpapi.Spec(command.MustRegistry(), bad)
 }
 
 // Walking a list page by page with the cursors it gives visits every item once, in order, whatever the

@@ -4,10 +4,21 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
 )
+
+// HasControl reports whether s holds a control character (a line break, a tab, a NUL, ...): none
+// belongs in a one-line text such as a name, a title or a tag.
+func HasControl(s string) bool { return strings.ContainsFunc(s, unicode.IsControl) }
+
+// HasNonTextControl reports whether s holds a control character other than a tab or a line break:
+// none belongs in a text of several lines such as a comment (and Postgres refuses a NUL in text).
+func HasNonTextControl(s string) bool {
+	return strings.ContainsFunc(s, func(r rune) bool { return unicode.IsControl(r) && r != '\t' && r != '\n' && r != '\r' })
+}
 
 // CheckName refuses a name (or label) that is blank or longer than maxLen characters once its
 // surrounding spaces are dropped; what names it in the refusal ("the name").

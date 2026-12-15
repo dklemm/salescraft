@@ -11,6 +11,7 @@ import (
 	"github.com/chaordic-io/crm/server/internal/command"
 	"github.com/chaordic-io/crm/server/internal/contact"
 	"github.com/chaordic-io/crm/server/internal/customfield"
+	"github.com/chaordic-io/crm/server/internal/deal"
 	"github.com/chaordic-io/crm/server/internal/httpapi"
 	"github.com/chaordic-io/crm/server/internal/money"
 	"github.com/chaordic-io/crm/server/internal/pipeline"
@@ -24,10 +25,11 @@ import (
 func Commands(authSvc *auth.Service) *command.Registry {
 	cmds := workspace.Commands()
 	cmds = append(cmds, auth.Commands(authSvc)...)
-	// No stage holds deals until the deals feature exists, so stage.delete has none to move.
-	cmds = append(cmds, pipeline.Commands(nil)...)
+	// stage.delete moves the stage's deals with the deals feature's mover.
+	cmds = append(cmds, pipeline.Commands(deal.MoveStageDeals)...)
 	cmds = append(cmds, customfield.Commands()...)
 	cmds = append(cmds, contact.Commands()...)
+	cmds = append(cmds, deal.Commands()...)
 	return command.MustRegistry(cmds...)
 }
 
@@ -113,6 +115,36 @@ type OrganisationsOutput struct {
 	httpapi.NextPage
 }
 
+// DealsInput is the input of the list of deals.
+type DealsInput struct {
+	BusinessLine uuid.UUID   `query:"businessLine" doc:"Only this business line's deals"`
+	Pipeline     uuid.UUID   `query:"pipeline" doc:"Only this pipeline's deals"`
+	Stage        uuid.UUID   `query:"stage" doc:"Only the deals in this stage"`
+	Status       deal.Status `query:"status" enum:"open,won,lost" doc:"Only the deals with this status"`
+	Owner        uuid.UUID   `query:"owner" doc:"Only those this member owns (a user id)"`
+	Organisation uuid.UUID   `query:"organisation" doc:"Only this organisation's deals"`
+	Person       uuid.UUID   `query:"person" doc:"Only the deals this person is on"`
+	Tag          []string    `query:"tag" maxItems:"10" doc:"Only the deals with every one of these tags, whatever their case (repeat it: tag=a&tag=b)"`
+	Deleted      bool        `query:"deleted" doc:"true: deleted ones too"`
+	httpapi.Page
+}
+
+// DealsOutput is the answer of GET /v1/deals.
+type DealsOutput struct {
+	Deals []deal.Deal `json:"deals" nullable:"false"`
+	httpapi.NextPage
+}
+
+// BoardInput is the input of a pipeline's board.
+type BoardInput struct {
+	ID     uuid.UUID `path:"id" doc:"The pipeline's id"`
+	Owner  uuid.UUID `query:"owner" doc:"Only the deals this member owns (a user id)"`
+	Tag    []string  `query:"tag" maxItems:"10" doc:"Only the deals with every one of these tags, whatever their case"`
+	Stage  uuid.UUID `query:"stage" doc:"Only this stage's column: with cursor, to read more of its cards"`
+	Cursor string    `query:"cursor" maxLength:"1024" doc:"Where the column of stage continues: its nextCursor. Only with stage, the column it came from (422 invalid_input otherwise)"`
+	Limit  int       `query:"limit" minimum:"1" maximum:"200" default:"100" doc:"The most cards per column"`
+}
+
 // InvitesOutput is the answer of GET /v1/invites.
 type InvitesOutput struct {
 	Invites []auth.Invite `json:"invites" nullable:"false"`
@@ -130,6 +162,7 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 	catalogue := pipeline.NewReader(st)
 	fields := customfield.NewReader(st)
 	contacts := contact.NewReader(st)
+	deals := deal.NewReader(st)
 	return []httpapi.Query{
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "members.list", Path: "members", Tag: "membership", Summary: "List the members",
@@ -177,7 +210,7 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 			ID: "people.list", Path: "people", Tag: "person", Summary: "List the people",
 			Description: "The workspace's people by name, each with their relationships with the business lines you may work in; deleted ones only with deleted=true. Every member may read it.",
 		}, func(ctx context.Context, actor *command.Actor, in ContactsInput) (PeopleOutput, error) {
-			after, err := cursorOf(in.Cursor)
+			after, err := cursorOf[contact.Cursor](in.Cursor)
 			if err != nil {
 				return PeopleOutput{}, err
 			}
@@ -199,7 +232,7 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 			ID: "organisations.list", Path: "organisations", Tag: "organisation", Summary: "List the organisations",
 			Description: "The workspace's organisations by name, each with its relationships with the business lines you may work in; deleted ones only with deleted=true. Every member may read it.",
 		}, func(ctx context.Context, actor *command.Actor, in ContactsInput) (OrganisationsOutput, error) {
-			after, err := cursorOf(in.Cursor)
+			after, err := cursorOf[contact.Cursor](in.Cursor)
 			if err != nil {
 				return OrganisationsOutput{}, err
 			}
@@ -218,6 +251,39 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 			return contacts.Organisation(ctx, actor, in.ID)
 		}),
 		httpapi.DefineQuery(&httpapi.QueryInfo{
+			ID: "deals.list", Path: "deals", Tag: "deal", Summary: "List the deals",
+			Description: "The deals of the business lines you may work in, newest first, each with its value, weighted value and people; deleted ones only with deleted=true.",
+		}, func(ctx context.Context, actor *command.Actor, in DealsInput) (DealsOutput, error) {
+			after, err := cursorOf[deal.Cursor](in.Cursor)
+			if err != nil {
+				return DealsOutput{}, err
+			}
+			f := deal.Filter{
+				BusinessLine: in.BusinessLine, Pipeline: in.Pipeline, Stage: in.Stage, Status: in.Status, Owner: in.Owner,
+				Organisation: in.Organisation, Person: in.Person, Tags: in.Tag, Deleted: in.Deleted,
+			}
+			rows, err := deals.Deals(ctx, actor, &f, after, in.Limit)
+			if err != nil {
+				return DealsOutput{}, err //nolint:wrapcheck // wrapped by the reader
+			}
+			out, next, err := httpapi.Paginate(rows, in.Limit, func(d deal.Deal) deal.Cursor { return deal.Cursor{ID: d.ID} })
+			return DealsOutput{Deals: out, NextPage: next}, err //nolint:wrapcheck // httpapi says what failed
+		}),
+		httpapi.DefineQuery(&httpapi.QueryInfo{
+			ID: "deals.get", Path: "deals/{id}", Tag: "deal", Summary: "Show a deal",
+			Description: "A deal, deleted or not, with its value, weighted value, motion fields, organisation and people.",
+		}, func(ctx context.Context, actor *command.Actor, in IDInput) (deal.Deal, error) {
+			return deals.Deal(ctx, actor, in.ID)
+		}),
+		httpapi.DefineQuery(&httpapi.QueryInfo{
+			ID: "pipelines.board", Path: "pipelines/{id}/board", Tag: "pipeline", Summary: "Show a pipeline's board",
+			Description: "A column per stage, in order: the count of its open deals, their totals and weighted totals per currency, and the first cards in rank order (stage and cursor for more).",
+			Errors: map[string]string{
+				"404": "stage_not_found: stage is not one of the pipeline's stages.",
+				"422": "amount_out_of_range: a column's total in a currency is beyond what the API can answer exactly (2^53-1 minor units); narrow the board (owner, tag) or read the deals.",
+			},
+		}, board(deals)),
+		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "invites.list", Path: "invites", Tag: "invite", Permission: command.PermMembers, Summary: "List the open invites",
 			Description: "The invites that were neither accepted nor revoked, expired ones included, newest first. Owners and admins only.",
 		}, func(ctx context.Context, actor *command.Actor, _ httpapi.NoInput) (InvitesOutput, error) {
@@ -233,9 +299,43 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 	}
 }
 
-// cursorOf reads a list's cursor: nil for the first page.
-func cursorOf(cursor string) (*contact.Cursor, error) {
-	c, ok, err := httpapi.DecodeCursor[contact.Cursor](cursor)
+// board answers a pipeline's board, each column cut to the limit with the cursor of its next cards. A
+// cursor continues one column: it is refused without stage, or with a stage it was not made for
+// (docs/SPEC.md R-3.6.8).
+func board(deals *deal.Reader) func(ctx context.Context, actor *command.Actor, in BoardInput) (deal.Board, error) {
+	return func(ctx context.Context, actor *command.Actor, in BoardInput) (deal.Board, error) {
+		cursor, err := cursorOf[deal.BoardCursor](in.Cursor)
+		switch {
+		case err != nil:
+			return deal.Board{}, err
+		case cursor != nil && in.Stage == uuid.Nil:
+			return deal.Board{}, httpapi.InvalidParam("query.cursor", "a cursor continues one column: give its stage too")
+		case cursor != nil && cursor.Stage != in.Stage:
+			return deal.Board{}, httpapi.InvalidParam("query.cursor", "the cursor of another stage's column")
+		}
+		f := deal.BoardFilter{Owner: in.Owner, Tags: in.Tag, Stage: in.Stage}
+		b, err := deals.Board(ctx, actor, in.ID, &f, cursor, in.Limit)
+		if err != nil {
+			return deal.Board{}, err //nolint:wrapcheck // wrapped by the reader
+		}
+		for i := range b.Stages {
+			c := &b.Stages[i]
+			var next httpapi.NextPage
+			c.Deals, next, err = httpapi.Paginate(c.Deals, in.Limit, func(d deal.Deal) deal.BoardCursor {
+				return deal.BoardCursor{Stage: c.Stage.ID, Rank: d.Rank, ID: d.ID}
+			})
+			if err != nil {
+				return deal.Board{}, err //nolint:wrapcheck // httpapi says what failed
+			}
+			c.NextCursor = next.NextCursor
+		}
+		return b, nil
+	}
+}
+
+// cursorOf reads a list's cursor of keys K: nil for the first page.
+func cursorOf[K any](cursor string) (*K, error) {
+	c, ok, err := httpapi.DecodeCursor[K](cursor)
 	if err != nil || !ok {
 		return nil, err
 	}

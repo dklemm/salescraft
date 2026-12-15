@@ -69,6 +69,13 @@ func DecodeCursor[K any](cursor string) (key K, ok bool, err error) {
 	return key, true, nil
 }
 
+// InvalidParam is 422 invalid_input at one parameter of a query (location, e.g. "query.cursor"): a
+// value the parameter's schema accepts but the query refuses, such as a cursor sent without the
+// parameter it belongs with.
+func InvalidParam(location, message string) error {
+	return &invalidInputError{errs: []FieldError{{Location: location, Message: message}}, detail: queryInputDetail}
+}
+
 // Paginate cuts rows, read with a limit of limit+1, to at most limit items and the cursor after the
 // last of them; the cursor is empty when there is nothing more. The error is EncodeCursor's.
 func Paginate[T, K any](rows []T, limit int, key func(T) K) ([]T, NextPage, error) {

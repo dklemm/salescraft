@@ -245,6 +245,43 @@ var fixtures = map[string]fixture{
 			return err
 		},
 	},
+	"deals": {parents: dealParents, insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+		_, err := insertDeal(ctx, q, workspace, p)
+		return err
+	}},
+	"deal_people": {
+		parents: func(ctx context.Context, q *db.Queries, workspace uuid.UUID) (parents, error) {
+			p, err := dealParents(ctx, q, workspace)
+			if err != nil {
+				return nil, err
+			}
+			if p["deals"], err = insertDeal(ctx, q, workspace, p); err != nil {
+				return nil, err
+			}
+			p["people"], err = insertPerson(ctx, q, workspace)
+			return p, err
+		},
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			_, err := q.UpsertDealPerson(ctx, db.UpsertDealPersonParams{WorkspaceID: workspace, DealID: p["deals"], PersonID: p["people"], Role: "champion"})
+			return err
+		},
+	},
+	"deal_stage_changes": {
+		parents: func(ctx context.Context, q *db.Queries, workspace uuid.UUID) (parents, error) {
+			p, err := dealParents(ctx, q, workspace)
+			if err != nil {
+				return nil, err
+			}
+			p["deals"], err = insertDeal(ctx, q, workspace, p)
+			return p, err
+		},
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			return q.InsertStageChanges(ctx, db.InsertStageChangesParams{
+				WorkspaceID: workspace, Ids: []uuid.UUID{uuid.Must(uuid.NewV7())}, DealIds: []uuid.UUID{p["deals"]},
+				ToStageID: p["stages"], ActorKind: "system",
+			})
+		},
+	},
 	"event_lines": {
 		parents: func(ctx context.Context, q *db.Queries, workspace uuid.UUID) (parents, error) {
 			event, err := insertEvent(ctx, q, workspace)
@@ -338,6 +375,32 @@ func insertPerson(ctx context.Context, q *db.Queries, workspace uuid.UUID) (uuid
 func personParent(ctx context.Context, q *db.Queries, workspace uuid.UUID) (parents, error) {
 	person, err := insertPerson(ctx, q, workspace)
 	return parents{"people": person}, err
+}
+
+// dealParents are the rows a deal needs: a line, a pipeline of it and a stage of that.
+func dealParents(ctx context.Context, q *db.Queries, workspace uuid.UUID) (parents, error) {
+	line, err := insertBusinessLine(ctx, q, workspace)
+	if err != nil {
+		return nil, err
+	}
+	pipeline, err := insertPipeline(ctx, q, workspace, line)
+	if err != nil {
+		return nil, err
+	}
+	stage, err := q.CreateStage(ctx, db.CreateStageParams{
+		WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), PipelineID: pipeline, Name: "Stage", WinProbability: 50,
+	})
+	return parents{"business_lines": line, "pipelines": pipeline, "stages": stage.ID}, err
+}
+
+// insertDeal inserts a generic deal in the stage of dealParents and returns its id.
+func insertDeal(ctx context.Context, q *db.Queries, workspace uuid.UUID, p parents) (uuid.UUID, error) {
+	id := uuid.Must(uuid.NewV7())
+	_, err := q.CreateDeal(ctx, db.CreateDealParams{
+		WorkspaceID: workspace, ID: id, BusinessLineID: p["business_lines"], PipelineID: p["pipelines"], StageID: p["stages"],
+		MotionType: "generic", Title: "Deal", Currency: "EUR", Tags: []string{}, Custom: []byte("{}"), Rank: "i", CreatedByKind: "system",
+	})
+	return id, err
 }
 
 // uniqueLabel is a domain label (or an email's local part) unique for the test run.

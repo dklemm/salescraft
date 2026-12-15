@@ -178,15 +178,15 @@ func createOrganisation(ctx context.Context, tx command.Tx, actor *command.Actor
 		}
 		return OrganisationCreated{Organisation: o}, []command.EntityRef{{Type: "organisation", ID: o.ID}}, nil
 	}
-	owner, err := ownerOf(ctx, tx, actor, in.OwnerID, nil, true)
+	owner, err := OwnerOf(ctx, tx, actor, in.OwnerID, nil, true)
 	if err != nil {
 		return OrganisationCreated{}, nil, err
 	}
-	vals, err := customValues(ctx, tx, actor, customfield.EntityOrganisation, nil, in.Custom, customfield.ModeCreate)
+	vals, err := CustomValues(ctx, tx, actor, customfield.EntityOrganisation, nil, in.Custom, customfield.ModeCreate)
 	if err != nil {
 		return OrganisationCreated{}, nil, err
 	}
-	custom, _, err := mergeCustom(Custom{}, vals)
+	custom, _, err := MergeCustom(Custom{}, vals)
 	if err != nil {
 		return OrganisationCreated{}, nil, err
 	}
@@ -194,7 +194,7 @@ func createOrganisation(ctx context.Context, tx command.Tx, actor *command.Actor
 	if err != nil {
 		return OrganisationCreated{}, nil, fmt.Errorf("organisation id: %w", err)
 	}
-	kind, by := creator(actor)
+	kind, by := Creator(actor)
 	r, err := tx.Q.CreateOrganisation(ctx, db.CreateOrganisationParams{
 		WorkspaceID: actor.Workspace, ID: id, Name: f.name, Street: f.text.street, PostalCode: f.text.postalCode, City: f.text.city,
 		Region: f.text.region, Country: f.country, Size: f.size, Industry: f.text.industry, Custom: custom, OwnerID: owner,
@@ -298,12 +298,12 @@ func updateOrganisation(ctx context.Context, tx command.Tx, actor *command.Actor
 		changes = command.AddChange(changes, "size", o.Size, next.Size)
 	}
 	if in.OwnerID != nil {
-		if next.OwnerID, err = ownerOf(ctx, tx, actor, in.OwnerID, nil, false); err != nil {
+		if next.OwnerID, err = OwnerOf(ctx, tx, actor, in.OwnerID, nil, false); err != nil {
 			return UpdatedOrganisation{}, nil, err
 		}
 		changes = ownerChange(changes, o.OwnerID, next.OwnerID)
 	}
-	if next.Custom, changes, err = updateCustom(ctx, tx, actor, customfield.EntityOrganisation, nil, o.ID, o.Custom, in.Custom, changes); err != nil {
+	if next.Custom, changes, err = UpdateCustom(ctx, tx, actor, customfield.EntityOrganisation, nil, o.ID, o.Custom, in.Custom, changes); err != nil {
 		return UpdatedOrganisation{}, nil, err
 	}
 	fieldsChanged := len(changes) > 0
@@ -398,7 +398,7 @@ func setOrganisationDeleted(ctx context.Context, tx command.Tx, actor *command.A
 	if o, err = tx.Q.SetOrganisationDeleted(ctx, db.SetOrganisationDeletedParams{WorkspaceID: actor.Workspace, ID: id, Deleted: deleted}); err != nil {
 		return UpdatedOrganisation{}, nil, fmt.Errorf("delete or restore the organisation: %w", err)
 	}
-	return updatedOrganisation(ctx, tx, actor, &o, deletedChange(before, o.DeletedAt))
+	return updatedOrganisation(ctx, tx, actor, &o, DeletedChange(before, o.DeletedAt))
 }
 
 // updatedOrganisation is a changed organisation as the command answers it, with the event's reference.

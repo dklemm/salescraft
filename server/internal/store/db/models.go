@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type BusinessLine struct {
@@ -35,6 +36,71 @@ type CustomFieldDef struct {
 	Version        int64
 	CreatedAt      time.Time
 	ArchivedAt     *time.Time
+}
+
+type Deal struct {
+	WorkspaceID       uuid.UUID
+	ID                uuid.UUID
+	BusinessLineID    uuid.UUID
+	PipelineID        uuid.UUID
+	StageID           uuid.UUID
+	MotionType        string
+	Title             string
+	OrganisationID    *uuid.UUID
+	OwnerID           *uuid.UUID
+	Status            string
+	WonAt             *time.Time
+	LostAt            *time.Time
+	LostReasonID      *uuid.UUID
+	LostComment       string
+	ExpectedCloseDate pgtype.Date
+	Currency          string
+	ValueMinor        int64
+	FeeType           *string
+	FixedFeeMinor     *int64
+	RateMinor         *int64
+	RateUnit          *string
+	EstimatedUnits    pgtype.Numeric
+	MonthlyFeeMinor   *int64
+	RetainerMonths    *int32
+	ExpectedStart     pgtype.Date
+	ProductID         *uuid.UUID
+	Plan              *string
+	Seats             *int32
+	MrrMinor          *int64
+	TermMonths        *int32
+	TrialStart        pgtype.Date
+	TrialEnd          pgtype.Date
+	AmountMinor       *int64
+	Tags              []string
+	Custom            []byte
+	Rank              string
+	StageEnteredAt    time.Time
+	TouchedAt         time.Time
+	Version           int64
+	CreatedAt         time.Time
+	CreatedByKind     string
+	CreatedByID       *uuid.UUID
+	DeletedAt         *time.Time
+}
+
+type DealPerson struct {
+	WorkspaceID uuid.UUID
+	DealID      uuid.UUID
+	PersonID    uuid.UUID
+	Role        string
+	CreatedAt   time.Time
+}
+
+type DealStageChange struct {
+	WorkspaceID uuid.UUID
+	ID          uuid.UUID
+	DealID      uuid.UUID
+	FromStageID *uuid.UUID
+	ToStageID   uuid.UUID
+	ChangedAt   time.Time
+	ActorKind   string
+	ActorID     *uuid.UUID
 }
 
 type Event struct {

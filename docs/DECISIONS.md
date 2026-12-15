@@ -8,6 +8,9 @@ decisions that concern you with `discipline decisions list --area <area>` (or `-
 
 | Date | Decision | Kind | Decided by | Area | |
 |---|---|---|---|---|---|
+| 2026-12-15 | [Deal values stored on the deal; board totals summed in Go with per-deal weighting](decisions/2026-12-15-deal-values-stored-on-the-deal-board-totals-summed-in-go-wit.md) | technical | agent | crm/deals |  |
+| 2026-12-15 | [Deal stage history keeps no foreign key to stages](decisions/2026-12-15-deal-stage-history-keeps-no-foreign-key-to-stages.md) | technical | agent | crm/deals |  |
+| 2026-12-15 | [Board column order: base-36 fractional rank keys under a per-column advisory lock](decisions/2026-12-15-board-column-order-base-36-fractional-rank-keys-under-a-per-.md) | technical | agent | crm/deals |  |
 | 2026-12-14 | [Workspace commands: crmd-only operator permission, per-workspace lock for membership changes, actor read from the membership per request](decisions/2026-12-14-workspace-commands-crmd-only-operator-permission-per-workspa.md) | technical | agent | tenancy, architecture |  |
 | 2026-12-14 | [Working method set up with discipline 0.6.0](decisions/2026-12-14-working-method-set-up-with-discipline-0-6-0.md) | technical | together (Wille Faler) | architecture |  |
 | 2026-12-14 | [Web app tooling: TypeScript 5.9, ESLint 10 with a jsx-a11y peer override, jscpd 5 pinned, a small router, a fake fetch in component tests](decisions/2026-12-14-web-app-tooling-typescript-5-9-eslint-10-with-a-jsx-a11y-pee.md) | technical | agent | architecture |  |

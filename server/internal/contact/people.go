@@ -77,7 +77,7 @@ func checkText(what, s string, maxLen int) error {
 	if len([]rune(s)) > maxLen {
 		return command.Invalid(command.CodeInvalidInput, fmt.Sprintf("%s is longer than %d characters", what, maxLen))
 	}
-	if hasControl(s) {
+	if command.HasControl(s) {
 		return command.Invalid(command.CodeInvalidInput, what+" holds a control character")
 	}
 	return nil
@@ -178,11 +178,11 @@ func createPerson(ctx context.Context, tx command.Tx, actor *command.Actor, in C
 		}
 		return PersonCreated{Person: p}, []command.EntityRef{{Type: "person", ID: p.ID}}, nil
 	}
-	owner, err := ownerOf(ctx, tx, actor, in.OwnerID, nil, true)
+	owner, err := OwnerOf(ctx, tx, actor, in.OwnerID, nil, true)
 	if err != nil {
 		return PersonCreated{}, nil, err
 	}
-	vals, err := customValues(ctx, tx, actor, customfield.EntityPerson, nil, in.Custom, customfield.ModeCreate)
+	vals, err := CustomValues(ctx, tx, actor, customfield.EntityPerson, nil, in.Custom, customfield.ModeCreate)
 	if err != nil {
 		return PersonCreated{}, nil, err
 	}
@@ -192,7 +192,7 @@ func createPerson(ctx context.Context, tx command.Tx, actor *command.Actor, in C
 			return PersonCreated{}, nil, err
 		}
 	}
-	custom, _, err := mergeCustom(Custom{}, vals)
+	custom, _, err := MergeCustom(Custom{}, vals)
 	if err != nil {
 		return PersonCreated{}, nil, err
 	}
@@ -200,7 +200,7 @@ func createPerson(ctx context.Context, tx command.Tx, actor *command.Actor, in C
 	if err != nil {
 		return PersonCreated{}, nil, fmt.Errorf("person id: %w", err)
 	}
-	kind, by := creator(actor)
+	kind, by := Creator(actor)
 	r, err := tx.Q.CreatePerson(ctx, db.CreatePersonParams{
 		WorkspaceID: actor.Workspace, ID: id, Name: f.name, Title: f.title, Country: f.country, Custom: custom,
 		OwnerID: owner, CreatedByKind: kind, CreatedByID: by,
@@ -298,12 +298,12 @@ func updatePerson(ctx context.Context, tx command.Tx, actor *command.Actor, in U
 		changes = command.AddChange(changes, "country", p.Country, next.Country)
 	}
 	if in.OwnerID != nil {
-		if next.OwnerID, err = ownerOf(ctx, tx, actor, in.OwnerID, nil, false); err != nil {
+		if next.OwnerID, err = OwnerOf(ctx, tx, actor, in.OwnerID, nil, false); err != nil {
 			return UpdatedPerson{}, nil, err
 		}
 		changes = ownerChange(changes, p.OwnerID, next.OwnerID)
 	}
-	if next.Custom, changes, err = updateCustom(ctx, tx, actor, customfield.EntityPerson, nil, p.ID, p.Custom, in.Custom, changes); err != nil {
+	if next.Custom, changes, err = UpdateCustom(ctx, tx, actor, customfield.EntityPerson, nil, p.ID, p.Custom, in.Custom, changes); err != nil {
 		return UpdatedPerson{}, nil, err
 	}
 	fieldsChanged := len(changes) > 0
@@ -328,14 +328,14 @@ func updatePerson(ctx context.Context, tx command.Tx, actor *command.Actor, in U
 	return updatedPerson(ctx, tx, actor, &p, changes)
 }
 
-// updateCustom applies a write's custom values to a record's, appending their changes.
-func updateCustom(ctx context.Context, tx command.Tx, actor *command.Actor, entity customfield.EntityType, line *uuid.UUID,
+// UpdateCustom applies a write's custom values to a record's, appending their changes.
+func UpdateCustom(ctx context.Context, tx command.Tx, actor *command.Actor, entity customfield.EntityType, line *uuid.UUID,
 	id uuid.UUID, stored []byte, raw Custom, changes []command.Change,
 ) ([]byte, []command.Change, error) {
 	if len(raw) == 0 {
 		return stored, changes, nil
 	}
-	vals, err := customValues(ctx, tx, actor, entity, line, raw, customfield.ModeUpdate)
+	vals, err := CustomValues(ctx, tx, actor, entity, line, raw, customfield.ModeUpdate)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -343,7 +343,7 @@ func updateCustom(ctx context.Context, tx command.Tx, actor *command.Actor, enti
 	if err != nil {
 		return nil, nil, err
 	}
-	merged, custom, err := mergeCustom(old, vals)
+	merged, custom, err := MergeCustom(old, vals)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -450,7 +450,7 @@ func setPersonDeleted(ctx context.Context, tx command.Tx, actor *command.Actor, 
 	if p, err = tx.Q.SetPersonDeleted(ctx, db.SetPersonDeletedParams{WorkspaceID: actor.Workspace, ID: id, Deleted: deleted}); err != nil {
 		return UpdatedPerson{}, nil, fmt.Errorf("delete or restore the person: %w", err)
 	}
-	return updatedPerson(ctx, tx, actor, &p, deletedChange(before, p.DeletedAt))
+	return updatedPerson(ctx, tx, actor, &p, DeletedChange(before, p.DeletedAt))
 }
 
 // LinkOrganisationInput is the input of person.link_organisation.

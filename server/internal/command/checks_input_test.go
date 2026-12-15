@@ -13,6 +13,34 @@ import (
 	"github.com/chaordic-io/crm/server/internal/command"
 )
 
+// HasControl finds any control character; HasNonTextControl the same but tabs and line breaks, so
+// it never finds one HasControl does not.
+func TestHasControl(t *testing.T) {
+	for s, want := range map[string][2]bool{
+		"plain text":    {false, false},
+		"Zürich 東京":     {false, false},
+		"two\nlines":    {true, false},
+		"a\ttab\r\n":    {true, false},
+		"a\x00NUL":      {true, true},
+		"bell\a":        {true, true},
+		"del\x7f":       {true, true},
+		"c1 \u0085 nel": {true, true},
+	} {
+		if got := [2]bool{command.HasControl(s), command.HasNonTextControl(s)}; got != want {
+			t.Errorf("%q: %v, want %v", s, got, want)
+		}
+	}
+	rapid.Check(t, func(rt *rapid.T) {
+		s := rapid.String().Draw(rt, "s")
+		if command.HasNonTextControl(s) && !command.HasControl(s) {
+			rt.Fatalf("%q: a non-text control that is not a control", s)
+		}
+		if !command.HasControl(s) && strings.ContainsAny(s, "\x00\n\t") {
+			rt.Fatalf("%q: a control missed", s)
+		}
+	})
+}
+
 // CheckName accepts exactly the names that are not blank and at most maxLen characters once their
 // surrounding spaces are dropped, counted in characters, not bytes.
 func TestCheckName(t *testing.T) {

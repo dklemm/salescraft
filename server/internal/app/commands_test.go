@@ -59,7 +59,7 @@ func TestCommandsAreMountedUnderV1(t *testing.T) {
 	}
 }
 
-// The workspace, invite, catalogue, custom field and contact commands are exposed; the operator command that creates
+// The workspace, invite, catalogue, custom field, contact and deal commands are exposed; the operator command that creates
 // workspaces and the sign-in commands (run by the auth service as the person signing in) are not.
 func TestCommandsHoldTheWorkspaceCommands(t *testing.T) {
 	var names []string
@@ -69,6 +69,8 @@ func TestCommandsHoldTheWorkspaceCommands(t *testing.T) {
 	want := []string{
 		"business_line.archive", "business_line.create", "business_line.restore", "business_line.update",
 		"custom_field.archive", "custom_field.create", "custom_field.reorder", "custom_field.update",
+		"deal.add_person", "deal.create", "deal.delete", "deal.lose", "deal.move", "deal.remove_person",
+		"deal.reopen", "deal.restore", "deal.update", "deal.win",
 		"invite.create", "invite.revoke",
 		"lost_reason.archive", "lost_reason.create", "lost_reason.reorder", "lost_reason.update",
 		"membership.change", "membership.change_access", "membership.change_role", "membership.remove",
@@ -136,9 +138,17 @@ func TestMountAPI(t *testing.T) {
 	}
 }
 
-// The server's queries over REST with a session: every member reads the members and their own lines;
-// only owners and admins read the open invites.
-func TestQueriesOverREST(t *testing.T) {
+// sessionClient is a workspace whose owner is signed in, the API mounted for it, and query, which
+// GETs a path of it with the owner's session and answers the status and the JSON body.
+type sessionClient struct {
+	st    *store.Store
+	svc   *auth.Service
+	out   workspace.CreateOutput
+	query func(path string) (int, map[string]any)
+}
+
+func newSessionClient(t *testing.T) sessionClient {
+	t.Helper()
 	d := testutil.NewDB(t)
 	st := store.New(d.App)
 	svc := auth.New(&auth.Config{Store: st, Origins: auth.Origins{BaseDomain: "crm.test"}, SessionKey: make([]byte, 32)})
@@ -172,6 +182,14 @@ func TestQueriesOverREST(t *testing.T) {
 		_ = json.NewDecoder(resp.Body).Decode(&body) // an empty body leaves it nil
 		return resp.StatusCode, body
 	}
+	return sessionClient{st: st, svc: svc, out: out, query: query}
+}
+
+// The server's queries over REST with a session: every member reads the members and their own lines;
+// only owners and admins read the open invites.
+func TestQueriesOverREST(t *testing.T) {
+	sc := newSessionClient(t)
+	st, svc, out, query := sc.st, sc.svc, sc.out, sc.query
 	status, body := query("/v1/members")
 	members, _ := body["members"].([]any)
 	if status != http.StatusOK || len(members) != 1 {

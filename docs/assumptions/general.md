@@ -17,4 +17,12 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "docs/SPEC.md", "lens": "contracts", "title": "The redacted output for replays (EventResult) is not documented in SPEC \u00a73.12", "unit": null} -->
 
+- [ ] **A2. New deal.update and deal.lose refusals are in the code and the OpenAPI text but not in the spec** — built (docs/SPEC.md:372)
+  Review (contracts): The spec did not say what deal.update does with the amounts held when the currency changes to one with a different number of decimal places, or whether it keeps an archived product the deal already holds. The code refuses the first and keeps the second. Both are now listed as A72 and A73 in docs/assumptions/crm-core.md and marked assumed in R-3.6.2.
+  - [x] Refuse a currency change with a different number of decimal places while amounts are held, unless motion is given; keep the product the deal already holds even if archived _(recommended, built)_
+  - [ ] Keep the stored minor units on a currency change; refuse any archived product on update
+  - [ ] Convert the minor units to the new scale
+  - [ ] Other:
+  <!-- review: {"file": "docs/SPEC.md", "lens": "contracts", "title": "New deal.update and deal.lose refusals are in the code and the OpenAPI text but not in the spec", "unit": null} -->
+
 ## Settled

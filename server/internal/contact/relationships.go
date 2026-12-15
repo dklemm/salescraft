@@ -95,7 +95,7 @@ func checkRelationshipFields(status Status, basis Basis, tags []string) error {
 	case basis != "" && !basis.Valid():
 		return command.Invalid(command.CodeInvalidInput, "contactBasis is not a contact basis")
 	}
-	if _, err := normaliseTags(tags); err != nil {
+	if _, err := NormaliseTags(tags); err != nil {
 		return command.Invalid(command.CodeInvalidInput, err.Error())
 	}
 	return nil
@@ -112,7 +112,7 @@ func createRelationship(ctx context.Context, tx command.Tx, actor *command.Actor
 	if err := agentMayWarm(actor, BasisCold, StatusProspect, in.ContactBasis, ""); err != nil {
 		return Relationship{}, nil, err
 	}
-	tags, err := normaliseTags(in.Tags)
+	tags, err := NormaliseTags(in.Tags)
 	if err != nil {
 		return Relationship{}, nil, command.Invalid(command.CodeInvalidInput, err.Error())
 	}
@@ -144,15 +144,15 @@ func createRelationship(ctx context.Context, tx command.Tx, actor *command.Actor
 	case !errors.Is(err, pgx.ErrNoRows):
 		return Relationship{}, nil, fmt.Errorf("look up the relationship: %w", err)
 	}
-	owner, err := ownerOf(ctx, tx, actor, in.OwnerID, &line, true)
+	owner, err := OwnerOf(ctx, tx, actor, in.OwnerID, &line, true)
 	if err != nil {
 		return Relationship{}, nil, err
 	}
-	vals, err := customValues(ctx, tx, actor, customfield.EntityRelationship, &line, in.Custom, customfield.ModeCreate)
+	vals, err := CustomValues(ctx, tx, actor, customfield.EntityRelationship, &line, in.Custom, customfield.ModeCreate)
 	if err != nil {
 		return Relationship{}, nil, err
 	}
-	custom, _, err := mergeCustom(Custom{}, vals)
+	custom, _, err := MergeCustom(Custom{}, vals)
 	if err != nil {
 		return Relationship{}, nil, err
 	}
@@ -167,7 +167,7 @@ func createRelationship(ctx context.Context, tx command.Tx, actor *command.Actor
 	if err != nil {
 		return Relationship{}, nil, fmt.Errorf("relationship id: %w", err)
 	}
-	kind, by := creator(actor)
+	kind, by := Creator(actor)
 	r, err := tx.Q.CreateRelationship(ctx, db.CreateRelationshipParams{
 		WorkspaceID: actor.Workspace, ID: id, BusinessLineID: line, PersonID: in.PersonID, OrganisationID: in.OrganisationID,
 		Status: string(status), ContactBasis: string(basis), OwnerID: owner, Tags: tags, Custom: custom, CreatedByKind: kind, CreatedByID: by,
@@ -238,18 +238,18 @@ func updateRelationship(ctx context.Context, tx command.Tx, actor *command.Actor
 		changes = command.AddChange(changes, "contactBasis", r.ContactBasis, next.ContactBasis)
 	}
 	if in.OwnerID != nil {
-		if next.OwnerID, err = ownerOf(ctx, tx, actor, in.OwnerID, &line, false); err != nil {
+		if next.OwnerID, err = OwnerOf(ctx, tx, actor, in.OwnerID, &line, false); err != nil {
 			return UpdatedRelationship{}, nil, err
 		}
 		changes = ownerChange(changes, r.OwnerID, next.OwnerID)
 	}
 	if in.Tags != nil {
-		if next.Tags, err = normaliseTags(in.Tags); err != nil {
+		if next.Tags, err = NormaliseTags(in.Tags); err != nil {
 			return UpdatedRelationship{}, nil, command.Invalid(command.CodeInvalidInput, err.Error())
 		}
 		changes = listChange(changes, "tags", nonNil(r.Tags), next.Tags)
 	}
-	if next.Custom, changes, err = updateCustom(ctx, tx, actor, customfield.EntityRelationship, &line, r.ID, r.Custom, in.Custom, changes); err != nil {
+	if next.Custom, changes, err = UpdateCustom(ctx, tx, actor, customfield.EntityRelationship, &line, r.ID, r.Custom, in.Custom, changes); err != nil {
 		return UpdatedRelationship{}, nil, err
 	}
 	if len(changes) > 0 {
@@ -296,7 +296,7 @@ var DeleteRelationship = command.Define(command.Info{
 	if err != nil {
 		return UpdatedRelationship{}, nil, err
 	}
-	return UpdatedRelationship{Relationship: out, Changes: deletedChange(nil, r.DeletedAt)}, out.refs(), nil
+	return UpdatedRelationship{Relationship: out, Changes: DeletedChange(nil, r.DeletedAt)}, out.refs(), nil
 })
 
 // lockRelationship locks a relationship in use, of a line the actor may see, for a command that

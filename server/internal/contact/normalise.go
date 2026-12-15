@@ -6,10 +6,11 @@ import (
 	"net/mail"
 	"slices"
 	"strings"
-	"unicode"
 	"unicode/utf8"
 
 	"golang.org/x/net/idna"
+
+	"github.com/chaordic-io/crm/server/internal/command"
 )
 
 // The limits of contact data.
@@ -179,9 +180,9 @@ func normaliseDomains(in []string) ([]string, error) {
 	return out, nil
 }
 
-// normaliseTags trims each tag and drops repeats whatever their case (the first stays); a blank tag,
+// NormaliseTags trims each tag and drops repeats whatever their case (the first stays); a blank tag,
 // one longer than MaxTag characters or more than MaxTags tags are refused.
-func normaliseTags(in []string) ([]string, error) {
+func NormaliseTags(in []string) ([]string, error) {
 	out := make([]string, 0, len(in))
 	seen := map[string]bool{}
 	for _, t := range in {
@@ -191,7 +192,7 @@ func normaliseTags(in []string) ([]string, error) {
 			return nil, errors.New("tags: a tag is blank")
 		case utf8.RuneCountInString(t) > MaxTag:
 			return nil, fmt.Errorf("tags: %q is longer than %d characters", clip(t), MaxTag)
-		case hasControl(t):
+		case command.HasControl(t):
 			return nil, fmt.Errorf("tags: %q holds a control character", clip(t))
 		}
 		if k := strings.ToLower(t); !seen[k] {
@@ -216,16 +217,13 @@ func normalisePhones(in []Phone) ([]Phone, error) {
 			return nil, fmt.Errorf("phones: %q is not a phone number of 1 to %d characters with digits", clip(p.Number), MaxPhone)
 		case utf8.RuneCountInString(p.Label) > MaxPhone:
 			return nil, fmt.Errorf("phones: the label %q is longer than %d characters", clip(p.Label), MaxPhone)
-		case hasControl(p.Number) || hasControl(p.Label):
+		case command.HasControl(p.Number) || command.HasControl(p.Label):
 			return nil, errors.New("phones: a number or label holds a control character")
 		}
 		out = append(out, p)
 	}
 	return out, nil
 }
-
-// hasControl reports whether s holds a control character (a line break, a tab, ...).
-func hasControl(s string) bool { return strings.ContainsFunc(s, unicode.IsControl) }
 
 // clip is s cut to a length a refusal may quote.
 func clip(s string) string {

@@ -429,4 +429,75 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "server/internal/contact/relationships.go", "lens": "security", "title": "An agent can still get a relationship off do_not_contact by deleting it and creating a new one", "unit": "server-crm"} -->
 
+- [ ] **A65. How are a deal's motion fields sent, and what does deal.update with motion do?** — built (task crm-core/05 · server/internal/deal/value.go Motion, deals.go UpdateDealInput; docs/SPEC.md R-3.4.1, R-3.6.2)
+  The proposal lists the fields per motion but not how they travel or how a partial update works.
+  - [x] One nested `motion` object; update with `motion` replaces all motion fields; a field of another motion or fee type is refused with 422 invalid_input _(recommended, built)_
+  - [ ] Flat fields on the deal, each updated on its own; fields of other motions ignored
+  - [ ] Other:
+
+- [ ] **A66. What value does a deal show when its motion fields are incomplete, and what are the limits?** — built (task crm-core/05 · server/internal/deal/value.go Value; docs/SPEC.md R-3.4.1)
+  The spec says how values are computed, not what happens when inputs are missing or too large.
+  - [x] Value 0, with `valueIncomplete` naming the missing fields; amounts at most 10^15 minor units, otherwise 422 amount_out_of_range _(recommended, built)_
+  - [ ] Refuse the deal until the value can be computed
+  - [ ] Value null
+  - [ ] Other:
+
+- [ ] **A67. What does deal.win or deal.lose answer for a deal that is already closed?** — built (task crm-core/05 · server/internal/deal/status.go; docs/SPEC.md R-3.6.5, R-3.6.6)
+  The spec names the statuses but not the transitions between them.
+  - [x] 409 deal_closed (reopen first); reopening an open deal, deleting a deleted one or restoring a live one changes nothing _(recommended, built)_
+  - [ ] Win/lose of a closed deal switches it directly (won to lost and back)
+  - [ ] Other:
+
+- [ ] **A68. Where in its column does a reopened or restored deal go, and which wins when both afterDealId and beforeDealId are given?** — built (task crm-core/05 · server/internal/deal/move.go place, status.go; docs/SPEC.md R-3.6.3, R-3.6.5)
+  A6 says new deals go to the top but says nothing about reopened or restored ones.
+  - [x] Top of the column (like a new deal); afterDealId wins _(recommended, built)_
+  - [ ] Its old rank; refuse input that names both
+  - [ ] Other:
+
+- [ ] **A69. Does deal.create write a stage-history row, and can deals in an archived pipeline change?** — built (task crm-core/05 · server/internal/deal/deals.go createDeal, move.go; docs/SPEC.md R-3.6.1, R-3.6.2)
+  Conversion reports need entry times; R-3.2.x archives pipelines but says nothing about the deals in them.
+  - [x] Yes: a change into the first stage, from none. Deals in an archived pipeline can be updated but not created or moved (409 pipeline_archived) _(recommended, built)_
+  - [ ] No history row on create; deals of an archived pipeline are frozen entirely
+  - [ ] Other:
+
+- [ ] **A70. Which deals does stage.delete with moveDealsTo move, and where do they go?** — built (task crm-core/05 · server/internal/deal/move.go MoveStageDeals; docs/SPEC.md R-3.6.10)
+  R-3.2.6 says the deals move but not which ones or in what order.
+  - [x] All of the stage's deals (open, closed and deleted), placed after the target column's deals, with a stage change recorded for each _(recommended, built)_
+  - [ ] Only open deals, placed at the top
+  - [ ] Other:
+
+- [ ] **A71. What order and filter rules does GET /v1/deals use?** — built (task crm-core/05 · server/internal/deal/queries.go, server/internal/app/commands.go; docs/SPEC.md R-3.6.8)
+  The proposal names the filters but not the sort order or how several tags combine.
+  - [x] Newest first, by id; several `tag` values mean all of them (any case); deleted deals only with deleted=true. Custom-field filters and next-activity/rotting flags are left for later steps _(recommended, built)_
+  - [ ] Sorted by expected close date; tags mean any of them
+  - [ ] Other:
+
+- [ ] **A72. What does deal.update do when the currency changes to one with a different number of decimal places (EUR to JPY) while the deal holds amounts?** — built (task crm-core/05 · server/internal/deal/deals.go checkCurrencyChange; docs/SPEC.md R-3.6.2)
+  Amounts are stored in minor units; kept as they are, EUR 1,000.00 would read as JPY 100,000. The spec does not say what a currency change does to the amounts held.
+  - [x] Refuse it (422 invalid_input naming the amounts held) unless motion is given in the same command with the amounts in the new currency _(recommended, built)_
+  - [ ] Keep the stored minor units as they are
+  - [ ] Convert the minor units to the new scale (rounding where the new currency has fewer decimals)
+  - [ ] Other:
+
+- [ ] **A73. Can deal.update keep an archived product the deal already holds?** — built (task crm-core/05 · server/internal/deal/deals.go updateDeal; docs/SPEC.md R-3.6.1, R-3.6.2)
+  R-3.6.1 refuses archived products on create. A deal.update with motion replaces all motion fields (A65), so a client resending the deal's current product after the product was archived would otherwise be refused.
+  - [x] Yes: the product the deal already holds is kept even if archived; only a newly named product must not be archived _(recommended, built)_
+  - [ ] No: every deal.update with motion naming an archived product is refused (409 product_archived)
+  - [ ] Other:
+
+- [ ] **A74. deal.update changes the currency but keeps the stored minor units, so amounts are reread at another currency's scale** — built (server/internal/deal/deals.go:353)
+  Review (behaviour): R-3.6.2 lets deal.update change `currency`, and §3.4 stores every amount in minor units of the deal's currency. The spec does not say what happens to the existing amounts. applyFields sets next.Currency and keeps fixedFeeMinor, rateMinor, mrrMinor, amountMinor and valueMinor as they are. Example: a EUR deal with fixedFeeMinor 100000 (EUR 1,000.00) changed to JPY becomes JPY 100,000, and changed to BHD (exponent 3) it becomes BHD 100.000. The value, the board totals and later forecasts then shift by a factor of 100 or 10, and the event records no motion change. Same-exponent changes (EUR to CHF) keep the number, which is probably what the user means.
+  - [x] Refuse a change between currencies of different exponent unless `motion` is given in the same command (422 invalid_input naming the fields). This is the restrictive option, it never changes money silently, and it can be relaxed later. _(recommended, built)_
+  - [ ] Keep the minor units whatever the exponent (current behaviour)
+  - [ ] Rescale every amount to keep the same major-unit figure, refusing it when rescaling would lose digits
+  - [ ] Other:
+  <!-- review: {"file": "server/internal/deal/deals.go", "lens": "behaviour", "title": "deal.update changes the currency but keeps the stored minor units, so amounts are reread at another currency's scale", "unit": "server-crm"} -->
+
+- [ ] **A75. deal.update with `motion` refuses the product the deal already holds once that product is archived** — built (server/internal/deal/deals.go:291)
+  Review (behaviour): A65 says a given `motion` replaces every motion field, so a client that edits only the seats has to send productId again. updateDeal then runs takes(), and liveProduct refuses an archived product (409 product_archived). Once a SaaS deal's product is archived, nobody can edit any of the deal's motion fields (MRR, seats, term) without also removing the product. R-3.6.1 refuses archived products only on create. Elsewhere the convention is that records keep what they hold: archived custom-field options say "records that hold it keep it".
+  - [x] Accept the product the deal already holds even when archived; refuse only a newly named archived product. In updateDeal, call liveProduct only when motion.ProductID differs from d.ProductID. _(recommended, built)_
+  - [ ] Refuse any archived product on update, the deal's own included (current behaviour)
+  - [ ] Other:
+  <!-- review: {"file": "server/internal/deal/deals.go", "lens": "behaviour", "title": "deal.update with `motion` refuses the product the deal already holds once that product is archived", "unit": "server-crm"} -->
+
 ## Settled

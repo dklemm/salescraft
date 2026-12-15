@@ -332,6 +332,16 @@ The motion type decides a deal's fields, how its value is computed, and how it i
 - **Money:** every deal has a currency; each business line has a default currency. In v0.1 reports group
   by currency, with no FX conversion (D15).
 - Won deals stay plain won deals in v0.1; Engagements and Subscriptions come in v0.2 (D14).
+- **R-3.4.1 Values.** A deal's motion fields are one `motion` object; only the fields of its pipeline's
+  motion type are accepted, and of a consulting deal only those of its fee type (`422 invalid_input`
+  otherwise) (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md). Amounts are integer minor units, not negative and at most 10^15; seats at most
+  10,000,000; months 1–600; estimated units a decimal string with at most two places. `valueMinor` is
+  the fixed fee; rate × estimated units, rounded half to even to the minor unit; monthly fee × retainer
+  months; MRR × 12 (ARR), with `tcvMinor` MRR × term months when a term is set; or the amount. A value
+  whose fields are not all set is 0 and lists the missing fields in `valueIncomplete` (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md); one beyond
+  the limit is refused (`422 amount_out_of_range`), as is a `tcvMinor` beyond 2^53−1, the largest integer a
+  browser reads exactly (docs/decisions/2026-12-15-deal-values-stored-on-the-deal-board-totals-summed-in-go-wit.md). `weightedValueMinor` is the value × its stage's win
+  probability, rounded half to even (docs/assumptions/crm-core.md#a11).
 
 ### 3.5 Leads
 
@@ -349,6 +359,67 @@ The motion type decides a deal's fields, how its value is computed, and how it i
 - **Next-activity rule:** an open deal without a scheduled activity is flagged; closing an activity
   prompts for the next one.
 - **Rotting:** a deal past its stage's rotting threshold is flagged.
+- **R-3.6.1 Create.** `deal.create` (`pipelineId`, optional `stageId`, `title` of 1–200 characters
+  without control characters,
+  `organisationId`, `ownerId`, `currency`, `expectedCloseDate`, `motion`, `people` with roles, `tags`,
+  `custom`) opens a deal in the pipeline's first stage, or the stage given, at the top of its column
+  (docs/assumptions/crm-core.md#a6). Its line and motion type are the pipeline's; its currency defaults
+  to the line's (`422 unknown_currency` for one not offered). A person creating it owns it unless they
+  name another member with access to the line (`422 owner_not_member`, `owner_no_line_access`); an
+  agent's deal has no owner unless it names one (docs/assumptions/crm-core.md#a7). A pipeline or line
+  that is archived is refused (`409 pipeline_archived`, `business_line_archived`), as are deleted
+  organisations, people and archived products (on update, see R-3.6.2 for the product a deal already
+  holds); a `motion.plan` with a control character is refused (`422 invalid_input`). It records the stage change into its first stage, from
+  none (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md).
+- **R-3.6.2 Update.** `deal.update` (If-Match) changes the fields given: an empty `organisationId` or
+  `ownerId` (the nil UUID) or `expectedCloseDate` clears it; a given `motion` replaces all motion
+  fields (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md); `tags` replace the tags (trimmed, at most 50 of 50 characters, no control characters, as a
+  relationship's, duplicates whatever their case dropped); `custom` merges as for people (R-3.8.6). A
+  `title` or `motion.plan` is refused with a control character, as on create (`422 invalid_input`). A
+  change of `currency` to one with a different number of decimal places (EUR to JPY) while the deal
+  holds amounts is refused (`422 invalid_input` naming the amounts held) unless `motion` is given in the
+  same command (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a72); a `motion` naming
+  the product the deal already holds keeps it even if it is archived, and only a newly named product is
+  refused when archived (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a73). The event lists the fields changed. A deleted
+  deal is not changed (`409 deal_deleted`); a deal in an archived pipeline still is (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md).
+- **R-3.6.3 Move.** `deal.move` (If-Match; `dealId`, `stageId`, optional `afterDealId` or
+  `beforeDealId`, the first winning) moves an open deal to a stage of a pipeline of the same line and
+  motion type (`422 pipeline_motion_mismatch`), not archived, next to the deal named in the target
+  column, or at its top. A stage change records `deal_stage_changes` (from, to, when, who) and resets
+  `stageEnteredAt`; a move within a column changes only the rank. A closed deal does not move
+  (`409 deal_closed`).
+- **R-3.6.4 Order.** A column's deals are ordered by a rank key (base 36, at most 32 characters,
+  compared bytewise), a key between its neighbours; when no key fits, the column's deals are respaced
+  in their order. Moves into one column are serialised, so ranks never collide.
+- **R-3.6.5 Win, lose, reopen.** `deal.win` and `deal.lose` (`lostReasonId` of a lost reason not
+  archived, optional `comment` up to 1,000 characters with no control characters but tabs and line breaks,
+  `422 invalid_input`; docs/assumptions/crm-core.md#a2) close an open
+  deal, setting `wonAt` or `lostAt` (`409 deal_closed` if it is closed already (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md)); `deal.reopen`
+  opens it again at the top of its column, clearing the reason and comment; an open deal is left as it
+  is. All take If-Match.
+- **R-3.6.6 Delete, restore.** `deal.delete` soft-deletes a deal; `deal.restore` brings it back (an
+  open one at the top of its column). A deal that is already so is left as it is.
+- **R-3.6.7 People.** `deal.add_person` (`personId`, `role`: `decision_maker`, `champion`,
+  `influencer`, `user`, `blocker` or `other`, the default) adds a person not deleted to a deal, or
+  changes their role (`deal.create` adds at most 50). `deal.remove_person` removes them; a person not on it is left as is.
+  Both change the deal's version. A deal shows its people in the order they were added, deleted ones
+  marked.
+- **R-3.6.8 Queries.** `GET /v1/deals` (`{deals, nextCursor}`) lists deals newest first, a page at a
+  time, narrowed by `businessLine`, `pipeline`, `stage`, `status`, `owner`, `organisation`, `person` and
+  `tag` (all of them, whatever their case); deleted ones only with `deleted=true` (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md).
+  `GET /v1/deals/{id}` shows one, deleted or not (`404 deal_not_found`), with its stage's win
+  probability and its organisation's name. `GET /v1/pipelines/{id}/board` answers the pipeline and a
+  column per stage, in order: the count of its open deals not deleted, their totals and weighted totals
+  per currency (by code, no conversion, D15), and up to `limit` (default 100, at most 200) cards in rank
+  order with a cursor for the rest; `stage` reads one column, and a column's cursor is sent with its
+  `stage` (`422 invalid_input` at `query.cursor` without it or with another); `owner` and `tag` narrow
+  cards, counts and totals alike. A column total beyond 2^53−1 minor units answers
+  `422 amount_out_of_range`. Next-activity and rotting flags join the cards with activities (§3.7).
+- **R-3.6.9 Line scope.** A member sees and changes only the deals of the lines they may see (R-2.6):
+  any other answers `404 deal_not_found`, its pipeline `404 pipeline_not_found` and its stages
+  `404 stage_not_found`, through every query and command.
+- **R-3.6.10 Deleting a stage.** `stage.delete` with `moveDealsTo` moves all its deals, open, closed or
+  deleted, to the target stage after that column's deals, recording a stage change for each (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md).
 
 ### 3.7 Activities and notes
 
@@ -724,6 +795,18 @@ so open source, open core or closed all remain possible.
   (docs/decisions/2026-12-14-contact-dedupe-serialised-by-a-transaction-advisory-lock-per.md). The app
   role may read, insert and update the records and relationships, insert and delete addresses, domains
   and phones, and change links.
+- **Deals** (migration 8): `deals` (`business_line_id`, `pipeline_id`, `stage_id`, with composite keys
+  so the stage is of the pipeline and the pipeline of the line; `motion_type`; `title`;
+  `organisation_id`; `owner_id` (as for contacts); `status` with `won_at`/`lost_at`,
+  `lost_reason_id`, `lost_comment`, kept consistent by a CHECK; `expected_close_date`; `currency`;
+  `value_minor`, stored for queries; the motion fields as columns, CHECKs allowing only those of the
+  motion type and fee type; `tags`; `custom`; `rank` (`COLLATE "C"`); `stage_entered_at`; `touched_at`;
+  `version`; `created_*`; `deleted_at`). `deal_people` (`role`) keyed by deal and person.
+  `deal_stage_changes` (`from_stage_id`, NULL for the first, `to_stage_id`, `changed_at`, `actor_*`)
+  keeps no foreign key to stages, so history outlives a deleted stage; the app role may only read and
+  insert it. Commands lock the line, then pipelines in id order, then the deal; placing a deal takes a
+  transaction-scoped advisory lock per column. The app role may read, insert and update deals and
+  change their people.
 - **Countries** are the 249 officially assigned ISO 3166-1 alpha-2 codes, kept as data in the server
   (`server/internal/contact`, as of 2026-12-14); names are the web app's (`Intl.DisplayNames`).
 - **Memberships:** `workspace_id`, `id`, `user_id` (one per user and workspace), `role`
@@ -1015,7 +1098,7 @@ Modelled on Pipedrive:
   outreach rule that denied a command).
 - **REST shape:** every command is `POST /v1/commands/<name>` (e.g. `/v1/commands/workspace.rename`)
   with its input as the JSON body and its output as the `200` body; queries are resource-style
-  `GET` routes under `/v1` (`/v1/members`, `/v1/business-lines`, `/v1/invites`, §2, `/v1/currencies`, §4.4, `/v1/people`, `/v1/organisations`, R-3.3.6).
+  `GET` routes under `/v1` (`/v1/members`, `/v1/business-lines`, `/v1/invites`, §2, `/v1/currencies`, §4.4, `/v1/people`, `/v1/organisations`, R-3.3.6, `/v1/deals`, `/v1/pipelines/{id}/board`, R-3.6.8).
   A query's input is its path parameters (a record's id: `/v1/<things>/{id}`) and query parameters, each
   in the OpenAPI document with its schema; one that breaks its schema (a path id that is not a UUID, a
   limit of 0, a value given twice that is not a list) is `422 invalid_input` with every reason at
@@ -1029,7 +1112,7 @@ Modelled on Pipedrive:
   command registry and the queries; an operation that needs a permission names it in `x-permission`,
   and one every member may call (the members and business-line lists) has none. Each operation is
   tagged with its resource as the command names give it (`membership`, `business_line`, `invite`,
-  `product`, `pipeline`, `stage`, `lost_reason`, `custom_field`, `person`, `organisation`, `relationship`); a
+  `product`, `pipeline`, `stage`, `lost_reason`, `custom_field`, `person`, `organisation`, `relationship`, `deal`); a
   resource no command changes is tagged with its own name in the singular (`currency`).
 - **Problem body:** `type` (`about:blank`), `title` (the status text), `status`, `code`, `detail` (for
   a person; omitted when there is nothing to say), `traceId`. Statuses and codes:
@@ -1039,11 +1122,11 @@ Modelled on Pipedrive:
   | 400 | malformed request | `malformed_json`, `invalid_if_match`, `unreadable_body` |
   | 401 | no valid credentials | `unauthenticated`, `invalid_credentials` (sign-in) |
   | 403 | refused by authorisation | `forbidden` (role or agent denylist), `business_line_forbidden`, `csrf_token_invalid` |
-  | 404 | a record the input names does not exist | per command (`<thing>_not_found`: `membership_not_found`, `business_line_not_found`, `workspace_not_found`, `invite_not_found`, `product_not_found`, `pipeline_not_found`, `stage_not_found`, `lost_reason_not_found`, `custom_field_not_found`, `person_not_found`, `organisation_not_found`, `relationship_not_found`), `password_link_invalid` |
-  | 409 | conflict | `version_conflict`, `idempotency_key_reused`, `last_owner`, `business_line_name_taken`, `workspace_slug_taken`, `already_member`, `invite_accepted`, `invite_revoked`, `invite_expired`, `business_line_archived`, `product_name_taken`, `product_archived`, `pipeline_name_taken`, `pipeline_archived`, `stage_name_taken`, `stage_has_deals`, `lost_reason_label_taken`, `lost_reason_archived`, `custom_field_key_taken`, `custom_field_label_taken`, `custom_field_archived`, `person_deleted`, `person_email_taken`, `organisation_deleted`, `organisation_domain_taken`, `relationship_exists` |
+  | 404 | a record the input names does not exist | per command (`<thing>_not_found`: `membership_not_found`, `business_line_not_found`, `workspace_not_found`, `invite_not_found`, `product_not_found`, `pipeline_not_found`, `stage_not_found`, `lost_reason_not_found`, `custom_field_not_found`, `person_not_found`, `organisation_not_found`, `relationship_not_found`, `deal_not_found`), `password_link_invalid` |
+  | 409 | conflict | `version_conflict`, `idempotency_key_reused`, `last_owner`, `business_line_name_taken`, `workspace_slug_taken`, `already_member`, `invite_accepted`, `invite_revoked`, `invite_expired`, `business_line_archived`, `product_name_taken`, `product_archived`, `pipeline_name_taken`, `pipeline_archived`, `stage_name_taken`, `stage_has_deals`, `lost_reason_label_taken`, `lost_reason_archived`, `custom_field_key_taken`, `custom_field_label_taken`, `custom_field_archived`, `person_deleted`, `person_email_taken`, `organisation_deleted`, `organisation_domain_taken`, `relationship_exists`, `deal_deleted`, `deal_closed` |
   | 413 | input over 1 MiB | `body_too_large` |
   | 415 | the body is not sent as JSON (`application/json` or `application/*+json`) | `unsupported_media_type` |
-  | 422 | invalid input | `invalid_input` (with `errors: [{location, message}]`, every reason), `invalid_idempotency_key`, per command (`access_fixed_for_role`, `unknown_currency`, `owner_not_member`, `owner_no_line_access`) |
+  | 422 | invalid input | `invalid_input` (with `errors: [{location, message}]`, every reason), `invalid_idempotency_key`, per command (`access_fixed_for_role`, `unknown_currency`, `owner_not_member`, `owner_no_line_access`, `pipeline_motion_mismatch`, `amount_out_of_range`) |
   | 429 | too many attempts | `too_many_attempts` (sign-in, invite acceptance, password set; R-4.5.7) |
   | 500 | the server failed | `internal` (no detail; logged once at error level with the trace id) |
 

@@ -112,8 +112,8 @@ func attribution(kind string, id *uuid.UUID) Attribution {
 	return Attribution{Kind: command.ActorKind(kind), ID: id}
 }
 
-// creator is the attribution of a record the actor creates, as the database keeps it.
-func creator(actor *command.Actor) (kind string, id *uuid.UUID) {
+// Creator is the attribution of a record the actor creates, as the database keeps it.
+func Creator(actor *command.Actor) (kind string, id *uuid.UUID) {
 	if actor.Kind == command.ActorSystem {
 		return string(actor.Kind), nil
 	}
@@ -140,10 +140,10 @@ func decodeCustom(what string, id uuid.UUID, b []byte) (Custom, error) {
 	return out, nil
 }
 
-// customValues validates the custom values written to a record of the entity type (of the line, for
+// CustomValues validates the custom values written to a record of the entity type (of the line, for
 // a relationship) against the fields the actor may see, as customfield.Validate does; a refusal is 422
 // invalid_input with every reason. On create every required field needs a value.
-func customValues(ctx context.Context, tx command.Tx, actor *command.Actor, entity customfield.EntityType, line *uuid.UUID,
+func CustomValues(ctx context.Context, tx command.Tx, actor *command.Actor, entity customfield.EntityType, line *uuid.UUID,
 	raw Custom, mode customfield.Mode,
 ) (customfield.Values, error) {
 	if mode == customfield.ModeUpdate && len(raw) == 0 {
@@ -164,10 +164,10 @@ func customValues(ctx context.Context, tx command.Tx, actor *command.Actor, enti
 	return vals, nil
 }
 
-// mergeCustom applies validated values to a record's custom values: a nil value clears its key, the
+// MergeCustom applies validated values to a record's custom values: a nil value clears its key, the
 // others replace theirs. It returns the new object as JSON and a change per key whose value changed
 // (field custom.<key>).
-func mergeCustom(old Custom, vals customfield.Values) ([]byte, []command.Change, error) {
+func MergeCustom(old Custom, vals customfield.Values) ([]byte, []command.Change, error) {
 	merged := make(Custom, len(old)+len(vals))
 	for k, v := range old {
 		merged[k] = v
@@ -220,11 +220,11 @@ func jsonEqual(a, b []byte) bool {
 	return errA == nil && errB == nil && bytes.Equal(ja, jb)
 }
 
-// ownerOf resolves the owner of a record the actor writes: the one asked for (uuid.Nil: none), which
+// OwnerOf resolves the owner of a record the actor writes: the one asked for (uuid.Nil: none), which
 // must be a member of the workspace and, for a record of a business line, one with access to it; or,
 // when none is asked for on create (dflt), the actor if they are such a member (agents and the system
 // never own records; docs/assumptions/crm-core.md#a7).
-func ownerOf(ctx context.Context, tx command.Tx, actor *command.Actor, asked, line *uuid.UUID, dflt bool) (*uuid.UUID, error) {
+func OwnerOf(ctx context.Context, tx command.Tx, actor *command.Actor, asked, line *uuid.UUID, dflt bool) (*uuid.UUID, error) {
 	if asked == nil {
 		if !dflt || actor.Kind != command.ActorUser {
 			return nil, nil //nolint:nilnil // no owner is a valid answer, not a failure
@@ -296,20 +296,29 @@ func listChange[T comparable](changes []command.Change, field string, from, to [
 // adds or changes a record of the line holds it, so the line is not archived meanwhile (docs/SPEC.md
 // R-3.2.1). A line hidden from the actor is not found (R-2.6).
 func lockLine(ctx context.Context, tx command.Tx, actor *command.Actor, id uuid.UUID) error {
+	_, err := ShareLine(ctx, tx, actor, id, pipeline.ErrBusinessLineNotFound)
+	return err
+}
+
+// ShareLine share-locks a business line the actor may see and that is not archived, and answers it:
+// a command that adds or changes a record of the line holds it, so the line is not archived meanwhile
+// (docs/SPEC.md R-3.2.1). hidden is the answer for a line hidden from the actor (R-2.6), e.g. the
+// not-found of the record that names the line.
+func ShareLine(ctx context.Context, tx command.Tx, actor *command.Actor, id uuid.UUID, hidden *command.Error) (db.BusinessLine, error) {
 	l, err := tx.Q.ShareBusinessLine(ctx, db.ShareBusinessLineParams{WorkspaceID: actor.Workspace, ID: id})
 	switch {
 	case errors.Is(err, pgx.ErrNoRows) || (err == nil && !actor.CanAccessLine(l.ID)):
-		return pipeline.ErrBusinessLineNotFound
+		return db.BusinessLine{}, hidden
 	case err != nil:
-		return fmt.Errorf("read the business line: %w", err)
+		return db.BusinessLine{}, fmt.Errorf("read the business line: %w", err)
 	case l.ArchivedAt != nil:
-		return pipeline.ErrBusinessLineArchived
+		return db.BusinessLine{}, pipeline.ErrBusinessLineArchived
 	}
-	return nil
+	return l, nil
 }
 
-// deletedChange is the change of a record deleted or restored.
-func deletedChange(from, to *time.Time) []command.Change {
+// DeletedChange is the change of a record deleted or restored.
+func DeletedChange(from, to *time.Time) []command.Change {
 	return []command.Change{{Field: "deletedAt", From: timeOrNil(from), To: timeOrNil(to)}}
 }
 

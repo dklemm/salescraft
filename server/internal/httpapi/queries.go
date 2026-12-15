@@ -45,6 +45,9 @@ type QueryInfo struct {
 	Permission  command.Permission
 	Summary     string
 	Description string
+	// Errors adds to the description of a status the query answers (e.g. "404", "422") the refusals
+	// that are its own: ones the generic description does not name.
+	Errors map[string]string
 }
 
 // NoInput is the input of a query that takes no parameters.
@@ -226,6 +229,13 @@ func describeQuery(api huma.API, q *Query) (*huma.Operation, []queryParam) {
 	}
 	if pathSegment.MatchString(q.Path) {
 		op.Responses["404"] = problem("The host names no workspace (workspace_not_found), or the record the path names does not exist or is hidden from you (<thing>_not_found).")
+	}
+	for status, more := range q.Errors {
+		r, ok := op.Responses[status]
+		if !ok {
+			panic(fmt.Sprintf("httpapi: query %s: no %s answer to describe", q.ID, status))
+		}
+		r.Description += " " + more
 	}
 	if q.Permission != "" {
 		op.Extensions = map[string]any{"x-permission": string(q.Permission)}
