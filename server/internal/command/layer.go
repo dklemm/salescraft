@@ -328,16 +328,12 @@ func writeEvent(ctx context.Context, tx Tx, actor *Actor, name string, rec recor
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("event id: %w", err)
 	}
-	ev := db.InsertEventParams{
+	q := tx.Q
+	err = q.InsertEvent(ctx, db.InsertEventParams{
 		WorkspaceID: actor.Workspace, ID: id, ActorKind: string(actor.Kind), ActorID: actor.ID,
 		ApprovedBy: actor.ApprovedBy, Command: name, Arguments: rec.arguments, Entities: rec.entities, Result: rec.output,
-	}
-	q := tx.Q
-	if tx.now.IsZero() {
-		err = q.InsertEvent(ctx, ev)
-	} else {
-		err = insertDatedEvent(ctx, tx.SQL, &ev, tx.now)
-	}
+		OccurredAt: tx.DatedAt(),
+	})
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("write the event: %w", err)
 	}
@@ -359,17 +355,4 @@ func linesOf(refs []EntityRef) []uuid.UUID {
 		}
 	}
 	return lines
-}
-
-// insertDatedEvent writes the event of a dated run, occurred at its time: the generated InsertEvent
-// leaves the time to the database (now()), and events are append-only, so the time is written with the
-// row (docs/decisions/2026-12-15-demo-data-dated-runs-move-the-transaction-s-timestamps-after.md).
-func insertDatedEvent(ctx context.Context, tx pgx.Tx, ev *db.InsertEventParams, at time.Time) error {
-	_, err := tx.Exec(ctx, `INSERT INTO events (workspace_id, id, actor_kind, actor_id, approved_by, command, arguments, entities, result, occurred_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
-		ev.WorkspaceID, ev.ID, ev.ActorKind, ev.ActorID, ev.ApprovedBy, ev.Command, ev.Arguments, ev.Entities, ev.Result, at)
-	if err != nil {
-		return fmt.Errorf("insert the dated event: %w", err)
-	}
-	return nil
 }

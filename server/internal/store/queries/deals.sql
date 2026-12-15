@@ -134,9 +134,12 @@ WHERE workspace_id = @workspace_id AND stage_id = @from_stage_id
 RETURNING id, status, deleted_at, rank;
 
 -- name: InsertStageChanges :exec
--- A stage change per deal: each entered to_stage_id (from from_stage_id, NULL for a new deal).
-INSERT INTO deal_stage_changes (workspace_id, id, deal_id, from_stage_id, to_stage_id, actor_kind, actor_id)
-SELECT @workspace_id::uuid, c.id, d.deal_id, sqlc.narg(from_stage_id)::uuid, @to_stage_id::uuid, @actor_kind::text, sqlc.narg(actor_id)::uuid
+-- A stage change per deal: each entered to_stage_id (from from_stage_id, NULL for a new deal), at
+-- changed_at: the command layer's time for a dated run (demo data), else NULL: the transaction's start
+-- (now()), as the deal's stage_entered_at.
+INSERT INTO deal_stage_changes (workspace_id, id, deal_id, from_stage_id, to_stage_id, actor_kind, actor_id, changed_at)
+SELECT @workspace_id::uuid, c.id, d.deal_id, sqlc.narg(from_stage_id)::uuid, @to_stage_id::uuid, @actor_kind::text, sqlc.narg(actor_id)::uuid,
+       coalesce(sqlc.narg(changed_at)::timestamptz, now())
 FROM unnest(@ids::uuid[]) WITH ORDINALITY AS c (id, ord)
 JOIN unnest(@deal_ids::uuid[]) WITH ORDINALITY AS d (deal_id, ord) ON d.ord = c.ord;
 

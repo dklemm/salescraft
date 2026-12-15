@@ -70,8 +70,9 @@ func (q *Queries) GetIdempotencyKey(ctx context.Context, arg GetIdempotencyKeyPa
 
 const insertEvent = `-- name: InsertEvent :exec
 
-INSERT INTO events (workspace_id, id, actor_kind, actor_id, approved_by, command, arguments, entities, result)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+INSERT INTO events (workspace_id, id, actor_kind, actor_id, approved_by, command, arguments, entities, result, occurred_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
+        coalesce($10::timestamptz, now()))
 `
 
 type InsertEventParams struct {
@@ -84,10 +85,13 @@ type InsertEventParams struct {
 	Arguments   []byte
 	Entities    []byte
 	Result      []byte
+	OccurredAt  *time.Time
 }
 
 // The command layer's queries (server/internal/command). Only the command layer calls these: handlers
 // never write events (a test in the command package enforces it).
+// occurred_at is the command layer's time for a dated run (demo data), else NULL: the transaction's
+// start (now()), as the other timestamps the run writes.
 func (q *Queries) InsertEvent(ctx context.Context, arg InsertEventParams) error {
 	_, err := q.db.Exec(ctx, insertEvent,
 		arg.WorkspaceID,
@@ -99,6 +103,7 @@ func (q *Queries) InsertEvent(ctx context.Context, arg InsertEventParams) error 
 		arg.Arguments,
 		arg.Entities,
 		arg.Result,
+		arg.OccurredAt,
 	)
 	return err
 }

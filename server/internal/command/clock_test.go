@@ -24,7 +24,8 @@ import (
 // transaction, the output's copies of them and Tx.Now. Runs of people and agents never are.
 
 // datedDDL: test_dated, a tenant table the app role may update, with a timestamp set by a default and
-// one set by an update; test_dated_log, an append-only one (insert and read only).
+// one set by an update; test_dated_log, an append-only one (insert and read only) with a timestamp the
+// handler leaves to its default and one it writes with Tx.DatedAt.
 const datedDDL = `
 CREATE TABLE test_dated (
     workspace_id uuid NOT NULL REFERENCES workspaces (id),
@@ -38,7 +39,8 @@ GRANT SELECT, INSERT, UPDATE ON test_dated TO crm_app;
 CREATE TABLE test_dated_log (
     workspace_id uuid NOT NULL REFERENCES workspaces (id),
     id           uuid PRIMARY KEY,
-    logged_at    timestamptz NOT NULL DEFAULT now()
+    logged_at    timestamptz NOT NULL DEFAULT now(),
+    dated_at     timestamptz NOT NULL DEFAULT now()
 );
 CALL app_enable_tenant_rls('test_dated_log');
 GRANT SELECT, INSERT ON test_dated_log TO crm_app;`
@@ -56,6 +58,8 @@ type datedOutput struct {
 	DueAt     time.Time `json:"dueAt"`
 	// HandlerNow is the handler's Tx.Now.
 	HandlerNow time.Time `json:"handlerNow"`
+	// HandlerDated is the handler's Tx.DatedAt.
+	HandlerDated *time.Time `json:"handlerDated,omitempty"`
 	// Big checks that numbers survive the output's dating as they are.
 	Big int64 `json:"big"`
 }
@@ -64,13 +68,14 @@ type datedOutput struct {
 // answers the row as the database returned it.
 var createDated = command.Define(command.Info{Name: "test.create_dated", Permission: command.PermData, Summary: "Create a dated row"},
 	func(ctx context.Context, tx command.Tx, _ *command.Actor, in datedInput) (datedOutput, []command.EntityRef, error) {
-		out := datedOutput{ID: in.ID, HandlerNow: tx.Now(), Big: 1<<62 + 1}
+		out := datedOutput{ID: in.ID, HandlerNow: tx.Now(), HandlerDated: tx.DatedAt(), Big: 1<<62 + 1}
 		err := tx.SQL.QueryRow(ctx, "INSERT INTO test_dated (workspace_id, id, due_at) VALUES (app_current_workspace(), $1, $2) RETURNING created_at, due_at",
 			in.ID, in.DueAt).Scan(&out.CreatedAt, &out.DueAt)
 		if err != nil {
 			return datedOutput{}, nil, err
 		}
-		if _, err := tx.SQL.Exec(ctx, "INSERT INTO test_dated_log (workspace_id, id) VALUES (app_current_workspace(), $1)", in.ID); err != nil {
+		if _, err := tx.SQL.Exec(ctx, "INSERT INTO test_dated_log (workspace_id, id, dated_at) VALUES (app_current_workspace(), $1, coalesce($2, now()))",
+			in.ID, tx.DatedAt()); err != nil {
 			return datedOutput{}, nil, err
 		}
 		return out, []command.EntityRef{{Type: "dated", ID: in.ID}}, nil
@@ -110,17 +115,17 @@ func (e datedEnv) layer(opts ...command.LayerOption) *command.Layer {
 
 // row is a test_dated row, its log row's time and the event of the last command on it.
 type datedRow struct {
-	createdAt, loggedAt time.Time
-	editedAt, dueAt     *time.Time
+	createdAt, loggedAt, datedAt time.Time
+	editedAt, dueAt              *time.Time
 }
 
 func (e datedEnv) row(t *testing.T, id uuid.UUID) datedRow {
 	t.Helper()
 	var r datedRow
 	err := e.store.WithTenant(t.Context(), e.ws, func(_ *db.Queries, tx pgx.Tx) error {
-		return tx.QueryRow(t.Context(), `SELECT d.created_at, l.logged_at, d.edited_at, d.due_at
+		return tx.QueryRow(t.Context(), `SELECT d.created_at, l.logged_at, l.dated_at, d.edited_at, d.due_at
 			FROM test_dated d JOIN test_dated_log l ON l.id = d.id WHERE d.id = $1`, id).
-			Scan(&r.createdAt, &r.loggedAt, &r.editedAt, &r.dueAt)
+			Scan(&r.createdAt, &r.loggedAt, &r.datedAt, &r.editedAt, &r.dueAt)
 	})
 	if err != nil {
 		t.Fatalf("read the row: %v", err)
@@ -160,16 +165,18 @@ func TestSystemRunIsDatedByTheClock(t *testing.T) {
 	if !ok {
 		t.Fatalf("output %T", res.Output)
 	}
-	if !out.CreatedAt.Equal(want) || !out.HandlerNow.Equal(want) || !out.DueAt.Equal(due) || out.Big != 1<<62+1 {
+	if !out.CreatedAt.Equal(want) || !out.HandlerNow.Equal(want) || out.HandlerDated == nil || !out.HandlerDated.Equal(want) ||
+		!out.DueAt.Equal(due) || out.Big != 1<<62+1 {
 		t.Errorf("output = %+v; want createdAt and handlerNow %v, dueAt %v", out, want, due)
 	}
 	r := e.row(t, id)
 	if !r.createdAt.Equal(want) || !r.dueAt.Equal(due) {
 		t.Errorf("row created %v due %v; want %v and %v", r.createdAt, *r.dueAt, want, due)
 	}
-	// The append-only table keeps what the handler wrote: the app role may not move it.
-	if !recent(r.loggedAt) {
-		t.Errorf("the append-only row was logged at %v, want the real time", r.loggedAt)
+	// The append-only table keeps what the handler wrote: the app role may not move it. A time the
+	// handler writes with Tx.DatedAt is the run's (crm-core/14: deal_stage_changes.changed_at).
+	if !recent(r.loggedAt) || !r.datedAt.Equal(want) {
+		t.Errorf("the append-only row was logged at %v, dated %v; want the real time and %v", r.loggedAt, r.datedAt, want)
 	}
 	if got := e.occurredAt(t, res.EventID); !got.Equal(want) {
 		t.Errorf("event occurred at %v, want %v", got, want)
@@ -236,8 +243,13 @@ func TestOnlySystemRunsOnAClockedLayerAreDated(t *testing.T) {
 			}
 			out, _ := res.Output.(datedOutput)
 			r := e.row(t, id)
-			if !recent(r.createdAt) || !recent(out.CreatedAt) || !recent(out.HandlerNow) || !recent(e.occurredAt(t, res.EventID)) {
-				t.Errorf("row created %v, output %+v, event at %v: want the real time", r.createdAt, out, e.occurredAt(t, res.EventID))
+			if !recent(r.createdAt) || !recent(r.datedAt) || !recent(out.CreatedAt) || !recent(out.HandlerNow) || out.HandlerDated != nil ||
+				!recent(e.occurredAt(t, res.EventID)) {
+				t.Errorf("row created %v (log dated %v), output %+v, event at %v: want the real time", r.createdAt, r.datedAt, out, e.occurredAt(t, res.EventID))
+			}
+			// Undated, the event and the database's own timestamps are the transaction's start.
+			if got := e.occurredAt(t, res.EventID); !got.Equal(r.createdAt) || !r.datedAt.Equal(r.createdAt) {
+				t.Errorf("event at %v, log dated %v, row created %v: want one time, the transaction's", got, r.datedAt, r.createdAt)
 			}
 		})
 	}

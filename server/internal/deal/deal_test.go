@@ -1,13 +1,16 @@
 package deal_test
 
 import (
+	"context"
 	"encoding/json"
 	"slices"
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/chaordic-io/crm/server/internal/command"
 	"github.com/chaordic-io/crm/server/internal/contact"
@@ -15,6 +18,7 @@ import (
 	"github.com/chaordic-io/crm/server/internal/deal"
 	"github.com/chaordic-io/crm/server/internal/money"
 	"github.com/chaordic-io/crm/server/internal/pipeline"
+	"github.com/chaordic-io/crm/server/internal/store/db"
 	"github.com/chaordic-io/crm/server/internal/workspace"
 )
 
@@ -580,4 +584,89 @@ func TestAgentsOwnNothingAndConcurrentCreatesRankApart(t *testing.T) {
 	if col.Count != n+1 || len(ranks) != n+1 {
 		t.Errorf("%d deals with %d distinct ranks", col.Count, len(ranks))
 	}
+}
+
+// crm-core/14: a deal's stage changes and the events of the commands that made them are dated at the
+// run's time. On a layer whose clock dates crmd's own runs (crmd admin seed-demo), crmd's deal.create,
+// deal.move and stage.delete record them at the clock's time; a person's or an agent's run on that
+// layer, and any run on a normal layer, at the real time: the transaction's start, as the deal's
+// stage_entered_at.
+func TestStageChangesAtTheRunsTime(t *testing.T) {
+	e := newEnv(t)
+	c := e.newCast(t)
+	_, p := e.newLine(t, c.owner, "Advisory", "EUR", pipeline.TemplateGeneric)
+	clock := time.Date(2026, 9, 1, 8, 0, 0, 0, time.UTC)
+	dated := e
+	dated.layer = command.NewLayer(e.store, e.layer.Registry(), command.WithDatedClock(func() time.Time { return clock }))
+	recent := func(at time.Time) bool { return time.Since(at).Abs() < time.Minute }
+
+	// A normal command: the real time, one with the deal's own and the event's.
+	res, err := e.run(c.owner, "deal.create", deal.CreateDealInput{PipelineID: p.ID, Title: "Now"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	now, ok := res.Output.(deal.Deal)
+	if !ok {
+		t.Fatalf("deal.create answered %T", res.Output)
+	}
+	ch := e.stageChanges(t, c.ws, now.ID)
+	if len(ch) != 1 || !recent(ch[0].ChangedAt) || !ch[0].ChangedAt.Equal(now.StageEnteredAt) || !e.occurredAt(t, c.ws, res.EventID).Equal(ch[0].ChangedAt) {
+		t.Errorf("a normal create: changes %+v, entered %v, event at %v; want one real time", ch, now.StageEnteredAt, e.occurredAt(t, c.ws, res.EventID))
+	}
+
+	// crmd itself on the dated layer: create, move a day later, delete the stage two days later.
+	system := &command.Actor{Kind: command.ActorSystem, Workspace: c.ws}
+	created := mustRun[deal.Deal](t, dated, system, "deal.create", deal.CreateDealInput{PipelineID: p.ID, Title: "Seeded"})
+	clock = clock.Add(24 * time.Hour)
+	res, err = dated.run(system, "deal.move", deal.MoveDealInput{DealID: created.ID, StageID: p.Stages[1].ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if at := e.occurredAt(t, c.ws, res.EventID); !at.Equal(clock) {
+		t.Errorf("the move's event occurred at %v, want %v", at, clock)
+	}
+	clock = clock.Add(24 * time.Hour)
+	dated.must(t, system, "stage.delete", pipeline.DeleteStageInput{StageID: p.Stages[1].ID, MoveDealsTo: &p.Stages[2].ID})
+	start := time.Date(2026, 9, 1, 8, 0, 0, 0, time.UTC)
+	ch = e.stageChanges(t, c.ws, created.ID)
+	want := []time.Time{start, start.Add(24 * time.Hour), start.Add(48 * time.Hour)}
+	if len(ch) != len(want) || ch[1].ToStageID != p.Stages[1].ID || ch[2].ToStageID != p.Stages[2].ID {
+		t.Fatalf("seeded stage changes %+v", ch)
+	}
+	for i := range ch {
+		if !ch[i].ChangedAt.Equal(want[i]) {
+			t.Errorf("stage change %d at %v, want %v", i, ch[i].ChangedAt, want[i])
+		}
+	}
+	if got := e.deal(t, c.owner, created.ID); !got.StageEnteredAt.Equal(want[2]) {
+		t.Errorf("entered its stage at %v, want %v", got.StageEnteredAt, want[2])
+	}
+
+	// People and agents cannot set the clock: their runs on the dated layer are at the real time.
+	agent := &command.Actor{Kind: command.ActorAgent, ID: uuid.Must(uuid.NewV7()), Workspace: c.ws, Role: command.RoleMember, Lines: command.AllLines()}
+	for _, a := range []*command.Actor{c.owner, agent} {
+		d := mustRun[deal.Deal](t, dated, a, "deal.create", deal.CreateDealInput{PipelineID: p.ID, Title: string(a.Kind)})
+		res, err := dated.run(a, "deal.move", deal.MoveDealInput{DealID: d.ID, StageID: p.Stages[2].ID})
+		if err != nil {
+			t.Fatalf("%s moves: %v", a.Kind, err)
+		}
+		ch := e.stageChanges(t, c.ws, d.ID)
+		if len(ch) != 2 || !ch[0].ChangedAt.Equal(d.StageEnteredAt) || !recent(ch[0].ChangedAt) || !recent(ch[1].ChangedAt) ||
+			!recent(e.occurredAt(t, c.ws, res.EventID)) {
+			t.Errorf("%s on the dated layer: stage changes %+v, event at %v; want the real time", a.Kind, ch, e.occurredAt(t, c.ws, res.EventID))
+		}
+	}
+}
+
+// occurredAt is when the event occurred.
+func (e env) occurredAt(t fataler, ws, event uuid.UUID) time.Time {
+	t.Helper()
+	var at time.Time
+	err := e.store.WithTenant(context.Background(), ws, func(_ *db.Queries, tx pgx.Tx) error {
+		return tx.QueryRow(context.Background(), "SELECT occurred_at FROM events WHERE id = $1", event).Scan(&at)
+	})
+	if err != nil {
+		t.Fatalf("read the event: %v", err)
+	}
+	return at
 }

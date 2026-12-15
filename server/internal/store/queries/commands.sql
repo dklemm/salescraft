@@ -2,8 +2,11 @@
 -- never write events (a test in the command package enforces it).
 
 -- name: InsertEvent :exec
-INSERT INTO events (workspace_id, id, actor_kind, actor_id, approved_by, command, arguments, entities, result)
-VALUES (@workspace_id, @id, @actor_kind, @actor_id, sqlc.narg(approved_by), @command, @arguments, @entities, @result);
+-- occurred_at is the command layer's time for a dated run (demo data), else NULL: the transaction's
+-- start (now()), as the other timestamps the run writes.
+INSERT INTO events (workspace_id, id, actor_kind, actor_id, approved_by, command, arguments, entities, result, occurred_at)
+VALUES (@workspace_id, @id, @actor_kind, @actor_id, sqlc.narg(approved_by), @command, @arguments, @entities, @result,
+        coalesce(sqlc.narg(occurred_at)::timestamptz, now()));
 
 -- name: InsertEventLines :exec
 -- The business lines of the event's entities, each once.

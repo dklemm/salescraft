@@ -75,6 +75,8 @@ the demo package and crmd, not the handlers, the queries or the migrations.
 - Append-only tables keep the real time: `deal_stage_changes.changed_at` (insert-only for the app role)
   is not backdated, so a seeded deal's stage history shows the seeding time, while its
   `stage_entered_at`, `touched_at`, `won_at` and `lost_at` are dated. Fixing it needs the deal handlers
-  to pass `Tx.Now()` (the follow-up above).
+  to pass `Tx.Now()` (the follow-up above). Done in crm-core/14: stage changes and the event now take
+  the run's time at insert, and the layer's own event statement is gone
+  (docs/decisions/2026-12-15-append-only-rows-of-a-dated-run-take-the-layer-s-time-at-ins.md).
 - The plan's step times start on day −119 (08:00 UTC): a day 120 days back may have begun more than
   120 days before the run.

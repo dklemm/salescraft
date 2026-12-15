@@ -174,7 +174,8 @@ func tagsOf(tags []string) ([]string, error) {
 	return out, nil
 }
 
-// stageChange records that the deals entered stage to (from stage from; nil for new deals).
+// stageChange records that the deals entered stage to (from stage from; nil for new deals), at the
+// run's time: a dated run's (Tx.DatedAt), else the transaction's start, as the deals' stage_entered_at.
 func stageChange(ctx context.Context, tx command.Tx, actor *command.Actor, from *uuid.UUID, to uuid.UUID, deals ...uuid.UUID) error {
 	ids := make([]uuid.UUID, len(deals))
 	for i := range ids {
@@ -187,6 +188,7 @@ func stageChange(ctx context.Context, tx command.Tx, actor *command.Actor, from 
 	kind, by := contact.Creator(actor)
 	err := tx.Q.InsertStageChanges(ctx, db.InsertStageChangesParams{
 		WorkspaceID: actor.Workspace, Ids: ids, DealIds: deals, FromStageID: from, ToStageID: to, ActorKind: kind, ActorID: by,
+		ChangedAt: tx.DatedAt(), // a dated run (demo data) dates the history; any other run the database's now()
 	})
 	if err != nil {
 		return fmt.Errorf("record the stage change: %w", err)

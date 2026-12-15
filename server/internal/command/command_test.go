@@ -323,13 +323,11 @@ func TestEventCountEqualsSuccessfulCommands(t *testing.T) {
 	})
 }
 
-// Handlers cannot write events: only the command layer's own files call the event query, and no
-// other code writes to the events table with SQL of its own. The layer's one statement of its own
-// (layer.go) writes a dated run's event with its time, which the generated InsertEvent leaves to the
-// database (docs/decisions/2026-12-15-demo-data-dated-runs-move-the-transaction-s-timestamps-after.md).
+// Handlers cannot write events: only the command layer's own file calls the event query, and no code
+// writes to the events table with SQL of its own. A dated run's event takes its time through the
+// generated InsertEvent's occurred_at (crm-core/14), so the layer needs no statement of its own either.
 func TestOnlyTheLayerWritesEvents(t *testing.T) {
 	allowed := map[string]bool{"layer.go": true}
-	ownSQL := 0
 	err := filepath.WalkDir("..", func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -356,10 +354,6 @@ func TestOnlyTheLayerWritesEvents(t *testing.T) {
 				}
 			case *ast.BasicLit:
 				if n.Kind == token.STRING && strings.Contains(strings.ToLower(n.Value), "into events") {
-					if inCommand && allowed[filepath.Base(path)] {
-						ownSQL++
-						break
-					}
 					t.Errorf("%s writes to the events table with its own SQL", path)
 				}
 			}
@@ -369,9 +363,6 @@ func TestOnlyTheLayerWritesEvents(t *testing.T) {
 	})
 	if err != nil {
 		t.Fatal(err)
-	}
-	if ownSQL > 1 {
-		t.Errorf("the layer writes events with %d statements of its own, want at most the dated run's one", ownSQL)
 	}
 }
 

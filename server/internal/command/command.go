@@ -100,6 +100,19 @@ func (t Tx) Now() time.Time {
 	return t.now
 }
 
+// DatedAt is the time of a dated run (demo data: actor system on a layer built WithDatedClock), nil
+// for every other run. A handler passes it to a query whose timestamp defaults to the transaction's
+// start (`coalesce(sqlc.narg(x), now())`), so a dated run dates the row and any other run keeps the
+// time the database gives the transaction's other timestamps. Rows of append-only tables, which the
+// layer cannot move after the handler, are dated this way (deal_stage_changes.changed_at).
+func (t Tx) DatedAt() *time.Time {
+	if t.now.IsZero() {
+		return nil
+	}
+	at := t.now
+	return &at
+}
+
 // ExpectedVersion is the record version the caller read before sending the command, if it sent one
 // (Options.ExpectedVersion). An update guarded by it uses `WHERE version = $expected` and passes its
 // row count to CheckVersion.

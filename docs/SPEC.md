@@ -691,11 +691,15 @@ through. Every update answers the field and `changes`, which its event keeps, as
   keys expire by it, and it dates no run. A layer built with `command.WithDatedClock` also dates every
   run of crmd itself (actor `system`) at the clock's time: its event's `occurred_at`, every timestamp the database set to the transaction's time
   (`now()`) in the rows the run wrote, in the tenant tables whose columns the app role may update, the
-  output's copies of them, and `Tx.Now()`, the time a handler takes when it computes one in Go. Runs of
-  people and agents are dated by the real time whatever the clock says, so only crmd's operator can
-  backdate a record. Append-only tables other than the events keep the real time (today:
-  `deal_stage_changes.changed_at`). Only `crmd admin seed-demo` sets the clock back (§4.6, "Demo
-  data"; docs/decisions/2026-12-15-demo-data-dated-runs-move-the-transaction-s-timestamps-after.md).
+  output's copies of them, and `Tx.Now()`, the time a handler takes when it computes one in Go. Rows of
+  append-only tables, which the layer cannot move after the handler, are written at the run's time:
+  the event (`InsertEvent` takes `occurred_at` from the layer) and a deal's stage changes
+  (`deal_stage_changes.changed_at`, which the deal handlers take from `Tx.DatedAt()`); outside a dated
+  run both are the transaction's start (`now()`), as the run's other timestamps. Runs of people and
+  agents are dated by the real time whatever the clock says, so only crmd's operator can backdate a
+  record. Only `crmd admin seed-demo` sets the clock back (§4.6, "Demo data";
+  docs/decisions/2026-12-15-demo-data-dated-runs-move-the-transaction-s-timestamps-after.md,
+  docs/decisions/2026-12-15-append-only-rows-of-a-dated-run-take-the-layer-s-time-at-ins.md).
 - **Optimistic concurrency:** records carry a version; a write against a stale version fails with a conflict.
   The caller sends the version it read as `If-Match: "<version>"` (assumed 2026-12-14, not confirmed;
   docs/assumptions/foundation.md#a14); the conflict is `409 version_conflict`.
@@ -1236,8 +1240,9 @@ Demo data comes only from this operator command, never from the app, into a work
 that has any is refused and nothing is written). The seed (`--seed`, default 1) decides the content:
 the same seed gives the same records, dated back from the moment it runs. Every record comes from an
 ordinary command run through the command layer as crmd itself, with the layer's clock set to the
-step's time (§3.12, "Dated runs"), so records, events and the audit trail are real and dated over the
-last 120 days, in time order. Content, all fictional, in English (assumed 2026-12-15, not confirmed;
+step's time (§3.12, "Dated runs"), so records, events, the audit trail and each deal's stage history
+(what stage durations, conversion and the sales cycle read) are real and dated over the last 120 days,
+in time order. Content, all fictional, in English (assumed 2026-12-15, not confirmed;
 docs/assumptions/crm-core.md#a98):
 
 - Three lines with their pipelines from the templates: Consulting (EUR, `consulting`), Software (USD,

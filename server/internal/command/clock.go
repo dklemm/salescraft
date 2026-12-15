@@ -18,8 +18,9 @@ import (
 // it writes look lived in. Handlers set their timestamps with the database's now() (the transaction's
 // start), so after the handler the layer moves every timestamp the transaction wrote that equals
 // now() to the run's time, in the tenant tables whose columns the app role may update; the output's
-// copies of them follow, and the event is written at the run's time. Append-only tables keep what the
-// handler wrote, except the event, which the layer writes itself.
+// copies of them follow, and the event is written at the run's time (InsertEvent's occurred_at).
+// Append-only tables, which the app role may not update, are dated as their rows are written: the
+// handler passes Tx.DatedAt to the insert (deal_stage_changes.changed_at).
 
 // datedColumns are the timestamp columns a dated run moves, read from the catalogue once per layer.
 type datedColumns struct {

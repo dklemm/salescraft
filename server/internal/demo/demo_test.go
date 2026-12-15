@@ -367,11 +367,77 @@ func checkDated(t *testing.T, e seedEnv, plan *demo.Plan) {
 			t.Errorf("%s created from %v to %v; want within the 120 days before %v", table, oldest, newest, plan.Now)
 		}
 	}
+	checkStageHistory(t, e, plan)
 	if n := e.count(t, "SELECT count(*) FROM deals WHERE won_at IS NOT NULL AND won_at > now() - interval '1 day'"); n != 0 {
 		t.Errorf("%d deals won today, want every win dated in the past", n)
 	}
 	if n := e.count(t, "SELECT count(*) FROM activities WHERE done_at > now() - interval '12 hours'"); n != 0 {
 		t.Errorf("%d activities done in the last hours, want every one dated at its step", n)
+	}
+}
+
+// checkStageHistory (crm-core/14): the deals' stage changes are dated at the steps that made them,
+// within the seeded period and spread over it, not at the seeding time; each deal's history is in
+// the order it moved, its first change its creation and its last the stage it is in, entered then.
+func checkStageHistory(t *testing.T, e seedEnv, plan *demo.Plan) {
+	t.Helper()
+	steps := map[int64]bool{} // the steps' times, in microseconds (what a timestamptz keeps)
+	for _, s := range plan.Steps {
+		steps[s.At.UnixMicro()] = true
+	}
+	type change struct {
+		Deal      uuid.UUID
+		From      *uuid.UUID
+		To        uuid.UUID
+		At        time.Time
+		Stage     uuid.UUID
+		EnteredAt time.Time
+	}
+	var changes []change
+	err := e.store.WithTenant(t.Context(), e.ws, func(_ *db.Queries, tx pgx.Tx) error {
+		rows, err := tx.Query(t.Context(), `SELECT c.deal_id, c.from_stage_id, c.to_stage_id, c.changed_at, d.stage_id, d.stage_entered_at
+			FROM deal_stage_changes c JOIN deals d ON d.id = c.deal_id ORDER BY c.deal_id, c.id`)
+		if err != nil {
+			return err
+		}
+		changes, err = pgx.CollectRows(rows, pgx.RowToStructByPos[change])
+		return err
+	})
+	if err != nil {
+		t.Fatalf("read the stage changes: %v", err)
+	}
+	if len(changes) <= wantCounts.Deals {
+		t.Fatalf("%d stage changes for %d deals: want moves besides the creations", len(changes), wantCounts.Deals)
+	}
+	days := map[string]bool{}
+	for i, c := range changes {
+		if !steps[c.At.UnixMicro()] {
+			t.Errorf("deal %s: a stage change at %v, which is no step's time", c.Deal, c.At)
+		}
+		days[c.At.UTC().Format(time.DateOnly)] = true
+		first := i == 0 || changes[i-1].Deal != c.Deal
+		last := i == len(changes)-1 || changes[i+1].Deal != c.Deal
+		if first != (c.From == nil) {
+			t.Errorf("deal %s: change %d from %v; want only the first from no stage", c.Deal, i, c.From)
+		}
+		if !first {
+			prev := changes[i-1]
+			if c.At.Before(prev.At) || *c.From != prev.To {
+				t.Errorf("deal %s: %v→%v at %v after %v→%v at %v; want the history in order", c.Deal, c.From, c.To, c.At, prev.From, prev.To, prev.At)
+			}
+		}
+		if last && (c.To != c.Stage || !c.At.Equal(c.EnteredAt)) {
+			t.Errorf("deal %s: last entered %s at %v, but is in %s since %v", c.Deal, c.To, c.At, c.Stage, c.EnteredAt)
+		}
+	}
+	// Spread over the period: at least a day in each of its four months' worth of 30 days.
+	months := map[int]bool{}
+	for d := range days {
+		day, _ := time.Parse(time.DateOnly, d)
+		months[int(plan.Now.Sub(day).Hours()/24/30)] = true
+	}
+	if len(days) < 10 || len(months) < 4 {
+		t.Errorf("stage changes on %d days in %d of the period's 30-day spans; want them spread over the 120 days", len(days), len(months))
 	}
 }
 

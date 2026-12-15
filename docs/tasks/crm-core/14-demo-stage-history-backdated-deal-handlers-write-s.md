@@ -1,13 +1,19 @@
 ---
 title: 'Demo stage history backdated: deal handlers write stage changes and events at the command layer''s clock'
 proposal: docs/proposals/crm-core.md
-status: ready                # draft | ready | building | built | blocked | dropped
+status: built                # draft | ready | building | built | blocked | dropped
 owns: [server/internal/deal/, server/internal/store/, server/internal/command/, server/internal/demo/, docs/SPEC.md] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [crm-core/08]    # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 spec: []                     # the docs/SPEC.md section(s)
 acceptance: [server/internal/demo/demo_test.go, server/internal/deal/deal_test.go] # the tests or spec rules that show it works
 tracker:                     # the issue in the team's tracker, if any (e.g. LIN-412)
+started: '2026-12-15T09:21:47.972Z'
+base: df5c77c651ba03537157bb82276790fa0c028bf0
+built: '2026-12-15T09:29:14.231Z'
+built-tree: 0b90d5ad33c1ce8f61afda8441acf0f1ab7fc816
+units: [server-core, server-crm, server-store]
+blocked-by:
 ---
 
 ## Brief
@@ -33,3 +39,12 @@ with the reason (`--no-tests "<reason>"`). -->
 
 <!-- Filled in while building: conventions taken without asking, and each assumption made where the
 spec was silent (its item in docs/assumptions/), so they can be confirmed or changed. -->
+
+- `Tx.DatedAt()` (nil outside dated runs) rather than `Tx.Now()` is passed to the inserts, which fall
+  back to `now()`: a normal run keeps one time per transaction (the stage change equals the deal's
+  `stage_entered_at`, the event the run's other timestamps). Technical, recorded in
+  docs/decisions/2026-12-15-append-only-rows-of-a-dated-run-take-the-layer-s-time-at-ins.md.
+- The layer's hand-written dated-event statement is gone; `TestOnlyTheLayerWritesEvents` now refuses
+  any SQL of the layer's own writing to `events`.
+- No assumptions: the behaviour (seeded history dated, real time otherwise, only crmd's operator can
+  set the clock) is the spec's (§3.12, §4.6) and the brief's.

@@ -619,10 +619,11 @@ func (q *Queries) GetStage(ctx context.Context, arg GetStageParams) (Stage, erro
 }
 
 const insertStageChanges = `-- name: InsertStageChanges :exec
-INSERT INTO deal_stage_changes (workspace_id, id, deal_id, from_stage_id, to_stage_id, actor_kind, actor_id)
-SELECT $1::uuid, c.id, d.deal_id, $2::uuid, $3::uuid, $4::text, $5::uuid
-FROM unnest($6::uuid[]) WITH ORDINALITY AS c (id, ord)
-JOIN unnest($7::uuid[]) WITH ORDINALITY AS d (deal_id, ord) ON d.ord = c.ord
+INSERT INTO deal_stage_changes (workspace_id, id, deal_id, from_stage_id, to_stage_id, actor_kind, actor_id, changed_at)
+SELECT $1::uuid, c.id, d.deal_id, $2::uuid, $3::uuid, $4::text, $5::uuid,
+       coalesce($6::timestamptz, now())
+FROM unnest($7::uuid[]) WITH ORDINALITY AS c (id, ord)
+JOIN unnest($8::uuid[]) WITH ORDINALITY AS d (deal_id, ord) ON d.ord = c.ord
 `
 
 type InsertStageChangesParams struct {
@@ -631,11 +632,14 @@ type InsertStageChangesParams struct {
 	ToStageID   uuid.UUID
 	ActorKind   string
 	ActorID     *uuid.UUID
+	ChangedAt   *time.Time
 	Ids         []uuid.UUID
 	DealIds     []uuid.UUID
 }
 
-// A stage change per deal: each entered to_stage_id (from from_stage_id, NULL for a new deal).
+// A stage change per deal: each entered to_stage_id (from from_stage_id, NULL for a new deal), at
+// changed_at: the command layer's time for a dated run (demo data), else NULL: the transaction's start
+// (now()), as the deal's stage_entered_at.
 func (q *Queries) InsertStageChanges(ctx context.Context, arg InsertStageChangesParams) error {
 	_, err := q.db.Exec(ctx, insertStageChanges,
 		arg.WorkspaceID,
@@ -643,6 +647,7 @@ func (q *Queries) InsertStageChanges(ctx context.Context, arg InsertStageChanges
 		arg.ToStageID,
 		arg.ActorKind,
 		arg.ActorID,
+		arg.ChangedAt,
 		arg.Ids,
 		arg.DealIds,
 	)
