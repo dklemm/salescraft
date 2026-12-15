@@ -3,7 +3,7 @@ title: Report groundwork and the pipeline report
 proposal: docs/proposals/reports.md
 status: ready                # draft | ready | building | built | blocked | dropped
 owns: [server/internal/report/, server/internal/store/, server/migrations/, server/internal/app/, api/, web/src/api/generated/, docs/SPEC.md] # the paths this task changes; nobody else edits them meanwhile
-depends-on: [crm-core/12]    # task ids (<proposal>/<NN>) that must be done first
+depends-on: [crm-core/12, crm-core/14]    # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 spec: []                     # the docs/SPEC.md section(s)
 acceptance: [server/internal/report/period/period_test.go, server/internal/report/pipeline_test.go, server/internal/report/golden_test.go, server/internal/report/weighted_test.go] # the tests or spec rules that show it works

@@ -2,7 +2,7 @@
 title: 'Today, search, quick add and journeys'
 proposal: docs/proposals/crm-core.md
 status: ready                # draft | ready | building | built | blocked | dropped
-owns: [web/src/features/today/, web/src/features/search/, web/src/features/shell/, web/src/i18n/locales/, web/e2e/crm-core/, docs/SPEC.md] # the paths this task changes; nobody else edits them meanwhile
+owns: [web/src/features/today/, web/src/features/search/, web/src/features/shell/, web/src/i18n/locales/, web/e2e/crm-core/, docs/SPEC.md, web/src/app/, web/src/i18n/] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [crm-core/11, design-system/12] # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 spec: []                     # the docs/SPEC.md section(s)

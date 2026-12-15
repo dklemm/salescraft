@@ -26,10 +26,12 @@ At the end: `make check`, `make smoke`, `make e2e`, local preview on 8081 with `
 
 ## In progress
 
-- Build loop over the v0.1.0 tasks (committed: crm-core/01–07, design-system/01–10). If the session died:
-  `discipline tasks list`, inspect uncommitted changes, relaunch `/discipline:build-loop`. Recurring stops
-  and fixes: commit refused for an unreviewed unit -> retry the commit, else rerun the review on it; review
-  fixers touching files outside the task -> widen the task's owns; bare spec markers -> link them.
+- Committed: crm-core/01–09, design-system/01–10. crm-core/10 built, failed on Shell.test.tsx (nav gains
+  People/Organisations): test updated. All remaining web tasks now own web/src/features/shell/,
+  web/src/app/, web/src/i18n/ (builders kept hitting nav tests and i18n namespaces). New tasks crm-core/13
+  (line colour tokens) and crm-core/14 (backdated demo stage history; reports/01 depends on it). A
+  background agent links bare spec markers. Next: `discipline tasks built crm-core/10 --strict`, review
+  its units, `make check`, commit, relaunch the build loop.
 
 ## Goal of this branch
 

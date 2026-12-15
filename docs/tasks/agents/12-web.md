@@ -2,7 +2,7 @@
 title: 'Web: insights feed, outreach settings and eligibility'
 proposal: docs/proposals/agents.md
 status: ready                # draft | ready | building | built | blocked | dropped
-owns: [web/src/features/insights/, web/src/features/outreach/, web/src/features/contacts/, web/src/features/lists/, web/src/app/, web/src/i18n/locales/, web/e2e/, docs/SPEC.md] # the paths this task changes; nobody else edits them meanwhile
+owns: [web/src/features/insights/, web/src/features/outreach/, web/src/features/contacts/, web/src/features/lists/, web/src/app/, web/src/i18n/locales/, web/e2e/, docs/SPEC.md, web/src/features/shell/, web/src/i18n/] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [agents/11]      # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 spec: []                     # the docs/SPEC.md section(s)

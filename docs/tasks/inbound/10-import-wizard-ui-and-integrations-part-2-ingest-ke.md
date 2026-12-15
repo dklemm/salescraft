@@ -2,7 +2,7 @@
 title: 'Import wizard UI and Integrations part 2 (ingest keys, PQL rule editor), signals in the lead drawer, 12 locale'
 proposal: docs/proposals/inbound.md
 status: ready                # draft | ready | building | built | blocked | dropped
-owns: [web/src/features/import/, web/src/features/integrations/, web/src/features/leads/, web/src/app/, web/src/api/, web/src/i18n/locales/, web/e2e/, docs/SPEC.md] # the paths this task changes; nobody else edits them meanwhile
+owns: [web/src/features/import/, web/src/features/integrations/, web/src/features/leads/, web/src/app/, web/src/api/, web/src/i18n/locales/, web/e2e/, docs/SPEC.md, web/src/features/shell/, web/src/i18n/] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [inbound/05, inbound/08, inbound/09] # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 spec: []                     # the docs/SPEC.md section(s)
