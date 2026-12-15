@@ -26,12 +26,11 @@ At the end: `make check`, `make smoke`, `make e2e`, local preview on 8081 with `
 
 ## In progress
 
-- Build loop wf_8a48f1f2-dd3 running (committed: crm-core/01–10 and 13, design-system/01–10; crm-core/11 deals
-  board being built, its files in web/src/features/deals/ are the builder's). If the session died:
-  `discipline tasks list`, inspect uncommitted changes, relaunch `/discipline:build-loop`. Recurring stops
-  and fixes: commit refused for an unreviewed unit -> retry the commit, else rerun the review on it; review
-  fixers touching files outside the task -> widen the task's owns; `tasks built --strict` sees files from
-  other commits -> move the task's base to HEAD; bare spec markers -> link them.
+- Build loop over the v0.1.0 tasks (committed: crm-core/01–11 and 13, design-system/01–10). If the session
+  died: `discipline tasks list`, inspect uncommitted changes, relaunch `/discipline:build-loop`. Recurring
+  stops and fixes: commit refused for an unreviewed unit -> retry the commit, else rerun the review on it;
+  review fixers touching files outside the task -> widen the task's owns; `tasks built --strict` sees files
+  from other commits -> move the task's base to HEAD; bare spec markers -> link them.
 
 ## Goal of this branch
 
