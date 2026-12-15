@@ -56,5 +56,54 @@
       "shortcutsHint": "Ze werken overal op de pagina, behalve terwijl je in een veld typt of zolang er een dialoogvenster of menu openstaat. ⌘K / Ctrl+K werkt ook in een veld.",
       "then": "dan"
     }
+  },
+  "records": {
+    "empty": "Niet ingevuld",
+    "unknownRecord": "Niet beschikbaar",
+    "field": {
+      "required": "Verplicht"
+    },
+    "money": {
+      "currency": "Valuta",
+      "invalid": "Vul een bedrag in, bijvoorbeeld {example}.",
+      "precision": "{currency} heeft {count, plural, =0 {geen decimalen} one {# decimaal} other {# decimalen}}.",
+      "range": "Dit bedrag is te groot.",
+      "negative": "Het bedrag kan niet negatief zijn.",
+      "unavailable": "Bedrag in {currency} niet beschikbaar",
+      "unknownCurrency": "{currency} is geen bekende valuta."
+    },
+    "number": {
+      "invalid": "Vul een getal in.",
+      "precision": "Maximaal {max} decimalen."
+    },
+    "date": {
+      "hint": "Als jaar-maand-dag, bijvoorbeeld 2026-12-31.",
+      "placeholder": "JJJJ-MM-DD",
+      "invalid": "Vul een geldige datum in als jaar-maand-dag."
+    },
+    "option": {
+      "choose": "Kies een optie",
+      "none": "Geen",
+      "archived": "{label} (gearchiveerd)",
+      "archivedDropped": "Gearchiveerde opties vervallen zodra je dit veld wijzigt."
+    },
+    "owner": {
+      "choose": "Kies een eigenaar",
+      "none": "Niemand"
+    },
+    "picker": {
+      "none": {
+        "person": "Geen persoon gekozen",
+        "organisation": "Geen organisatie gekozen"
+      },
+      "search": {
+        "person": "Zoek een persoon",
+        "organisation": "Zoek een organisatie"
+      },
+      "results": "Resultaten",
+      "noMatch": "Geen resultaten.",
+      "clear": "Wissen"
+    },
+    "boolean": "{value, select, true {Ja} other {Nee}}"
   }
 }

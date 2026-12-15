@@ -10,8 +10,6 @@ import { AcceptInvite } from '../features/auth/AcceptInvite';
 import { ForgotPassword } from '../features/auth/ForgotPassword';
 import { Login } from '../features/auth/Login';
 import { SetPassword } from '../features/auth/SetPassword';
-import { Members } from '../features/members/Members';
-import { Home } from '../features/shell/Home';
 import { NotFound } from '../features/shell/NotFound';
 import { Shell } from '../features/shell/Shell';
 import { createI18n } from '../i18n';
@@ -19,7 +17,8 @@ import { initialLocale, isLocale, type Locale } from '../i18n/locales';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { ErrorMessage } from '../ui/messages';
 import { listenForViolations } from './csp';
-import { Navigate, RouterProvider, useRouter } from './router';
+import { Navigate, resolve, RouterProvider, useRouter } from './router';
+import { ROUTES } from './routes';
 
 /** The app: the API, data cache, translations and routes. */
 export function App({ api, locale = initialLocale() }: { api: Api; locale?: Locale }) {
@@ -110,16 +109,7 @@ function Routes() {
   }
   if (me.data === null) return <Navigate to="/login" />;
   const signedIn = me.data;
-  let content: React.ReactNode;
-  switch (path) {
-    case '/':
-      content = <Home me={signedIn} />;
-      break;
-    case '/members':
-      content = <Members me={signedIn} />;
-      break;
-    default:
-      content = <NotFound />;
-  }
+  const found = resolve(ROUTES, path);
+  const content = found ? found.route.page({ me: signedIn, params: found.params }) : <NotFound />;
   return <Shell me={signedIn}>{content}</Shell>;
 }

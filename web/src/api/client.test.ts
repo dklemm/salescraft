@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 
-import { ApiError, call, csrfToken, unwrap } from './client';
+import { ApiError, call, csrfToken, ifMatch, unwrap } from './client';
 import { fakeServer, json, problem } from '../test/fakeApi';
 
 describe('csrfToken', () => {
@@ -67,5 +67,11 @@ describe('the API client', () => {
     expect(() =>
       unwrap({ error: problem(500, 'internal'), response: new Response(null, { status: 500 }) }),
     ).toThrow(ApiError);
+  });
+});
+
+describe('ifMatch', () => {
+  it('writes a version as the strong entity tag commands expect', () => {
+    expect(ifMatch(7)).toEqual({ 'If-Match': '"7"' });
   });
 });

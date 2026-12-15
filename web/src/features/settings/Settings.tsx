@@ -1,0 +1,59 @@
+import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+
+import type { Me } from '../../api/client';
+import { Link, useRouter } from '../../app/router';
+import { Icon } from '../../ui/base';
+import { EmptyState, PageHeader } from '../../ui/data';
+import { mayConfigure } from '../../ui/people';
+import styles from './Settings.module.css';
+
+/** The settings sections, in order, each a page of its own (docs/SPEC.md R-5.1.8). */
+export const SECTIONS = [
+  { path: '/settings/lines', label: 'settings.nav.lines' },
+  { path: '/settings/pipelines', label: 'settings.nav.pipelines' },
+  { path: '/settings/products', label: 'settings.nav.products' },
+  { path: '/settings/fields', label: 'settings.nav.fields' },
+  { path: '/settings/activity-types', label: 'settings.nav.activityTypes' },
+  { path: '/settings/lost-reasons', label: 'settings.nav.lostReasons' },
+] as const;
+
+/**
+ * The settings page around one section: its header, the sections as links, and the section. Members
+ * are told the settings are for owners and admins (the commands would refuse them anyway).
+ */
+export function SettingsPage({ me, children }: { me: Me; children: ReactNode }) {
+  const { t } = useTranslation('shell');
+  const { path } = useRouter();
+  return (
+    <>
+      <PageHeader title={t('settings.title')} description={t('settings.description')} />
+      {mayConfigure(me) ? (
+        <div className={styles['layout']}>
+          <nav aria-label={t('settings.nav.label')}>
+            <ul className={styles['sections']}>
+              {SECTIONS.map((s) => (
+                <li key={s.path}>
+                  <Link
+                    to={s.path}
+                    className={styles['sectionLink']}
+                    aria-current={path === s.path ? 'page' : undefined}
+                  >
+                    {t(s.label)}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <div className={styles['content']}>{children}</div>
+        </div>
+      ) : (
+        <EmptyState
+          icon={Icon.CircleAlert}
+          title={t('settings.forbidden.title')}
+          description={t('settings.forbidden.text')}
+        />
+      )}
+    </>
+  );
+}

@@ -56,5 +56,54 @@
       "shortcutsHint": "Ne toimivat kaikkialla sivulla paitsi silloin, kun kirjoitat kenttään tai kun valintaikkuna tai valikko on auki. ⌘K / Ctrl+K toimii myös kentässä.",
       "then": "ja sitten"
     }
+  },
+  "records": {
+    "empty": "Ei annettu",
+    "unknownRecord": "Ei saatavilla",
+    "field": {
+      "required": "Pakollinen"
+    },
+    "money": {
+      "currency": "Valuutta",
+      "invalid": "Anna summa, esimerkiksi {example}.",
+      "precision": "Valuutassa {currency} on {count, plural, =0 {nolla desimaalia} one {# desimaali} other {# desimaalia}}.",
+      "range": "Summa on liian suuri.",
+      "negative": "Summa ei voi olla negatiivinen.",
+      "unavailable": "Summaa ({currency}) ei voi näyttää",
+      "unknownCurrency": "{currency} ei ole tunnettu valuutta."
+    },
+    "number": {
+      "invalid": "Anna luku.",
+      "precision": "Enintään {max} desimaalia."
+    },
+    "date": {
+      "hint": "Muodossa vuosi-kuukausi-päivä, esimerkiksi 2026-12-31.",
+      "placeholder": "VVVV-KK-PP",
+      "invalid": "Anna oikea päivämäärä muodossa vuosi-kuukausi-päivä."
+    },
+    "option": {
+      "choose": "Valitse vaihtoehto",
+      "none": "Ei mitään",
+      "archived": "{label} (arkistoitu)",
+      "archivedDropped": "Arkistoidut vaihtoehdot poistuvat, kun muutat kenttää."
+    },
+    "owner": {
+      "choose": "Valitse vastuuhenkilö",
+      "none": "Ei kukaan"
+    },
+    "picker": {
+      "none": {
+        "person": "Henkilöä ei valittu",
+        "organisation": "Organisaatiota ei valittu"
+      },
+      "search": {
+        "person": "Etsi henkilö",
+        "organisation": "Etsi organisaatio"
+      },
+      "results": "Tulokset",
+      "noMatch": "Ei osumia.",
+      "clear": "Tyhjennä"
+    },
+    "boolean": "{value, select, true {Kyllä} other {Ei}}"
   }
 }

@@ -56,5 +56,54 @@
       "shortcutsHint": "De virker overalt på siden, undtagen når du skriver i et felt eller har en dialogboks eller menu åben. ⌘K / Ctrl+K virker også i et felt.",
       "then": "derefter"
     }
+  },
+  "records": {
+    "empty": "Ikke angivet",
+    "unknownRecord": "Ikke tilgængelig",
+    "field": {
+      "required": "Påkrævet"
+    },
+    "money": {
+      "currency": "Valuta",
+      "invalid": "Skriv et beløb, fx {example}.",
+      "precision": "{currency} har {count, plural, =0 {ingen decimaler} one {# decimal} other {# decimaler}}.",
+      "range": "Beløbet er for stort.",
+      "negative": "Beløbet kan ikke være negativt.",
+      "unavailable": "Beløb i {currency} er ikke tilgængeligt",
+      "unknownCurrency": "{currency} er ikke en kendt valuta."
+    },
+    "number": {
+      "invalid": "Skriv et tal.",
+      "precision": "Højst {max} decimaler."
+    },
+    "date": {
+      "hint": "Som år-måned-dag, fx 2026-12-31.",
+      "placeholder": "ÅÅÅÅ-MM-DD",
+      "invalid": "Skriv en gyldig dato som år-måned-dag."
+    },
+    "option": {
+      "choose": "Vælg en mulighed",
+      "none": "Ingen",
+      "archived": "{label} (arkiveret)",
+      "archivedDropped": "Arkiverede muligheder fjernes, så snart du ændrer feltet."
+    },
+    "owner": {
+      "choose": "Vælg ansvarlig",
+      "none": "Ingen"
+    },
+    "picker": {
+      "none": {
+        "person": "Ingen person valgt",
+        "organisation": "Ingen organisation valgt"
+      },
+      "search": {
+        "person": "Søg efter en person",
+        "organisation": "Søg efter en organisation"
+      },
+      "results": "Resultater",
+      "noMatch": "Ingen resultater.",
+      "clear": "Ryd"
+    },
+    "boolean": "{value, select, true {Ja} other {Nej}}"
   }
 }

@@ -53,6 +53,10 @@ const sameAsEnglish: Record<string, string> = {
   'common:appName': "the product's name",
   'it/auth:login.password': 'Italian says "password"',
   'it/auth:invite.password': 'Italian says "password"',
+  'de-DE/shell:settings.fields.option': 'German says "Option", as the button and heading beside it do',
+  'de-CH/shell:settings.fields.option': 'German says "Option", as the button and heading beside it do',
+  'fr/shell:settings.fields.option': 'French says "Option", as the button beside it does',
+  'fr/shell:settings.fields.options': 'French says "Options", as the button and rows below it do',
 };
 
 describe('catalogues', () => {

@@ -56,5 +56,54 @@
       "shortcutsHint": "Funzionano ovunque nella pagina, tranne mentre scrivi in un campo o finché è aperta una finestra di dialogo o un menu. ⌘K / Ctrl+K funziona anche dentro un campo.",
       "then": "poi"
     }
+  },
+  "records": {
+    "empty": "Non indicato",
+    "unknownRecord": "Non disponibile",
+    "field": {
+      "required": "Obbligatorio"
+    },
+    "money": {
+      "currency": "Valuta",
+      "invalid": "Inserisci un importo, per esempio {example}.",
+      "precision": "{currency} ha {count, plural, =0 {zero decimali} one {# decimale} other {# decimali}}.",
+      "range": "Questo importo è troppo alto.",
+      "negative": "L’importo non può essere negativo.",
+      "unavailable": "Importo in {currency} non disponibile",
+      "unknownCurrency": "{currency} non è una valuta riconosciuta."
+    },
+    "number": {
+      "invalid": "Inserisci un numero.",
+      "precision": "Al massimo {max} decimali."
+    },
+    "date": {
+      "hint": "Nel formato anno-mese-giorno, per esempio 2026-12-31.",
+      "placeholder": "AAAA-MM-GG",
+      "invalid": "Inserisci una data valida nel formato anno-mese-giorno."
+    },
+    "option": {
+      "choose": "Scegli un’opzione",
+      "none": "Nessuna",
+      "archived": "{label} (archiviata)",
+      "archivedDropped": "Le opzioni archiviate vengono tolte appena modifichi questo campo."
+    },
+    "owner": {
+      "choose": "Scegli un responsabile",
+      "none": "Nessuno"
+    },
+    "picker": {
+      "none": {
+        "person": "Nessuna persona scelta",
+        "organisation": "Nessuna organizzazione scelta"
+      },
+      "search": {
+        "person": "Cerca una persona",
+        "organisation": "Cerca un’organizzazione"
+      },
+      "results": "Risultati",
+      "noMatch": "Nessun risultato.",
+      "clear": "Rimuovi"
+    },
+    "boolean": "{value, select, true {Sì} other {No}}"
   }
 }

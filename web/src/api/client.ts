@@ -106,3 +106,33 @@ export async function call<T>(
   }
   return unwrap(result);
 }
+
+export type CommandPath = Extract<keyof paths, `/v1/commands/${string}`>;
+type CommandOf<P extends CommandPath> = paths[P]['post'];
+export type BodyOf<P extends CommandPath> = CommandOf<P>['requestBody']['content']['application/json'];
+type AnswerOf<P extends CommandPath> = CommandOf<P>['responses'][200]['content']['application/json'];
+
+/** A command's input, and the version of the record it changes as the screen read it (If-Match). */
+export interface CommandCall<P extends CommandPath> {
+  body: BodyOf<P>;
+  version?: number | undefined;
+}
+
+/** The version a command expects the record at, as the If-Match entity tag. */
+export const ifMatch = (version: number) => ({ 'If-Match': `"${String(version)}"` });
+
+/** Sends one command: its answer, or its problem as an ApiError. */
+export function sendCommand<P extends CommandPath>(
+  api: Api,
+  path: P,
+  { body, version }: CommandCall<P>,
+): Promise<AnswerOf<P>> {
+  const init = { body, ...(version !== undefined && { params: { header: ifMatch(version) } }) };
+  // openapi-fetch cannot narrow its overloads for a path that is itself generic; the types above tie
+  // the body and the answer to the path instead.
+  const post = api.POST as unknown as (
+    path: string,
+    init: object,
+  ) => Promise<{ data?: AnswerOf<P>; error?: unknown; response: Response }>;
+  return call(post.call(api, path, init));
+}

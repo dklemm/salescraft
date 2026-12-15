@@ -1,5 +1,5 @@
-// The shell's icons: lucide's house, users, search and menu, drawn here in lucide's grid and stroke
-// (24 px, 2 px, round caps) because ui/base/Icon.tsx, the one place lucide is imported, does not export
+// The shell's icons: lucide's house, users, search, menu, kanban, user, building-2 and settings, drawn
+// here in lucide's grid and stroke (24 px, 2 px, round caps) because ui/base/Icon.tsx, the one place lucide is imported, does not export
 // them yet and lies outside the shell's task; when it does, this file goes and the shell uses Icon's
 // (docs/tasks/design-system/08, "Built"; as ui/overlay/CloseGlyph.tsx). Decorative: what carries them
 // names them.
@@ -54,5 +54,40 @@ export const MenuGlyph: Glyph = ({ size }) => (
     <path d="M4 12h16" />
     <path d="M4 6h16" />
     <path d="M4 18h16" />
+  </Svg>
+);
+
+// lucide's "kanban", "user", "building-2" and "settings".
+export const DealsGlyph: Glyph = ({ size }) => (
+  <Svg size={size}>
+    <path d="M6 5v11" />
+    <path d="M12 5v6" />
+    <path d="M18 5v14" />
+  </Svg>
+);
+
+export const PeopleGlyph: Glyph = ({ size }) => (
+  <Svg size={size}>
+    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+    <circle cx="12" cy="7" r="4" />
+  </Svg>
+);
+
+export const OrganisationsGlyph: Glyph = ({ size }) => (
+  <Svg size={size}>
+    <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z" />
+    <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" />
+    <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2" />
+    <path d="M10 6h4" />
+    <path d="M10 10h4" />
+    <path d="M10 14h4" />
+    <path d="M10 18h4" />
+  </Svg>
+);
+
+export const SettingsGlyph: Glyph = ({ size }) => (
+  <Svg size={size}>
+    <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+    <circle cx="12" cy="12" r="3" />
   </Svg>
 );

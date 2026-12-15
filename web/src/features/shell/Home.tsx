@@ -7,7 +7,7 @@ import { Link } from '../../app/router';
 import { Badge, Button, buttonClass, Card, Icon } from '../../ui/base';
 import { PALETTE_CHORD, ShortcutKeys, useCommandCenter } from '../../ui/command';
 import { PageHeader } from '../../ui/data';
-import { displayName } from '../../ui/people';
+import { displayName, mayConfigure } from '../../ui/people';
 import { SearchGlyph } from './glyphs';
 import styles from './Home.module.css';
 
@@ -17,7 +17,7 @@ import styles from './Home.module.css';
  */
 export function Home({ me }: { me: Me }) {
   const { t } = useTranslation('shell');
-  const admin = me.role === 'owner' || me.role === 'admin';
+  const admin = mayConfigure(me);
   return (
     <>
       <PageHeader

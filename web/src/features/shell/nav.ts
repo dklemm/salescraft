@@ -1,22 +1,48 @@
-// The pages of the sidebar's navigation, in order (docs/SPEC.md R-5.1.2). Later proposals extend this
-// list: crm-core adds Today, Deals, Leads, People and Organisations; agents Approvals and Insights;
-// reports Reports. Each page is also a palette command ("Go to …") with its `g` shortcut (R-5.1.5).
-import { HomeGlyph, MembersGlyph, type Glyph } from './glyphs';
+// The pages of the sidebar's navigation, in order (docs/SPEC.md R-5.1.2). The list names every page the
+// CRM has or will have soon; the sidebar and the palette show a page once the app has a route for it
+// (app/routes.tsx), so a screen's own task makes it appear. crm-core adds Today in place of Home;
+// inbound Leads; agents Approvals and Insights; reports Reports. Each page is also a palette command
+// ("Go to …") with its `g` shortcut (R-5.1.5).
+import type { Role } from '../../api/client';
+import {
+  DealsGlyph,
+  HomeGlyph,
+  MembersGlyph,
+  OrganisationsGlyph,
+  PeopleGlyph,
+  SettingsGlyph,
+  type Glyph,
+} from './glyphs';
 
 export interface NavPage {
   /** The path, which is also the id of the page's palette command. */
   to: string;
   /** The page's name, a key of the shell catalogue. */
-  label: 'nav.home' | 'nav.members';
+  label: 'nav.home' | 'nav.deals' | 'nav.people' | 'nav.organisations' | 'nav.members' | 'nav.settings';
   icon: Glyph;
   /** The letter after `g` that goes to the page; the same in every language. */
   key: string;
+  /** Only these roles see the page (all when absent). */
+  roles?: readonly Role[];
 }
 
 export const NAV: readonly NavPage[] = [
   { to: '/', label: 'nav.home', icon: HomeGlyph, key: 'h' },
+  { to: '/deals', label: 'nav.deals', icon: DealsGlyph, key: 'd' },
+  { to: '/people', label: 'nav.people', icon: PeopleGlyph, key: 'p' },
+  { to: '/organisations', label: 'nav.organisations', icon: OrganisationsGlyph, key: 'o' },
   { to: '/members', label: 'nav.members', icon: MembersGlyph, key: 'm' },
+  { to: '/settings', label: 'nav.settings', icon: SettingsGlyph, key: 's', roles: ['owner', 'admin'] },
 ];
+
+/** The pages a person with the role sees: those the app has a route for that the role may open. */
+export function visibleNav(
+  role: Role,
+  hasRoute: (path: string) => boolean,
+  pages: readonly NavPage[] = NAV,
+): NavPage[] {
+  return pages.filter((p) => (p.roles === undefined || p.roles.includes(role)) && hasRoute(p.to));
+}
 
 /** Whether the page at `to` is the one showing at `path`. */
 export function isCurrent(to: string, path: string): boolean {

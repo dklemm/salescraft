@@ -56,5 +56,54 @@
       "shortcutsHint": "They work anywhere on the page, except while you're typing in a field or while a dialog or menu is open. ⌘K / Ctrl+K also works in a field.",
       "then": "then"
     }
+  },
+  "records": {
+    "empty": "Not set",
+    "unknownRecord": "Not available",
+    "field": {
+      "required": "Required"
+    },
+    "money": {
+      "currency": "Currency",
+      "invalid": "Enter an amount, such as {example}.",
+      "precision": "{currency} has {count, plural, =0 {no decimal places} one {# decimal place} other {# decimal places}}.",
+      "range": "This amount is too large.",
+      "negative": "The amount can't be negative.",
+      "unavailable": "{currency} amount not available",
+      "unknownCurrency": "{currency} is not a known currency."
+    },
+    "number": {
+      "invalid": "Enter a number.",
+      "precision": "Use at most {max} decimal places."
+    },
+    "date": {
+      "hint": "As year-month-day, such as 2026-12-31.",
+      "placeholder": "YYYY-MM-DD",
+      "invalid": "Enter a real date as year-month-day."
+    },
+    "option": {
+      "choose": "Choose an option",
+      "none": "None",
+      "archived": "{label} (archived)",
+      "archivedDropped": "Archived options are dropped when you change this field."
+    },
+    "owner": {
+      "choose": "Choose an owner",
+      "none": "Nobody"
+    },
+    "picker": {
+      "none": {
+        "person": "No person chosen",
+        "organisation": "No organisation chosen"
+      },
+      "search": {
+        "person": "Find a person",
+        "organisation": "Find an organisation"
+      },
+      "results": "Matches",
+      "noMatch": "No matches.",
+      "clear": "Clear"
+    },
+    "boolean": "{value, select, true {Yes} other {No}}"
   }
 }

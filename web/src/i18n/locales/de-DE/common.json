@@ -56,5 +56,54 @@
       "shortcutsHint": "Sie funktionieren überall auf der Seite – außer während Sie in ein Feld tippen oder solange ein Dialog oder Menü offen ist. ⌘K / Ctrl+K klappt auch in einem Feld.",
       "then": "dann"
     }
+  },
+  "records": {
+    "empty": "Nicht angegeben",
+    "unknownRecord": "Nicht verfügbar",
+    "field": {
+      "required": "Pflichtfeld"
+    },
+    "money": {
+      "currency": "Währung",
+      "invalid": "Geben Sie einen Betrag ein, z. B. {example}.",
+      "precision": "{currency} hat {count, plural, =0 {keine Nachkommastellen} one {# Nachkommastelle} other {# Nachkommastellen}}.",
+      "range": "Dieser Betrag ist zu groß.",
+      "negative": "Der Betrag darf nicht negativ sein.",
+      "unavailable": "Betrag in {currency} nicht verfügbar",
+      "unknownCurrency": "{currency} ist keine bekannte Währung."
+    },
+    "number": {
+      "invalid": "Geben Sie eine Zahl ein.",
+      "precision": "Höchstens {max} Nachkommastellen."
+    },
+    "date": {
+      "hint": "Als Jahr-Monat-Tag, z. B. 2026-12-31.",
+      "placeholder": "JJJJ-MM-TT",
+      "invalid": "Geben Sie ein gültiges Datum als Jahr-Monat-Tag ein."
+    },
+    "option": {
+      "choose": "Option wählen",
+      "none": "Keine",
+      "archived": "{label} (archiviert)",
+      "archivedDropped": "Archivierte Optionen fallen weg, sobald Sie dieses Feld ändern."
+    },
+    "owner": {
+      "choose": "Verantwortliche Person wählen",
+      "none": "Niemand"
+    },
+    "picker": {
+      "none": {
+        "person": "Keine Person gewählt",
+        "organisation": "Keine Organisation gewählt"
+      },
+      "search": {
+        "person": "Person suchen",
+        "organisation": "Organisation suchen"
+      },
+      "results": "Treffer",
+      "noMatch": "Keine Treffer.",
+      "clear": "Entfernen"
+    },
+    "boolean": "{value, select, true {Ja} other {Nein}}"
   }
 }

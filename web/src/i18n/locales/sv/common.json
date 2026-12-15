@@ -56,5 +56,54 @@
       "shortcutsHint": "De fungerar överallt på sidan, utom när du skriver i ett fält eller har en dialogruta eller meny öppen. ⌘K / Ctrl+K fungerar även i ett fält.",
       "then": "sedan"
     }
+  },
+  "records": {
+    "empty": "Inte angivet",
+    "unknownRecord": "Inte tillgänglig",
+    "field": {
+      "required": "Obligatoriskt"
+    },
+    "money": {
+      "currency": "Valuta",
+      "invalid": "Ange ett belopp, till exempel {example}.",
+      "precision": "{currency} har {count, plural, =0 {inga decimaler} one {# decimal} other {# decimaler}}.",
+      "range": "Beloppet är för stort.",
+      "negative": "Beloppet kan inte vara negativt.",
+      "unavailable": "Belopp i {currency} inte tillgängligt",
+      "unknownCurrency": "{currency} är inte en känd valuta."
+    },
+    "number": {
+      "invalid": "Ange ett tal.",
+      "precision": "Högst {max} decimaler."
+    },
+    "date": {
+      "hint": "Som år-månad-dag, till exempel 2026-12-31.",
+      "placeholder": "ÅÅÅÅ-MM-DD",
+      "invalid": "Ange ett giltigt datum som år-månad-dag."
+    },
+    "option": {
+      "choose": "Välj ett alternativ",
+      "none": "Inget",
+      "archived": "{label} (arkiverat)",
+      "archivedDropped": "Arkiverade alternativ tas bort så fort du ändrar fältet."
+    },
+    "owner": {
+      "choose": "Välj ansvarig",
+      "none": "Ingen"
+    },
+    "picker": {
+      "none": {
+        "person": "Ingen person vald",
+        "organisation": "Ingen organisation vald"
+      },
+      "search": {
+        "person": "Sök en person",
+        "organisation": "Sök en organisation"
+      },
+      "results": "Träffar",
+      "noMatch": "Inga träffar.",
+      "clear": "Rensa"
+    },
+    "boolean": "{value, select, true {Ja} other {Nej}}"
   }
 }

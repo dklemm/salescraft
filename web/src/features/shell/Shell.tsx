@@ -9,7 +9,8 @@ import { Drawer, ToastProvider } from '../../ui/overlay';
 import { AccountFailure, AccountProvider } from './account';
 import { MenuGlyph, SearchGlyph } from './glyphs';
 import { LineSwitcher } from './LineSwitcher';
-import { isCurrent, NAV } from './nav';
+import { hasRoute } from '../../app/routes';
+import { isCurrent, visibleNav } from './nav';
 import { ALL_LINES, SelectedLineContext } from './selectedLine';
 import styles from './Shell.module.css';
 import { ShellCommands } from './ShellCommands';
@@ -36,7 +37,7 @@ export function Shell({ me, children, apple }: ShellProps) {
       <ToastProvider>
         <CommandProvider apple={apple}>
           <AccountProvider>
-            <ShellCommands />
+            <ShellCommands me={me} />
             <div className={styles['shell']}>
               <PhoneBar me={me} />
               <aside className={styles['sidebar']} aria-label={t('sidebar.label')}>
@@ -105,7 +106,7 @@ function SidebarBody({ me, onLeave }: { me: Me; onLeave?: () => void }) {
       </Button>
       <nav aria-label={t('nav.label')}>
         <ul className={styles['nav']}>
-          {NAV.map((page) => {
+          {visibleNav(me.role, hasRoute).map((page) => {
             const Glyph = page.icon;
             return (
               <li key={page.to}>

@@ -677,4 +677,77 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Widen this task to change the deal handlers, queries and migration
   - [ ] Other:
 
+- [ ] **A104. Which template does the new-business-line dialog start on?** — built (task crm-core/09 · web/src/features/settings/BusinessLines.tsx (LineDialog); docs/SPEC.md R-5.1.8)
+  crm-core#a3 settles that the dialog offers a template, but not which one is chosen at first.
+  - [x] generic (Generic sales) _(recommended, built)_
+  - [ ] consulting
+  - [ ] none (the line gets no pipeline)
+  - [ ] Other:
+
+- [ ] **A105. How is a date custom field typed in?** — built (task crm-core/09 · web/src/features/records/CustomFieldInput.tsx; docs/SPEC.md R-5.1.9)
+  The design system's TextInput doesn't offer type=date, and web/src/ui/ is outside this task.
+  - [x] a text field taking YYYY-MM-DD, checked as a real date _(recommended, built)_
+  - [ ] the browser's own date picker (type=date)
+  - [ ] Other:
+
+- [ ] **A106. What does a member (not an owner or admin) see on a settings page?** — built (task crm-core/09 · web/src/features/settings/Settings.tsx; web/src/features/shell/nav.ts; docs/SPEC.md R-5.1.2, R-5.1.8)
+  The server refuses members' configuration commands anyway (R-2.2).
+  - [x] a 'Settings are for owners and admins' page, and Settings is left out of the menu and command palette _(recommended, built)_
+  - [ ] the settings, read-only
+  - [ ] Other:
+
+- [ ] **A107. Are archived pipelines, products and activity types listed in settings?** — built (task crm-core/09 · web/src/features/settings/Pipelines.tsx, Products.tsx, ActivityTypes.tsx; docs/SPEC.md R-5.1.8)
+  Archived business lines are listed, because lines can be restored.
+  - [x] not listed, because no command restores them (crm-core#a24) _(recommended, built)_
+  - [ ] listed with an Archived badge and no actions
+  - [ ] Other:
+
+- [ ] **A108. Do archiving and restoring a business line send the version read (If-Match)?** — built (task crm-core/09 · web/src/features/settings/BusinessLines.tsx; docs/SPEC.md R-5.1.8)
+  Edits already send If-Match; archive and restore now do the same.
+  - [x] yes _(recommended, built)_
+  - [ ] no (the last write wins)
+  - [ ] Other:
+
+- [ ] **A109. Are lead custom fields offered in settings now?** — built (task crm-core/09 · web/src/features/settings/labels.ts ENTITY_TYPES; docs/SPEC.md R-5.1.8)
+  There are no lead screens yet to show such fields.
+  - [x] not yet; they come with the leads screens _(recommended, built)_
+  - [ ] yes, as a fifth tab
+  - [ ] Other:
+
+- [ ] **A110. How are the keys of new custom fields and activity types chosen?** — built (task crm-core/09 · web/src/features/settings/parts.tsx keyFrom, LabelAndKey; docs/SPEC.md R-5.1.8)
+  The server requires a unique key that is never reused.
+  - [x] made from the label (lowercase, underscores) until the person edits the key; fixed once created _(recommended, built)_
+  - [ ] always typed by hand
+  - [ ] Other:
+
+- [ ] **A111. Is '.' accepted as the decimal point in locales that use a comma?** — built (task crm-core/09 · web/src/features/records/money.ts parseDecimal; docs/SPEC.md R-5.2.3)
+  Numeric keypads type '.' as the decimal; de-DE, es, it, nl and da group with '.', so there it still means thousands.
+  - [x] yes, where the locale doesn't use '.' to group thousands (e.g. fr, sv, fi, nb, de-CH) _(recommended, built)_
+  - [ ] no, only the locale's own decimal separator
+  - [ ] Other:
+
+- [ ] **A112. Can amounts be negative?** — built (task crm-core/09 · web/src/features/records/MoneyInput.tsx, CustomFieldInput.tsx; docs/SPEC.md R-5.1.9)
+  Deal values are never negative; a custom money field could hold a refund or discount.
+  - [x] refused by the money input, except in custom money fields _(recommended, built)_
+  - [ ] allowed everywhere
+  - [ ] Other:
+
+- [ ] **A113. Does the owner picker keep a current owner who has since lost access to the record's line?** — built (task crm-core/09 · web/src/features/records/OwnerPicker.tsx; docs/SPEC.md R-5.1.9)
+  crm-core#a7 settles who may be made owner, not what happens to an existing owner.
+  - [x] yes, shown as the current choice so it isn't changed silently _(recommended, built)_
+  - [ ] dropped from the choices
+  - [ ] Other:
+
+- [ ] **A114. Is each settings section its own page?** — built (task crm-core/09 · web/src/features/settings/routes.tsx; docs/SPEC.md R-5.1.8)
+  Separate pages can be linked to directly and use the router's path matching.
+  - [x] yes: /settings/{lines,pipelines,products,fields,activity-types,lost-reasons}, and /settings opens lines _(recommended, built)_
+  - [ ] a single /settings page with tabs
+  - [ ] Other:
+
+- [ ] **A115. Is the Settings entry in the menu limited to owners and admins?** — built (task crm-core/09 · web/src/features/shell/nav.ts NAV; docs/SPEC.md R-5.1.2)
+  Members would only reach the 'for owners and admins' page.
+  - [x] yes _(recommended, built)_
+  - [ ] shown to everyone
+  - [ ] Other:
+
 ## Settled

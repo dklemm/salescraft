@@ -1338,9 +1338,10 @@ Modelled on Pipedrive:
   docs/assumptions/design-system.md#a1) with the workspace's name, the business-line switcher
   ("All lines" and the lines the reader may see, R-2.6; the choice lasts while the page is open,
   assumed 2026-12-14, not confirmed), a "Search or jump to…" button showing the palette's keys
-  (R-5.1.5), the navigation with icons (Home, Members; the list is `web/src/features/shell/nav.ts`,
-  which later screens extend; a page is current on its own path and the paths below it, Home only on
-  `/`) and, at its foot, the user menu (their name and email, the language, the theme, sign out).
+  (R-5.1.5), the navigation with icons (Home, Deals, People, Organisations, Members, Settings; the
+  list is `web/src/features/shell/nav.ts`; an entry shows only once the app has its page (R-5.1.7), and
+  Settings only to owners and admins (assumed 2026-12-15, not confirmed); a page is current on its own
+  path and the paths below it, Home only on `/`) and, at its foot, the user menu (their name and email, the language, the theme, sign out).
   Below 48 rem the sidebar gives way to a slim top bar with the workspace's name and a menu button
   that opens the same sidebar as a drawer, closed again when a page is chosen or the palette opened.
   The page sits beside the sidebar; a failed language change or sign-out is said above it, whether the
@@ -1394,11 +1395,64 @@ Modelled on Pipedrive:
 - **R-5.1.5** Keyboard first in the shell: ⌘K (Apple) or Ctrl+K (elsewhere) opens the command palette
   (§4.2) from anywhere, as does the sidebar's search button; `?` lists every shortcut (assumed
   2026-12-14, not confirmed; docs/assumptions/design-system.md#a5). The shell's commands: "Go to"
-  each page of the navigation, with `g` then the page's letter as its shortcut (`g h` Home, `g m`
-  Members; the letters are the same in every language); show all business lines or switch to one of
+  each page of the navigation the reader is shown (R-5.1.2), with `g` then the page's letter as its
+  shortcut (`g h` Home, `g d` Deals, `g p` People, `g o` Organisations, `g m` Members, `g s` Settings;
+  the letters are the same in every language); show all business lines or switch to one of
   the lines the reader may see; use the system's, the light or the dark theme (R-5.1.4); change the
   language to any of the 12 (saved as their setting, as in the user menu, R-5.2.1); sign out. Screens
   add their own commands while they are shown.
+- **R-5.1.7** Routes: a page's path may name parameters (`/deals/:id`), matched segment by segment and
+  decoded; a literal segment beats a parameter, and a trailing slash is ignored. The app's own pages are
+  `/` and `/members`; every feature with pages lists them in `web/src/features/<feature>/routes.tsx`,
+  which the app gathers by itself, so a screen adds its pages without touching `web/src/app/` (assumed
+  2026-12-15, not confirmed). A page's state worth keeping in its address (a chosen line or tab) is in
+  the query string, replacing the history entry rather than adding one. Any other path is "Page not
+  found" (R-5.1.2).
+- **R-5.1.8** Settings (`/settings`, which opens `/settings/lines`): owners and admins configure the
+  workspace on six pages, each its own path with a section list beside it (assumed 2026-12-15, not
+  confirmed): business lines (`/settings/lines`), pipelines (`/settings/pipelines`), products
+  (`/settings/products`), custom fields (`/settings/fields`), activity types
+  (`/settings/activity-types`) and lost reasons (`/settings/lost-reasons`). A member sees "Settings are
+  for owners and admins" instead (assumed 2026-12-15, not confirmed); the server refuses their commands
+  anyway (R-2.2).
+  - Business lines: a table (name, colour, default currency, "Archived"), with archived lines too.
+    "New business line" asks for a name, a colour (left empty, the next one no line uses; the colours in
+    use are marked), a default currency (left empty, the workspace's usual one) and the first pipeline's
+    template (consulting, SaaS sales, generic, or none; generic is chosen at first, assumed 2026-12-15,
+    not confirmed), creating both in one command (R-3.2.2; docs/assumptions/crm-core.md#a3). Editing
+    sends only what changed, with the version read (`If-Match`), and nothing when nothing changed;
+    archiving asks first; archive and restore also send the version (assumed 2026-12-15, not
+    confirmed).
+  - Pipelines: the pipelines of one line (the switcher's, else the first; the choice in `?line=`), each a
+    card with its kind of deals and its stages in order: name, win probability as a percentage, and the
+    days after which a deal rots, or "Never" (R-3.2.6). A new pipeline comes from a template, or empty
+    with its kind chosen; stages are added, edited (probability 0–100, rotting 1–365 days or empty for
+    never), moved up and down, and deleted: when the stage still has deals, the dialog asks where to
+    move them and deletes again (R-3.2.6). Pipelines are renamed and archived; archived ones are not
+    listed, since nothing restores them (docs/assumptions/crm-core.md#a24).
+  - Products (name and line), activity types and lost reasons: a list each, with "New", rename and
+    archive; lost reasons are also moved up and down (R-3.2.7; docs/assumptions/crm-core.md#a2).
+    The built-in activity types are shown with "Built-in" and offer nothing (R-3.7.1). Archived products
+    and types are not listed (docs/assumptions/crm-core.md#a24).
+  - Custom fields: one tab per kind of record (people, organisations, relationships, deals; the choice in
+    `?entity=`), each a table of its fields in order with their type, scope (the workspace or one line,
+    lines only for relationships and deals, docs/assumptions/crm-core.md#a4) and whether required. A
+    new field has a label, a type, a scope, required or not, and for the select types its options; its
+    key is made from the label until edited (assumed 2026-12-15, not confirmed) and, like the type, is
+    fixed once created. Editing changes the label, required and the options: new ones are added, and
+    existing ones are archived rather than removed. Fields move up and down within their scope, and are
+    archived after a confirmation. Lead fields come with the leads screens (assumed 2026-12-15, not
+    confirmed).
+  - Every dialog and confirmation shows a refusal inline and stays open; success closes it with a toast.
+- **R-5.1.9** The pieces the record screens share (`web/src/features/records/`): an amount input in a
+  currency's minor units (R-5.2.3; with a currency picker where the currency may be chosen; negative
+  amounts refused except in custom money fields, assumed 2026-12-15, not confirmed); one input per
+  custom field type, and their display (a link only for `http` and `https` addresses; a person or
+  organisation by name, linked to its page); a date is typed as year-month-day (assumed 2026-12-15, not
+  confirmed); an owner picker offering the members with access to the record's line, never agents
+  (docs/assumptions/crm-core.md#a7), plus "Nobody" where an owner is optional, and keeping a current
+  owner who has since lost access (assumed 2026-12-15, not confirmed); a record picker that searches
+  people or organisations by name as one types.
 
 ### 5.2 Languages and formats
 
@@ -1413,6 +1467,14 @@ Modelled on Pipedrive:
   locale has the keys and placeholders of en-US, no message of another language is the English one
   unless allow-listed (the product's name), and de-CH never writes "ß". The words for business lines
   and roles in each language are assumed 2026-12-14, not confirmed.
+- **R-5.2.3** Money is shown with `Intl` in the reader's locale and the currency's own number of
+  decimals (from `GET /v1/currencies`), exactly, from integer minor units, never through a float.
+  Amounts and numbers are typed in the reader's locale: its group separators (and spaces and
+  apostrophes) are ignored and its decimal separator is the decimal point; where the locale does not
+  group with `.`, a `.` is taken as the decimal point too (assumed 2026-12-15, not confirmed). An
+  amount with more decimals than its currency has, or beyond 2^53 − 1 minor units, is refused and says
+  why; a number takes at most 18 decimals. Formatting and parsing round-trip in every locale
+  (`web/src/features/records/money.property.test.ts`).
 - The server's own texts are catalogues in `server/internal/i18n/locales/<locale>.json` with the same
   keys and placeholders in every locale: the emails it sends (R-4.5.10), and the names a workspace's
   data starts with, which become data once written (the template stages, R-3.2.5, and the lost

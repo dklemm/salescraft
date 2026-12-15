@@ -8,14 +8,16 @@ import { LOCALES } from '../../i18n/locales';
 import { useRegisterCommands, type CommandItem } from '../../ui/command';
 import { setTheme, THEMES } from '../../ui/theme/theme';
 import { useAccount } from './account';
-import { NAV } from './nav';
+import { hasRoute } from '../../app/routes';
+import type { Me } from '../../api/client';
+import { visibleNav } from './nav';
 import { ALL_LINES, useSelectedLine } from './selectedLine';
 
 /**
  * The shell's commands in the palette (R-5.1.5): go to each page (`g` then its letter), switch the
  * business line, the theme or the language, and sign out. Renders nothing.
  */
-export function ShellCommands() {
+export function ShellCommands({ me }: { me: Me }) {
   const { t } = useTranslation('shell');
   const { navigate } = useRouter();
   const { select } = useSelectedLine();
@@ -24,7 +26,7 @@ export function ShellCommands() {
 
   const pages = useMemo<CommandItem[]>(
     () =>
-      NAV.map((page) => {
+      visibleNav(me.role, hasRoute).map((page) => {
         const Glyph = page.icon;
         return {
           id: page.to,
@@ -36,7 +38,7 @@ export function ShellCommands() {
           },
         };
       }),
-    [t, navigate],
+    [t, navigate, me.role],
   );
   useRegisterCommands(t('commands.pages'), pages);
 

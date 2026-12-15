@@ -1,0 +1,101 @@
+/* The shared record pieces (money, custom fields, pickers). Tokens only (docs/SPEC.md R-5.1.6). */
+
+.money {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.currency {
+  flex: 0 0 12rem;
+}
+
+.code {
+  align-self: flex-end;
+  min-height: var(--control-height);
+  display: inline-flex;
+  align-items: center;
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.picker,
+.group {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.pickerLabel {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.pickerRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.pickerButton {
+  justify-content: space-between;
+  min-width: 14rem;
+}
+
+.pickerValue {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search {
+  display: grid;
+  gap: var(--space-2);
+  width: 18rem;
+  max-width: 100%;
+}
+
+.results {
+  display: grid;
+  gap: var(--space-1);
+  max-height: 16rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.result {
+  justify-content: flex-start;
+}
+
+.muted {
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+}
+
+.text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.link {
+  color: var(--accent-text);
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 40rem) {
+  .money {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .currency {
+    flex-basis: auto;
+  }
+}

@@ -9,7 +9,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 
-import { ApiError, call, type Api, type Me, type Schemas } from './client';
+import { ApiError, call, sendCommand, type Api, type Me, type Schemas } from './client';
 import { useApi } from './context';
 import { report, unseenByServer } from './report';
 
@@ -207,9 +207,6 @@ export function useRevokeInvite() {
   });
 }
 
-/** The version a command expects the record at, as the If-Match entity tag. */
-const ifMatch = (version: number) => ({ 'If-Match': `"${String(version)}"` });
-
 /**
  * A member's new role and access, and the member as the editor read them when it opened: its version
  * is the If-Match (R-5.1.3), so a change made by someone else meanwhile is a 409 version_conflict,
@@ -236,17 +233,15 @@ export function useChangeMembership() {
     mutationFn: async ({ read, role, access }: MembershipChange): Promise<boolean> => {
       const lines: Schemas['Access'] = role === 'member' ? access : { allLines: true, businessLines: [] };
       if (role === read.role && sameAccess(lines, read.access)) return false;
-      await call(
-        api.POST('/v1/commands/membership.change', {
-          body: {
-            membershipId: read.id,
-            role,
-            allLines: lines.allLines,
-            ...(lines.allLines ? {} : { businessLines: lines.businessLines }),
-          },
-          params: { header: ifMatch(read.version) },
-        }),
-      );
+      await sendCommand(api, '/v1/commands/membership.change', {
+        body: {
+          membershipId: read.id,
+          role,
+          allLines: lines.allLines,
+          ...(lines.allLines ? {} : { businessLines: lines.businessLines }),
+        },
+        version: read.version,
+      });
       return true;
     },
     onSettled: () =>

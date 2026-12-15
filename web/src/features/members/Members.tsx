@@ -9,7 +9,7 @@ import { Avatar, Badge, Button, Icon, IconButton, type BadgeTone } from '../../u
 import { EmptyState, PageHeader, Table, type Column } from '../../ui/data';
 import { Confirm, Menu, MenuItem, useToast } from '../../ui/overlay';
 import { ErrorMessage } from '../../ui/messages';
-import { displayName } from '../../ui/people';
+import { displayName, mayConfigure } from '../../ui/people';
 import { useMemberErrors } from './errors';
 import { InviteDialog } from './InviteDialog';
 import { useLabels } from './labels';
@@ -29,7 +29,7 @@ const roleTone: Record<Member['role'], BadgeTone> = { owner: 'accent', admin: 'n
  */
 export function Members({ me }: { me: Me }) {
   const { t } = useTranslation('members');
-  const admin = me.role === 'owner' || me.role === 'admin';
+  const admin = mayConfigure(me);
   const members = useMembers();
   // Archived lines too, to name them in a member's access; an invitation offers only lines in use.
   const lines = useAllBusinessLines();

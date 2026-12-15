@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 
 import { fakeServer, json, LINE_A, LINE_B, me, problem, type FakeServer } from '../../test/fakeApi';
 import { renderWith } from '../../test/render';
-import { NAV, isCurrent } from './nav';
+import { NAV, isCurrent, visibleNav } from './nav';
 import { NotFound } from './NotFound';
 import { Shell } from './Shell';
 
@@ -51,8 +51,10 @@ describe('Shell', () => {
     expect(search).toHaveAttribute('aria-keyshortcuts', 'Control+K');
     const nav = within(side).getByRole('navigation', { name: 'Main' });
     const links = within(nav).getAllByRole('link');
-    expect(links.map((l) => l.textContent)).toEqual(['Home', 'Members']);
-    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/', '/members']);
+    // R-5.1.2 (crm-core/09): the pages with a route, Settings for owners and admins; Deals, People and
+    // Organisations join as their screens add routes.
+    expect(links.map((l) => l.textContent)).toEqual(['Home', 'Members', 'Settings']);
+    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/', '/members', '/settings']);
     expect(within(nav).getByRole('link', { name: 'Members' })).toHaveAttribute('aria-current', 'page');
     expect(within(nav).getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current');
     expect(within(side).getByRole('button', { name: 'Account menu' })).toHaveTextContent('Olive Owner');
@@ -133,7 +135,7 @@ describe('Shell', () => {
       within(within(palette).getByRole('group', { name }))
         .getAllByRole('option')
         .map((o) => o.textContent);
-    expect(group('Pages')).toEqual(['Go to HomeGthenH', 'Go to MembersGthenM']);
+    expect(group('Pages')).toEqual(['Go to HomeGthenH', 'Go to MembersGthenM', 'Go to SettingsGthenS']);
     await waitFor(() => {
       expect(group('Business line')).toEqual([
         'Show all business lines',
@@ -244,5 +246,37 @@ describe('nav', () => {
   it('gives every page its own path and its own shortcut letter', () => {
     expect(new Set(NAV.map((p) => p.to)).size).toBe(NAV.length);
     expect(new Set(NAV.map((p) => p.key)).size).toBe(NAV.length);
+  });
+
+  it('shows the pages the app has a route for that the role may open (R-5.1.2)', () => {
+    const all = () => true;
+    expect(visibleNav('owner', all).map((p) => p.to)).toEqual([
+      '/',
+      '/deals',
+      '/people',
+      '/organisations',
+      '/members',
+      '/settings',
+    ]);
+    expect(visibleNav('member', all).map((p) => p.to)).not.toContain('/settings');
+    expect(visibleNav('admin', (path) => path !== '/deals').map((p) => p.to)).not.toContain('/deals');
+  });
+
+  it('leaves Settings out of a member’s sidebar and palette', async () => {
+    renderWith(
+      <Shell me={me('member')} apple={false}>
+        <p>x</p>
+      </Shell>,
+      server().api,
+    );
+    const nav = within(sidebar()).getByRole('navigation', { name: 'Main' });
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((l) => l.textContent),
+    ).toEqual(['Home', 'Members']);
+    const user = userEvent.setup();
+    await user.keyboard('gs');
+    expect(window.location.pathname).toBe('/');
   });
 });
