@@ -8,12 +8,14 @@ decisions that concern you with `discipline decisions list --area <area>` (or `-
 
 | Date | Decision | Kind | Decided by | Area | |
 |---|---|---|---|---|---|
+| 2026-12-15 | [Timeline read as one SQL union over notes, done activities and events](decisions/2026-12-15-timeline-read-as-one-sql-union-over-notes-done-activities-an.md) | technical | agent | server |  |
 | 2026-12-15 | [Shell: one sidebar body for the sidebar and the phone drawer, account actions shared by menu and palette](decisions/2026-12-15-shell-one-sidebar-body-for-the-sidebar-and-the-phone-drawer-.md) | technical | agent | ux |  |
 | 2026-12-15 | [Overlay components: modal menus, a provider per tooltip, a confirmation that awaits its action](decisions/2026-12-15-overlay-components-modal-menus-a-provider-per-tooltip-a-conf.md) | technical | agent | ux |  |
 | 2026-12-15 | [Kanban primitives: dnd-kit for the pointer only, keyboard moves on the board's model, optimistic moves laid over the server's board](decisions/2026-12-15-kanban-primitives-dnd-kit-for-the-pointer-only-keyboard-move.md) | technical | agent | ux |  |
 | 2026-12-15 | [FormField wires its control through React context](decisions/2026-12-15-formfield-wires-its-control-through-react-context.md) | technical | agent | ux |  |
 | 2026-12-15 | [Deal values stored on the deal; board totals summed in Go with per-deal weighting](decisions/2026-12-15-deal-values-stored-on-the-deal-board-totals-summed-in-go-wit.md) | technical | agent | crm/deals |  |
 | 2026-12-15 | [Deal stage history keeps no foreign key to stages](decisions/2026-12-15-deal-stage-history-keeps-no-foreign-key-to-stages.md) | technical | agent | crm/deals |  |
+| 2026-12-15 | [Deal flags and due states computed in Go in the reader's time zone](decisions/2026-12-15-deal-flags-and-due-states-computed-in-go-in-the-reader-s-tim.md) | technical | agent | server |  |
 | 2026-12-15 | [Command palette: cmdk inside our Dialog, one provider, own sequence matcher](decisions/2026-12-15-command-palette-cmdk-inside-our-dialog-one-provider-own-sequ.md) | technical | agent | ux |  |
 | 2026-12-15 | [Board column order: base-36 fractional rank keys under a per-column advisory lock](decisions/2026-12-15-board-column-order-base-36-fractional-rank-keys-under-a-per-.md) | technical | agent | crm/deals |  |
 | 2026-12-14 | [Workspace commands: crmd-only operator permission, per-workspace lock for membership changes, actor read from the membership per request](decisions/2026-12-14-workspace-commands-crmd-only-operator-permission-per-workspa.md) | technical | agent | tenancy, architecture |  |

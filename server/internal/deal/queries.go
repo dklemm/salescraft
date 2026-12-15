@@ -27,18 +27,19 @@ var errNoActor = errors.New("deal: a query needs an actor with a workspace")
 var ErrTotalOutOfRange = command.Invalid(money.CodeOutOfRange,
 	fmt.Sprintf("a total of the board is beyond %d minor units; narrow the board by owner or tag", MaxExactMinor))
 
-// load is the deal as the API shows it.
+// load is the deal as a command answers it: its flags as of now, in UTC.
 func load(ctx context.Context, q *db.Queries, workspace uuid.UUID, d *db.Deal) (Deal, error) {
-	out, err := loadAll(ctx, q, workspace, []db.Deal{*d})
+	out, err := loadAll(ctx, q, workspace, []db.Deal{*d}, nowInUTC())
 	if err != nil {
 		return Deal{}, err
 	}
 	return out[0], nil
 }
 
-// loadAll are the deals as the API shows them, with their stage's win probability, their
-// organisation's name and their people.
-func loadAll(ctx context.Context, q *db.Queries, workspace uuid.UUID, rows []db.Deal) ([]Deal, error) {
+// loadAll are the deals as the API shows them, with their stage's win probability and rotting
+// threshold, their organisation's name, their people and their next activity, their flags as seen
+// in the view.
+func loadAll(ctx context.Context, q *db.Queries, workspace uuid.UUID, rows []db.Deal, at view) ([]Deal, error) {
 	out := make([]Deal, len(rows))
 	if len(rows) == 0 {
 		return out, nil
@@ -53,7 +54,20 @@ func loadAll(ctx context.Context, q *db.Queries, workspace uuid.UUID, rows []db.
 	}
 	byID := make(map[uuid.UUID]*dealContext, len(rows))
 	for _, c := range ctxRows {
-		byID[c.ID] = &dealContext{winProbability: int(c.WinProbability), organisationName: c.OrganisationName}
+		rotting := 0
+		if c.RottingDays != nil {
+			rotting = int(*c.RottingDays)
+		}
+		byID[c.ID] = &dealContext{winProbability: int(c.WinProbability), rottingDays: rotting, organisationName: c.OrganisationName}
+	}
+	next, err := q.NextActivities(ctx, db.NextActivitiesParams{WorkspaceID: workspace, DealIds: ids})
+	if err != nil {
+		return nil, fmt.Errorf("read the deals' next activities: %w", err)
+	}
+	for i := range next {
+		if c := byID[*next[i].DealID]; c != nil {
+			c.next = &next[i]
+		}
 	}
 	people, err := q.ListDealPeople(ctx, db.ListDealPeopleParams{WorkspaceID: workspace, DealIds: ids})
 	if err != nil {
@@ -68,7 +82,7 @@ func loadAll(ctx context.Context, q *db.Queries, workspace uuid.UUID, rows []db.
 		if !ok {
 			return nil, fmt.Errorf("deal %s: no stage", rows[i].ID) // the foreign key keeps one
 		}
-		if out[i], err = dealFrom(&rows[i], c); err != nil {
+		if out[i], err = dealFrom(&rows[i], c, at); err != nil {
 			return nil, err
 		}
 	}
@@ -76,13 +90,38 @@ func loadAll(ctx context.Context, q *db.Queries, workspace uuid.UUID, rows []db.
 }
 
 // Reader runs the deals' queries in the actor's workspace: only deals of the business lines the actor
-// may see (docs/SPEC.md R-2.6).
+// may see (docs/SPEC.md R-2.6). The flags of the deals it answers are as seen now in its time zone
+// (UTC unless In names another).
 type Reader struct {
 	store *store.Store
+	now   func() time.Time
+	loc   *time.Location
 }
 
+// ReaderOption configures a Reader.
+type ReaderOption func(*Reader)
+
+// WithClock sets the clock the flags are computed at (tests).
+func WithClock(now func() time.Time) ReaderOption { return func(r *Reader) { r.now = now } }
+
 // NewReader reads through the store.
-func NewReader(st *store.Store) *Reader { return &Reader{store: st} }
+func NewReader(st *store.Store, opts ...ReaderOption) *Reader {
+	r := &Reader{store: st, now: time.Now, loc: time.UTC}
+	for _, o := range opts {
+		o(r)
+	}
+	return r
+}
+
+// In is the reader for a reader in the time zone: "today" and the days of rotting are its.
+func (r *Reader) In(loc *time.Location) *Reader {
+	c := *r
+	c.loc = loc
+	return &c
+}
+
+// view is the moment and zone the reader computes flags for.
+func (r *Reader) view() view { return view{now: r.now(), loc: r.loc} }
 
 // read runs fn in a transaction scoped to the actor's workspace.
 func (r *Reader) read(ctx context.Context, actor *command.Actor, fn func(q *db.Queries) error) error {
@@ -116,10 +155,10 @@ func (r *Reader) Deals(ctx context.Context, actor *command.Actor, f *Filter, aft
 	var out []Deal
 	err := r.read(ctx, actor, func(q *db.Queries) error {
 		p := db.ListDealsParams{
-			WorkspaceID: actor.Workspace, AllLines: actor.HasAllLines(), Lines: linesOf(actor), IncludeDeleted: f.Deleted,
-			BusinessLineID: idOrNull(f.BusinessLine), PipelineID: idOrNull(f.Pipeline), StageID: idOrNull(f.Stage),
-			OwnerID: idOrNull(f.Owner), OrganisationID: idOrNull(f.Organisation), PersonID: idOrNull(f.Person),
-			Tags: lowerTags(f.Tags), RowLimit: rowLimit(limit),
+			WorkspaceID: actor.Workspace, AllLines: actor.HasAllLines(), Lines: actor.LineList(), IncludeDeleted: f.Deleted,
+			BusinessLineID: store.IDFilter(f.BusinessLine), PipelineID: store.IDFilter(f.Pipeline), StageID: store.IDFilter(f.Stage),
+			OwnerID: store.IDFilter(f.Owner), OrganisationID: store.IDFilter(f.Organisation), PersonID: store.IDFilter(f.Person),
+			Tags: lowerTags(f.Tags), RowLimit: store.RowLimit(limit),
 		}
 		if f.Status != "" {
 			s := string(f.Status)
@@ -132,7 +171,7 @@ func (r *Reader) Deals(ctx context.Context, actor *command.Actor, f *Filter, aft
 		if err != nil {
 			return fmt.Errorf("list the deals: %w", err)
 		}
-		out, err = loadAll(ctx, q, actor.Workspace, rows)
+		out, err = loadAll(ctx, q, actor.Workspace, rows, r.view())
 		return err
 	})
 	return out, err
@@ -149,8 +188,12 @@ func (r *Reader) Deal(ctx context.Context, actor *command.Actor, id uuid.UUID) (
 		if err != nil {
 			return fmt.Errorf("read the deal: %w", err)
 		}
-		out, err = load(ctx, q, actor.Workspace, &d)
-		return err
+		all, err := loadAll(ctx, q, actor.Workspace, []db.Deal{d}, r.view())
+		if err != nil {
+			return err
+		}
+		out = all[0]
+		return nil
 	})
 	return out, err
 }
@@ -233,7 +276,7 @@ func (r *Reader) Board(ctx context.Context, actor *command.Actor, pipelineID uui
 				return pipeline.ErrStageNotFound
 			}
 		}
-		if out.Stages, err = columns(ctx, q, actor, &p, stages, f, after, limit); err != nil {
+		if out.Stages, err = columns(ctx, q, actor, &p, stages, f, after, limit, r.view()); err != nil {
 			return err
 		}
 		return nil
@@ -242,8 +285,8 @@ func (r *Reader) Board(ctx context.Context, actor *command.Actor, pipelineID uui
 }
 
 // columns are the board's columns of the stages.
-func columns(ctx context.Context, q *db.Queries, actor *command.Actor, p *db.Pipeline, stages []db.Stage, f *BoardFilter, after *BoardCursor, limit int) ([]Column, error) {
-	owner, tags := idOrNull(f.Owner), lowerTags(f.Tags)
+func columns(ctx context.Context, q *db.Queries, actor *command.Actor, p *db.Pipeline, stages []db.Stage, f *BoardFilter, after *BoardCursor, limit int, at view) ([]Column, error) {
+	owner, tags := store.IDFilter(f.Owner), lowerTags(f.Tags)
 	values, err := q.BoardValues(ctx, db.BoardValuesParams{WorkspaceID: actor.Workspace, PipelineID: p.ID, OwnerID: owner, Tags: tags})
 	if err != nil {
 		return nil, fmt.Errorf("read the board's values: %w", err)
@@ -262,7 +305,7 @@ func columns(ctx context.Context, q *db.Queries, actor *command.Actor, p *db.Pip
 		if out[i].Count, out[i].Totals, err = totals(values, s); err != nil {
 			return nil, err
 		}
-		cards := db.BoardCardsParams{WorkspaceID: actor.Workspace, PipelineID: p.ID, StageID: s.ID, OwnerID: owner, Tags: tags, RowLimit: rowLimit(limit)}
+		cards := db.BoardCardsParams{WorkspaceID: actor.Workspace, PipelineID: p.ID, StageID: s.ID, OwnerID: owner, Tags: tags, RowLimit: store.RowLimit(limit)}
 		if after != nil {
 			cards.AfterRank, cards.AfterID = &after.Rank, &after.ID
 		}
@@ -270,7 +313,7 @@ func columns(ctx context.Context, q *db.Queries, actor *command.Actor, p *db.Pip
 		if err != nil {
 			return nil, fmt.Errorf("read the board's cards: %w", err)
 		}
-		if out[i].Deals, err = loadAll(ctx, q, actor.Workspace, rows); err != nil {
+		if out[i].Deals, err = loadAll(ctx, q, actor.Workspace, rows, at); err != nil {
 			return nil, err
 		}
 	}
@@ -313,23 +356,6 @@ func totals(values []db.BoardValuesRow, s *db.Stage) (int, []Total, error) {
 	return count, out, nil
 }
 
-// linesOf is the lines the actor chose (empty for all lines), as the queries take them.
-func linesOf(actor *command.Actor) []uuid.UUID {
-	lines := slices.Clone(actor.Lines.Lines)
-	if lines == nil {
-		lines = []uuid.UUID{}
-	}
-	return lines
-}
-
-// idOrNull is an id filter: nil (no filter) for the nil id.
-func idOrNull(id uuid.UUID) *uuid.UUID {
-	if id == uuid.Nil {
-		return nil
-	}
-	return &id
-}
-
 // lowerTags are tag filters as the queries compare them: trimmed and lower-case.
 func lowerTags(tags []string) []string {
 	out := make([]string, 0, len(tags))
@@ -339,10 +365,4 @@ func lowerTags(tags []string) []string {
 		}
 	}
 	return out
-}
-
-// rowLimit is the rows a page of limit items reads: one more, to know whether another page follows.
-func rowLimit(limit int) int32 {
-	const most = 1000
-	return int32(min(max(limit, 0), most) + 1)
 }

@@ -357,8 +357,8 @@ The motion type decides a deal's fields, how its value is computed, and how it i
 - In a pipeline and stage. Organisation, people (with roles: decision maker, champion, …), owner, status
   (`open`, `won`, `lost`), lost reason, expected close date, motion fields (§3.4), custom fields.
 - **Next-activity rule:** an open deal without a scheduled activity is flagged; closing an activity
-  prompts for the next one.
-- **Rotting:** a deal past its stage's rotting threshold is flagged.
+  prompts for the next one (R-3.6.11, R-3.7.4).
+- **Rotting:** a deal past its stage's rotting threshold is flagged (R-3.6.11).
 - **R-3.6.1 Create.** `deal.create` (`pipelineId`, optional `stageId`, `title` of 1–200 characters
   without control characters,
   `organisationId`, `ownerId`, `currency`, `expectedCloseDate`, `motion`, `people` with roles, `tags`,
@@ -414,12 +414,22 @@ The motion type decides a deal's fields, how its value is computed, and how it i
   order with a cursor for the rest; `stage` reads one column, and a column's cursor is sent with its
   `stage` (`422 invalid_input` at `query.cursor` without it or with another); `owner` and `tag` narrow
   cards, counts and totals alike. A column total beyond 2^53−1 minor units answers
-  `422 amount_out_of_range`. Next-activity and rotting flags join the cards with activities (§3.7).
+  `422 amount_out_of_range`. Every deal they answer carries the flags of R-3.6.11, in the reader's time
+  zone `tz`.
 - **R-3.6.9 Line scope.** A member sees and changes only the deals of the lines they may see (R-2.6):
   any other answers `404 deal_not_found`, its pipeline `404 pipeline_not_found` and its stages
   `404 stage_not_found`, through every query and command.
 - **R-3.6.10 Deleting a stage.** `stage.delete` with `moveDealsTo` moves all its deals, open, closed or
   deleted, to the target stage after that column's deals, recording a stage change for each (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a70).
+- **R-3.6.11 Flags.** A deal (in the list, on its page, on the board's cards, in Today) carries
+  `nextActivity`: its open activity (not deleted) due first, with its `due` state (R-3.7.6), absent when
+  it has none; `nextActivityMissing`, true for an open deal without one; `idleDays`, the calendar days
+  in the reader's zone since `touchedAt`; `rottingDays`, its stage's threshold; and `rotting`, true for
+  an open deal whose stage has a threshold above 0 and whose idle days reach it. `touchedAt` is the later
+  of entering its stage and the last activity completed on it; completing one touches the deal without
+  changing its version, so an edit open on the deal does not conflict with it (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md).
+  The reader's zone is the queries' `tz`, an IANA name (`422 invalid_input` at `query.tz` otherwise;
+  `Local` is refused), UTC when absent; command answers use UTC (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md).
 
 ### 3.7 Activities and notes
 
@@ -427,6 +437,78 @@ The motion type decides a deal's fields, how its value is computed, and how it i
 |---|---|
 | **Activity** | `call`, `meeting`, `email`, `task`, `deadline`, or a custom type. Due date/time, assignee, done flag, linked deal/lead/person/organisation. Outbound touches are logged as activities. |
 | **Note** | Markdown, linked to any record. Records whether a person or an agent wrote it. |
+
+Package `server/internal/activity` holds the commands of activity types (permission `settings`),
+activities and notes (permission `data`) and their queries. Leads are linked once `inbound` builds them.
+
+- **R-3.7.1 Activity types.** The five built-in types are code, not rows: `GET /v1/activity-types`
+  (`{activityTypes}`) answers them first (`builtIn`, with only their `key`: the web app names them),
+  then the workspace's own by label, archived ones only with `archived=true`. `activity_type.create`
+  takes a `key` (`^[a-z][a-z0-9_]{0,62}$`, never a built-in one, never taken again in the workspace,
+  `409 activity_type_key_taken`), a `label` (1–100 characters, unique among those in use, whatever its
+  case, `409 activity_type_label_taken`) and an optional `icon` (a name of the web app's icon set:
+  lower-case letters, digits and hyphens) (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md); `activity_type.update` (If-Match)
+  changes label and icon, `activity_type.archive` (If-Match) archives it: no new activity takes it
+  (`409 activity_type_archived`), those that have it keep it (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md). An unknown type is
+  `404 activity_type_not_found`.
+- **R-3.7.2 Create.** `activity.create` takes a `type`, a `subject` (1–200 characters, no control
+  characters), exactly one of `dueDate` (a day) or `dueAt` (a time), an optional `durationMinutes`
+  (1–1,440), `assigneeId`, `body` (up to 20,000 characters, no control characters but tabs and line
+  breaks) and `done` (logs one done), and its links: `dealId`, `personId`, `organisationId`, at least one
+  (`422 invalid_input`) (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md). Linked to a deal, it takes the deal's line; else it has
+  none. The records linked must exist, be visible to the actor and not be deleted (`404
+  deal_not_found`, `person_not_found`, `organisation_not_found`, `409 deal_deleted`, `person_deleted`,
+  `organisation_deleted`), and a deal's line must not be archived (`409 business_line_archived`). The
+  assignee is a member with access to the line (`422 owner_not_member`, `owner_no_line_access`); a
+  person creating it is its assignee unless they name another; an agent's has none unless it names one.
+  One done on creation touches its deal (R-3.6.11).
+- **R-3.7.3 Update.** `activity.update` (If-Match) changes the fields given: `dueDate` or `dueAt`
+  replaces whichever the activity had (both: `422 invalid_input`), the nil UUID clears the assignee and
+  `durationMinutes` 0 the duration; its links do not change (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md). The event lists the
+  fields changed.
+- **R-3.7.4 Complete, reopen.** `activity.complete` (If-Match) marks an activity done (`doneAt`, done by
+  whom) and touches its deal; an optional `next` (the fields of R-3.7.2 without links) schedules the next
+  activity, linked to the same records, in the same transaction and event. Its assignee is by default
+  the completed one's, else as on create (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md).
+  The completed one's assignee is inherited only while they may still be assigned to the line; otherwise
+  the next activity's assignee falls back as on create (the person completing it, or none when an agent
+  completes it), while naming such an assignee explicitly is still refused (assumed 2026-12-15, not
+  confirmed; docs/assumptions/crm-core.md). A done one stays as it is, and a `next`
+  given is still created (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md). `activity.reopen` (If-Match) opens a done one again; an
+  open one is left as it is.
+- **R-3.7.5 Notes.** `note.create` takes a Markdown `body` (1–100,000 characters, not blank, no control
+  characters but tabs and line breaks) and links as an activity's, and records its author (kind and id).
+  `note.update` (If-Match) changes the body, by its author only (`403 forbidden`), and sets `editedAt`
+  (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md); `note.pin` (If-Match, `pinned`) pins it to its records' timelines.
+  `note.delete` and `note.restore` (If-Match) are for its author, an owner or admin, or the system
+  (`403 forbidden` otherwise) (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md). An unknown note is `404 note_not_found`, a deleted one
+  `409 note_deleted`.
+- **R-3.7.6 Due.** An open activity is `overdue` when its day is before the reader's today, or its time
+  has passed (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md); `today` when it is due later on the reader's today; `upcoming`
+  after; a done one is `done`. Every activity answered carries its `due`, in the reader's zone (`tz`,
+  R-3.6.11).
+- **R-3.7.7 Line scope, delete, restore.** An activity or a note of a deal of a line the actor may not
+  see answers `404 activity_not_found` or `404 note_not_found` through every query and command; one
+  linked to no deal is seen by every member. `activity.delete` and `activity.restore` (If-Match) delete
+  softly and bring back; one already so is left as it is; a deleted one is not changed
+  (`409 activity_deleted`). An activity or a note whose deal's line is archived is not changed
+  (`409 business_line_archived`) (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md).
+- **R-3.7.8 Today.** `GET /v1/today` (`tz`, `businessLine`) answers the reader's open activities
+  `overdue` (oldest first) and due `today`; their open deals without a next activity (the longest
+  untouched first); and their `rottingDeals` (the longest idle first): each list at most 100
+  (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md). `businessLine` keeps the activities linked to no deal (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md).
+- **R-3.7.9 Timeline.** `GET /v1/timeline` (`entityType` `deal|person|organisation`, `entityId`,
+  `tz`, cursor, `limit`) answers, on its first page, the record's open activities by when due
+  (`planned`) and its pinned notes; then, newest first a page at a time, its notes, done activities and
+  the events naming it (`items`), each with its actor (`kind`, `id`, and for a person their `name`
+  (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md)) and, for events, the command, its `changes`, the records it named and who
+  approved it. The events of activity and note commands are left out, their records being shown
+  (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md). An event naming a line the reader may not see is left out; an unknown or hidden
+  record is `404 <entity>_not_found`.
+- **R-3.7.10 Activities.** `GET /v1/activities` (`{activities, nextCursor}`) lists the activities, not
+  deleted, by when due, a page at a time, narrowed by `assignee`, `deal`, `person`, `organisation`,
+  `businessLine` (keeping those linked to no deal) and `due` (`overdue`, `today` and `upcoming`: open
+  ones; `done`: done ones, the latest done first).
 
 ### 3.8 Custom fields
 
@@ -883,6 +965,16 @@ so open source, open core or closed all remain possible.
   insert it. Commands lock the line, then pipelines in id order, then the deal; placing a deal takes a
   transaction-scoped advisory lock per column. The app role may read, insert and update deals and
   change their people.
+- **Activities and notes** (migration 9): `activity_types` (`key`, `label`, `icon`, `version`,
+  `archived_at`; a CHECK keeps built-in keys out). `activities` (`type`, `subject`, `due_date` or
+  `due_at`, exactly one, and the generated `due_key` they sort by (a day at its UTC midnight);
+  `duration_minutes`; `assignee_id`, cleared when the member leaves; `done_at` with `done_by_*`, kept
+  together by a CHECK; links `deal_id`, `person_id`, `organisation_id`, at least one; `business_line_id`,
+  set exactly with a deal and kept to the deal's line by a composite key to `deals (workspace_id,
+  business_line_id, id)`; `body`; `version`; `created_*`; `deleted_at`). `notes` (`body`, `pinned`, the
+  same links and line, `author_*`, `version`, `created_at`, `edited_at`, `deleted_at`). Indexes serve the
+  next open activity per deal and the open activities per assignee by due; a GIN index on
+  `events.entities` serves the timeline. The app role may read, insert and update them.
 - **Countries** are the 249 officially assigned ISO 3166-1 alpha-2 codes, kept as data in the server
   (`server/internal/contact`, as of 2026-12-14); names are the web app's (`Intl.DisplayNames`).
 - **Memberships:** `workspace_id`, `id`, `user_id` (one per user and workspace), `role`
@@ -1198,7 +1290,7 @@ Modelled on Pipedrive:
   outreach rule that denied a command).
 - **REST shape:** every command is `POST /v1/commands/<name>` (e.g. `/v1/commands/workspace.rename`)
   with its input as the JSON body and its output as the `200` body; queries are resource-style
-  `GET` routes under `/v1` (`/v1/members`, `/v1/business-lines`, `/v1/invites`, §2, `/v1/currencies`, §4.4, `/v1/people`, `/v1/organisations`, R-3.3.6, `/v1/deals`, `/v1/pipelines/{id}/board`, R-3.6.8).
+  `GET` routes under `/v1` (`/v1/members`, `/v1/business-lines`, `/v1/invites`, §2, `/v1/currencies`, §4.4, `/v1/people`, `/v1/organisations`, R-3.3.6, `/v1/deals`, `/v1/pipelines/{id}/board`, R-3.6.8, `/v1/activity-types`, R-3.7.1, `/v1/today`, R-3.7.8, `/v1/timeline`, R-3.7.9, `/v1/activities`, R-3.7.10).
   A query's input is its path parameters (a record's id: `/v1/<things>/{id}`) and query parameters, each
   in the OpenAPI document with its schema; one that breaks its schema (a path id that is not a UUID, a
   limit of 0, a value given twice that is not a list) is `422 invalid_input` with every reason at
@@ -1222,8 +1314,8 @@ Modelled on Pipedrive:
   | 400 | malformed request | `malformed_json`, `invalid_if_match`, `unreadable_body` |
   | 401 | no valid credentials | `unauthenticated`, `invalid_credentials` (sign-in) |
   | 403 | refused by authorisation | `forbidden` (role or agent denylist), `business_line_forbidden`, `csrf_token_invalid` |
-  | 404 | a record the input names does not exist | per command (`<thing>_not_found`: `membership_not_found`, `business_line_not_found`, `workspace_not_found`, `invite_not_found`, `product_not_found`, `pipeline_not_found`, `stage_not_found`, `lost_reason_not_found`, `custom_field_not_found`, `person_not_found`, `organisation_not_found`, `relationship_not_found`, `deal_not_found`), `password_link_invalid` |
-  | 409 | conflict | `version_conflict`, `idempotency_key_reused`, `last_owner`, `business_line_name_taken`, `workspace_slug_taken`, `already_member`, `invite_accepted`, `invite_revoked`, `invite_expired`, `business_line_archived`, `product_name_taken`, `product_archived`, `pipeline_name_taken`, `pipeline_archived`, `stage_name_taken`, `stage_has_deals`, `lost_reason_label_taken`, `lost_reason_archived`, `custom_field_key_taken`, `custom_field_label_taken`, `custom_field_archived`, `person_deleted`, `person_email_taken`, `organisation_deleted`, `organisation_domain_taken`, `relationship_exists`, `deal_deleted`, `deal_closed` |
+  | 404 | a record the input names does not exist | per command (`<thing>_not_found`: `membership_not_found`, `business_line_not_found`, `workspace_not_found`, `invite_not_found`, `product_not_found`, `pipeline_not_found`, `stage_not_found`, `lost_reason_not_found`, `custom_field_not_found`, `person_not_found`, `organisation_not_found`, `relationship_not_found`, `deal_not_found`, `activity_type_not_found`, `activity_not_found`, `note_not_found`), `password_link_invalid` |
+  | 409 | conflict | `version_conflict`, `idempotency_key_reused`, `last_owner`, `business_line_name_taken`, `workspace_slug_taken`, `already_member`, `invite_accepted`, `invite_revoked`, `invite_expired`, `business_line_archived`, `product_name_taken`, `product_archived`, `pipeline_name_taken`, `pipeline_archived`, `stage_name_taken`, `stage_has_deals`, `lost_reason_label_taken`, `lost_reason_archived`, `custom_field_key_taken`, `custom_field_label_taken`, `custom_field_archived`, `person_deleted`, `person_email_taken`, `organisation_deleted`, `organisation_domain_taken`, `relationship_exists`, `deal_deleted`, `deal_closed`, `activity_type_key_taken`, `activity_type_label_taken`, `activity_type_archived`, `activity_deleted`, `note_deleted` |
   | 413 | input over 1 MiB | `body_too_large` |
   | 415 | the body is not sent as JSON (`application/json` or `application/*+json`) | `unsupported_media_type` |
   | 422 | invalid input | `invalid_input` (with `errors: [{location, message}]`, every reason), `invalid_idempotency_key`, per command (`access_fixed_for_role`, `unknown_currency`, `owner_not_member`, `owner_no_line_access`, `pipeline_motion_mismatch`, `amount_out_of_range`) |

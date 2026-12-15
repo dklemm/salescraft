@@ -24,6 +24,7 @@ import (
 	"github.com/chaordic-io/crm/server/internal/contact"
 	"github.com/chaordic-io/crm/server/internal/money"
 	"github.com/chaordic-io/crm/server/internal/pipeline"
+	"github.com/chaordic-io/crm/server/internal/store"
 	"github.com/chaordic-io/crm/server/internal/store/db"
 )
 
@@ -91,50 +92,57 @@ type Participant struct {
 
 // Deal is a deal as the API shows it.
 type Deal struct {
-	ID                 uuid.UUID           `json:"id"`
-	BusinessLineID     uuid.UUID           `json:"businessLineId"`
-	PipelineID         uuid.UUID           `json:"pipelineId"`
-	StageID            uuid.UUID           `json:"stageId"`
-	MotionType         pipeline.MotionType `json:"motionType" enum:"consulting,saas_sales,generic" doc:"The pipeline's: it decides the motion fields and the value"`
-	Title              string              `json:"title"`
-	OrganisationID     *uuid.UUID          `json:"organisationId,omitempty"`
-	OrganisationName   string              `json:"organisationName,omitempty" doc:"The organisation's name"`
-	OwnerID            *uuid.UUID          `json:"ownerId,omitempty" doc:"The member who owns the deal (a user id with access to the line); absent: nobody"`
-	Status             Status              `json:"status" enum:"open,won,lost"`
-	WonAt              *time.Time          `json:"wonAt,omitempty"`
-	LostAt             *time.Time          `json:"lostAt,omitempty"`
-	LostReasonID       *uuid.UUID          `json:"lostReasonId,omitempty"`
-	LostComment        string              `json:"lostComment,omitempty"`
-	ExpectedCloseDate  string              `json:"expectedCloseDate,omitempty" format:"date"`
-	Currency           money.Code          `json:"currency" doc:"The ISO 4217 code of every amount of the deal"`
-	Motion             Motion              `json:"motion" doc:"The fields of the deal's motion type"`
-	ValueMinor         int64               `json:"valueMinor" doc:"The value its motion computes (an ARR for saas_sales), in minor units; 0 until priced"`
-	WeightedValueMinor int64               `json:"weightedValueMinor" doc:"The value × the stage's win probability, rounded half to even"`
-	TCVMinor           *int64              `json:"tcvMinor,omitempty" doc:"saas_sales with a term: the total contract value, MRR × term months"`
-	ValueIncomplete    []string            `json:"valueIncomplete" nullable:"false" doc:"The motion fields the value still needs; empty when it is complete"`
-	WinProbability     int                 `json:"winProbability" minimum:"0" maximum:"100" doc:"The stage's win probability, in percent"`
-	Tags               []string            `json:"tags" nullable:"false"`
-	Custom             contact.Custom      `json:"custom" nullable:"false" doc:"The custom field values by key"`
-	People             []Participant       `json:"people" nullable:"false" doc:"In the order they were added"`
-	Rank               string              `json:"rank" doc:"Orders the open deals of a stage on the board (compare as bytes)"`
-	StageEnteredAt     time.Time           `json:"stageEnteredAt"`
-	TouchedAt          time.Time           `json:"touchedAt" doc:"When a stage change (or, later, a completed activity) last touched the deal"`
-	Version            int64               `json:"version"`
-	CreatedAt          time.Time           `json:"createdAt"`
-	CreatedBy          contact.Attribution `json:"createdBy"`
-	DeletedAt          *time.Time          `json:"deletedAt,omitempty" doc:"When the deal was deleted; absent while it is in use"`
+	ID                  uuid.UUID           `json:"id"`
+	BusinessLineID      uuid.UUID           `json:"businessLineId"`
+	PipelineID          uuid.UUID           `json:"pipelineId"`
+	StageID             uuid.UUID           `json:"stageId"`
+	MotionType          pipeline.MotionType `json:"motionType" enum:"consulting,saas_sales,generic" doc:"The pipeline's: it decides the motion fields and the value"`
+	Title               string              `json:"title"`
+	OrganisationID      *uuid.UUID          `json:"organisationId,omitempty"`
+	OrganisationName    string              `json:"organisationName,omitempty" doc:"The organisation's name"`
+	OwnerID             *uuid.UUID          `json:"ownerId,omitempty" doc:"The member who owns the deal (a user id with access to the line); absent: nobody"`
+	Status              Status              `json:"status" enum:"open,won,lost"`
+	WonAt               *time.Time          `json:"wonAt,omitempty"`
+	LostAt              *time.Time          `json:"lostAt,omitempty"`
+	LostReasonID        *uuid.UUID          `json:"lostReasonId,omitempty"`
+	LostComment         string              `json:"lostComment,omitempty"`
+	ExpectedCloseDate   string              `json:"expectedCloseDate,omitempty" format:"date"`
+	Currency            money.Code          `json:"currency" doc:"The ISO 4217 code of every amount of the deal"`
+	Motion              Motion              `json:"motion" doc:"The fields of the deal's motion type"`
+	ValueMinor          int64               `json:"valueMinor" doc:"The value its motion computes (an ARR for saas_sales), in minor units; 0 until priced"`
+	WeightedValueMinor  int64               `json:"weightedValueMinor" doc:"The value × the stage's win probability, rounded half to even"`
+	TCVMinor            *int64              `json:"tcvMinor,omitempty" doc:"saas_sales with a term: the total contract value, MRR × term months"`
+	ValueIncomplete     []string            `json:"valueIncomplete" nullable:"false" doc:"The motion fields the value still needs; empty when it is complete"`
+	WinProbability      int                 `json:"winProbability" minimum:"0" maximum:"100" doc:"The stage's win probability, in percent"`
+	Tags                []string            `json:"tags" nullable:"false"`
+	Custom              contact.Custom      `json:"custom" nullable:"false" doc:"The custom field values by key"`
+	People              []Participant       `json:"people" nullable:"false" doc:"In the order they were added"`
+	Rank                string              `json:"rank" doc:"Orders the open deals of a stage on the board (compare as bytes)"`
+	StageEnteredAt      time.Time           `json:"stageEnteredAt"`
+	TouchedAt           time.Time           `json:"touchedAt" doc:"When a stage change or a completed activity last touched the deal"`
+	RottingDays         int                 `json:"rottingDays" minimum:"0" doc:"The stage's rotting threshold in days; 0: deals in it never rot"`
+	IdleDays            int                 `json:"idleDays" minimum:"0" doc:"Whole calendar days since the deal was last touched, in your time zone (tz; a command's answer: UTC)"`
+	Rotting             bool                `json:"rotting" doc:"true: open, and untouched for its stage's rotting threshold or longer, in days as idleDays counts them"`
+	NextActivity        *NextActivity       `json:"nextActivity,omitempty" doc:"Its open activity due first; absent when it has none"`
+	NextActivityMissing bool                `json:"nextActivityMissing" doc:"true: open, and no open activity is planned (the next-activity rule)"`
+	Version             int64               `json:"version"`
+	CreatedAt           time.Time           `json:"createdAt"`
+	CreatedBy           contact.Attribution `json:"createdBy"`
+	DeletedAt           *time.Time          `json:"deletedAt,omitempty" doc:"When the deal was deleted; absent while it is in use"`
 }
 
-// context is what a deal's answer shows besides its row: its stage's win probability, its
-// organisation's name and its people.
+// dealContext is what a deal's answer shows besides its row: its stage's win probability and rotting
+// threshold, its organisation's name, its people and its next activity.
 type dealContext struct {
 	winProbability   int
+	rottingDays      int
 	organisationName string
 	people           []Participant
+	next             *db.Activity
 }
 
-// dealFrom is the deal as the API shows it.
-func dealFrom(d *db.Deal, c *dealContext) (Deal, error) {
+// dealFrom is the deal as the API shows it, its flags as seen in the view.
+func dealFrom(d *db.Deal, c *dealContext, at view) (Deal, error) {
 	custom := contact.Custom{}
 	if err := json.Unmarshal(d.Custom, &custom); err != nil {
 		return Deal{}, fmt.Errorf("deal %s: read its custom values: %w", d.ID, err)
@@ -164,16 +172,43 @@ func dealFrom(d *db.Deal, c *dealContext) (Deal, error) {
 	if incomplete == nil {
 		incomplete = []string{}
 	}
+	open := d.Status == string(StatusOpen) && d.DeletedAt == nil
+	var next *NextActivity
+	if c.next != nil {
+		next = nextActivityOf(c.next, at)
+	}
 	return Deal{
-		ID: d.ID, BusinessLineID: d.BusinessLineID, PipelineID: d.PipelineID, StageID: d.StageID, MotionType: motion,
+		RottingDays: c.rottingDays, IdleDays: IdleDays(d.TouchedAt, at.now, at.loc),
+		Rotting: Rotting(open, c.rottingDays, d.TouchedAt, at.now, at.loc), NextActivity: next,
+		NextActivityMissing: NextActivityMissing(open, boolCount(c.next != nil)),
+		ID:                  d.ID, BusinessLineID: d.BusinessLineID, PipelineID: d.PipelineID, StageID: d.StageID, MotionType: motion,
 		Title: d.Title, OrganisationID: d.OrganisationID, OrganisationName: c.organisationName, OwnerID: d.OwnerID,
 		Status: Status(d.Status), WonAt: d.WonAt, LostAt: d.LostAt, LostReasonID: d.LostReasonID, LostComment: d.LostComment,
-		ExpectedCloseDate: dateText(d.ExpectedCloseDate), Currency: money.Code(d.Currency), Motion: m,
+		ExpectedCloseDate: store.DateText(d.ExpectedCloseDate), Currency: money.Code(d.Currency), Motion: m,
 		ValueMinor: d.ValueMinor, WeightedValueMinor: weighted, TCVMinor: v.TCV, ValueIncomplete: incomplete,
 		WinProbability: c.winProbability, Tags: tags, Custom: custom, People: people, Rank: d.Rank,
 		StageEnteredAt: d.StageEnteredAt, TouchedAt: d.TouchedAt, Version: d.Version, CreatedAt: d.CreatedAt,
 		CreatedBy: contact.Attribution{Kind: command.ActorKind(d.CreatedByKind), ID: d.CreatedByID}, DeletedAt: d.DeletedAt,
 	}, nil
+}
+
+// nextActivityOf is the deal's next activity as its card shows it, due as seen in the view.
+func nextActivityOf(a *db.Activity, at view) *NextActivity {
+	var day *time.Time
+	if a.DueDate.Valid {
+		day = &a.DueDate.Time
+	}
+	return &NextActivity{
+		ID: a.ID, Type: a.Type, Subject: a.Subject, DueDate: store.DateText(a.DueDate), DueAt: a.DueAt, AssigneeID: a.AssigneeID,
+		Due: DueOf(day, a.DueAt, a.DoneAt != nil, at.now, at.loc),
+	}
+}
+
+func boolCount(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }
 
 // refs are the event's references to the deal (in its line) and its organisation.
@@ -189,9 +224,9 @@ func (d *Deal) refs() []command.EntityRef {
 func motionFrom(d *db.Deal) (Motion, error) {
 	m := Motion{
 		FeeType: FeeType(deref(d.FeeType)), FixedFeeMinor: d.FixedFeeMinor, RateMinor: d.RateMinor, RateUnit: RateUnit(deref(d.RateUnit)),
-		MonthlyFeeMinor: d.MonthlyFeeMinor, RetainerMonths: intPtr(d.RetainerMonths), ExpectedStart: dateText(d.ExpectedStart),
+		MonthlyFeeMinor: d.MonthlyFeeMinor, RetainerMonths: intPtr(d.RetainerMonths), ExpectedStart: store.DateText(d.ExpectedStart),
 		ProductID: d.ProductID, Plan: deref(d.Plan), Seats: intPtr(d.Seats), MRRMinor: d.MrrMinor, TermMonths: intPtr(d.TermMonths),
-		TrialStart: dateText(d.TrialStart), TrialEnd: dateText(d.TrialEnd), AmountMinor: d.AmountMinor,
+		TrialStart: store.DateText(d.TrialStart), TrialEnd: store.DateText(d.TrialEnd), AmountMinor: d.AmountMinor,
 	}
 	if d.EstimatedUnits.Valid {
 		u, err := decimalFrom(d.EstimatedUnits)
@@ -272,14 +307,6 @@ func dateOf(s string) pgtype.Date {
 		return pgtype.Date{}
 	}
 	return pgtype.Date{Time: *t, Valid: true}
-}
-
-// dateText is a Postgres date as YYYY-MM-DD ("" for NULL).
-func dateText(d pgtype.Date) string {
-	if !d.Valid {
-		return ""
-	}
-	return d.Time.Format(time.DateOnly)
 }
 
 func deref(s *string) string {

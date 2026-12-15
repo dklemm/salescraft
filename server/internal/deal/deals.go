@@ -129,7 +129,7 @@ func createDeal(ctx context.Context, tx command.Tx, actor *command.Actor, in Cre
 		return Deal{}, nil, err
 	}
 	for _, pr := range in.People {
-		err = livePerson(ctx, tx, actor, pr.PersonID)
+		err = LivePerson(ctx, tx, actor, pr.PersonID)
 		if err != nil {
 			return Deal{}, nil, err
 		}
@@ -223,7 +223,7 @@ func firstOr(ctx context.Context, tx command.Tx, actor *command.Actor, p *db.Pip
 // (of the line, not archived).
 func takes(ctx context.Context, tx command.Tx, actor *command.Actor, line uuid.UUID, org *uuid.UUID, m *Motion) error {
 	if org != nil && *org != uuid.Nil {
-		if err := liveOrganisation(ctx, tx, actor, *org); err != nil {
+		if err := LiveOrganisation(ctx, tx, actor, *org); err != nil {
 			return err
 		}
 	}
@@ -344,7 +344,7 @@ func updateDeal(ctx context.Context, tx command.Tx, actor *command.Actor, in Upd
 	if before.OrganisationID != nil && (out.OrganisationID == nil || *out.OrganisationID != *before.OrganisationID) {
 		refs = append(refs, command.EntityRef{Type: "organisation", ID: *before.OrganisationID})
 	}
-	return UpdatedDeal{Deal: out, Changes: nonNil(changes)}, refs, nil
+	return UpdatedDeal{Deal: out, Changes: command.NonNil(changes)}, refs, nil
 }
 
 // checkCurrencyChange refuses a change of the deal's currency (from, to; "" for none) to one with
@@ -384,12 +384,12 @@ func applyFields(ctx context.Context, tx command.Tx, actor *command.Actor, d *db
 	if in.OrganisationID != nil {
 		next.OrganisationID = nil
 		if *in.OrganisationID != uuid.Nil {
-			if err := liveOrganisation(ctx, tx, actor, *in.OrganisationID); err != nil {
+			if err := LiveOrganisation(ctx, tx, actor, *in.OrganisationID); err != nil {
 				return nil, err
 			}
 			next.OrganisationID = in.OrganisationID
 		}
-		changes = idChange(changes, "organisationId", d.OrganisationID, next.OrganisationID)
+		changes = command.AddIDChange(changes, "organisationId", d.OrganisationID, next.OrganisationID)
 	}
 	if in.OwnerID != nil {
 		owner, err := contact.OwnerOf(ctx, tx, actor, in.OwnerID, &d.BusinessLineID, false)
@@ -397,7 +397,7 @@ func applyFields(ctx context.Context, tx command.Tx, actor *command.Actor, d *db
 			return nil, err //nolint:wrapcheck // a refusal the caller answers as it is
 		}
 		next.OwnerID = owner
-		changes = idChange(changes, "ownerId", d.OwnerID, owner)
+		changes = command.AddIDChange(changes, "ownerId", d.OwnerID, owner)
 	}
 	if in.Currency != "" {
 		next.Currency = string(in.Currency)
@@ -405,7 +405,7 @@ func applyFields(ctx context.Context, tx command.Tx, actor *command.Actor, d *db
 	}
 	if in.ExpectedCloseDate != nil {
 		next.ExpectedCloseDate = dateOf(*in.ExpectedCloseDate)
-		changes = command.AddChange(changes, "expectedCloseDate", dateText(d.ExpectedCloseDate), *in.ExpectedCloseDate)
+		changes = command.AddChange(changes, "expectedCloseDate", store.DateText(d.ExpectedCloseDate), *in.ExpectedCloseDate)
 	}
 	if in.Tags != nil {
 		tags, err := tagsOf(in.Tags)
@@ -413,7 +413,7 @@ func applyFields(ctx context.Context, tx command.Tx, actor *command.Actor, d *db
 			return nil, err
 		}
 		next.Tags = tags
-		if old := nonNil(d.Tags); !slices.Equal(old, tags) {
+		if old := command.NonNil(d.Tags); !slices.Equal(old, tags) {
 			changes = append(changes, command.Change{Field: "tags", From: old, To: tags})
 		}
 	}
@@ -458,28 +458,4 @@ func motionValues(m *Motion) map[string]any {
 		"trialEnd":        opt(m.TrialEnd != "", func() any { return m.TrialEnd }),
 		"amountMinor":     opt(m.AmountMinor != nil, func() any { return *m.AmountMinor }),
 	}
-}
-
-// idChange appends the change of an id field (null for none), when it changed.
-func idChange(changes []command.Change, field string, from, to *uuid.UUID) []command.Change {
-	f, t := idOrNil(from), idOrNil(to)
-	if f == t {
-		return changes
-	}
-	return append(changes, command.Change{Field: field, From: f, To: t})
-}
-
-func idOrNil(id *uuid.UUID) any {
-	if id == nil {
-		return nil
-	}
-	return *id
-}
-
-// nonNil is s, or an empty slice for nil, so the API never answers null for a list.
-func nonNil[T any](s []T) []T {
-	if s == nil {
-		return []T{}
-	}
-	return s
 }

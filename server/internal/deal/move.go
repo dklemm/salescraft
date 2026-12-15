@@ -142,7 +142,7 @@ func moveDeal(ctx context.Context, tx command.Tx, actor *command.Actor, in MoveD
 	if err != nil {
 		return UpdatedDeal{}, nil, err
 	}
-	return UpdatedDeal{Deal: out, Changes: nonNil(changes)}, out.refs(), nil
+	return UpdatedDeal{Deal: out, Changes: command.NonNil(changes)}, out.refs(), nil
 }
 
 // MoveStageDeals moves every deal of stage from (closed and deleted ones too) to stage to of the same

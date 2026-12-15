@@ -37,7 +37,7 @@ var AddPerson = command.Define(command.Info{
 	if err != nil {
 		return UpdatedDeal{}, nil, err
 	}
-	if err = livePerson(ctx, tx, actor, in.PersonID); err != nil {
+	if err = LivePerson(ctx, tx, actor, in.PersonID); err != nil {
 		return UpdatedDeal{}, nil, err
 	}
 	role := in.Role

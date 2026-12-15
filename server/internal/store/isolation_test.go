@@ -282,6 +282,35 @@ var fixtures = map[string]fixture{
 			})
 		},
 	},
+	"activity_types": {parents: noParents, insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, _ parents) error {
+		id := uuid.Must(uuid.NewV7())
+		_, err := q.CreateActivityType(ctx, db.CreateActivityTypeParams{
+			WorkspaceID: workspace, ID: id, Key: "k" + strings.ReplaceAll(id.String(), "-", "")[:20], Label: "Type " + id.String(),
+		})
+		return err
+	}},
+	"activities": {
+		parents: linkParents,
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			deal, person, line := p["deals"], p["people"], p["business_lines"]
+			_, err := q.CreateActivity(ctx, db.CreateActivityParams{
+				WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), Type: "call", Subject: "Call", DueAt: new(time.Now()),
+				DealID: &deal, PersonID: &person, BusinessLineID: &line, CreatedByKind: "system",
+			})
+			return err
+		},
+	},
+	"notes": {
+		parents: linkParents,
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			deal, person, line := p["deals"], p["people"], p["business_lines"]
+			_, err := q.CreateNote(ctx, db.CreateNoteParams{
+				WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), Body: "Note", DealID: &deal, PersonID: &person,
+				BusinessLineID: &line, AuthorKind: "system",
+			})
+			return err
+		},
+	},
 	"event_lines": {
 		parents: func(ctx context.Context, q *db.Queries, workspace uuid.UUID) (parents, error) {
 			event, err := insertEvent(ctx, q, workspace)
@@ -391,6 +420,19 @@ func dealParents(ctx context.Context, q *db.Queries, workspace uuid.UUID) (paren
 		WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), PipelineID: pipeline, Name: "Stage", WinProbability: 50,
 	})
 	return parents{"business_lines": line, "pipelines": pipeline, "stages": stage.ID}, err
+}
+
+// linkParents are the records an activity or a note is linked to: a deal (with its line) and a person.
+func linkParents(ctx context.Context, q *db.Queries, workspace uuid.UUID) (parents, error) {
+	p, err := dealParents(ctx, q, workspace)
+	if err != nil {
+		return nil, err
+	}
+	if p["deals"], err = insertDeal(ctx, q, workspace, p); err != nil {
+		return nil, err
+	}
+	p["people"], err = insertPerson(ctx, q, workspace)
+	return p, err
 }
 
 // insertDeal inserts a generic deal in the stage of dealParents and returns its id.

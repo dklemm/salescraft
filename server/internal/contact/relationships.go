@@ -247,7 +247,7 @@ func updateRelationship(ctx context.Context, tx command.Tx, actor *command.Actor
 		if next.Tags, err = NormaliseTags(in.Tags); err != nil {
 			return UpdatedRelationship{}, nil, command.Invalid(command.CodeInvalidInput, err.Error())
 		}
-		changes = listChange(changes, "tags", nonNil(r.Tags), next.Tags)
+		changes = listChange(changes, "tags", command.NonNil(r.Tags), next.Tags)
 	}
 	if next.Custom, changes, err = UpdateCustom(ctx, tx, actor, customfield.EntityRelationship, &line, r.ID, r.Custom, in.Custom, changes); err != nil {
 		return UpdatedRelationship{}, nil, err

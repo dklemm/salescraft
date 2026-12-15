@@ -59,7 +59,7 @@ func TestCommandsAreMountedUnderV1(t *testing.T) {
 	}
 }
 
-// The workspace, invite, catalogue, custom field, contact and deal commands are exposed; the operator command that creates
+// The workspace, invite, catalogue, custom field, contact, deal, activity and note commands are exposed; the operator command that creates
 // workspaces and the sign-in commands (run by the auth service as the person signing in) are not.
 func TestCommandsHoldTheWorkspaceCommands(t *testing.T) {
 	var names []string
@@ -67,6 +67,8 @@ func TestCommandsHoldTheWorkspaceCommands(t *testing.T) {
 		names = append(names, c.Info().Name)
 	}
 	want := []string{
+		"activity.complete", "activity.create", "activity.delete", "activity.reopen", "activity.restore", "activity.update",
+		"activity_type.archive", "activity_type.create", "activity_type.update",
 		"business_line.archive", "business_line.create", "business_line.restore", "business_line.update",
 		"custom_field.archive", "custom_field.create", "custom_field.reorder", "custom_field.update",
 		"deal.add_person", "deal.create", "deal.delete", "deal.lose", "deal.move", "deal.remove_person",
@@ -74,6 +76,7 @@ func TestCommandsHoldTheWorkspaceCommands(t *testing.T) {
 		"invite.create", "invite.revoke",
 		"lost_reason.archive", "lost_reason.create", "lost_reason.reorder", "lost_reason.update",
 		"membership.change", "membership.change_access", "membership.change_role", "membership.remove",
+		"note.create", "note.delete", "note.pin", "note.restore", "note.update",
 		"organisation.create", "organisation.delete", "organisation.restore", "organisation.update",
 		"person.create", "person.delete", "person.link_organisation", "person.restore", "person.unlink_organisation", "person.update",
 		"pipeline.archive", "pipeline.create", "pipeline.update",
@@ -410,13 +413,13 @@ func TestQueriesOverREST(t *testing.T) {
 
 // Each query is tagged with the resource as its commands name it (the prefix of their names), so the
 // contract has one tag per resource, never invite and invites side by side. A resource no command
-// changes (currency) has a tag of its own, in the singular like the others (docs/SPEC.md §5.3).
+// changes (currency, timeline) has a tag of its own, in the singular like the others (docs/SPEC.md §5.3).
 func TestQueriesShareTheirCommandsTags(t *testing.T) {
 	tags := map[string]bool{}
 	for _, c := range Commands(nil).All() {
 		tags[strings.SplitN(c.Info().Name, ".", 2)[0]] = true
 	}
-	withoutCommands := map[string]bool{"currency": true}
+	withoutCommands := map[string]bool{"currency": true, "timeline": true}
 	for _, q := range Queries(nil, nil) {
 		if !tags[q.Tag] && !withoutCommands[q.Tag] {
 			t.Errorf("%s is tagged %q, which no command uses", q.ID, q.Tag)

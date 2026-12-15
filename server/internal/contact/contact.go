@@ -267,21 +267,7 @@ func checkOwner(ctx context.Context, tx command.Tx, actor *command.Actor, owner 
 
 // ownerChange is the change of an owner, as the API shows owners: null for none.
 func ownerChange(changes []command.Change, from, to *uuid.UUID) []command.Change {
-	if ptrEqual(from, to) {
-		return changes
-	}
-	return append(changes, command.Change{Field: "ownerId", From: uuidOrNil(from), To: uuidOrNil(to)})
-}
-
-func ptrEqual(a, b *uuid.UUID) bool {
-	return (a == nil && b == nil) || (a != nil && b != nil && *a == *b)
-}
-
-func uuidOrNil(id *uuid.UUID) any {
-	if id == nil {
-		return nil
-	}
-	return *id
+	return command.AddIDChange(changes, "ownerId", from, to)
 }
 
 // listChange appends the change of a list field when the two lists differ.

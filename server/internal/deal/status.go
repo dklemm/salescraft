@@ -83,14 +83,14 @@ func setStatus(ctx context.Context, tx command.Tx, actor *command.Actor, d *db.D
 		return UpdatedDeal{}, nil, fmt.Errorf("set the deal's status: %w", err)
 	}
 	changes := command.AddChange(nil, "status", d.Status, next.Status)
-	changes = idChange(changes, "lostReasonId", d.LostReasonID, next.LostReasonID)
+	changes = command.AddIDChange(changes, "lostReasonId", d.LostReasonID, next.LostReasonID)
 	changes = command.AddChange(changes, "lostComment", d.LostComment, next.LostComment)
 	changes = command.AddChange(changes, "rank", d.Rank, next.Rank)
 	out, err := load(ctx, tx.Q, actor.Workspace, &next)
 	if err != nil {
 		return UpdatedDeal{}, nil, err
 	}
-	return UpdatedDeal{Deal: out, Changes: nonNil(changes)}, out.refs(), nil
+	return UpdatedDeal{Deal: out, Changes: command.NonNil(changes)}, out.refs(), nil
 }
 
 // ReopenDeal opens a won or lost deal again, at the top of its stage's column (If-Match: the deal's

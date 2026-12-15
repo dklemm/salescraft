@@ -173,9 +173,9 @@ WHERE dp.workspace_id = @workspace_id AND dp.deal_id = ANY (@deal_ids::uuid[])
 ORDER BY dp.deal_id, dp.created_at, dp.person_id;
 
 -- name: DealContext :many
--- What a deal's answer shows besides its own row, per deal: its stage's win probability and its
--- organisation's name ('' without one).
-SELECT d.id, s.win_probability, coalesce(o.name, '')::text AS organisation_name
+-- What a deal's answer shows besides its own row, per deal: its stage's win probability and rotting
+-- threshold (NULL: never) and its organisation's name ('' without one).
+SELECT d.id, s.win_probability, s.rotting_days, coalesce(o.name, '')::text AS organisation_name
 FROM deals d
 JOIN stages s ON s.workspace_id = d.workspace_id AND s.id = d.stage_id
 LEFT JOIN organisations o ON o.workspace_id = d.workspace_id AND o.id = d.organisation_id
@@ -220,3 +220,23 @@ WHERE d.workspace_id = @workspace_id AND d.pipeline_id = @pipeline_id AND d.stag
   AND (sqlc.narg(after_rank)::text IS NULL OR (d.rank, d.id) > (sqlc.narg(after_rank)::text COLLATE "C", sqlc.narg(after_id)::uuid))
 ORDER BY d.rank, d.id
 LIMIT @row_limit;
+
+-- name: OwnedOpenDeals :many
+-- The open deals (not deleted) the owner owns in the lines the reader may see (of one line, when
+-- given), the longest untouched first: what Today checks for a missing next activity and rotting.
+-- Only what the two flags need: when the deal was touched, its stage's rotting threshold (NULL:
+-- never) and whether it has an open activity (not deleted); DealsByIDs reads the deals Today shows.
+SELECT d.id, d.touched_at, s.rotting_days,
+       EXISTS (SELECT FROM activities a
+               WHERE a.workspace_id = d.workspace_id AND a.deal_id = d.id AND a.done_at IS NULL AND a.deleted_at IS NULL)::boolean AS has_open_activity
+FROM deals d
+JOIN stages s ON s.workspace_id = d.workspace_id AND s.id = d.stage_id
+WHERE d.workspace_id = @workspace_id AND d.owner_id = @owner_id AND d.status = 'open' AND d.deleted_at IS NULL
+  AND (@all_lines::boolean OR d.business_line_id = ANY (@lines::uuid[]))
+  AND (sqlc.narg(business_line_id)::uuid IS NULL OR d.business_line_id = sqlc.narg(business_line_id))
+ORDER BY d.touched_at, d.id
+LIMIT @row_limit;
+
+-- name: DealsByIDs :many
+SELECT * FROM deals
+WHERE workspace_id = @workspace_id AND id = ANY (@ids::uuid[]);

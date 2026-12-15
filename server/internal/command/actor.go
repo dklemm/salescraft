@@ -72,6 +72,15 @@ func (a *Actor) HasAllLines() bool {
 	return a.Kind == ActorSystem || a.Role == RoleOwner || a.Role == RoleAdmin || a.Lines.All
 }
 
+// LineList is the lines the actor chose, as the queries' line filters take them: a copy, empty (never
+// nil) for an actor with all lines, whom the queries let through by HasAllLines.
+func (a *Actor) LineList() []uuid.UUID {
+	if len(a.Lines.Lines) == 0 {
+		return []uuid.UUID{}
+	}
+	return slices.Clone(a.Lines.Lines)
+}
+
 // CanAccessLine reports whether the actor may work in the business line.
 func (a *Actor) CanAccessLine(line uuid.UUID) bool {
 	return a.HasAllLines() || a.Lines.Allows(line)

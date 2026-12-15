@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 	"strings"
 
 	"github.com/google/uuid"
@@ -65,11 +64,8 @@ type listParams struct {
 
 func paramsOf(actor *command.Actor, f *Filter, after *Cursor) listParams {
 	p := listParams{
-		includeDeleted: f.Deleted, allLines: actor.HasAllLines(), lines: slices.Clone(actor.Lines.Lines),
+		includeDeleted: f.Deleted, allLines: actor.HasAllLines(), lines: actor.LineList(),
 		byRelationship: f.BusinessLine != uuid.Nil || f.Status != "",
-	}
-	if p.lines == nil {
-		p.lines = []uuid.UUID{}
 	}
 	if f.Owner != uuid.Nil {
 		p.owner = &f.Owner
@@ -117,7 +113,7 @@ func (r *Reader) People(ctx context.Context, actor *command.Actor, f *Filter, af
 		rows, err := q.ListPeople(ctx, db.ListPeopleParams{
 			WorkspaceID: actor.Workspace, IncludeDeleted: p.includeDeleted, OwnerID: p.owner, Country: p.country, Q: p.q,
 			ByRelationship: p.byRelationship, AllLines: p.allLines, Lines: p.lines, BusinessLineID: p.line, Status: p.status,
-			AfterName: p.afterName, AfterID: p.afterID, RowLimit: rowLimit(limit),
+			AfterName: p.afterName, AfterID: p.afterID, RowLimit: store.RowLimit(limit),
 		})
 		if err != nil {
 			return fmt.Errorf("list the people: %w", err)
@@ -169,7 +165,7 @@ func (r *Reader) Organisations(ctx context.Context, actor *command.Actor, f *Fil
 		rows, err := q.ListOrganisations(ctx, db.ListOrganisationsParams{
 			WorkspaceID: actor.Workspace, IncludeDeleted: p.includeDeleted, OwnerID: p.owner, Country: p.country, Q: p.q,
 			ByRelationship: p.byRelationship, AllLines: p.allLines, Lines: p.lines, BusinessLineID: p.line, Status: p.status,
-			AfterName: p.afterName, AfterID: p.afterID, RowLimit: rowLimit(limit),
+			AfterName: p.afterName, AfterID: p.afterID, RowLimit: store.RowLimit(limit),
 		})
 		if err != nil {
 			return fmt.Errorf("list the organisations: %w", err)
@@ -209,12 +205,6 @@ func (r *Reader) Organisation(ctx context.Context, actor *command.Actor, id uuid
 		return nil
 	})
 	return out, err
-}
-
-// rowLimit is the rows a page of limit items reads: one more, to know whether another page follows.
-func rowLimit(limit int) int32 {
-	const most = 1000
-	return int32(min(max(limit, 0), most) + 1)
 }
 
 // loadPerson is one person as the API shows them, to the actor.
@@ -335,10 +325,7 @@ func loadOrganisations(ctx context.Context, q *db.Queries, actor *command.Actor,
 // relationshipsOf are the relationships in use of the people and organisations in the lines the
 // actor may see, by the line's name.
 func relationshipsOf(ctx context.Context, q *db.Queries, actor *command.Actor, people, orgs []uuid.UUID) ([]Relationship, error) {
-	lines := slices.Clone(actor.Lines.Lines)
-	if lines == nil {
-		lines = []uuid.UUID{}
-	}
+	lines := actor.LineList()
 	if people == nil {
 		people = []uuid.UUID{}
 	}

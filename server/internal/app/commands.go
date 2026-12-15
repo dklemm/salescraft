@@ -7,6 +7,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 
+	"github.com/chaordic-io/crm/server/internal/activity"
 	"github.com/chaordic-io/crm/server/internal/auth"
 	"github.com/chaordic-io/crm/server/internal/command"
 	"github.com/chaordic-io/crm/server/internal/contact"
@@ -30,6 +31,7 @@ func Commands(authSvc *auth.Service) *command.Registry {
 	cmds = append(cmds, customfield.Commands()...)
 	cmds = append(cmds, contact.Commands()...)
 	cmds = append(cmds, deal.Commands()...)
+	cmds = append(cmds, activity.Commands()...)
 	return command.MustRegistry(cmds...)
 }
 
@@ -126,7 +128,28 @@ type DealsInput struct {
 	Person       uuid.UUID   `query:"person" doc:"Only the deals this person is on"`
 	Tag          []string    `query:"tag" maxItems:"10" doc:"Only the deals with every one of these tags, whatever their case (repeat it: tag=a&tag=b)"`
 	Deleted      bool        `query:"deleted" doc:"true: deleted ones too"`
+	ZoneInput
 	httpapi.Page
+}
+
+// ZoneInput is the reader's time zone, for what is overdue, due today or rotting.
+type ZoneInput struct {
+	TZ string `query:"tz" maxLength:"64" doc:"Your IANA time zone (e.g. Europe/Zurich): today, overdue and the days of rotting are yours; absent: UTC"`
+}
+
+// zone is the time zone the input names; one that is none is 422 invalid_input at query.tz.
+func (in ZoneInput) zone() (*time.Location, error) {
+	loc, err := deal.Zone(in.TZ)
+	if err != nil {
+		return nil, httpapi.InvalidParam("query.tz", err.Error()) //nolint:wrapcheck // the problem the query answers, as it is
+	}
+	return loc, nil
+}
+
+// DealInput is the input of a query of one deal.
+type DealInput struct {
+	IDInput
+	ZoneInput
 }
 
 // DealsOutput is the answer of GET /v1/deals.
@@ -143,6 +166,50 @@ type BoardInput struct {
 	Stage  uuid.UUID `query:"stage" doc:"Only this stage's column: with cursor, to read more of its cards"`
 	Cursor string    `query:"cursor" maxLength:"1024" doc:"Where the column of stage continues: its nextCursor. Only with stage, the column it came from (422 invalid_input otherwise)"`
 	Limit  int       `query:"limit" minimum:"1" maximum:"200" default:"100" doc:"The most cards per column"`
+	ZoneInput
+}
+
+// ActivityTypesOutput is the answer of GET /v1/activity-types.
+type ActivityTypesOutput struct {
+	ActivityTypes []activity.ActivityType `json:"activityTypes" nullable:"false"`
+}
+
+// ActivitiesInput is the input of the list of activities.
+type ActivitiesInput struct {
+	Assignee     uuid.UUID `query:"assignee" doc:"Only those assigned to this member (a user id)"`
+	Due          deal.Due  `query:"due" enum:"overdue,today,upcoming,done" doc:"Only the open ones overdue, due today (not yet overdue) or later, by when due; or the done ones, the latest done first. Absent: all, by when due"`
+	Deal         uuid.UUID `query:"deal" doc:"Only those linked to this deal"`
+	Person       uuid.UUID `query:"person" doc:"Only those linked to this person"`
+	Organisation uuid.UUID `query:"organisation" doc:"Only those linked to this organisation"`
+	BusinessLine uuid.UUID `query:"businessLine" doc:"Only those of this business line, and those linked to no deal"`
+	ZoneInput
+	httpapi.Page
+}
+
+// ActivitiesOutput is the answer of GET /v1/activities.
+type ActivitiesOutput struct {
+	Activities []activity.Activity `json:"activities" nullable:"false"`
+	httpapi.NextPage
+}
+
+// TodayInput is the input of Today.
+type TodayInput struct {
+	BusinessLine uuid.UUID `query:"businessLine" doc:"Only this business line's (and the activities linked to no deal)"`
+	ZoneInput
+}
+
+// TimelineInput is the input of a record's timeline.
+type TimelineInput struct {
+	EntityType activity.EntityType `query:"entityType" required:"true" enum:"deal,person,organisation" doc:"The kind of record"`
+	EntityID   uuid.UUID           `query:"entityId" required:"true" doc:"The record's id"`
+	ZoneInput
+	httpapi.Page
+}
+
+// TimelineOutput is the answer of GET /v1/timeline.
+type TimelineOutput struct {
+	activity.Timeline
+	httpapi.NextPage
 }
 
 // InvitesOutput is the answer of GET /v1/invites.
@@ -163,6 +230,7 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 	fields := customfield.NewReader(st)
 	contacts := contact.NewReader(st)
 	deals := deal.NewReader(st)
+	activities := activity.NewReader(st)
 	return []httpapi.Query{
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "members.list", Path: "members", Tag: "membership", Summary: "List the members",
@@ -258,11 +326,15 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 			if err != nil {
 				return DealsOutput{}, err
 			}
+			loc, err := in.zone()
+			if err != nil {
+				return DealsOutput{}, err
+			}
 			f := deal.Filter{
 				BusinessLine: in.BusinessLine, Pipeline: in.Pipeline, Stage: in.Stage, Status: in.Status, Owner: in.Owner,
 				Organisation: in.Organisation, Person: in.Person, Tags: in.Tag, Deleted: in.Deleted,
 			}
-			rows, err := deals.Deals(ctx, actor, &f, after, in.Limit)
+			rows, err := deals.In(loc).Deals(ctx, actor, &f, after, in.Limit)
 			if err != nil {
 				return DealsOutput{}, err //nolint:wrapcheck // wrapped by the reader
 			}
@@ -272,8 +344,12 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "deals.get", Path: "deals/{id}", Tag: "deal", Summary: "Show a deal",
 			Description: "A deal, deleted or not, with its value, weighted value, motion fields, organisation and people.",
-		}, func(ctx context.Context, actor *command.Actor, in IDInput) (deal.Deal, error) {
-			return deals.Deal(ctx, actor, in.ID)
+		}, func(ctx context.Context, actor *command.Actor, in DealInput) (deal.Deal, error) {
+			loc, err := in.zone()
+			if err != nil {
+				return deal.Deal{}, err
+			}
+			return deals.In(loc).Deal(ctx, actor, in.ID)
 		}),
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "pipelines.board", Path: "pipelines/{id}/board", Tag: "pipeline", Summary: "Show a pipeline's board",
@@ -283,6 +359,34 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 				"422": "amount_out_of_range: a column's total in a currency is beyond what the API can answer exactly (2^53-1 minor units); narrow the board (owner, tag) or read the deals.",
 			},
 		}, board(deals)),
+		httpapi.DefineQuery(&httpapi.QueryInfo{
+			ID: "activity_types.list", Path: "activity-types", Tag: "activity_type", Summary: "List the activity types",
+			Description: "The built-in types (call, meeting, email, task, deadline), then the workspace's own by label, whatever its case; archived ones only with archived=true. Every member may read it.",
+		}, func(ctx context.Context, actor *command.Actor, in ArchivedInput) (ActivityTypesOutput, error) {
+			t, err := activities.ActivityTypes(ctx, actor, in.Archived)
+			return ActivityTypesOutput{ActivityTypes: t}, err //nolint:wrapcheck // wrapped by the reader
+		}),
+		httpapi.DefineQuery(&httpapi.QueryInfo{
+			ID: "activities.list", Path: "activities", Tag: "activity", Summary: "List the activities",
+			Description: "The activities (not deleted) of the business lines you may work in and those linked to no deal: by when due, or, with due=done, the latest done first.",
+		}, listActivities(activities)),
+		httpapi.DefineQuery(&httpapi.QueryInfo{
+			ID: "today.get", Path: "today", Tag: "activity", Summary: "Show your day",
+			Description: "Your open activities overdue and due today, and your open deals without a next activity and rotting, each at most 100.",
+		}, func(ctx context.Context, actor *command.Actor, in TodayInput) (activity.Today, error) {
+			loc, err := in.zone()
+			if err != nil {
+				return activity.Today{}, err
+			}
+			return activities.Today(ctx, actor, loc, deals, in.BusinessLine)
+		}),
+		httpapi.DefineQuery(&httpapi.QueryInfo{
+			ID: "timeline.get", Path: "timeline", Tag: "timeline", Summary: "Show a record's timeline",
+			Description: "A deal's, person's or organisation's planned activities and pinned notes (first page), then its notes, done activities and the events that changed it, newest first, each with who did it. Only what the business lines you may work in allow.",
+			Errors: map[string]string{
+				"404": "deal_not_found, person_not_found, organisation_not_found: no such record (a deal of a line you may not work in included).",
+			},
+		}, timeline(activities)),
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "invites.list", Path: "invites", Tag: "invite", Permission: command.PermMembers, Summary: "List the open invites",
 			Description: "The invites that were neither accepted nor revoked, expired ones included, newest first. Owners and admins only.",
@@ -313,8 +417,12 @@ func board(deals *deal.Reader) func(ctx context.Context, actor *command.Actor, i
 		case cursor != nil && cursor.Stage != in.Stage:
 			return deal.Board{}, httpapi.InvalidParam("query.cursor", "the cursor of another stage's column")
 		}
+		loc, err := in.zone()
+		if err != nil {
+			return deal.Board{}, err
+		}
 		f := deal.BoardFilter{Owner: in.Owner, Tags: in.Tag, Stage: in.Stage}
-		b, err := deals.Board(ctx, actor, in.ID, &f, cursor, in.Limit)
+		b, err := deals.In(loc).Board(ctx, actor, in.ID, &f, cursor, in.Limit)
 		if err != nil {
 			return deal.Board{}, err //nolint:wrapcheck // wrapped by the reader
 		}
@@ -330,6 +438,54 @@ func board(deals *deal.Reader) func(ctx context.Context, actor *command.Actor, i
 			c.NextCursor = next.NextCursor
 		}
 		return b, nil
+	}
+}
+
+// listActivities answers a page of activities.
+func listActivities(activities *activity.Reader) func(ctx context.Context, actor *command.Actor, in ActivitiesInput) (ActivitiesOutput, error) {
+	return func(ctx context.Context, actor *command.Actor, in ActivitiesInput) (ActivitiesOutput, error) {
+		after, err := cursorOf[activity.Cursor](in.Cursor)
+		if err != nil {
+			return ActivitiesOutput{}, err
+		}
+		loc, err := in.zone()
+		if err != nil {
+			return ActivitiesOutput{}, err
+		}
+		f := activity.Filter{
+			Assignee: in.Assignee, Deal: in.Deal, Person: in.Person, Organisation: in.Organisation, BusinessLine: in.BusinessLine, Due: in.Due,
+		}
+		rows, err := activities.Activities(ctx, actor, loc, &f, after, in.Limit)
+		if err != nil {
+			return ActivitiesOutput{}, err //nolint:wrapcheck // wrapped by the reader
+		}
+		out, next, err := httpapi.Paginate(rows, in.Limit, func(a activity.Activity) activity.Cursor {
+			return activity.CursorOf(&a, in.Due == deal.DueDone)
+		})
+		return ActivitiesOutput{Activities: out, NextPage: next}, err //nolint:wrapcheck // httpapi says what failed
+	}
+}
+
+// timeline answers a page of a record's timeline.
+func timeline(activities *activity.Reader) func(ctx context.Context, actor *command.Actor, in TimelineInput) (TimelineOutput, error) {
+	return func(ctx context.Context, actor *command.Actor, in TimelineInput) (TimelineOutput, error) {
+		after, err := cursorOf[activity.TimelineCursor](in.Cursor)
+		if err != nil {
+			return TimelineOutput{}, err
+		}
+		loc, err := in.zone()
+		if err != nil {
+			return TimelineOutput{}, err
+		}
+		t, err := activities.Timeline(ctx, actor, loc, in.EntityType, in.EntityID, after, in.Limit)
+		if err != nil {
+			return TimelineOutput{}, err //nolint:wrapcheck // wrapped by the reader
+		}
+		var next httpapi.NextPage
+		t.Items, next, err = httpapi.Paginate(t.Items, in.Limit, func(it activity.TimelineItem) activity.TimelineCursor {
+			return activity.TimelineCursorOf(&it)
+		})
+		return TimelineOutput{Timeline: t, NextPage: next}, err //nolint:wrapcheck // httpapi says what failed
 	}
 }
 

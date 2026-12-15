@@ -506,4 +506,93 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Replay re-reads the record and adds the relationships the caller may see
   - [ ] Other:
 
+- [ ] **A77. Must an activity or note be linked to at least one record?** — built (task crm-core/06 · docs/SPEC.md R-3.7.2; server/internal/activity/activity.go Links.checkLinked; migration CHECK activities_linked)
+  The spec lists the links but does not say whether they are required.
+  - [x] Yes: at least one of deal, person, organisation (422 otherwise) _(recommended, built)_
+  - [ ] Free-standing activities allowed (personal to-dos)
+  - [ ] Other:
+
+- [ ] **A78. Can an activity's links change after it is created?** — built (task crm-core/06 · docs/SPEC.md R-3.7.3; server/internal/activity/activities.go UpdateActivityInput)
+  Relinking would move an activity between lines and their visibility.
+  - [x] No: links are fixed after create _(recommended, built)_
+  - [ ] activity.update can relink to other records
+  - [ ] Other:
+
+- [ ] **A79. Who is the default assignee of the next activity created by activity.complete?** — built (task crm-core/06 · docs/SPEC.md R-3.7.4; server/internal/activity/activities.go completeActivity)
+  The proposal only says that completing can schedule the next activity in the same command.
+  - [x] The completed activity's assignee, else as on create (the person completing it) _(recommended, built)_
+  - [ ] Always the person completing it
+  - [ ] Other:
+
+- [ ] **A80. What happens when activity.complete names an activity that is already done but carries a next activity?** — built (task crm-core/06 · docs/SPEC.md R-3.7.4)
+  Makes retries and double clicks safe without losing the scheduled follow-up.
+  - [x] Leave the done activity as it is and still create the next one _(recommended, built)_
+  - [ ] Refuse with 409
+  - [ ] Ignore next too
+  - [ ] Other:
+
+- [ ] **A81. Who may edit, delete and restore a note?** — built (task crm-core/06 · docs/SPEC.md R-3.7.5; server/internal/activity/notes.go)
+  The proposal says note.update is author only but says nothing about delete.
+  - [x] Only the author edits; author, owner, admin or system delete and restore (403 forbidden otherwise) _(recommended, built)_
+  - [ ] Anyone with data permission
+  - [ ] Other:
+
+- [ ] **A82. When is a timed activity overdue?** — built (task crm-core/06 · docs/SPEC.md R-3.7.6; server/internal/deal/flags.go DueOf)
+  Pipedrive marks timed activities overdue once their time has passed.
+  - [x] As soon as its time has passed _(recommended, built)_
+  - [ ] Only from the next day, like a dated activity
+  - [ ] Other:
+
+- [ ] **A83. How are idle days and rotting counted, and does completing an activity change the deal's version?** — built (task crm-core/06 · docs/SPEC.md R-3.6.11; server/internal/deal/flags.go; queries TouchDealByActivity)
+  Bumping the version would break an edit open on the deal.
+  - [x] Calendar days in the reader's zone; a deal rots when idle days >= the stage threshold (threshold 0 never rots); completing touches touched_at without a version bump _(recommended, built)_
+  - [ ] 24-hour periods; the touch bumps the version
+  - [ ] Other:
+
+- [ ] **A84. Which time zone do flags and due states use?** — built (task crm-core/06 · docs/SPEC.md R-3.6.11; server/internal/app/commands.go ZoneInput)
+  There is no member or workspace time zone setting yet.
+  - [x] The queries' tz parameter (IANA name; Local refused), UTC when absent; command answers use UTC _(recommended, built)_
+  - [ ] The member's stored profile zone
+  - [ ] The workspace's zone
+  - [ ] Other:
+
+- [ ] **A85. How big are the Today lists, and does its businessLine filter keep activities linked to no deal?** — built (task crm-core/06 · docs/SPEC.md R-3.7.8, R-3.7.10; server/internal/activity/queries.go MaxToday)
+  Activities linked only to people and organisations have no line.
+  - [x] At most 100 per list; businessLine keeps activities linked to no deal (also on GET /v1/activities) _(recommended, built)_
+  - [ ] Unlimited; businessLine drops activities with no line
+  - [ ] Other:
+
+- [ ] **A86. Should the timeline show the events of activity and note commands?** — built (task crm-core/06 · docs/SPEC.md R-3.7.9; queries TimelinePage)
+  Showing both would make each activity appear twice on the timeline.
+  - [x] No: the activity or note itself is shown instead _(recommended, built)_
+  - [ ] Yes: show both the record and its events
+  - [ ] Other:
+
+- [ ] **A87. Which timeline actors get a name?** — built (task crm-core/06 · docs/SPEC.md R-3.7.9; server/internal/activity/timeline.go named)
+  Agent principals do not exist yet.
+  - [x] People only; agents and the system appear by kind (and id) until the agents proposal adds agent names _(recommended, built)_
+  - [ ] Look up agent names now
+  - [ ] Other:
+
+- [ ] **A88. What happens to activities of an archived type, and to activities and notes of an archived line?** — built (task crm-core/06 · docs/SPEC.md R-3.7.1, R-3.7.7)
+  Follows how deals and products treat archiving.
+  - [x] Archived types stay on existing activities but are refused for new ones; activities and notes of an archived line are not changed (409 business_line_archived) _(recommended, built)_
+  - [ ] Archiving a type converts its activities; archived lines' records stay editable
+  - [ ] Other:
+
+- [ ] **A89. What are the limits on activity fields and type icons?** — built (task crm-core/06 · docs/SPEC.md R-3.7.1, R-3.7.2; migration 00009)
+  The proposal leaves the limits open; the icon set belongs to the web app.
+  - [x] Subject 1-200 chars, body up to 20,000, duration 1-1,440 minutes; icon is a free icon name (lower-case letters, digits and hyphens, at most 50 chars) _(recommended, built)_
+  - [ ] Icon restricted to a fixed list
+  - [ ] Other:
+
+- [ ] **A90. activity.complete with next is refused outright when the completed activity's assignee may no longer be assigned to the line** — built (server/internal/activity/activities.go:380)
+  Review (behaviour): R-3.7.4 says the next activity's assignee is "by default the completed one's, else as on create". insertActivity passes a.AssigneeID as dflt, and that default goes through contact.OwnerOf exactly like an explicitly named assignee. Example: Bob was assigned a call on a Consulting deal, then lost access to Consulting but is still a member. Alice completes the call with a `next`, without naming an assignee. The whole command (completion and next) is refused with 422 owner_no_line_access, about an assignee Alice never chose. The spec does not say whether an ineligible default should fall back to the create default (Alice) or refuse.
+  - [x] Fall back to the create default when the inherited assignee is not eligible. Only an explicitly named assignee should be refused. Record this in docs/assumptions/crm-core.md and add a test where the previous assignee has lost line access. _(recommended, built)_
+  - [ ] Refuse the whole command with owner_no_line_access (current behaviour)
+  - [ ] Fall back to the create default (the completer if they may be assigned, else none) when the completed one's assignee can no longer be assigned
+  - [ ] Create the next activity with no assignee in that case
+  - [ ] Other:
+  <!-- review: {"file": "server/internal/activity/activities.go", "lens": "behaviour", "title": "activity.complete with next is refused outright when the completed activity's assignee may no longer be assigned to the line", "unit": "server-crm"} -->
+
 ## Settled

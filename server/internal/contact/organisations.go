@@ -126,7 +126,7 @@ func (in CreateOrganisationInput) fields() (orgFields, error) { //nolint:gocriti
 	}
 	country, _ := NormaliseCountry(in.Country) // checked above
 	return orgFields{
-		name: strings.TrimSpace(in.Name), country: country, size: in.Size, domains: nonNil(domains),
+		name: strings.TrimSpace(in.Name), country: country, size: in.Size, domains: command.NonNil(domains),
 		text: orgText{
 			street: strings.TrimSpace(in.Street), postalCode: strings.TrimSpace(in.PostalCode), city: strings.TrimSpace(in.City),
 			region: strings.TrimSpace(in.Region), industry: strings.TrimSpace(in.Industry),

@@ -128,7 +128,7 @@ func (in CreatePersonInput) fields() (personFields, error) { //nolint:gocritic /
 	country, _ := NormaliseCountry(in.Country) // checked above
 	return personFields{
 		name: strings.TrimSpace(in.Name), title: strings.TrimSpace(in.Title), country: country,
-		emails: nonNil(emails), phones: nonNilPhones(phones),
+		emails: command.NonNil(emails), phones: nonNilPhones(phones),
 	}, nil
 }
 
@@ -697,13 +697,6 @@ func writePhones(ctx context.Context, tx command.Tx, actor *command.Actor, perso
 		return fmt.Errorf("write the phones: %w", err)
 	}
 	return nil
-}
-
-func nonNil(s []string) []string {
-	if s == nil {
-		return []string{}
-	}
-	return s
 }
 
 func nonNilPhones(p []Phone) []Phone {

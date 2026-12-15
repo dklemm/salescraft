@@ -32,4 +32,12 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "docs/SPEC.md", "lens": "contracts", "title": "Spec still says shortcuts stop only in input, textarea, select or editable content; the fix also stops them in ARIA combobox, textbox, searchbox and spinbutton widgets", "unit": null} -->
 
+- [ ] **A4. R-3.7.4 does not describe the new fallback for an inherited assignee who lost line access** — built (docs/SPEC.md:471)
+  Review (contracts): When activity.complete schedules a next activity and the completed activity's assignee may no longer be assigned to its line (lost line access, or left), what assignee does the next activity get? The spec and proposal do not settle this.
+  - [x] Fall back as on create (the person completing it, or none when an agent completes it); naming that assignee explicitly is still refused _(recommended, built)_
+  - [ ] Refuse the command with owner_no_line_access
+  - [ ] Keep the previous assignee regardless of line access
+  - [ ] Other:
+  <!-- review: {"file": "docs/SPEC.md", "lens": "contracts", "title": "R-3.7.4 does not describe the new fallback for an inherited assignee who lost line access", "unit": null} -->
+
 ## Settled

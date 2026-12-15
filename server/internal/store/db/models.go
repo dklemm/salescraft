@@ -11,6 +11,42 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type Activity struct {
+	WorkspaceID     uuid.UUID
+	ID              uuid.UUID
+	Type            string
+	Subject         string
+	DueDate         pgtype.Date
+	DueAt           *time.Time
+	DueKey          time.Time
+	DurationMinutes *int32
+	AssigneeID      *uuid.UUID
+	DoneAt          *time.Time
+	DoneByKind      *string
+	DoneByID        *uuid.UUID
+	DealID          *uuid.UUID
+	PersonID        *uuid.UUID
+	OrganisationID  *uuid.UUID
+	BusinessLineID  *uuid.UUID
+	Body            string
+	Version         int64
+	CreatedAt       time.Time
+	CreatedByKind   string
+	CreatedByID     *uuid.UUID
+	DeletedAt       *time.Time
+}
+
+type ActivityType struct {
+	WorkspaceID uuid.UUID
+	ID          uuid.UUID
+	Key         string
+	Label       string
+	Icon        string
+	Version     int64
+	CreatedAt   time.Time
+	ArchivedAt  *time.Time
+}
+
 type BusinessLine struct {
 	WorkspaceID     uuid.UUID
 	ID              uuid.UUID
@@ -181,6 +217,23 @@ type MembershipLine struct {
 	WorkspaceID    uuid.UUID
 	MembershipID   uuid.UUID
 	BusinessLineID uuid.UUID
+}
+
+type Note struct {
+	WorkspaceID    uuid.UUID
+	ID             uuid.UUID
+	Body           string
+	Pinned         bool
+	DealID         *uuid.UUID
+	PersonID       *uuid.UUID
+	OrganisationID *uuid.UUID
+	BusinessLineID *uuid.UUID
+	AuthorKind     string
+	AuthorID       *uuid.UUID
+	Version        int64
+	CreatedAt      time.Time
+	EditedAt       *time.Time
+	DeletedAt      *time.Time
 }
 
 type Organisation struct {

@@ -334,7 +334,7 @@ func (q *Queries) CreateDeal(ctx context.Context, arg CreateDealParams) (Deal, e
 }
 
 const dealContext = `-- name: DealContext :many
-SELECT d.id, s.win_probability, coalesce(o.name, '')::text AS organisation_name
+SELECT d.id, s.win_probability, s.rotting_days, coalesce(o.name, '')::text AS organisation_name
 FROM deals d
 JOIN stages s ON s.workspace_id = d.workspace_id AND s.id = d.stage_id
 LEFT JOIN organisations o ON o.workspace_id = d.workspace_id AND o.id = d.organisation_id
@@ -349,11 +349,12 @@ type DealContextParams struct {
 type DealContextRow struct {
 	ID               uuid.UUID
 	WinProbability   int16
+	RottingDays      *int32
 	OrganisationName string
 }
 
-// What a deal's answer shows besides its own row, per deal: its stage's win probability and its
-// organisation's name (” without one).
+// What a deal's answer shows besides its own row, per deal: its stage's win probability and rotting
+// threshold (NULL: never) and its organisation's name (” without one).
 func (q *Queries) DealContext(ctx context.Context, arg DealContextParams) ([]DealContextRow, error) {
 	rows, err := q.db.Query(ctx, dealContext, arg.WorkspaceID, arg.Ids)
 	if err != nil {
@@ -363,7 +364,86 @@ func (q *Queries) DealContext(ctx context.Context, arg DealContextParams) ([]Dea
 	var items []DealContextRow
 	for rows.Next() {
 		var i DealContextRow
-		if err := rows.Scan(&i.ID, &i.WinProbability, &i.OrganisationName); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.WinProbability,
+			&i.RottingDays,
+			&i.OrganisationName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const dealsByIDs = `-- name: DealsByIDs :many
+SELECT workspace_id, id, business_line_id, pipeline_id, stage_id, motion_type, title, organisation_id, owner_id, status, won_at, lost_at, lost_reason_id, lost_comment, expected_close_date, currency, value_minor, fee_type, fixed_fee_minor, rate_minor, rate_unit, estimated_units, monthly_fee_minor, retainer_months, expected_start, product_id, plan, seats, mrr_minor, term_months, trial_start, trial_end, amount_minor, tags, custom, rank, stage_entered_at, touched_at, version, created_at, created_by_kind, created_by_id, deleted_at FROM deals
+WHERE workspace_id = $1 AND id = ANY ($2::uuid[])
+`
+
+type DealsByIDsParams struct {
+	WorkspaceID uuid.UUID
+	Ids         []uuid.UUID
+}
+
+func (q *Queries) DealsByIDs(ctx context.Context, arg DealsByIDsParams) ([]Deal, error) {
+	rows, err := q.db.Query(ctx, dealsByIDs, arg.WorkspaceID, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Deal
+	for rows.Next() {
+		var i Deal
+		if err := rows.Scan(
+			&i.WorkspaceID,
+			&i.ID,
+			&i.BusinessLineID,
+			&i.PipelineID,
+			&i.StageID,
+			&i.MotionType,
+			&i.Title,
+			&i.OrganisationID,
+			&i.OwnerID,
+			&i.Status,
+			&i.WonAt,
+			&i.LostAt,
+			&i.LostReasonID,
+			&i.LostComment,
+			&i.ExpectedCloseDate,
+			&i.Currency,
+			&i.ValueMinor,
+			&i.FeeType,
+			&i.FixedFeeMinor,
+			&i.RateMinor,
+			&i.RateUnit,
+			&i.EstimatedUnits,
+			&i.MonthlyFeeMinor,
+			&i.RetainerMonths,
+			&i.ExpectedStart,
+			&i.ProductID,
+			&i.Plan,
+			&i.Seats,
+			&i.MrrMinor,
+			&i.TermMonths,
+			&i.TrialStart,
+			&i.TrialEnd,
+			&i.AmountMinor,
+			&i.Tags,
+			&i.Custom,
+			&i.Rank,
+			&i.StageEnteredAt,
+			&i.TouchedAt,
+			&i.Version,
+			&i.CreatedAt,
+			&i.CreatedByKind,
+			&i.CreatedByID,
+			&i.DeletedAt,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -964,6 +1044,71 @@ func (q *Queries) MoveStageDeals(ctx context.Context, arg MoveStageDealsParams) 
 			&i.Status,
 			&i.DeletedAt,
 			&i.Rank,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const ownedOpenDeals = `-- name: OwnedOpenDeals :many
+SELECT d.id, d.touched_at, s.rotting_days,
+       EXISTS (SELECT FROM activities a
+               WHERE a.workspace_id = d.workspace_id AND a.deal_id = d.id AND a.done_at IS NULL AND a.deleted_at IS NULL)::boolean AS has_open_activity
+FROM deals d
+JOIN stages s ON s.workspace_id = d.workspace_id AND s.id = d.stage_id
+WHERE d.workspace_id = $1 AND d.owner_id = $2 AND d.status = 'open' AND d.deleted_at IS NULL
+  AND ($3::boolean OR d.business_line_id = ANY ($4::uuid[]))
+  AND ($5::uuid IS NULL OR d.business_line_id = $5)
+ORDER BY d.touched_at, d.id
+LIMIT $6
+`
+
+type OwnedOpenDealsParams struct {
+	WorkspaceID    uuid.UUID
+	OwnerID        *uuid.UUID
+	AllLines       bool
+	Lines          []uuid.UUID
+	BusinessLineID *uuid.UUID
+	RowLimit       int32
+}
+
+type OwnedOpenDealsRow struct {
+	ID              uuid.UUID
+	TouchedAt       time.Time
+	RottingDays     *int32
+	HasOpenActivity bool
+}
+
+// The open deals (not deleted) the owner owns in the lines the reader may see (of one line, when
+// given), the longest untouched first: what Today checks for a missing next activity and rotting.
+// Only what the two flags need: when the deal was touched, its stage's rotting threshold (NULL:
+// never) and whether it has an open activity (not deleted); DealsByIDs reads the deals Today shows.
+func (q *Queries) OwnedOpenDeals(ctx context.Context, arg OwnedOpenDealsParams) ([]OwnedOpenDealsRow, error) {
+	rows, err := q.db.Query(ctx, ownedOpenDeals,
+		arg.WorkspaceID,
+		arg.OwnerID,
+		arg.AllLines,
+		arg.Lines,
+		arg.BusinessLineID,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []OwnedOpenDealsRow
+	for rows.Next() {
+		var i OwnedOpenDealsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.TouchedAt,
+			&i.RottingDays,
+			&i.HasOpenActivity,
 		); err != nil {
 			return nil, err
 		}

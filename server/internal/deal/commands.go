@@ -120,9 +120,9 @@ func lockDeal(ctx context.Context, tx command.Tx, actor *command.Actor, id uuid.
 	return d, shared, nil
 }
 
-// liveOrganisation share-locks an organisation that is not deleted, so it stays so while a deal
-// takes it.
-func liveOrganisation(ctx context.Context, tx command.Tx, actor *command.Actor, id uuid.UUID) error {
+// LiveOrganisation share-locks an organisation that is not deleted, so it stays so while a deal (or an
+// activity or a note, package activity) takes it.
+func LiveOrganisation(ctx context.Context, tx command.Tx, actor *command.Actor, id uuid.UUID) error {
 	o, err := tx.Q.ShareOrganisation(ctx, db.ShareOrganisationParams{WorkspaceID: actor.Workspace, ID: id})
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
@@ -135,8 +135,9 @@ func liveOrganisation(ctx context.Context, tx command.Tx, actor *command.Actor, 
 	return nil
 }
 
-// livePerson share-locks a person who is not deleted, so they stay so while a deal takes them.
-func livePerson(ctx context.Context, tx command.Tx, actor *command.Actor, id uuid.UUID) error {
+// LivePerson share-locks a person who is not deleted, so they stay so while a deal (or an activity or
+// a note, package activity) takes them.
+func LivePerson(ctx context.Context, tx command.Tx, actor *command.Actor, id uuid.UUID) error {
 	p, err := tx.Q.SharePerson(ctx, db.SharePersonParams{WorkspaceID: actor.Workspace, ID: id})
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):

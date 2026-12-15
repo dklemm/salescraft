@@ -51,6 +51,31 @@ func AddChange[T comparable](changes []Change, field string, from, to T) []Chang
 	return append(changes, Change{Field: field, From: from, To: to})
 }
 
+// AddIDChange appends the change of an id field (nil: none, which the API shows as null), when the
+// two differ.
+func AddIDChange(changes []Change, field string, from, to *uuid.UUID) []Change {
+	f, t := idOrNil(from), idOrNil(to)
+	if f == t {
+		return changes
+	}
+	return append(changes, Change{Field: field, From: f, To: t})
+}
+
+func idOrNil(id *uuid.UUID) any {
+	if id == nil {
+		return nil
+	}
+	return *id
+}
+
+// NonNil is s, or an empty slice for nil, so the API never answers null for a list.
+func NonNil[T any](s []T) []T {
+	if s == nil {
+		return []T{}
+	}
+	return s
+}
+
 // Tx is a handler's access to the command's transaction: the generated queries, and the transaction
 // for the few statements sqlc cannot express. It is scoped to the actor's workspace. Handlers never
 // write events: the layer writes the command's one event itself.
