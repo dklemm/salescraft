@@ -2,7 +2,7 @@
 title: 'Command layer: agent policy and in-transaction checks'
 proposal: docs/proposals/agents.md
 status: ready                # draft | ready | building | built | blocked | dropped
-owns: [server/internal/command/, server/migrations/, server/internal/store/, docs/SPEC.md] # the paths this task changes; nobody else edits them meanwhile
+owns: [server/internal/command/, server/migrations/, server/internal/store/, docs/SPEC.md, api/, web/src/api/generated/] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [crm-core/12, inbound/10] # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 spec: []                     # the docs/SPEC.md section(s)

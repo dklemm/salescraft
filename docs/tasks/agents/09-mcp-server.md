@@ -2,7 +2,7 @@
 title: MCP server
 proposal: docs/proposals/agents.md
 status: ready                # draft | ready | building | built | blocked | dropped
-owns: [server/internal/mcp/, server/internal/app/, server/go.mod, server/go.sum, scripts/smoke.sh, docs/SPEC.md] # the paths this task changes; nobody else edits them meanwhile
+owns: [server/internal/mcp/, server/internal/app/, server/go.mod, server/go.sum, scripts/smoke.sh, docs/SPEC.md, api/, web/src/api/generated/] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [agents/05, agents/08] # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 spec: []                     # the docs/SPEC.md section(s)

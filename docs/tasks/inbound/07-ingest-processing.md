@@ -2,7 +2,7 @@
 title: Ingest processing
 proposal: docs/proposals/inbound.md
 status: ready                # draft | ready | building | built | blocked | dropped
-owns: [server/internal/ingest/, server/migrations/, server/internal/store/, server/internal/app/, docs/SPEC.md] # the paths this task changes; nobody else edits them meanwhile
+owns: [server/cmd/crmd/, server/internal/ingest/, server/migrations/, server/internal/store/, server/internal/app/, docs/SPEC.md, api/, web/src/api/generated/] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [inbound/02, inbound/06] # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 spec: []                     # the docs/SPEC.md section(s)
@@ -29,6 +29,11 @@ features). Every write is a command; every tenant table has RLS and an isolation
 units + currency; national rules are data; 12 locales written for their market. Check every new
 dependency (maintained, licence allowed, pinned). Keep `make check` green; never weaken lint or lower
 coverage thresholds.
+
+Also: `crmd serve` passes `app.WithIngest(st, secrets)` (secrets from CRM_INGEST_KEY, nil without it) to
+app.Commands and MountAPI since inbound/06. Once ingest.record exists, pin it end to end in
+server/cmd/crmd/main_test.go: TestServeTurnsIngestOnWithItsKey, with a workspace (createWorkspaceCmd, Host
+`acme.crm.test`): unset, POST /ingest/v1/events answers 503; set, an unsigned request answers 401.
 
 ## Tests
 
