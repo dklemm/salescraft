@@ -29,7 +29,9 @@
 #     browsers in the image are the ones that version drives);
 #   - stack_server_errors (scripts/stack.sh), which fails make e2e on crmd error lines, finds an error
 #     no test declared, a declared one crmd never logged and a line that is not slog JSON (a panic,
-#     a fatal error), and accepts declared ones; stack_no_restarts fails a crmd that restarted.
+#     a fatal error), and accepts declared ones; stack_no_restarts fails a crmd that restarted;
+#     stack_cleanup prints crmd's last log lines on a failure unless its log was found clean;
+#   - the e2e runner starts with IPv6 off, so no address change during the run fails Chromium's requests.
 # Exits non-zero naming every rule that failed.
 set -euo pipefail
 
@@ -323,6 +325,18 @@ check_runner_node() {
 	fi
 }
 
+# The runner starts with IPv6 off (scripts/e2e.sh): otherwise its eth0's IPv6 link-local address leaves
+# the tentative state a second or two after start, Chromium takes that for a network change and fails
+# the requests in flight with net::ERR_NETWORK_CHANGED (once the owner's setup, and so the whole run).
+check_runner_no_ipv6() {
+	local e2e=$1 run
+	run=$(grep -F "docker run --name \"\$runner\" " "$e2e" || true)
+	if [[ $run != *" --sysctl net.ipv6.conf.all.disable_ipv6=1 "* ]]; then
+		echo "$e2e: does not start the runner with IPv6 off (--sysctl net.ipv6.conf.all.disable_ipv6=1)"
+		return 1
+	fi
+}
+
 # --- running them -------------------------------------------------------------------------------------
 
 failed=()
@@ -375,6 +389,7 @@ expect pass "e2e runner image pinned" check_dockerfile_pinned "$runner"
 expect pass "e2e runner runs as non-root" check_dockerfile_nonroot "$runner"
 expect pass "e2e runner's Playwright is @playwright/test's" check_playwright_version "$runner" "$package" "$lock"
 expect pass "e2e runner's Node is mise.toml's" check_runner_node "$runner" "$e2e_script"
+expect pass "e2e runner starts with IPv6 off" check_runner_no_ipv6 "$e2e_script"
 
 # The self-test: each rule fails on a copy of the real file that breaks it.
 tmp=$(mktemp -d)
@@ -438,6 +453,8 @@ sed -E '/^ARG NODE_VERSION$/d' "$runner" >"$tmp/Dockerfile.runner.nonode"
 expect fail "e2e runner's Node is mise.toml's" check_runner_node "$tmp/Dockerfile.runner.nonode" "$e2e_script"
 sed -E "s/--build-arg \"NODE_VERSION=\\\$node_version\" //" "$e2e_script" >"$tmp/e2e.nonode.sh"
 expect fail "e2e runner's Node is mise.toml's" check_runner_node "$runner" "$tmp/e2e.nonode.sh"
+sed -E 's/ --sysctl net\.ipv6\.conf\.all\.disable_ipv6=1//' "$e2e_script" >"$tmp/e2e.ipv6.sh"
+expect fail "e2e runner starts with IPv6 off" check_runner_no_ipv6 "$tmp/e2e.ipv6.sh"
 
 # stack_server_errors over a crmd log: declared errors pass, an undeclared one and a declared one crmd
 # never logged fail, and lines below error level never count.
@@ -467,6 +484,20 @@ printf '\n' >>"$tmp/crmd.clean.log"
 expect pass "crmd log check ignores empty lines" stack_server_errors "$tmp/crmd.clean.log" "$tmp/none"
 expect fail "crmd log check refuses a panic (a line that is not slog JSON)" stack_server_errors "$tmp/crmd.panic.log" "$tmp/none"
 expect fail "crmd log check refuses a Go fatal error" stack_server_errors "$tmp/crmd.fatal.log" "$tmp/none"
+# A failed run prints crmd's last log lines, unless its log was checked and found clean: then the
+# failure is elsewhere (Playwright's), and crmd's declared error lines would bury the tests that failed
+# under the last lines a caller keeps (a harness CSP line once was all a failed gate showed).
+cleanup_output() {
+	(
+		compose() { echo "crmd log tail"; }
+		stack_suite=e2e stack_started=1 stack_keep=1 stack_work="" stack_edge="" stack_log_clean=""
+		if [[ $1 == checked ]]; then stack_log_checked; fi
+		stack_cleanup 1 2>&1 || true
+	)
+}
+cleanup_prints_crmd_log() { [[ $(cleanup_output "$1") == *"crmd log tail"* ]]; }
+expect pass "a failed run prints crmd's last log lines" cleanup_prints_crmd_log unchecked
+expect fail "a failed run after crmd's log was found clean prints no crmd log lines" cleanup_prints_crmd_log checked
 # A crmd container Docker restarted (restart: unless-stopped) fails the run, however clean its log.
 expect pass "crmd restart check accepts a container that never restarted" stack_no_restarts 0
 expect fail "crmd restart check refuses a restarted container" stack_no_restarts 1

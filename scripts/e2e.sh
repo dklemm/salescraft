@@ -92,7 +92,12 @@ export E2E_OWNER_PASSWORD
 export E2E_GREP=${E2E_GREP:-}
 export CI=${CI:-}
 status=0
-docker run --name "$runner" --network "$(stack_network)" --init --shm-size=1g \
+# IPv6 off in the runner: the stack's network is IPv4 only, but a new container's eth0 still gets an IPv6
+# link-local address that is tentative until duplicate address detection ends, a second or two after
+# start. Its change then is a network change to Chromium, which fails every request in flight with
+# net::ERR_NETWORK_CHANGED: the first page load (the owner's setup) failed so whenever it was loading
+# at that moment. Without IPv6 the runner's addresses never change during the run.
+docker run --name "$runner" --network "$(stack_network)" --sysctl net.ipv6.conf.all.disable_ipv6=1 --init --shm-size=1g \
 	-e E2E_BASE_URL -e E2E_MAILPIT_URL -e E2E_OWNER_EMAIL -e E2E_OWNER_LINK -e E2E_OWNER_PASSWORD -e E2E_GREP -e CI \
 	"$runner_image" "$@" || status=$?
 
@@ -117,6 +122,9 @@ if ! stack_server_errors "$stack_work/crmd.log" "$results/server-errors-expected
 fi
 restarts=$(stack_crmd_restarts)
 stack_no_restarts "$restarts" >&2 || fail "crmd crashed during the run"
+# crmd's log is clean: a Playwright failure is the tests', so the run ends with their summary (the
+# failed and flaky tests above), not with crmd's declared error lines.
+stack_log_checked
 
 [[ $status -eq 0 ]] || fail "Playwright failed (exit $status)"
 echo "e2e: passed"

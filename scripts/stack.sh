@@ -23,6 +23,9 @@ stack_edge=""
 stack_work=""
 stack_keep=""
 stack_started=""
+# Set by a suite once crmd's whole log was checked and found clean (stack_log_checked): a failure after
+# that is not crmd's, and its own cause is what the suite's output must end with.
+stack_log_clean=""
 
 # fail <reason>: stops the suite with its reason; the suite's EXIT trap cleans up.
 fail() {
@@ -80,11 +83,13 @@ EOF
 # stack_network: the run's own Compose network, which every service joins.
 stack_network() { echo "${stack_project}_default"; }
 
-# stack_cleanup: on failure prints crmd's last log lines; then removes the stack, its edge network and
-# the scratch directory, unless the run keeps the stack. Returns the status it was called with.
+# stack_cleanup: on failure prints crmd's last log lines, unless the suite found crmd's log clean
+# (stack_log_checked: the failure is elsewhere, and those lines would only bury its cause, e.g. the
+# Playwright tests that failed, under crmd's declared error lines); then removes the stack, its edge
+# network and the scratch directory, unless the run keeps the stack. Returns the status it was called with.
 stack_cleanup() {
 	local code=${1:-$?}
-	if [[ $code -ne 0 && -n $stack_started ]]; then
+	if [[ $code -ne 0 && -n $stack_started && -z $stack_log_clean ]]; then
 		echo "$stack_suite: crmd's last log lines:" >&2
 		compose logs --no-color --tail 40 crmd >&2 || true
 	fi
@@ -178,6 +183,10 @@ stack_create_workspace() {
 stack_crmd_log() {
 	compose logs --no-color --no-log-prefix crmd >"$1" || fail "compose logs crmd failed"
 }
+
+# stack_log_checked: records that crmd's log was checked (stack_server_errors, stack_no_restarts) and
+# found clean, so a later failure's cleanup does not print crmd's last log lines.
+stack_log_checked() { stack_log_clean=1; }
 
 # stack_crmd_restarts: how often Docker restarted crmd's container (its RestartCount). crmd runs with
 # restart: unless-stopped (deploy/compose.yml), so a crash mid-run would otherwise go unnoticed.
