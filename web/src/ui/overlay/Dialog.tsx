@@ -1,5 +1,5 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import type { ReactElement, ReactNode } from 'react';
+import { useRef, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { IconButton } from '../base';
@@ -37,7 +37,8 @@ type SheetProps = PanelProps & { className: string | undefined; kind: 'dialog' |
 
 /**
  * A modal panel (Radix Dialog): the focus moves in, stays in (Tab wraps) and returns to what opened it;
- * Esc, the close button and a click outside close it; the page behind is inert and does not scroll.
+ * Esc, the close button and a click outside close it (without a trigger, the focus returns to what had
+ * it when the dialog opened); the page behind is inert and does not scroll.
  */
 function Sheet({
   open,
@@ -52,6 +53,9 @@ function Sheet({
   kind,
 }: SheetProps) {
   const { t } = useTranslation('common');
+  // Radix gives the focus back only to its own trigger. A dialog opened some other way (held `open`, from
+  // a menu or the command palette) gives it back to what had it when it opened, if that is still there.
+  const opener = useRef<HTMLElement | null>(null);
   return (
     <DialogPrimitive.Root
       {...(open !== undefined && { open })}
@@ -65,6 +69,17 @@ function Sheet({
           className={cx(styles['panel'], styles[kind], className)}
           // Modal (WAI-ARIA dialog pattern); Radix also hides the rest of the page from screen readers.
           aria-modal="true"
+          onOpenAutoFocus={() => {
+            opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          }}
+          onCloseAutoFocus={(event) => {
+            const back = opener.current;
+            opener.current = null;
+            if (!trigger && back?.isConnected) {
+              event.preventDefault();
+              back.focus();
+            }
+          }}
           // Without a description nothing describes the dialog (Radix's documented opt-out).
           {...(description === undefined && { 'aria-describedby': undefined })}
         >

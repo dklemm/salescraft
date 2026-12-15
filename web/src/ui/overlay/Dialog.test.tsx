@@ -30,7 +30,36 @@ function Invite({ description }: { description?: string }) {
   );
 }
 
+function HeldOpen() {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button
+        onClick={() => {
+          setOpen(true);
+        }}
+      >
+        Open from elsewhere
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen} title="Held open">
+        <input aria-label="Name" />
+      </Dialog>
+    </>
+  );
+}
+
 describe('Dialog', () => {
+  it('gives the focus back to what opened it when it has no trigger', async () => {
+    const user = userEvent.setup();
+    renderUi(<HeldOpen />);
+    const opener = screen.getByRole('button', { name: 'Open from elsewhere' });
+    await user.click(opener);
+    expect(screen.getByRole('dialog', { name: 'Held open' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(opener).toHaveFocus();
+  });
+
   it('opens from its trigger, named by its title and described by its description', async () => {
     const user = userEvent.setup();
     renderUi(<Invite description="They get an email with a link." />);
