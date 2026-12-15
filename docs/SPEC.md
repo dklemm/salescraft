@@ -1375,21 +1375,19 @@ Modelled on Pipedrive:
   docs/assumptions/design-system.md#a1) with the workspace's name, the business-line switcher
   ("All lines" and the lines the reader may see, R-2.6; the choice lasts while the page is open,
   assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a47), a "Search or jump to…" button showing the palette's keys
-  (R-5.1.5), the navigation with icons (Home, Deals, People, Organisations, Members, Settings; the
+  (R-5.1.5), the navigation with icons (Today, Deals, People, Organisations, Members, Settings; the
   list is `web/src/features/shell/nav.ts`; an entry shows only once the app has its page (R-5.1.7), and
   Settings only to owners and admins (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a115); a page is current on its own
-  path and the paths below it, Home only on `/`) and, at its foot, the user menu (their name and email, the language, the theme, sign out).
+  path and the paths below it, Today only on `/`) and, at its foot, the user menu (their name and email, the language, the theme, sign out).
   Below 48 rem the sidebar gives way to a slim top bar with the workspace's name and a menu button
   that opens the same sidebar as a drawer, closed again when a page is chosen or the palette opened.
   The page sits beside the sidebar; a failed language change or sign-out is said above it, whether the
-  menu or the palette started it. The toasts and the command palette belong to the shell. Home is a
-  getting-started page until the CRM's own views come (assumed 2026-12-14, not confirmed;
-  docs/assumptions/design-system.md#a7): a welcome, then the first steps: for owners and admins
-  "Invite your team", done once someone besides the reader is a member or invited, leading to the
-  members page (assumed 2026-12-15, not confirmed; see docs/assumptions/design-system.md#a46); an expired
-  invitation does not count as invited (assumed 2026-12-15, not confirmed; see
-  docs/assumptions/design-system.md#a52); for
-  everyone, the palette's keys with buttons that open it and the shortcut list. A path the app does
+  menu or the palette started it. The toasts, the command palette with its search results and quick add
+  (R-5.1.16) belong to the shell, which stays as the pages change (a page that fails to render shows
+  the general error inside it, and the next page starts afresh; a shell that fails shows the general
+  error alone, and the shell renders again once the path changes), so a toast shown as a page changes and
+  the chosen line outlast the change. The home page (`/`) is Today (R-5.1.15), which took the place of the
+  getting-started page (docs/assumptions/design-system.md#a7) and keeps its first steps. A path the app does
   not have shows "Page not found" with a link home.
 - **R-5.1.3** The members page (`/members`): everyone sees the members with their role and business
   lines. Owners and admins also invite (email, role, and for members all lines, including later ones,
@@ -1433,14 +1431,16 @@ Modelled on Pipedrive:
   (§4.2) from anywhere, as does the sidebar's search button; `?` lists every shortcut (assumed
   2026-12-14, not confirmed; docs/assumptions/design-system.md#a5). The shell's commands: "Go to"
   each page of the navigation the reader is shown (R-5.1.2), with `g` then the page's letter as its
-  shortcut (`g h` Home, `g d` Deals, `g p` People, `g o` Organisations, `g m` Members, `g s` Settings;
+  shortcut (`g h` Today, the home page, keeping the letter it had as Home (assumed 2026-12-15, not
+  confirmed; docs/assumptions/crm-core.md#a145), `g d` Deals, `g p` People, `g o` Organisations, `g m` Members, `g s` Settings;
   the letters are the same in every language); show all business lines or switch to one of
   the lines the reader may see; use the system's, the light or the dark theme (R-5.1.4); change the
-  language to any of the 12 (saved as their setting, as in the user menu, R-5.2.1); sign out. Screens
-  add their own commands while they are shown.
+  language to any of the 12 (saved as their setting, as in the user menu, R-5.2.1); sign out. The
+  shell also holds search and quick add (R-5.1.16). Screens add their own commands while they are
+  shown.
 - **R-5.1.7** Routes: a page's path may name parameters (`/deals/:id`), matched segment by segment and
-  decoded; a literal segment beats a parameter, and a trailing slash is ignored. The app's own pages are
-  `/` and `/members`; every feature with pages lists them in `web/src/features/<feature>/routes.tsx`,
+  decoded; a literal segment beats a parameter, and a trailing slash is ignored. The app's own page is
+  `/members`; every feature with pages (Today's `/` among them) lists them in `web/src/features/<feature>/routes.tsx`,
   which the app gathers by itself, so a screen adds its pages without touching `web/src/app/` (see
   docs/decisions/2026-12-15-web-routes-path-parameters-in-the-small-router-feature-route.md). A page's state worth keeping in its address (a chosen line or tab) is in
   the query string, replacing the history entry rather than adding one. Any other path is "Page not
@@ -1584,6 +1584,43 @@ Modelled on Pipedrive:
   - A won or lost deal says when and, if lost, why, with the comment; a deleted one says so with Restore
     and changes nothing else. The composer and timeline are those of R-5.1.11.
   - Each change sends the version read (`If-Match`).
+
+- **R-5.1.15** Today (`/`, `web/src/features/today/`), the home page: "Welcome, <name>" with "New
+  activity" (R-5.1.16), then the reader's day from `GET /v1/today` (R-3.7.8) in their time zone and for
+  the line the switcher shows (all their lines under "All lines"), in four lists, each with how many
+  it holds or a sentence saying it is empty: their overdue activities, those due later today, their open
+  deals without a next activity and their rotting deals. An activity shows its type, when it is due
+  and its subject, which leads to its deal, else its person, else its organisation; ticking it opens
+  "Schedule the next one?" as on a timeline (R-5.1.11). A deal shows its title (leading to its page), its
+  organisation, its value and its flags (R-5.1.13).
+  - While the reader can see no pipeline, no person or no deal, a first-run checklist ("Getting
+    started") comes first (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a147): "Create a business line and its
+    pipeline" (owners and admins: a link to the business-line settings, R-5.1.8; members: told that
+    an owner or admin sets them up), "Add a person" (opens "New person", R-5.1.16), "Add a deal" (opens
+    "New deal"; offered only once there is a pipeline, and saying so until then), then, as on the
+    earlier getting-started page, "Invite your team" for owners and admins (done once someone besides
+    the reader is a member or holds an invitation that has not expired; docs/assumptions/design-system.md#a46,
+    #a52) and for everyone the palette's keys with buttons that open it and the shortcut list. A step
+    done is marked "Done"; the checklist goes once a pipeline, a person and a deal are there.
+- **R-5.1.16** Search and quick add (`web/src/features/search/`), in the command palette (R-5.1.5):
+  - As one types in the palette, the people, organisations and deals `GET /v1/search` finds (R-3.3.9),
+    asked once typing pauses for 150 ms with what is typed (without the spaces around it, control
+    characters turned into spaces, at most 100 characters), join its commands under "People",
+    "Organizations" and "Deals"; a closed deal says how it ended ("Acme pilot (Won)"). Each result is
+    found by the palette whatever its own matching makes of the text, so a near spelling the server
+    finds shows (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a149); the earlier answer, kept while the next is on its
+    way, shows only what the palette's own matching finds in it, so it never stands for text it was not
+    asked for. Enter or a click opens the record's page. An empty
+    field shows no results, also when the palette opens again.
+  - Quick add: "New deal", "New person", "New organization" and "New activity" under "Create", also on
+    `c` then `d`, `p`, `o` or `a` (the same letters in every language), and from Today. "New person" and
+    "New organization" are the lists' own dialogs (R-5.1.10). "New deal" is the board's (R-5.1.13) for a
+    pipeline of the line the switcher shows (any line's under "All lines"): with one such pipeline it
+    opens at once, with several the reader first chooses one ("<pipeline> (<line>)"), with none it says
+    a deal needs a pipeline, linking owners and admins to the business-line settings and telling
+    members to ask one (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a150). "New activity" takes the composer's fields
+    (R-5.1.11) and a person, an organisation or both, at least one (R-3.7.2); an activity of a deal is
+    added on the deal's page (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a151).
 
 ### 5.2 Languages and formats
 

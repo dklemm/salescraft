@@ -23,7 +23,7 @@
   "search": "Sök eller gå till…",
   "nav": {
     "label": "Huvudmeny",
-    "home": "Start",
+    "today": "I dag",
     "members": "Medlemmar",
     "deals": "Affärer",
     "people": "Personer",
@@ -42,25 +42,6 @@
     },
     "language": "Byt språk till {language}",
     "account": "Konto"
-  },
-  "home": {
-    "title": "Välkommen, {name}",
-    "description": "Några första steg för att komma igång med {workspace}.",
-    "gettingStarted": "Kom igång",
-    "done": "Klart",
-    "invite": {
-      "title": "Bjud in ditt team",
-      "text": "Lägg till de personer du jobbar med och välj vilka affärsområden var och en ser.",
-      "done": "Någon mer än du har gått med eller fått en inbjudan.",
-      "action": "Bjud in personer",
-      "more": "Visa medlemmar"
-    },
-    "palette": {
-      "title": "Ta dig fram med tangentbordet",
-      "text": "Tryck på de här tangenterna var som helst för att söka eller gå till en sida:",
-      "action": "Öppna sökningen",
-      "shortcuts": "Alla kortkommandon"
-    }
   },
   "notFound": {
     "title": "Sidan hittades inte",

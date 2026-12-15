@@ -1,0 +1,38 @@
+{
+  "palette": {
+    "people": "Contacts",
+    "organisations": "Organisations",
+    "deals": "Affaires",
+    "closedDeal": "{title} ({status})"
+  },
+  "quickAdd": {
+    "heading": "Créer",
+    "keyword": "nouveau ajouter créer",
+    "deal": "Nouvelle affaire",
+    "person": "Nouveau contact",
+    "organisation": "Nouvelle organisation",
+    "activity": "Nouvelle activité",
+    "close": "Fermer",
+    "pipeline": {
+      "noneTitle": "Aucun pipeline pour l’instant",
+      "noneAdmin": "Une affaire se place dans un pipeline. Créez d’abord un pôle d’activité et son pipeline.",
+      "noneMember": "Une affaire se place dans un pipeline, et vous n’en avez encore aucun. Demandez à un propriétaire ou à un administrateur d’en créer un.",
+      "setUp": "Créer un pôle d’activité",
+      "title": "Nouvelle affaire",
+      "description": "Choisissez le pipeline où placer l’affaire.",
+      "label": "Pipeline",
+      "submit": "Continuer",
+      "option": "{pipeline} ({line})"
+    },
+    "activityDialog": {
+      "title": "Nouvelle activité",
+      "about": "Concerne",
+      "person": "Contact",
+      "organisation": "Organisation",
+      "aboutHint": "Associez-la à un contact, à une organisation ou aux deux.",
+      "aboutMissing": "Choisissez un contact ou une organisation.",
+      "submit": "Ajouter l’activité",
+      "done": "Activité ajoutée : {subject}"
+    }
+  }
+}

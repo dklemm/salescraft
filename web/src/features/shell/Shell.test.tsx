@@ -61,9 +61,10 @@ describe('Shell', () => {
     const links = within(nav).getAllByRole('link');
     // R-5.1.2 (crm-core/09): the pages with a route, Settings for owners and admins. People and
     // Organisations come from features/contacts/routes.tsx (crm-core/10), Deals from
-    // features/deals/routes.tsx (crm-core/11).
+    // features/deals/routes.tsx (crm-core/11). Today, the home page, from features/today/routes.tsx
+    // (crm-core/12, R-5.1.15), named Today.
     expect(links.map((l) => l.textContent)).toEqual([
-      'Home',
+      'Today',
       'Deals',
       'People',
       'Organizations',
@@ -79,7 +80,7 @@ describe('Shell', () => {
       '/settings',
     ]);
     expect(within(nav).getByRole('link', { name: 'Members' })).toHaveAttribute('aria-current', 'page');
-    expect(within(nav).getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current');
+    expect(within(nav).getByRole('link', { name: 'Today' })).not.toHaveAttribute('aria-current');
     expect(within(side).getByRole('button', { name: /, account menu$/ })).toHaveTextContent('Olive Owner');
     expect(screen.getByRole('main')).toHaveTextContent('The page');
   });
@@ -204,7 +205,7 @@ describe('Shell', () => {
         .getAllByRole('option')
         .map((o) => o.textContent);
     expect(group('Pages')).toEqual([
-      'Go to HomeGthenH',
+      'Go to TodayGthenH',
       'Go to DealsGthenD',
       'Go to PeopleGthenP',
       'Go to OrganizationsGthenO',
@@ -286,7 +287,7 @@ describe('Shell', () => {
     expect(window.location.pathname).toBe('/');
     await user.keyboard('?');
     const overview = await screen.findByRole('dialog', { name: 'Keyboard shortcuts' });
-    expect(overview).toHaveTextContent('Go to HomeGthenH');
+    expect(overview).toHaveTextContent('Go to TodayGthenH');
     expect(overview).toHaveTextContent('Go to MembersGthenM');
   });
 
@@ -314,7 +315,7 @@ describe('NotFound', () => {
 });
 
 describe('nav', () => {
-  it('marks a page current on its own path and the paths below it, Home only on its own', () => {
+  it('marks a page current on its own path and the paths below it, Today only on its own', () => {
     expect(isCurrent('/', '/')).toBe(true);
     expect(isCurrent('/', '/members')).toBe(false);
     expect(isCurrent('/members', '/members')).toBe(true);
@@ -353,7 +354,7 @@ describe('nav', () => {
       within(nav)
         .getAllByRole('link')
         .map((l) => l.textContent),
-    ).toEqual(['Home', 'Deals', 'People', 'Organizations', 'Members']);
+    ).toEqual(['Today', 'Deals', 'People', 'Organizations', 'Members']);
     const user = userEvent.setup();
     await user.keyboard('gs');
     expect(window.location.pathname).toBe('/');

@@ -73,7 +73,8 @@ export function RelationshipBadges({
   lines,
 }: {
   relationships: readonly Relationship[];
-  lines: readonly Schemas['BusinessLine'][];
+  /** The lines the reader can see; undefined while they load. */
+  lines: readonly Schemas['BusinessLine'][] | undefined;
 }) {
   const { t } = useTranslation('shell');
   const labels = useContactLabels();
@@ -81,8 +82,13 @@ export function RelationshipBadges({
   return (
     <span className={styles['badges']}>
       {relationships.map((r) => {
-        const line = lines.find((l) => l.id === r.businessLineId);
-        const text = t('contacts.lineStatus', { line: line?.name ?? '…', status: labels.status(r.status) });
+        const line = lines?.find((l) => l.id === r.businessLineId);
+        // A line the reader cannot see is named as LineName names it (R-5.1.9), not left blank; while
+        // the lines load, a neutral placeholder: not yet known is not "not available".
+        const text = t('contacts.lineStatus', {
+          line: line?.name ?? (lines === undefined ? '…' : t('common:records.unknownRecord')),
+          status: labels.status(r.status),
+        });
         if (r.status === 'do_not_contact') {
           return (
             <Badge key={r.id} tone="danger">
@@ -138,7 +144,6 @@ export function ContactList({ kind, me }: { kind: ContactKind; me: Me }) {
     const m = members.data?.find((x) => x.userId === id);
     return m === undefined ? '' : displayName(m);
   };
-  const known = allLines.data ?? [];
   const nameCell = (r: Row) => (
     <span className={styles['name']}>
       <Avatar name={r.name} size="sm" decorative />
@@ -177,7 +182,7 @@ export function ContactList({ kind, me }: { kind: ContactKind; me: Me }) {
     {
       key: 'lines',
       header: t('contacts.columns.lines'),
-      cell: (r) => <RelationshipBadges relationships={r.relationships} lines={known} />,
+      cell: (r) => <RelationshipBadges relationships={r.relationships} lines={allLines.data} />,
     },
     { key: 'owner', header: t('contacts.columns.owner'), cell: (r) => ownerName(r.ownerId) },
     {

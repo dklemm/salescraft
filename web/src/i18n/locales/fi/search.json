@@ -1,0 +1,38 @@
+{
+  "palette": {
+    "people": "Henkilöt",
+    "organisations": "Organisaatiot",
+    "deals": "Kaupat",
+    "closedDeal": "{title} ({status})"
+  },
+  "quickAdd": {
+    "heading": "Luo",
+    "keyword": "uusi lisää luo",
+    "deal": "Uusi kauppa",
+    "person": "Uusi henkilö",
+    "organisation": "Uusi organisaatio",
+    "activity": "Uusi aktiviteetti",
+    "close": "Sulje",
+    "pipeline": {
+      "noneTitle": "Ei vielä myyntiputkea",
+      "noneAdmin": "Kauppa on aina myyntiputkessa. Luo ensin liiketoiminta-alue ja sen myyntiputki.",
+      "noneMember": "Kauppa on aina myyntiputkessa, eikä sinulla ole vielä yhtään. Pyydä omistajaa tai ylläpitäjää luomaan sellainen.",
+      "setUp": "Luo liiketoiminta-alue",
+      "title": "Uusi kauppa",
+      "description": "Valitse myyntiputki, johon kauppa lisätään.",
+      "label": "Myyntiputki",
+      "submit": "Jatka",
+      "option": "{pipeline} ({line})"
+    },
+    "activityDialog": {
+      "title": "Uusi aktiviteetti",
+      "about": "Liittyy",
+      "person": "Henkilö",
+      "organisation": "Organisaatio",
+      "aboutHint": "Liitä se henkilöön, organisaatioon tai molempiin.",
+      "aboutMissing": "Valitse henkilö tai organisaatio.",
+      "submit": "Lisää aktiviteetti",
+      "done": "Aktiviteetti lisätty: {subject}"
+    }
+  }
+}

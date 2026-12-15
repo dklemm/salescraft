@@ -28,8 +28,9 @@ import { NOTE_MAX } from './Composer';
 import { Changes, Related, useEventSentence } from './events';
 import { useTypeName } from '../records/activityTypes';
 import { FormDialog } from '../records/dialogs';
-import { formatDue, useActorName, useTimelineErrors } from './labels';
+import { useActorName, useTimelineErrors } from './labels';
 import { Markdown } from './Markdown';
+import { MarkDone, OpenActivityMeta } from './OpenActivity';
 import styles from './Timeline.module.css';
 
 type Actor = Schemas['Actor'];
@@ -167,39 +168,21 @@ function PlannedActivity({
   onComplete: (a: Activity) => void;
   readOnly: boolean;
 }) {
-  const { t } = useTranslation('common');
-  const { locale } = useLocale();
-  const typeName = useTypeName();
   const members = useMembers();
   const assignee = members.data?.find((m) => m.userId === activity.assigneeId);
   return (
     <article className={styles['entry']} aria-label={activity.subject}>
-      <Checkbox
-        label={t('timeline.activity.markDone', { subject: activity.subject })}
-        className={styles['srLabel']}
-        checked={false}
+      <MarkDone
+        activity={activity}
+        onComplete={onComplete}
         disabled={readOnly}
-        onCheckedChange={(checked) => {
-          if (checked === true) onComplete(activity);
-        }}
+        className={styles['srLabel']}
       />
       <div className={styles['body']}>
         <p className={styles['title']}>{activity.subject}</p>
-        <p className={styles['meta']}>
-          {typeName(activity.type)} · {formatDue(locale, activity)}
-          {activity.due === 'overdue' ? (
-            <>
-              {' '}
-              <Badge tone="danger">{t('timeline.due.overdue')}</Badge>
-            </>
-          ) : activity.due === 'today' ? (
-            <>
-              {' '}
-              <Badge tone="warning">{t('timeline.due.today')}</Badge>
-            </>
-          ) : null}
+        <OpenActivityMeta activity={activity} className={styles['meta']}>
           {assignee === undefined ? null : <> · {displayName(assignee)}</>}
-        </p>
+        </OpenActivityMeta>
         {activity.body === '' ? null : <p className={styles['text']}>{activity.body}</p>}
       </div>
     </article>

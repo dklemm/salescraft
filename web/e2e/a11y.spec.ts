@@ -76,7 +76,7 @@ const screens: Screen[] = [
     owner: false,
     show: (p) => heading(p, '/accept-invite#token=a-token-from-an-email', 'Join the workspace'),
   },
-  { name: 'Home', owner: true, show: (p) => heading(p, '/', /^Welcome/) },
+  { name: 'Today', owner: true, show: (p) => heading(p, '/', /^Welcome/) },
   { name: 'Members', owner: true, show: members },
   {
     name: 'the invite dialog',

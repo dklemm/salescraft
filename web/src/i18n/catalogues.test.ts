@@ -90,6 +90,17 @@ const sameAsEnglish: Record<string, string> = {
   'sv/deals:people.person': 'the word is "Person" in this language too',
   'nb/deals:people.person': 'the word is "Person" in this language too',
   'da/deals:people.person': 'the word is "Person" in this language too',
+  'search:palette.closedDeal': 'placeholders and signs only',
+  'search:quickAdd.pipeline.option': 'placeholders and signs only',
+  'de-DE/search:quickAdd.pipeline.label': 'German says "Pipeline", as the settings do ("Neue Pipeline")',
+  'de-CH/search:quickAdd.pipeline.label': 'German says "Pipeline", as the settings do ("Neue Pipeline")',
+  'fr/search:quickAdd.pipeline.label': 'French says "pipeline", as the settings do ("Pipelines de vente")',
+  'it/search:quickAdd.pipeline.label': 'Italian says "pipeline", as the settings do ("Pipeline di vendita")',
+  'de-DE/search:quickAdd.activityDialog.person': 'the word is "Person" in this language too',
+  'de-CH/search:quickAdd.activityDialog.person': 'the word is "Person" in this language too',
+  'sv/search:quickAdd.activityDialog.person': 'the word is "Person" in this language too',
+  'nb/search:quickAdd.activityDialog.person': 'the word is "Person" in this language too',
+  'da/search:quickAdd.activityDialog.person': 'the word is "Person" in this language too',
 };
 
 describe('catalogues', () => {

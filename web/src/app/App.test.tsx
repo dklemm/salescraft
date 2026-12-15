@@ -10,6 +10,11 @@ function signedIn(who = me('owner')): FakeServer {
     'GET /v1/business-lines': json(200, { businessLines: [LINE_A, LINE_B] }),
     'GET /v1/members': json(200, { members: [] }),
     'GET /v1/invites': json(200, { invites: [] }),
+    // Today, the home page (R-5.1.15): an empty day in a workspace still being set up.
+    'GET /v1/today': json(200, { overdue: [], today: [], dealsWithoutNextActivity: [], rottingDeals: [] }),
+    'GET /v1/pipelines': json(200, { pipelines: [] }),
+    'GET /v1/people': json(200, { people: [] }),
+    'GET /v1/deals': json(200, { deals: [] }),
   });
 }
 
@@ -27,7 +32,7 @@ describe('App', () => {
   });
 
   // R-5.1.2 (rewritten by docs/proposals/design-system.md step 8): the shell is a left sidebar, no
-  // longer a top bar.
+  // longer a top bar. R-5.1.15 (crm-core step 12): Today is the home page, named Today in the navigation.
   it('shows the workspace shell to someone signed in', async () => {
     open('/', signedIn());
     expect(
@@ -35,8 +40,11 @@ describe('App', () => {
     ).toBeInTheDocument();
     const sidebar = screen.getByRole('complementary', { name: 'Workspace' });
     expect(within(sidebar).getByText('Acme')).toBeInTheDocument();
-    expect(within(sidebar).getByRole('link', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
-    expect(screen.getByRole('main')).toHaveTextContent('Getting started');
+    expect(within(sidebar).getByRole('link', { name: 'Today' })).toHaveAttribute('aria-current', 'page');
+    // The first-run checklist shows once the workspace is known to be empty.
+    expect(
+      await within(screen.getByRole('main')).findByRole('heading', { name: 'Getting started', level: 2 }),
+    ).toBeInTheDocument();
     expect(document.documentElement.lang).toBe('en-US');
   });
 
@@ -53,8 +61,8 @@ describe('App', () => {
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: /Search or jump to/ }));
     const palette = await screen.findByRole('dialog', { name: 'Search or jump to' });
-    await user.type(within(palette).getByRole('combobox'), 'go to home');
-    await user.click(await within(palette).findByRole('option', { name: /^Go to Home/ }));
+    await user.type(within(palette).getByRole('combobox'), 'go to today');
+    await user.click(await within(palette).findByRole('option', { name: /^Go to Today/ }));
     expect(await screen.findByRole('heading', { name: 'Welcome, Olive Owner' })).toBeInTheDocument();
     expect(window.location.pathname).toBe('/');
   });
@@ -67,6 +75,80 @@ describe('App', () => {
     expect(window.location.pathname).toBe('/members');
     window.history.back();
     expect(await screen.findByRole('heading', { name: 'Welcome, Olive Owner' })).toBeInTheDocument();
+  });
+
+  // Regression (crm-core/12, found by web/e2e/crm-core/contacts.spec.ts): the error boundary that starts
+  // each page afresh was around the shell, so every page change built a new shell, dropping the chosen
+  // business line (R-5.1.2: it lasts while the app is open) and any toast a page had just shown.
+  it('keeps the chosen business line as the pages change', async () => {
+    open('/', signedIn());
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'All lines, business line' }));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Product X' }));
+    expect(await screen.findByRole('button', { name: 'Product X, business line' })).toBeInTheDocument();
+    await user.click(screen.getByRole('link', { name: 'Members' }));
+    expect(await screen.findByRole('heading', { name: 'Members', level: 1 })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Product X, business line' })).toBeInTheDocument();
+  });
+
+  // Review web#2 and web#3: a page that fails keeps the shell around its error, adds no second main
+  // landmark, is reported once, and the next page renders again.
+  it('shows a failing page’s error inside the shell, and renders the next page', async () => {
+    // React logs the error it caught; that log is expected here.
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const s = signedIn();
+    s.on('POST /v1/client-errors', json(204));
+    // An answer of an unexpected shape: Today cannot render its lists.
+    s.on('GET /v1/today', json(200, {}));
+    open('/', s);
+    const main = await screen.findByRole('main');
+    expect(await within(main).findByRole('alert')).toHaveTextContent(
+      'Something went wrong. Please try again.',
+    );
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    const sidebar = screen.getByRole('complementary', { name: 'Workspace' });
+    await waitFor(() => {
+      expect(s.to('POST /v1/client-errors').map((r) => (r.body as { kind: string }).kind)).toEqual([
+        'render',
+      ]);
+    });
+    await userEvent.setup().click(within(sidebar).getByRole('link', { name: 'Members' }));
+    expect(await screen.findByRole('heading', { name: 'Members', level: 1 })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(logged).toHaveBeenCalled();
+  });
+
+  // Review web#1: the shell's own parts (the palette's results, the quick-add dialogs) fail outside the
+  // page's boundary; the app's boundary then shows the error, and going to another page renders it again.
+  it('renders the app again on the next page after the shell itself failed', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const s = signedIn();
+    s.on('POST /v1/client-errors', json(204));
+    // A search result of an unexpected shape: a person without a name breaks the palette.
+    s.on('GET /v1/search', json(200, { people: [{ id: 'p-1' }], organisations: [], deals: [] }));
+    open('/', s);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('link', { name: 'Members' }));
+    await screen.findByRole('heading', { name: 'Members', level: 1 });
+    await user.click(screen.getByRole('button', { name: /Search or jump to/ }));
+    const palette = await screen.findByRole('dialog', { name: 'Search or jump to' });
+    await user.type(within(palette).getByRole('combobox'), 'anna');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong. Please try again.');
+    expect(screen.queryByRole('complementary', { name: 'Workspace' })).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(s.to('POST /v1/client-errors').map((r) => (r.body as { kind: string }).kind)).toEqual([
+        'render',
+      ]);
+    });
+    act(() => {
+      window.history.back();
+    });
+    expect(
+      await screen.findByRole('heading', { name: 'Welcome, Olive Owner', level: 1 }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('complementary', { name: 'Workspace' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    expect(logged).toHaveBeenCalled();
   });
 
   it('has a page for paths it does not know', async () => {

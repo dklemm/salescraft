@@ -1,0 +1,31 @@
+/* The quick-add dialogs' own pieces. Tokens only. */
+
+.about {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  margin: 0 0 var(--space-1);
+  padding: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.hint,
+.problem {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+
+.hint {
+  color: var(--fg-muted);
+}
+
+.problem {
+  color: var(--danger);
+}

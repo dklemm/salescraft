@@ -1,0 +1,132 @@
+// The deals journeys on the real stack (docs/proposals/crm-core.md §5; docs/SPEC.md R-5.1.8, R-5.1.13,
+// R-5.1.14): create a business line with a consulting pipeline in the settings, add a deal on its board,
+// move it across the stages by mouse and by keyboard (each move a deal.move the server keeps), win it
+// on the "Won" drop zone and lose another with a reason; the board and a deal's page in the dark theme.
+import { newName, toast } from '../app';
+import { env } from '../env';
+import { expect, test } from '../fixtures';
+import { card, centre, column, dealOf, lineWithPipeline, newDeal, pipelineOf } from './crm';
+
+test('a line with a consulting pipeline, a deal added and moved by mouse and keyboard, then won', async ({
+  owner,
+  api,
+}) => {
+  // The line and its first pipeline, from the settings, in one dialog.
+  const lineName = newName('Consulting');
+  await owner.goto('/settings/lines');
+  await owner.getByRole('button', { name: 'New business line' }).first().click();
+  const create = owner.getByRole('dialog', { name: 'New business line' });
+  await create.getByLabel('Name', { exact: true }).fill(lineName);
+  await create.getByRole('radio', { name: 'Consulting', exact: true }).click();
+  await create.getByRole('button', { name: 'Create line' }).click();
+  await expect(toast(owner, `${lineName} created.`)).toBeVisible();
+
+  const { businessLines } = await api.get<{ businessLines: { id: string; name: string }[] }>(
+    '/v1/business-lines',
+  );
+  const line = businessLines.find((l) => l.name === lineName);
+  if (line === undefined) throw new Error(`${lineName} was not created`);
+  const pipeline = await pipelineOf(api, line.id);
+  expect(pipeline.stages.map((s) => s.name)).toEqual([
+    'Lead in',
+    'Discovery',
+    'Proposal sent',
+    'Negotiation',
+    'Contract sent',
+  ]);
+
+  // A deal from the board's "Add deal".
+  await owner.goto(`/deals?pipeline=${pipeline.id}`);
+  await expect(owner.getByRole('heading', { level: 1, name: 'Deals' })).toBeVisible();
+  const title = newName('Rollout');
+  await owner.getByRole('button', { name: 'Add deal' }).first().click();
+  const dialog = owner.getByRole('dialog', { name: `New deal in ${pipeline.name}` });
+  await dialog.getByLabel('Title', { exact: true }).fill(title);
+  await dialog.getByRole('button', { name: 'Add deal' }).click();
+  await expect(toast(owner, `“${title}” added`)).toBeVisible();
+  const deal = card(column(owner, 'Lead in'), title);
+  await expect(deal).toBeVisible();
+  const { deals } = await api.get<{ deals: { id: string; title: string }[] }>(
+    `/v1/deals?pipeline=${pipeline.id}`,
+  );
+  const dealId = deals.find((d) => d.title === title)?.id;
+  if (dealId === undefined) throw new Error(`${title} was not created`);
+  const stageOf = async () => {
+    const { stageId } = await dealOf(api, dealId);
+    return pipeline.stages.find((s) => s.id === stageId)?.name;
+  };
+
+  // By mouse: picked up, carried to the next column, dropped.
+  const from = await centre(deal);
+  const to = await centre(column(owner, 'Discovery'));
+  await owner.mouse.move(from.x, from.y);
+  await owner.mouse.down();
+  await owner.mouse.move(from.x + 12, from.y + 12, { steps: 4 });
+  await owner.mouse.move(to.x, to.y, { steps: 12 });
+  await owner.mouse.up();
+  await expect(card(column(owner, 'Discovery'), title)).toBeVisible();
+  await expect.poll(stageOf).toBe('Discovery');
+
+  // By keyboard: Space picks it up, the arrow carries it one column on, Space drops it.
+  await card(column(owner, 'Discovery'), title).focus();
+  await owner.keyboard.press('Space');
+  await owner.keyboard.press('ArrowRight');
+  await owner.keyboard.press('Space');
+  await expect(card(column(owner, 'Proposal sent'), title)).toBeVisible();
+  await expect.poll(stageOf).toBe('Proposal sent');
+
+  // Won: dragged onto the "Won" zone that appears while a card is carried.
+  const moving = card(column(owner, 'Proposal sent'), title);
+  const start = await centre(moving);
+  await owner.mouse.move(start.x, start.y);
+  await owner.mouse.down();
+  await owner.mouse.move(start.x + 12, start.y + 12, { steps: 4 });
+  const zone = owner.getByText('Won', { exact: true });
+  await expect(zone).toBeVisible();
+  const won = await centre(zone);
+  await owner.mouse.move(won.x, won.y, { steps: 12 });
+  await owner.mouse.up();
+  await expect(toast(owner, `“${title}” marked as won`)).toBeVisible();
+  await expect(card(owner, title)).toHaveCount(0);
+  // What the server kept: won, not lost (the toast and the card leaving are the client's own doing).
+  await expect.poll(async () => (await dealOf(api, dealId)).status).toBe('won');
+});
+
+test('a deal is lost with a reason from its card menu', async ({ owner, api }) => {
+  const { pipeline } = await lineWithPipeline(api, 'Lost');
+  const { id, title } = await newDeal(api, pipeline, 'Slipping');
+  await owner.goto(`/deals?pipeline=${pipeline.id}`);
+  await owner.getByRole('button', { name: `Actions for ${title}` }).click();
+  await owner.getByRole('menuitem', { name: 'Lost' }).click();
+  const dialog = owner.getByRole('dialog', { name: `Mark “${title}” as lost` });
+  await dialog.getByRole('combobox', { name: 'Lost reason' }).click();
+  await owner.getByRole('option', { name: 'Price' }).click();
+  await dialog.getByLabel('Comment').fill('Went with a cheaper offer');
+  await dialog.getByRole('button', { name: 'Mark as lost' }).click();
+  await expect(toast(owner, `“${title}” marked as lost`)).toBeVisible();
+  await expect(card(owner, title)).toHaveCount(0);
+  // What the server kept: lost, with the reason chosen and the comment.
+  const { lostReasons } = await api.get<{ lostReasons: { id: string; label: string }[] }>('/v1/lost-reasons');
+  const price = lostReasons.find((r) => r.label === 'Price');
+  if (price === undefined) throw new Error('the workspace has no lost reason "Price"');
+  await expect
+    .poll(async () => {
+      const { status, lostReasonId, lostComment } = await dealOf(api, id);
+      return { status, lostReasonId, lostComment };
+    })
+    .toEqual({ status: 'lost', lostReasonId: price.id, lostComment: 'Went with a cheaper offer' });
+});
+
+test('the board and a deal page in the dark theme', async ({ owner, api, theme, axe }) => {
+  const { pipeline } = await lineWithPipeline(api, 'Dark');
+  const { id, title } = await newDeal(api, pipeline, 'Night');
+  await theme('dark');
+  await owner.goto(`/deals?pipeline=${pipeline.id}`);
+  await expect(owner.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(card(column(owner, pipeline.stages[0]?.name ?? ''), title)).toBeVisible();
+  await axe();
+  await card(owner, title).click();
+  await expect(owner).toHaveURL(`${env.baseURL}/deals/${id}`);
+  await expect(owner.getByRole('heading', { level: 1, name: title })).toBeVisible();
+  await axe();
+});

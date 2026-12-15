@@ -1,0 +1,58 @@
+{
+  "title": "Welkom, {name}",
+  "description": "Je dag in {workspace}: wat te laat is, wat vandaag moet en welke verkoopkansen een volgende stap nodig hebben.",
+  "newActivity": "Nieuwe activiteit",
+  "overdue": {
+    "title": "Te laat",
+    "empty": "Er is niets te laat."
+  },
+  "due": {
+    "title": "Vandaag",
+    "empty": "Vandaag staat er verder niets meer gepland."
+  },
+  "noNext": {
+    "title": "Verkoopkansen zonder volgende activiteit",
+    "empty": "Voor elke open verkoopkans van jou staat een volgende activiteit gepland."
+  },
+  "rotting": {
+    "title": "Stilliggende verkoopkansen",
+    "empty": "Geen van je open verkoopkansen ligt stil."
+  },
+  "firstRun": {
+    "title": "Aan de slag",
+    "done": "Klaar",
+    "line": {
+      "title": "Maak een bedrijfsonderdeel met een verkooptrechter",
+      "text": "Een bedrijfsonderdeel houdt één manier van verkopen apart; de verkooptrechter bevat de fasen die de verkoopkansen doorlopen.",
+      "member": "Bedrijfsonderdelen en hun verkooptrechters worden ingericht door een eigenaar of beheerder van de werkruimte.",
+      "done": "Er staat een verkooptrechter klaar voor je verkoopkansen.",
+      "action": "Bedrijfsonderdeel maken"
+    },
+    "person": {
+      "title": "Voeg een persoon toe",
+      "text": "Iemand met wie je samenwerkt of aan wie je verkoopt.",
+      "done": "De eerste personen staan in het CRM.",
+      "action": "Persoon toevoegen"
+    },
+    "deal": {
+      "title": "Voeg een verkoopkans toe",
+      "text": "Zet een verkoopkans in een verkooptrechter en breng hem van fase naar fase.",
+      "needsPipeline": "Een verkoopkans hoort in een verkooptrechter, dus eerst is er een bedrijfsonderdeel met verkooptrechter nodig.",
+      "done": "Je eerste verkoopkans staat in een verkooptrechter.",
+      "action": "Verkoopkans toevoegen"
+    },
+    "invite": {
+      "title": "Nodig je team uit",
+      "text": "Voeg de mensen toe met wie je werkt en kies welke bedrijfsonderdelen ieder van hen ziet.",
+      "done": "Er is al iemand anders bij of uitgenodigd.",
+      "action": "Mensen uitnodigen",
+      "more": "Leden bekijken"
+    },
+    "palette": {
+      "title": "Snel op weg met het toetsenbord",
+      "text": "Druk overal op deze toetsen om te zoeken of een pagina te openen:",
+      "action": "Zoeken openen",
+      "shortcuts": "Alle sneltoetsen"
+    }
+  }
+}

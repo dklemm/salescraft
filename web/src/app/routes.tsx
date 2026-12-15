@@ -1,14 +1,11 @@
-// The pages of the signed-in app. The shell's own (home, members) are here; every other feature
+// The pages of the signed-in app. The shell's own (members) is here; every other feature, Today at `/`
+// among them,
 // declares its pages in `features/<feature>/routes.tsx` (an exported `routes` list), gathered at build
 // time, so a later screen adds its pages inside its own folder (docs/SPEC.md R-5.1.7).
 import { Members } from '../features/members/Members';
-import { Home } from '../features/shell/Home';
 import { resolve, routeShape, type RouteDef } from './router';
 
-const core: readonly RouteDef[] = [
-  { path: '/', page: ({ me }) => <Home me={me} /> },
-  { path: '/members', page: ({ me }) => <Members me={me} /> },
-];
+const core: readonly RouteDef[] = [{ path: '/members', page: ({ me }) => <Members me={me} /> }];
 
 /** The routes of every `features/<feature>/routes.tsx`, in the order of their folders. */
 export function featureRoutes(modules: Record<string, { routes?: readonly RouteDef[] }>): RouteDef[] {

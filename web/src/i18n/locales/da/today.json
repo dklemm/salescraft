@@ -1,0 +1,58 @@
+{
+  "title": "Velkommen, {name}",
+  "description": "Din dag i {workspace}: hvad der er forfaldent, hvad der skal gøres i dag, og hvilke salgsmuligheder der mangler et næste skridt.",
+  "newActivity": "Ny aktivitet",
+  "overdue": {
+    "title": "Forfaldent",
+    "empty": "Intet er forfaldent."
+  },
+  "due": {
+    "title": "Forfalder i dag",
+    "empty": "Der er ikke mere at gøre i dag."
+  },
+  "noNext": {
+    "title": "Salgsmuligheder uden næste aktivitet",
+    "empty": "Alle dine åbne salgsmuligheder har en planlagt næste aktivitet."
+  },
+  "rotting": {
+    "title": "Salgsmuligheder, der står stille",
+    "empty": "Ingen af dine åbne salgsmuligheder står stille."
+  },
+  "firstRun": {
+    "title": "Kom i gang",
+    "done": "Færdig",
+    "line": {
+      "title": "Opret et forretningsområde med et salgsforløb",
+      "text": "Et forretningsområde holder én måde at sælge på adskilt fra de andre, og salgsforløbet rummer de faser, salgsmulighederne går igennem.",
+      "member": "Forretningsområder og deres salgsforløb sættes op af en ejer eller administrator af arbejdsområdet.",
+      "done": "Et salgsforløb er klar til dine salgsmuligheder.",
+      "action": "Opret forretningsområde"
+    },
+    "person": {
+      "title": "Tilføj en person",
+      "text": "En, du arbejder sammen med eller sælger til.",
+      "done": "De første personer er i CRM’et.",
+      "action": "Tilføj person"
+    },
+    "deal": {
+      "title": "Tilføj en salgsmulighed",
+      "text": "Læg en salgsmulighed i et salgsforløb, og flyt den fra fase til fase.",
+      "needsPipeline": "En salgsmulighed ligger altid i et salgsforløb, så først skal der være et forretningsområde med et salgsforløb.",
+      "done": "Din første salgsmulighed ligger i et salgsforløb.",
+      "action": "Tilføj salgsmulighed"
+    },
+    "invite": {
+      "title": "Inviter dit team",
+      "text": "Tilføj dem, du arbejder sammen med, og vælg, hvilke forretningsområder hver af dem kan se.",
+      "done": "En anden end dig er allerede med eller inviteret.",
+      "action": "Inviter personer",
+      "more": "Se medlemmer"
+    },
+    "palette": {
+      "title": "Kom rundt med tastaturet",
+      "text": "Tryk på disse taster hvor som helst for at søge eller gå til en side:",
+      "action": "Åbn søgningen",
+      "shortcuts": "Alle tastaturgenveje"
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "palette": {
+    "people": "People",
+    "organisations": "Organizations",
+    "deals": "Deals",
+    "closedDeal": "{title} ({status})"
+  },
+  "quickAdd": {
+    "heading": "Create",
+    "keyword": "add new",
+    "deal": "New deal",
+    "person": "New person",
+    "organisation": "New organization",
+    "activity": "New activity",
+    "close": "Close",
+    "pipeline": {
+      "noneTitle": "No pipeline yet",
+      "noneAdmin": "A deal goes into a pipeline. Create a business line with its pipeline first.",
+      "noneMember": "A deal goes into a pipeline, and there is none you can use yet. Ask an owner or admin to set one up.",
+      "setUp": "Create a business line",
+      "title": "New deal",
+      "description": "Choose the pipeline the deal goes into.",
+      "label": "Pipeline",
+      "submit": "Continue",
+      "option": "{pipeline} ({line})"
+    },
+    "activityDialog": {
+      "title": "New activity",
+      "about": "About",
+      "person": "Person",
+      "organisation": "Organization",
+      "aboutHint": "Link it to a person, an organization or both.",
+      "aboutMissing": "Choose a person or an organization.",
+      "submit": "Add activity",
+      "done": "Activity added: {subject}"
+    }
+  }
+}

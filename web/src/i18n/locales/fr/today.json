@@ -1,0 +1,58 @@
+{
+  "title": "Bienvenue, {name}",
+  "description": "Votre journée dans {workspace} : ce qui est en retard, ce qui est prévu aujourd’hui et les affaires qui attendent une prochaine étape.",
+  "newActivity": "Nouvelle activité",
+  "overdue": {
+    "title": "En retard",
+    "empty": "Rien n’est en retard."
+  },
+  "due": {
+    "title": "Prévu aujourd’hui",
+    "empty": "Plus rien n’est prévu aujourd’hui."
+  },
+  "noNext": {
+    "title": "Affaires sans prochaine activité",
+    "empty": "Chacune de vos affaires en cours a sa prochaine activité prévue."
+  },
+  "rotting": {
+    "title": "Affaires au point mort",
+    "empty": "Aucune de vos affaires en cours n’est au point mort."
+  },
+  "firstRun": {
+    "title": "Pour bien démarrer",
+    "done": "Terminé",
+    "line": {
+      "title": "Créer un pôle d’activité et son pipeline",
+      "text": "Un pôle d’activité isole une façon de vendre. Son pipeline réunit les étapes que franchissent ses affaires.",
+      "member": "Les pôles d’activité et leurs pipelines sont créés par un propriétaire ou un administrateur de l’espace de travail.",
+      "done": "Un pipeline attend vos affaires.",
+      "action": "Créer un pôle d’activité"
+    },
+    "person": {
+      "title": "Ajouter un contact",
+      "text": "Une personne avec qui vous travaillez ou à qui vous vendez.",
+      "done": "Vos premiers contacts sont dans le CRM.",
+      "action": "Ajouter un contact"
+    },
+    "deal": {
+      "title": "Ajouter une affaire",
+      "text": "Placez une affaire dans un pipeline et faites-la avancer d’étape en étape.",
+      "needsPipeline": "Une affaire se place dans un pipeline : commencez donc par un pôle d’activité et son pipeline.",
+      "done": "Votre première affaire est dans un pipeline.",
+      "action": "Ajouter une affaire"
+    },
+    "invite": {
+      "title": "Inviter votre équipe",
+      "text": "Ajoutez les personnes avec qui vous travaillez et choisissez les pôles d’activité que chacune peut voir.",
+      "done": "Quelqu’un d’autre que vous a déjà rejoint l’espace ou a été invité.",
+      "action": "Inviter des personnes",
+      "more": "Voir les membres"
+    },
+    "palette": {
+      "title": "Naviguer au clavier",
+      "text": "Où que vous soyez, ces touches vous permettent de rechercher ou d’ouvrir une page :",
+      "action": "Ouvrir la recherche",
+      "shortcuts": "Tous les raccourcis"
+    }
+  }
+}

@@ -23,7 +23,7 @@
   "search": "Buscar o ir a…",
   "nav": {
     "label": "Navegación principal",
-    "home": "Inicio",
+    "today": "Hoy",
     "members": "Miembros",
     "deals": "Tratos",
     "people": "Personas",
@@ -42,25 +42,6 @@
     },
     "language": "Cambiar el idioma a {language}",
     "account": "Cuenta"
-  },
-  "home": {
-    "title": "Te damos la bienvenida, {name}",
-    "description": "Unos primeros pasos para poner en marcha {workspace}.",
-    "gettingStarted": "Primeros pasos",
-    "done": "Hecho",
-    "invite": {
-      "title": "Invita a tu equipo",
-      "text": "Añade a las personas con las que trabajas y elige qué líneas de negocio ve cada una.",
-      "done": "Alguien más ya se ha unido o tiene una invitación.",
-      "action": "Invitar a personas",
-      "more": "Ver miembros"
-    },
-    "palette": {
-      "title": "Muévete con el teclado",
-      "text": "Pulsa estas teclas desde cualquier sitio para buscar o ir a una página:",
-      "action": "Abrir la búsqueda",
-      "shortcuts": "Todos los atajos"
-    }
   },
   "notFound": {
     "title": "Página no encontrada",

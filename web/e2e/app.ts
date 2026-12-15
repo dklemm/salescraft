@@ -117,3 +117,26 @@ export async function memberOf(
   if (member === undefined) throw new Error(`${email} is no member`);
   return member;
 }
+
+/**
+ * Answers the reads that decide what Today shows (docs/SPEC.md R-5.1.15) as a workspace that has no
+ * pipeline, person, deal or activity yet: the first-run checklist and four empty lists. The other tests
+ * add pipelines, people and deals to the same workspace while a test runs, so a test or a picture of
+ * Today's first run must not read the real ones. The day comes from GET /v1/today, the checklist from
+ * GET /v1/pipelines, /v1/people and /v1/deals.
+ */
+export async function emptyWorkspace(page: Page): Promise<void> {
+  const reads: Record<string, unknown> = {
+    '/v1/today': { overdue: [], today: [], dealsWithoutNextActivity: [], rottingDeals: [] },
+    '/v1/pipelines': { pipelines: [] },
+    '/v1/people': { people: [] },
+    '/v1/deals': { deals: [] },
+  };
+  await page.route(
+    (url) => url.pathname in reads,
+    (route) =>
+      route.request().method() === 'GET'
+        ? route.fulfill({ status: 200, json: reads[new URL(route.request().url()).pathname] })
+        : route.fallback(),
+  );
+}

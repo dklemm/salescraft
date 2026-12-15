@@ -48,7 +48,7 @@ test('g then a letter goes to a page, and ? lists the shortcuts', async ({ owner
   const list = owner.getByRole('dialog', { name: 'Keyboard shortcuts' });
   await expect(list).toBeVisible();
   await expect(list).toContainText('Go to Members');
-  await expect(list).toContainText('Go to Home');
+  await expect(list).toContainText('Go to Today');
   await owner.keyboard.press('Escape');
   await expect(list).toBeHidden();
 });

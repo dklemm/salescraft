@@ -1,0 +1,38 @@
+{
+  "palette": {
+    "people": "Persone",
+    "organisations": "Organizzazioni",
+    "deals": "Trattative",
+    "closedDeal": "{title} ({status})"
+  },
+  "quickAdd": {
+    "heading": "Crea",
+    "keyword": "nuovo aggiungi crea",
+    "deal": "Nuova trattativa",
+    "person": "Nuova persona",
+    "organisation": "Nuova organizzazione",
+    "activity": "Nuova attività",
+    "close": "Chiudi",
+    "pipeline": {
+      "noneTitle": "Ancora nessuna pipeline",
+      "noneAdmin": "Una trattativa sta sempre in una pipeline. Crea prima una linea di business con la sua pipeline.",
+      "noneMember": "Una trattativa sta sempre in una pipeline e non ne hai ancora nessuna. Chiedi a un proprietario o a un amministratore di configurarne una.",
+      "setUp": "Crea una linea di business",
+      "title": "Nuova trattativa",
+      "description": "Scegli la pipeline in cui inserire la trattativa.",
+      "label": "Pipeline",
+      "submit": "Continua",
+      "option": "{pipeline} ({line})"
+    },
+    "activityDialog": {
+      "title": "Nuova attività",
+      "about": "Riguarda",
+      "person": "Persona",
+      "organisation": "Organizzazione",
+      "aboutHint": "Collegala a una persona, a un’organizzazione o a entrambe.",
+      "aboutMissing": "Scegli una persona o un’organizzazione.",
+      "submit": "Aggiungi attività",
+      "done": "Attività aggiunta: {subject}"
+    }
+  }
+}

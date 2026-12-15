@@ -1,17 +1,18 @@
 // Visual smoke (docs/proposals/design-system.md §3.9): screenshot baselines of the key screens, in the
-// light and the dark theme, at 1280 × 800 (sign-in, Home, Members, the invite dialog, the member drawer,
+// light and the dark theme, at 1280 × 800 (sign-in, Today, Members, the invite dialog, the member drawer,
 // the palette) and at phone width, 390 × 844 (sign-in, Members). Chromium only; the baselines are made
 // in the runner image (make e2e-update), so fonts and rendering match wherever the suite runs.
 //
-// The screens run against the real app and crmd, signed in as the owner, but the team, the invitations
-// and the business lines they show are answered by the test (page.route), and the clock is fixed: the
-// other tests add people and lines to the same workspace while these run, and a picture must not
-// depend on which of them came first.
+// The screens run against the real app and crmd, signed in as the owner, but the team, the invitations,
+// the business lines and what Today reads (a workspace with no pipeline, person, deal or activity yet:
+// app.ts, emptyWorkspace) are answered by the test (page.route), and the clock is fixed: the other
+// tests add people, lines, pipelines and deals to the same workspace while these run, and a picture
+// must not depend on which of them came first.
 import type { Page, Route } from '@playwright/test';
 
 import { env } from './env';
 import { expect, signIn, test } from './fixtures';
-import { memberAction, openPalette } from './app';
+import { emptyWorkspace, memberAction, openPalette } from './app';
 
 /** The moment the pictures are taken at (the invitation's expiry is shown as a date after it). */
 const NOW = new Date('2026-06-01T09:00:00Z');
@@ -78,9 +79,10 @@ async function answer(route: Route, body: unknown): Promise<void> {
   await route.fulfill({ status: 200, contentType: 'application/json', json: body });
 }
 
-/** Fixes the clock and what the signed-in screens show (the team, the invitations, the lines). */
+/** Fixes the clock and what the signed-in screens show (the team, the invitations, the lines, Today). */
 async function fixWorld(page: Page): Promise<void> {
   await page.clock.setFixedTime(NOW);
+  await emptyWorkspace(page);
   await page.route(at('/v1/business-lines'), (route) => answer(route, { businessLines: LINES }));
   await page.route(at('/v1/invites'), (route) => answer(route, { invites: INVITES }));
   await page.route(at('/v1/members'), async (route) => {
@@ -123,10 +125,11 @@ for (const theme of ['light', 'dark'] as const) {
         await signIn(context.request, env.ownerEmail, env.ownerPassword);
       });
 
-      test(`Home, ${theme}`, async ({ page }) => {
+      test(`Today, ${theme}`, async ({ page }) => {
         await page.goto('/');
         await expect(page.getByText('Someone besides you has joined or been invited.')).toBeVisible();
-        await picture(page, `home-${theme}`);
+        await expect(page.getByText('None of your open deals is rotting.')).toBeVisible();
+        await picture(page, `today-${theme}`);
       });
 
       test(`Members, ${theme}`, async ({ page }) => {

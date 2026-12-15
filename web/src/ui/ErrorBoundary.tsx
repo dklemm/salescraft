@@ -7,6 +7,8 @@ import { report } from '../api/report';
 interface BoundaryProps {
   onError: (error: unknown) => void;
   fallback: ReactNode;
+  /** When it changes, children that failed render again. */
+  resetKey: unknown;
   children: ReactNode;
 }
 
@@ -22,32 +24,48 @@ class Boundary extends Component<BoundaryProps, { failed: boolean }> {
     this.props.onError(error);
   }
 
+  override componentDidUpdate(previous: BoundaryProps) {
+    if (this.state.failed && !Object.is(previous.resetKey, this.props.resetKey)) {
+      this.setState({ failed: false });
+    }
+  }
+
   override render() {
     return this.state.failed ? this.props.fallback : this.props.children;
   }
 }
 
-function Failed() {
+function Failed({ inside }: { inside: boolean }) {
   const { t } = useTranslation('common');
-  return (
-    <main className="auth">
-      <p role="alert" className="error">
-        {t('errors.generic')}
-      </p>
-    </main>
+  const alert = (
+    <p role="alert" className="error">
+      {t('errors.generic')}
+    </p>
   );
+  // Inside a page that has its main landmark already (the shell's), only the alert.
+  return inside ? alert : <main className="auth">{alert}</main>;
 }
 
 /**
  * A page that fails to render shows the general error, not an empty screen, and the failure is
- * reported (POST /v1/client-errors). Give it a key that changes with the page, so the next page renders
- * again.
+ * reported (POST /v1/client-errors). Give it a key, or a resetKey, that changes with the page, so the
+ * next page renders again: a key builds what it wraps afresh, a resetKey only renders it again after a
+ * failure. `inside` is for a boundary within the shell's main landmark: its error adds no landmark.
  */
-export function ErrorBoundary({ children }: { children: ReactNode }) {
+export function ErrorBoundary({
+  children,
+  resetKey,
+  inside = false,
+}: {
+  children: ReactNode;
+  resetKey?: unknown;
+  inside?: boolean;
+}) {
   const api = useApi();
   return (
     <Boundary
-      fallback={<Failed />}
+      fallback={<Failed inside={inside} />}
+      resetKey={resetKey}
       onError={(error) => {
         report(api, 'render', error);
       }}

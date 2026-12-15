@@ -1,0 +1,38 @@
+{
+  "palette": {
+    "people": "Personen",
+    "organisations": "Organisationen",
+    "deals": "Verkaufschancen",
+    "closedDeal": "{title} ({status})"
+  },
+  "quickAdd": {
+    "heading": "Neu anlegen",
+    "keyword": "neu anlegen hinzufügen",
+    "deal": "Neue Verkaufschance",
+    "person": "Neue Person",
+    "organisation": "Neue Organisation",
+    "activity": "Neue Aktivität",
+    "close": "Schließen",
+    "pipeline": {
+      "noneTitle": "Noch keine Pipeline",
+      "noneAdmin": "Eine Verkaufschance gehört in eine Pipeline. Legen Sie zuerst einen Geschäftsbereich mit Pipeline an.",
+      "noneMember": "Eine Verkaufschance gehört in eine Pipeline, und Ihnen steht noch keine zur Verfügung. Bitten Sie einen Inhaber oder Administrator, eine einzurichten.",
+      "setUp": "Geschäftsbereich anlegen",
+      "title": "Neue Verkaufschance",
+      "description": "Wählen Sie die Pipeline, in die die Verkaufschance kommt.",
+      "label": "Pipeline",
+      "submit": "Weiter",
+      "option": "{pipeline} ({line})"
+    },
+    "activityDialog": {
+      "title": "Neue Aktivität",
+      "about": "Bezieht sich auf",
+      "person": "Person",
+      "organisation": "Organisation",
+      "aboutHint": "Verknüpfen Sie sie mit einer Person, einer Organisation oder beiden.",
+      "aboutMissing": "Wählen Sie eine Person oder eine Organisation.",
+      "submit": "Aktivität hinzufügen",
+      "done": "Aktivität hinzugefügt: {subject}"
+    }
+  }
+}

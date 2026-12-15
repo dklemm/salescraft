@@ -1,13 +1,13 @@
 // The shell's journeys (R-5.1.2, R-5.1.4, R-5.2.1; docs/proposals/design-system.md §3.3, §3.9): the
 // theme chosen in the user menu holds across a reload and applies before the app runs (theme.js, from
 // <head>); the language chosen there is the person's own setting and holds too; at phone width the
-// sidebar is a drawer from the top bar, and inviting works there; Home leads to Members; an unknown
-// path says so and leads home.
+// sidebar is a drawer from the top bar, and inviting works there; Today's first-run checklist leads to
+// Members; an unknown path says so and leads home.
 import type { Page } from '@playwright/test';
 
 import { env } from './env';
 import { expect, newEmail, test } from './fixtures';
-import { chooseLanguage, chooseTheme, newName, toast } from './app';
+import { chooseLanguage, chooseTheme, emptyWorkspace, newName, toast } from './app';
 
 /** The page's <html>: its data-theme (absent when the theme follows the system) and its lang. */
 function root(page: Page) {
@@ -71,7 +71,11 @@ test('the language chosen in the user menu is the person’s own and holds acros
   await expect(page.getByRole('heading', { level: 1, name: /^Welcome/ })).toBeVisible();
 });
 
-test('Home’s first step leads to the members page', async ({ owner }) => {
+test('Today’s first-run checklist leads to the members page', async ({ owner }) => {
+  // The checklist shows while the reader sees no pipeline, person or deal (R-5.1.15), which the other
+  // tests add to the shared workspace: the reads that decide it are answered as a new workspace's.
+  await emptyWorkspace(owner);
+  await owner.goto('/');
   await expect(owner.getByRole('heading', { name: 'Getting started' })).toBeVisible();
   await owner.getByRole('link', { name: /^(Invite people|See members)$/ }).click();
   await expect(owner).toHaveURL(`${env.baseURL}/members`);

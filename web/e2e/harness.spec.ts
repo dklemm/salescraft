@@ -12,6 +12,7 @@ import type { Page } from '@playwright/test';
 
 import { env } from './env';
 import { expect, test } from './fixtures';
+import { abandoned } from './guard';
 
 /** A condition, how a test causes it, and how the guard names it. */
 interface Condition {
@@ -158,6 +159,27 @@ test('@cross a console error the test declares passes', async ({ page, guard }) 
   expect(guard.problems).toEqual([]);
 });
 
+// A request the page abandoned (a navigation away, a cancelled fetch) is no failure, in the words of
+// each engine; one that failed still is. WebKit's "Load request cancelled", for a load cut short by a
+// navigation, once failed a journey (members.spec.ts) that met nothing wrong.
+test('the guard tells a request the page abandoned from one that failed', () => {
+  for (const reason of ['net::ERR_ABORTED', 'NS_BINDING_ABORTED', 'cancelled', 'Load request cancelled']) {
+    expect(abandoned(reason), reason).toBe(true);
+  }
+  for (const reason of [
+    'net::ERR_FAILED',
+    'net::ERR_CONNECTION_REFUSED',
+    'NS_ERROR_FAILURE',
+    'NS_ERROR_CONNECTION_REFUSED',
+    'Load request failed',
+    'Could not connect to the server.',
+    'Load request cancelled by a timeout',
+    'unknown',
+  ]) {
+    expect(abandoned(reason), reason).toBe(false);
+  }
+});
+
 // The fixtures' self-test (docs/proposals/design-system.md §3.9): each runs against the stack, so a
 // fault in the harness shows here rather than as a failing journey.
 test('the api fixture runs a command, and signedIn invites a member restricted to it through Mailpit', async ({
@@ -184,7 +206,7 @@ test('the api fixture runs a command, and signedIn invites a member restricted t
   );
 });
 
-test('the owner fixture is a page signed in as the owner, on Home', async ({ owner }) => {
+test('the owner fixture is a page signed in as the owner, on Today', async ({ owner }) => {
   await expect(owner).toHaveURL(`${env.baseURL}/`);
   await expect(owner.getByRole('heading', { level: 1, name: /^Welcome/ })).toBeVisible();
 });

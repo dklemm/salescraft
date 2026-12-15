@@ -1,0 +1,38 @@
+{
+  "palette": {
+    "people": "Personas",
+    "organisations": "Organizaciones",
+    "deals": "Tratos",
+    "closedDeal": "{title} ({status})"
+  },
+  "quickAdd": {
+    "heading": "Crear",
+    "keyword": "nuevo añadir crear",
+    "deal": "Nuevo trato",
+    "person": "Nueva persona",
+    "organisation": "Nueva organización",
+    "activity": "Nueva actividad",
+    "close": "Cerrar",
+    "pipeline": {
+      "noneTitle": "Aún no hay ningún embudo",
+      "noneAdmin": "Un trato siempre va en un embudo. Crea primero una línea de negocio con su embudo.",
+      "noneMember": "Un trato siempre va en un embudo y todavía no tienes ninguno. Pide a un propietario o administrador que configure uno.",
+      "setUp": "Crear línea de negocio",
+      "title": "Nuevo trato",
+      "description": "Elige el embudo en el que va el trato.",
+      "label": "Embudo",
+      "submit": "Continuar",
+      "option": "{pipeline} ({line})"
+    },
+    "activityDialog": {
+      "title": "Nueva actividad",
+      "about": "Relacionada con",
+      "person": "Persona",
+      "organisation": "Organización",
+      "aboutHint": "Vincúlala a una persona, a una organización o a ambas.",
+      "aboutMissing": "Elige una persona o una organización.",
+      "submit": "Añadir actividad",
+      "done": "Actividad añadida: {subject}"
+    }
+  }
+}

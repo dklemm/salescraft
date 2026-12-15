@@ -96,6 +96,42 @@ describe('People', () => {
     expect(blocked?.parentElement?.className).toMatch(/danger/);
   });
 
+  // R-5.1.9: a line the reader cannot see is "Not available", as LineName says it, never a bare
+  // placeholder; it has no colour to show.
+  it('names a relationship in a line the reader cannot see as not available', async () => {
+    const anna = person({
+      relationships: [relationship({ businessLineId: '01900000-0000-7000-8000-0000000000ff' })],
+    });
+    const s = contactServer({ 'GET /v1/people': json(200, { people: [anna] }) });
+    show('person', s);
+    const row = (await screen.findByRole('link', { name: 'Anna Berg' })).closest('tr') as HTMLElement;
+    const hidden = await within(row).findByText('Not available: Customer');
+    expect(hidden.closest('[data-colour]')).toBeNull();
+  });
+
+  // Regression (review web-crm#3): while the lines load, a relationship's line is not yet known, which is
+  // not "Not available" (R-5.1.9 keeps that for a line the reader cannot see).
+  it('names no line as not available while the lines are still loading', async () => {
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const s = contactServer({
+      'GET /v1/people': json(200, { people: [person()] }),
+      // Asked twice (with and without the archived lines): each request gets its own answer.
+      'GET /v1/business-lines': () => held.then(() => json(200, { businessLines: [LINE_A, LINE_B] })),
+    });
+    show('person', s);
+    const row = (await screen.findByRole('link', { name: 'Anna Berg' })).closest('tr') as HTMLElement;
+    expect(within(row).getByText('…: Customer')).toBeInTheDocument();
+    expect(within(row).queryByText(/Not available/)).toBeNull();
+    act(() => {
+      release();
+    });
+    expect(await within(row).findByText('Consulting: Customer')).toBeInTheDocument();
+    expect(within(row).queryByText(/Not available/)).toBeNull();
+  });
+
   it('searches as one types, after a pause, and keeps the term in the address', async () => {
     const s = contactServer({ 'GET /v1/people': json(200, { people: [] }) });
     const { user } = show('person', s);

@@ -1,0 +1,58 @@
+{
+  "title": "Welcome, {name}",
+  "description": "Here is your day in {workspace}: what is overdue, what is due today and which deals need a next step.",
+  "newActivity": "New activity",
+  "overdue": {
+    "title": "Overdue",
+    "empty": "Nothing is overdue."
+  },
+  "due": {
+    "title": "Due today",
+    "empty": "Nothing more is due today."
+  },
+  "noNext": {
+    "title": "Deals without a next activity",
+    "empty": "Each of your open deals has its next activity planned."
+  },
+  "rotting": {
+    "title": "Rotting deals",
+    "empty": "None of your open deals is rotting."
+  },
+  "firstRun": {
+    "title": "Getting started",
+    "done": "Done",
+    "line": {
+      "title": "Create a business line and its pipeline",
+      "text": "A business line keeps one way of selling apart from the others; its pipeline holds the stages its deals move through.",
+      "member": "Business lines and their pipelines are set up by an owner or admin of the workspace.",
+      "done": "A pipeline is ready for your deals.",
+      "action": "Create a business line"
+    },
+    "person": {
+      "title": "Add a person",
+      "text": "Someone you work with or sell to.",
+      "done": "People are in the CRM.",
+      "action": "Add a person"
+    },
+    "deal": {
+      "title": "Add a deal",
+      "text": "Put a deal into a pipeline and move it from stage to stage.",
+      "needsPipeline": "A deal goes into a pipeline, so a business line with its pipeline comes first.",
+      "done": "Your first deal is in a pipeline.",
+      "action": "Add a deal"
+    },
+    "invite": {
+      "title": "Invite your team",
+      "text": "Add the people you work with and choose which business lines each of them sees.",
+      "done": "Someone besides you has joined or been invited.",
+      "action": "Invite people",
+      "more": "See members"
+    },
+    "palette": {
+      "title": "Get around with the keyboard",
+      "text": "Press these keys anywhere to search or jump to a page:",
+      "action": "Open search",
+      "shortcuts": "All shortcuts"
+    }
+  }
+}

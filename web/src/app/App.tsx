@@ -77,11 +77,17 @@ const publicPages: Record<string, () => React.ReactNode> = {
   '/accept-invite': () => <AcceptInvite />,
 };
 
-/** The page of the path, in an error boundary that starts afresh on every page. */
+/**
+ * The page of the path, in an error boundary that starts afresh on every page. Signed in, the boundary
+ * is inside the shell, so the shell stays as the pages change: its toasts, the chosen business line
+ * (R-5.1.2) and the palette last while the app is open. The outer boundary catches a shell that fails
+ * (its palette results or a quick-add dialog, say) and renders it again once the path changes, without
+ * building the shell afresh on every page.
+ */
 function Page() {
   const { path } = useRouter();
   return (
-    <ErrorBoundary key={path}>
+    <ErrorBoundary resetKey={path}>
       <Routes />
     </ErrorBoundary>
   );
@@ -98,7 +104,7 @@ function Routes() {
   }, [userLocale, i18n]);
 
   const page = publicPages[path];
-  if (page) return page();
+  if (page) return <ErrorBoundary key={path}>{page()}</ErrorBoundary>;
   if (me.isPending) return <p className="loading">{t('loading')}</p>;
   if (me.isError) {
     return (
@@ -111,5 +117,11 @@ function Routes() {
   const signedIn = me.data;
   const found = resolve(ROUTES, path);
   const content = found ? found.route.page({ me: signedIn, params: found.params }) : <NotFound />;
-  return <Shell me={signedIn}>{content}</Shell>;
+  return (
+    <Shell me={signedIn}>
+      <ErrorBoundary key={path} inside>
+        {content}
+      </ErrorBoundary>
+    </Shell>
+  );
 }

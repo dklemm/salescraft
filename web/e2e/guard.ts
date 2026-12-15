@@ -19,9 +19,14 @@ const CLIENT_ERROR_STATUS_LOG = /^Failed to load resource: the server responded 
 /**
  * A request the page itself gave up (a navigation away, React Query cancelling a stale fetch): not a
  * failure of the server or the network. Chromium says net::ERR_ABORTED, Firefox NS_BINDING_ABORTED,
- * WebKit "cancelled".
+ * WebKit "cancelled" or, for a load the page abandoned on navigating, "Load request cancelled".
  */
-const ABORTED = /ERR_ABORTED|NS_BINDING_ABORTED|^cancell?ed$/i;
+const ABORTED = /ERR_ABORTED|NS_BINDING_ABORTED|^(load request )?cancell?ed$/i;
+
+/** Whether a failed request's reason (request.failure().errorText) says the page abandoned it. */
+export function abandoned(reason: string): boolean {
+  return ABORTED.test(reason);
+}
 
 /**
  * WebKit's warning that a page whose headers ask for cross-origin isolation (crmd's COOP and COEP)
@@ -125,7 +130,7 @@ export class BrowserGuard {
   #onRequestFailed(request: Request): void {
     if (new URL(request.url()).origin !== this.#origin) return;
     const reason = request.failure()?.errorText ?? 'unknown';
-    if (ABORTED.test(reason)) return;
+    if (abandoned(reason)) return;
     this.#add(`request failed: ${request.method()} ${shortURL(request.url(), this.#origin)} (${reason})`);
   }
 }

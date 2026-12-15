@@ -1,0 +1,38 @@
+{
+  "palette": {
+    "people": "Personer",
+    "organisations": "Organisationer",
+    "deals": "Salgsmuligheder",
+    "closedDeal": "{title} ({status})"
+  },
+  "quickAdd": {
+    "heading": "Opret",
+    "keyword": "ny tilføj opret",
+    "deal": "Ny salgsmulighed",
+    "person": "Ny person",
+    "organisation": "Ny organisation",
+    "activity": "Ny aktivitet",
+    "close": "Luk",
+    "pipeline": {
+      "noneTitle": "Intet salgsforløb endnu",
+      "noneAdmin": "En salgsmulighed ligger altid i et salgsforløb. Opret først et forretningsområde med et salgsforløb.",
+      "noneMember": "En salgsmulighed ligger altid i et salgsforløb, og du har ikke adgang til et endnu. Bed en ejer eller administrator om at sætte et op.",
+      "setUp": "Opret forretningsområde",
+      "title": "Ny salgsmulighed",
+      "description": "Vælg det salgsforløb, salgsmuligheden skal ligge i.",
+      "label": "Salgsforløb",
+      "submit": "Fortsæt",
+      "option": "{pipeline} ({line})"
+    },
+    "activityDialog": {
+      "title": "Ny aktivitet",
+      "about": "Vedrører",
+      "person": "Person",
+      "organisation": "Organisation",
+      "aboutHint": "Knyt den til en person, en organisation eller begge.",
+      "aboutMissing": "Vælg en person eller en organisation.",
+      "submit": "Tilføj aktivitet",
+      "done": "Aktiviteten er tilføjet: {subject}"
+    }
+  }
+}

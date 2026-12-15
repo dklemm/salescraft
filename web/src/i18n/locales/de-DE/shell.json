@@ -23,7 +23,7 @@
   "search": "Suchen oder direkt öffnen …",
   "nav": {
     "label": "Hauptnavigation",
-    "home": "Startseite",
+    "today": "Heute",
     "members": "Mitglieder",
     "deals": "Verkaufschancen",
     "people": "Personen",
@@ -42,25 +42,6 @@
     },
     "language": "Sprache wechseln: {language}",
     "account": "Konto"
-  },
-  "home": {
-    "title": "Willkommen, {name}",
-    "description": "Ein paar erste Schritte, damit {workspace} startklar ist.",
-    "gettingStarted": "Erste Schritte",
-    "done": "Erledigt",
-    "invite": {
-      "title": "Laden Sie Ihr Team ein",
-      "text": "Fügen Sie die Personen hinzu, mit denen Sie arbeiten, und legen Sie fest, welche Geschäftsbereiche jede Person sieht.",
-      "done": "Außer Ihnen ist bereits jemand dabei oder eingeladen.",
-      "action": "Personen einladen",
-      "more": "Zu den Mitgliedern"
-    },
-    "palette": {
-      "title": "Mit der Tastatur schneller ans Ziel",
-      "text": "Mit diesen Tasten suchen Sie von überall aus oder öffnen direkt eine Seite:",
-      "action": "Suche öffnen",
-      "shortcuts": "Alle Tastenkürzel"
-    }
   },
   "notFound": {
     "title": "Seite nicht gefunden",

@@ -1,0 +1,38 @@
+{
+  "palette": {
+    "people": "Personer",
+    "organisations": "Organisationer",
+    "deals": "Affärer",
+    "closedDeal": "{title} ({status})"
+  },
+  "quickAdd": {
+    "heading": "Skapa",
+    "keyword": "ny lägg till skapa",
+    "deal": "Ny affär",
+    "person": "Ny person",
+    "organisation": "Ny organisation",
+    "activity": "Ny aktivitet",
+    "close": "Stäng",
+    "pipeline": {
+      "noneTitle": "Ingen säljprocess än",
+      "noneAdmin": "En affär ligger alltid i en säljprocess. Skapa först ett affärsområde med en säljprocess.",
+      "noneMember": "En affär ligger alltid i en säljprocess, och du har ingen än. Be en ägare eller administratör att sätta upp en.",
+      "setUp": "Skapa affärsområde",
+      "title": "Ny affär",
+      "description": "Välj säljprocessen som affären ska ligga i.",
+      "label": "Säljprocess",
+      "submit": "Fortsätt",
+      "option": "{pipeline} ({line})"
+    },
+    "activityDialog": {
+      "title": "Ny aktivitet",
+      "about": "Gäller",
+      "person": "Person",
+      "organisation": "Organisation",
+      "aboutHint": "Koppla den till en person, en organisation eller båda.",
+      "aboutMissing": "Välj en person eller en organisation.",
+      "submit": "Lägg till aktivitet",
+      "done": "Aktiviteten har lagts till: {subject}"
+    }
+  }
+}

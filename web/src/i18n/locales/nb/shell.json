@@ -23,7 +23,7 @@
   "search": "Søk eller gå til…",
   "nav": {
     "label": "Hovedmeny",
-    "home": "Start",
+    "today": "I dag",
     "members": "Medlemmer",
     "deals": "Salgsmuligheter",
     "people": "Personer",
@@ -42,25 +42,6 @@
     },
     "language": "Bytt språk til {language}",
     "account": "Konto"
-  },
-  "home": {
-    "title": "Velkommen, {name}",
-    "description": "Noen første steg for å komme i gang med {workspace}.",
-    "gettingStarted": "Kom i gang",
-    "done": "Ferdig",
-    "invite": {
-      "title": "Inviter teamet ditt",
-      "text": "Legg til dem du jobber med, og velg hvilke forretningsområder hver av dem ser.",
-      "done": "Noen andre enn deg er allerede med eller invitert.",
-      "action": "Inviter personer",
-      "more": "Se medlemmer"
-    },
-    "palette": {
-      "title": "Kom deg rundt med tastaturet",
-      "text": "Trykk disse tastene hvor som helst for å søke eller gå til en side:",
-      "action": "Åpne søket",
-      "shortcuts": "Alle hurtigtaster"
-    }
   },
   "notFound": {
     "title": "Fant ikke siden",

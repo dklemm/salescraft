@@ -1,10 +1,10 @@
 // The first sign-in journey (R-4.5.6; docs/proposals/design-system.md §3.9): the owner, whose password
-// the setup project set, signs in from a signed-out start, reaches Home, signs out and is signed out;
+// the setup project set, signs in from a signed-out start, reaches Today, signs out and is signed out;
 // a wrong password is refused with its reason. design-system/12 adds the rest of the auth journeys.
 import { env } from './env';
 import { expect, test } from './fixtures';
 
-test('@cross the owner signs in, reaches Home and signs out', async ({ page }) => {
+test('@cross the owner signs in, reaches Today and signs out', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveURL(`${env.baseURL}/login`);
   await page.getByLabel('Email', { exact: true }).fill(env.ownerEmail);
@@ -18,7 +18,7 @@ test('@cross the owner signs in, reaches Home and signs out', async ({ page }) =
   await page.getByRole('menuitem', { name: 'Sign out' }).click();
   await expect(page).toHaveURL(`${env.baseURL}/login`);
 
-  // The session is gone, not only the page: Home sends the browser back to sign-in.
+  // The session is gone, not only the page: Today sends the browser back to sign-in.
   await page.goto('/');
   await expect(page).toHaveURL(`${env.baseURL}/login`);
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();

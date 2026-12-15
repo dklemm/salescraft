@@ -1,0 +1,38 @@
+{
+  "palette": {
+    "people": "Personer",
+    "organisations": "Organisasjoner",
+    "deals": "Salgsmuligheter",
+    "closedDeal": "{title} ({status})"
+  },
+  "quickAdd": {
+    "heading": "Opprett",
+    "keyword": "ny legg til opprett",
+    "deal": "Ny salgsmulighet",
+    "person": "Ny person",
+    "organisation": "Ny organisasjon",
+    "activity": "Ny aktivitet",
+    "close": "Lukk",
+    "pipeline": {
+      "noneTitle": "Ingen salgsprosess ennå",
+      "noneAdmin": "En salgsmulighet ligger alltid i en salgsprosess. Opprett først et forretningsområde med en salgsprosess.",
+      "noneMember": "En salgsmulighet ligger alltid i en salgsprosess, og du har ingen ennå. Be en eier eller administrator om å sette opp en.",
+      "setUp": "Opprett forretningsområde",
+      "title": "Ny salgsmulighet",
+      "description": "Velg salgsprosessen salgsmuligheten skal ligge i.",
+      "label": "Salgsprosess",
+      "submit": "Fortsett",
+      "option": "{pipeline} ({line})"
+    },
+    "activityDialog": {
+      "title": "Ny aktivitet",
+      "about": "Gjelder",
+      "person": "Person",
+      "organisation": "Organisasjon",
+      "aboutHint": "Knytt den til en person, en organisasjon eller begge.",
+      "aboutMissing": "Velg en person eller en organisasjon.",
+      "submit": "Legg til aktivitet",
+      "done": "Aktiviteten er lagt til: {subject}"
+    }
+  }
+}

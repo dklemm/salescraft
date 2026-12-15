@@ -1,0 +1,38 @@
+{
+  "palette": {
+    "people": "Personen",
+    "organisations": "Organisaties",
+    "deals": "Verkoopkansen",
+    "closedDeal": "{title} ({status})"
+  },
+  "quickAdd": {
+    "heading": "Nieuw",
+    "keyword": "nieuw toevoegen maken",
+    "deal": "Nieuwe verkoopkans",
+    "person": "Nieuwe persoon",
+    "organisation": "Nieuwe organisatie",
+    "activity": "Nieuwe activiteit",
+    "close": "Sluiten",
+    "pipeline": {
+      "noneTitle": "Nog geen verkooptrechter",
+      "noneAdmin": "Een verkoopkans hoort in een verkooptrechter. Maak eerst een bedrijfsonderdeel met verkooptrechter.",
+      "noneMember": "Een verkoopkans hoort in een verkooptrechter en je hebt er nog geen. Vraag een eigenaar of beheerder er een in te richten.",
+      "setUp": "Bedrijfsonderdeel maken",
+      "title": "Nieuwe verkoopkans",
+      "description": "Kies de verkooptrechter waar de verkoopkans in komt.",
+      "label": "Verkooptrechter",
+      "submit": "Doorgaan",
+      "option": "{pipeline} ({line})"
+    },
+    "activityDialog": {
+      "title": "Nieuwe activiteit",
+      "about": "Gaat over",
+      "person": "Persoon",
+      "organisation": "Organisatie",
+      "aboutHint": "Koppel de activiteit aan een persoon, een organisatie of allebei.",
+      "aboutMissing": "Kies een persoon of een organisatie.",
+      "submit": "Activiteit toevoegen",
+      "done": "Activiteit toegevoegd: {subject}"
+    }
+  }
+}

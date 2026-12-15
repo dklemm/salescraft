@@ -1,0 +1,58 @@
+{
+  "title": "Te damos la bienvenida, {name}",
+  "description": "Tu día en {workspace}: lo que está vencido, lo que toca hoy y los tratos que necesitan un próximo paso.",
+  "newActivity": "Nueva actividad",
+  "overdue": {
+    "title": "Vencidas",
+    "empty": "No hay nada vencido."
+  },
+  "due": {
+    "title": "Para hoy",
+    "empty": "No queda nada más para hoy."
+  },
+  "noNext": {
+    "title": "Tratos sin próxima actividad",
+    "empty": "Todos tus tratos abiertos tienen su próxima actividad planificada."
+  },
+  "rotting": {
+    "title": "Tratos estancados",
+    "empty": "Ninguno de tus tratos abiertos está estancado."
+  },
+  "firstRun": {
+    "title": "Primeros pasos",
+    "done": "Hecho",
+    "line": {
+      "title": "Crea una línea de negocio con su embudo",
+      "text": "Cada línea de negocio separa una forma de vender de las demás, y su embudo recoge las etapas por las que pasan sus tratos.",
+      "member": "Las líneas de negocio y sus embudos los configura un propietario o administrador del espacio de trabajo.",
+      "done": "Ya tienes un embudo listo para tus tratos.",
+      "action": "Crear línea de negocio"
+    },
+    "person": {
+      "title": "Añade una persona",
+      "text": "Alguien con quien trabajas o a quien vendes.",
+      "done": "Ya tienes personas en el CRM.",
+      "action": "Añadir persona"
+    },
+    "deal": {
+      "title": "Añade un trato",
+      "text": "Mete un trato en un embudo y llévalo de etapa en etapa.",
+      "needsPipeline": "Un trato siempre va en un embudo, así que primero hace falta una línea de negocio con su embudo.",
+      "done": "Tu primer trato ya está en un embudo.",
+      "action": "Añadir trato"
+    },
+    "invite": {
+      "title": "Invita a tu equipo",
+      "text": "Añade a las personas con las que trabajas y elige qué líneas de negocio ve cada una.",
+      "done": "Alguien más ya se ha unido o tiene una invitación.",
+      "action": "Invitar a personas",
+      "more": "Ver miembros"
+    },
+    "palette": {
+      "title": "Muévete con el teclado",
+      "text": "Pulsa estas teclas desde cualquier sitio para buscar o ir a una página:",
+      "action": "Abrir la búsqueda",
+      "shortcuts": "Todos los atajos"
+    }
+  }
+}

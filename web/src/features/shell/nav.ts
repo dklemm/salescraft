@@ -1,7 +1,7 @@
 // The pages of the sidebar's navigation, in order (docs/SPEC.md R-5.1.2). The list names every page the
 // CRM has or will have soon; the sidebar and the palette show a page once the app has a route for it
-// (app/routes.tsx), so a screen's own task makes it appear. crm-core adds Today in place of Home;
-// inbound Leads; agents Approvals and Insights; reports Reports. Each page is also a palette command
+// (app/routes.tsx), so a screen's own task makes it appear. Today is the home page (`/`); inbound adds
+// Leads; agents Approvals and Insights; reports Reports. Each page is also a palette command
 // ("Go to …") with its `g` shortcut (R-5.1.5).
 import type { Role } from '../../api/client';
 import {
@@ -18,7 +18,7 @@ export interface NavPage {
   /** The path, which is also the id of the page's palette command. */
   to: string;
   /** The page's name, a key of the shell catalogue. */
-  label: 'nav.home' | 'nav.deals' | 'nav.people' | 'nav.organisations' | 'nav.members' | 'nav.settings';
+  label: 'nav.today' | 'nav.deals' | 'nav.people' | 'nav.organisations' | 'nav.members' | 'nav.settings';
   icon: Glyph;
   /** The letter after `g` that goes to the page; the same in every language. */
   key: string;
@@ -27,7 +27,7 @@ export interface NavPage {
 }
 
 export const NAV: readonly NavPage[] = [
-  { to: '/', label: 'nav.home', icon: HomeGlyph, key: 'h' },
+  { to: '/', label: 'nav.today', icon: HomeGlyph, key: 'h' },
   { to: '/deals', label: 'nav.deals', icon: DealsGlyph, key: 'd' },
   { to: '/people', label: 'nav.people', icon: PeopleGlyph, key: 'p' },
   { to: '/organisations', label: 'nav.organisations', icon: OrganisationsGlyph, key: 'o' },
@@ -44,7 +44,7 @@ export function visibleNav(
   return pages.filter((p) => (p.roles === undefined || p.roles.includes(role)) && hasRoute(p.to));
 }
 
-/** Whether the page at `to` is the one showing at `path`. */
+/** Whether the page at `to` is the one showing at `path` (Today only on `/`). */
 export function isCurrent(to: string, path: string): boolean {
   return to === '/' ? path === '/' : path === to || path.startsWith(`${to}/`);
 }

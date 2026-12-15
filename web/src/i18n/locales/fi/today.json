@@ -1,0 +1,58 @@
+{
+  "title": "Tervetuloa, {name}",
+  "description": "Päiväsi työtilassa {workspace}: mikä on myöhässä, mikä erääntyy tänään ja mitkä kaupat tarvitsevat seuraavan askeleen.",
+  "newActivity": "Uusi aktiviteetti",
+  "overdue": {
+    "title": "Myöhässä",
+    "empty": "Mikään ei ole myöhässä."
+  },
+  "due": {
+    "title": "Erääntyy tänään",
+    "empty": "Tänään ei ole enää muuta tehtävää."
+  },
+  "noNext": {
+    "title": "Kaupat ilman seuraavaa aktiviteettia",
+    "empty": "Kaikilla avoimilla kaupoillasi on suunniteltu seuraava aktiviteetti."
+  },
+  "rotting": {
+    "title": "Pysähtyneet kaupat",
+    "empty": "Yksikään avoimista kaupoistasi ei ole pysähtynyt."
+  },
+  "firstRun": {
+    "title": "Aloitus",
+    "done": "Valmis",
+    "line": {
+      "title": "Luo liiketoiminta-alue ja sen myyntiputki",
+      "text": "Liiketoiminta-alue pitää yhden myyntitavan erillään muista, ja sen myyntiputkessa ovat vaiheet, joiden läpi sen kaupat kulkevat.",
+      "member": "Liiketoiminta-alueet ja niiden myyntiputket luo työtilan omistaja tai ylläpitäjä.",
+      "done": "Myyntiputki on valmiina kaupoillesi.",
+      "action": "Luo liiketoiminta-alue"
+    },
+    "person": {
+      "title": "Lisää henkilö",
+      "text": "Joku, jonka kanssa teet töitä tai jolle myyt.",
+      "done": "Ensimmäiset henkilöt ovat CRM:ssä.",
+      "action": "Lisää henkilö"
+    },
+    "deal": {
+      "title": "Lisää kauppa",
+      "text": "Lisää kauppa myyntiputkeen ja vie sitä vaihe vaiheelta eteenpäin.",
+      "needsPipeline": "Kauppa on aina myyntiputkessa, joten ensin tarvitaan liiketoiminta-alue ja sen myyntiputki.",
+      "done": "Ensimmäinen kauppasi on myyntiputkessa.",
+      "action": "Lisää kauppa"
+    },
+    "invite": {
+      "title": "Kutsu tiimisi",
+      "text": "Lisää ihmiset, joiden kanssa teet töitä, ja valitse, mitkä liiketoiminta-alueet kukin näkee.",
+      "done": "Joku muukin on jo mukana tai kutsuttu.",
+      "action": "Kutsu ihmisiä",
+      "more": "Näytä jäsenet"
+    },
+    "palette": {
+      "title": "Liiku näppäimistöllä",
+      "text": "Paina näitä näppäimiä missä tahansa, niin voit hakea tai siirtyä sivulle:",
+      "action": "Avaa haku",
+      "shortcuts": "Kaikki pikanäppäimet"
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "title": "Velkommen, {name}",
+  "description": "Dagen din i {workspace}: hva som er forfalt, hva som skal gjøres i dag, og hvilke salgsmuligheter som trenger et neste steg.",
+  "newActivity": "Ny aktivitet",
+  "overdue": {
+    "title": "Forfalt",
+    "empty": "Ingenting er forfalt."
+  },
+  "due": {
+    "title": "Forfaller i dag",
+    "empty": "Det er ikke mer å gjøre i dag."
+  },
+  "noNext": {
+    "title": "Salgsmuligheter uten neste aktivitet",
+    "empty": "Alle de åpne salgsmulighetene dine har en planlagt neste aktivitet."
+  },
+  "rotting": {
+    "title": "Salgsmuligheter som står stille",
+    "empty": "Ingen av de åpne salgsmulighetene dine står stille."
+  },
+  "firstRun": {
+    "title": "Kom i gang",
+    "done": "Ferdig",
+    "line": {
+      "title": "Opprett et forretningsområde med en salgsprosess",
+      "text": "Et forretningsområde holder én måte å selge på adskilt fra de andre, og salgsprosessen har fasene salgsmulighetene går gjennom.",
+      "member": "Forretningsområder og salgsprosessene deres settes opp av en eier eller administrator av arbeidsområdet.",
+      "done": "En salgsprosess er klar for salgsmulighetene dine.",
+      "action": "Opprett forretningsområde"
+    },
+    "person": {
+      "title": "Legg til en person",
+      "text": "Noen du jobber med eller selger til.",
+      "done": "De første personene er i CRM-et.",
+      "action": "Legg til person"
+    },
+    "deal": {
+      "title": "Legg til en salgsmulighet",
+      "text": "Legg en salgsmulighet i en salgsprosess, og flytt den fra fase til fase.",
+      "needsPipeline": "En salgsmulighet ligger alltid i en salgsprosess, så først trengs et forretningsområde med en salgsprosess.",
+      "done": "Den første salgsmuligheten din ligger i en salgsprosess.",
+      "action": "Legg til salgsmulighet"
+    },
+    "invite": {
+      "title": "Inviter teamet ditt",
+      "text": "Legg til dem du jobber med, og velg hvilke forretningsområder hver av dem ser.",
+      "done": "Noen andre enn deg er allerede med eller invitert.",
+      "action": "Inviter personer",
+      "more": "Se medlemmer"
+    },
+    "palette": {
+      "title": "Kom deg rundt med tastaturet",
+      "text": "Trykk disse tastene hvor som helst for å søke eller gå til en side:",
+      "action": "Åpne søket",
+      "shortcuts": "Alle hurtigtaster"
+    }
+  }
+}

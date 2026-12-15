@@ -1,0 +1,58 @@
+{
+  "title": "Willkommen, {name}",
+  "description": "Ihr Tag in {workspace}: was überfällig ist, was heute ansteht und welche Verkaufschancen einen nächsten Schritt brauchen.",
+  "newActivity": "Neue Aktivität",
+  "overdue": {
+    "title": "Überfällig",
+    "empty": "Nichts ist überfällig."
+  },
+  "due": {
+    "title": "Heute fällig",
+    "empty": "Heute steht nichts weiter an."
+  },
+  "noNext": {
+    "title": "Verkaufschancen ohne nächste Aktivität",
+    "empty": "Für jede Ihrer offenen Verkaufschancen ist ein nächster Schritt geplant."
+  },
+  "rotting": {
+    "title": "Stockende Verkaufschancen",
+    "empty": "Keine Ihrer offenen Verkaufschancen stockt."
+  },
+  "firstRun": {
+    "title": "Erste Schritte",
+    "done": "Erledigt",
+    "line": {
+      "title": "Geschäftsbereich mit Pipeline anlegen",
+      "text": "Ein Geschäftsbereich trennt eine Art zu verkaufen von den anderen; seine Pipeline enthält die Phasen, die seine Verkaufschancen durchlaufen.",
+      "member": "Geschäftsbereiche und ihre Pipelines richtet ein Inhaber oder Administrator des Arbeitsbereichs ein.",
+      "done": "Eine Pipeline für Ihre Verkaufschancen steht bereit.",
+      "action": "Geschäftsbereich anlegen"
+    },
+    "person": {
+      "title": "Person hinzufügen",
+      "text": "Jemand, mit dem Sie zusammenarbeiten oder an den Sie verkaufen.",
+      "done": "Die ersten Personen sind im CRM.",
+      "action": "Person hinzufügen"
+    },
+    "deal": {
+      "title": "Verkaufschance anlegen",
+      "text": "Legen Sie eine Verkaufschance in einer Pipeline an und führen Sie sie von Phase zu Phase.",
+      "needsPipeline": "Eine Verkaufschance gehört in eine Pipeline – zuerst braucht es also einen Geschäftsbereich mit Pipeline.",
+      "done": "Ihre erste Verkaufschance liegt in einer Pipeline.",
+      "action": "Verkaufschance anlegen"
+    },
+    "invite": {
+      "title": "Team einladen",
+      "text": "Fügen Sie die Personen hinzu, mit denen Sie arbeiten, und legen Sie fest, welche Geschäftsbereiche jede Person sieht.",
+      "done": "Ausser Ihnen ist bereits jemand dabei oder eingeladen.",
+      "action": "Personen einladen",
+      "more": "Zu den Mitgliedern"
+    },
+    "palette": {
+      "title": "Mit der Tastatur navigieren",
+      "text": "Mit diesen Tasten suchen Sie von überall aus oder öffnen direkt eine Seite:",
+      "action": "Suche öffnen",
+      "shortcuts": "Alle Tastenkürzel"
+    }
+  }
+}

@@ -6,6 +6,8 @@ import { Link, useRouter } from '../../app/router';
 import { IconButton, Button } from '../../ui/base';
 import { CommandProvider, PALETTE_CHORD, ShortcutKeys, useCommandCenter } from '../../ui/command';
 import { Drawer, ToastProvider } from '../../ui/overlay';
+import { QuickAddProvider } from '../search/QuickAdd';
+import { SearchPalette } from '../search/SearchPalette';
 import { AccountFailure, AccountProvider } from './account';
 import { MenuGlyph, SearchGlyph } from './glyphs';
 import { LineSwitcher } from './LineSwitcher';
@@ -26,7 +28,8 @@ interface ShellProps {
 /**
  * The workspace shell (R-5.1.2): a left sidebar (the workspace, the business-line switcher, search,
  * the pages, the user menu), which at phone width is a drawer opened from a slim top bar; the page
- * beside it; the toasts, the command palette and the shortcuts around both.
+ * beside it; the toasts, the command palette with its search results and quick add, and the shortcuts
+ * around both.
  */
 export function Shell({ me, children, apple }: ShellProps) {
   const { t } = useTranslation('shell');
@@ -38,17 +41,20 @@ export function Shell({ me, children, apple }: ShellProps) {
         <CommandProvider apple={apple}>
           <AccountProvider>
             <ShellCommands me={me} />
-            <div className={styles['shell']}>
-              <PhoneBar me={me} />
-              <aside className={styles['sidebar']} aria-label={t('sidebar.label')}>
-                <p className={styles['workspace']}>{me.workspace.name}</p>
-                <SidebarBody me={me} />
-              </aside>
-              <main className={styles['main']}>
-                <AccountFailure />
-                {children}
-              </main>
-            </div>
+            <SearchPalette />
+            <QuickAddProvider me={me}>
+              <div className={styles['shell']}>
+                <PhoneBar me={me} />
+                <aside className={styles['sidebar']} aria-label={t('sidebar.label')}>
+                  <p className={styles['workspace']}>{me.workspace.name}</p>
+                  <SidebarBody me={me} />
+                </aside>
+                <main className={styles['main']}>
+                  <AccountFailure />
+                  {children}
+                </main>
+              </div>
+            </QuickAddProvider>
           </AccountProvider>
         </CommandProvider>
       </ToastProvider>

@@ -23,7 +23,7 @@
   "search": "Hae tai siirry…",
   "nav": {
     "label": "Päävalikko",
-    "home": "Etusivu",
+    "today": "Tänään",
     "members": "Jäsenet",
     "deals": "Kaupat",
     "people": "Henkilöt",
@@ -42,25 +42,6 @@
     },
     "language": "Vaihda kieli: {language}",
     "account": "Tili"
-  },
-  "home": {
-    "title": "Tervetuloa, {name}",
-    "description": "Muutama ensimmäinen askel, niin {workspace} pääsee alkuun.",
-    "gettingStarted": "Aloitus",
-    "done": "Valmis",
-    "invite": {
-      "title": "Kutsu tiimisi",
-      "text": "Lisää ihmiset, joiden kanssa teet töitä, ja valitse, mitkä liiketoiminta-alueet kukin näkee.",
-      "done": "Joku muukin on jo mukana tai kutsuttu.",
-      "action": "Kutsu ihmisiä",
-      "more": "Näytä jäsenet"
-    },
-    "palette": {
-      "title": "Liiku näppäimistöllä",
-      "text": "Paina näitä näppäimiä missä tahansa, niin voit hakea tai siirtyä sivulle:",
-      "action": "Avaa haku",
-      "shortcuts": "Kaikki pikanäppäimet"
-    }
   },
   "notFound": {
     "title": "Sivua ei löydy",

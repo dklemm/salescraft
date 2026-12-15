@@ -23,7 +23,7 @@
   "search": "Cerca o vai a…",
   "nav": {
     "label": "Navigazione principale",
-    "home": "Pagina iniziale",
+    "today": "Oggi",
     "members": "Membri",
     "deals": "Trattative",
     "people": "Persone",
@@ -42,25 +42,6 @@
     },
     "language": "Cambia lingua: {language}",
     "account": "Il tuo account"
-  },
-  "home": {
-    "title": "Ti diamo il benvenuto, {name}",
-    "description": "Pochi passi per avviare {workspace}.",
-    "gettingStarted": "Per iniziare",
-    "done": "Fatto",
-    "invite": {
-      "title": "Invita il tuo team",
-      "text": "Aggiungi le persone con cui lavori e scegli quali linee di business può vedere ciascuna.",
-      "done": "Qualcun altro oltre a te è già entrato o ha ricevuto un invito.",
-      "action": "Invita persone",
-      "more": "Vedi i membri"
-    },
-    "palette": {
-      "title": "Muoviti con la tastiera",
-      "text": "Premi questi tasti ovunque per cercare o aprire una pagina:",
-      "action": "Apri la ricerca",
-      "shortcuts": "Tutte le scorciatoie"
-    }
   },
   "notFound": {
     "title": "Pagina non trovata",

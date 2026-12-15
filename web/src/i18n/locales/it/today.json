@@ -1,0 +1,58 @@
+{
+  "title": "Ti diamo il benvenuto, {name}",
+  "description": "La tua giornata in {workspace}: cosa è in ritardo, cosa scade oggi e quali trattative aspettano un passo successivo.",
+  "newActivity": "Nuova attività",
+  "overdue": {
+    "title": "In ritardo",
+    "empty": "Niente è in ritardo."
+  },
+  "due": {
+    "title": "In scadenza oggi",
+    "empty": "Per oggi non c’è altro."
+  },
+  "noNext": {
+    "title": "Trattative senza prossima attività",
+    "empty": "Ogni tua trattativa aperta ha la sua prossima attività in programma."
+  },
+  "rotting": {
+    "title": "Trattative ferme",
+    "empty": "Nessuna delle tue trattative aperte è ferma."
+  },
+  "firstRun": {
+    "title": "Per iniziare",
+    "done": "Fatto",
+    "line": {
+      "title": "Crea una linea di business con la sua pipeline",
+      "text": "Ogni linea di business tiene separato un modo di vendere, e la sua pipeline raccoglie le fasi che attraversano le sue trattative.",
+      "member": "Le linee di business e le loro pipeline le configura un proprietario o un amministratore dello spazio di lavoro.",
+      "done": "Una pipeline è pronta per le tue trattative.",
+      "action": "Crea una linea di business"
+    },
+    "person": {
+      "title": "Aggiungi una persona",
+      "text": "Qualcuno con cui lavori o a cui vendi.",
+      "done": "Le prime persone sono nel CRM.",
+      "action": "Aggiungi persona"
+    },
+    "deal": {
+      "title": "Aggiungi una trattativa",
+      "text": "Inserisci una trattativa in una pipeline e falla avanzare di fase in fase.",
+      "needsPipeline": "Una trattativa sta sempre in una pipeline: prima serve una linea di business con la sua pipeline.",
+      "done": "La tua prima trattativa è in una pipeline.",
+      "action": "Aggiungi trattativa"
+    },
+    "invite": {
+      "title": "Invita il tuo team",
+      "text": "Aggiungi le persone con cui lavori e scegli quali linee di business può vedere ciascuna.",
+      "done": "Qualcun altro oltre a te è già entrato o ha ricevuto un invito.",
+      "action": "Invita persone",
+      "more": "Vedi i membri"
+    },
+    "palette": {
+      "title": "Muoviti con la tastiera",
+      "text": "Premi questi tasti ovunque per cercare o aprire una pagina:",
+      "action": "Apri la ricerca",
+      "shortcuts": "Tutte le scorciatoie"
+    }
+  }
+}

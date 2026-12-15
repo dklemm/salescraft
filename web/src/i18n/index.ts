@@ -6,7 +6,7 @@ import ICU from 'i18next-icu';
 
 import { DEFAULT_LOCALE, type Locale } from './locales';
 
-export const NAMESPACES = ['common', 'auth', 'shell', 'members', 'deals'] as const;
+export const NAMESPACES = ['common', 'auth', 'shell', 'members', 'deals', 'today', 'search'] as const;
 
 type Catalogue = Record<string, unknown>;
 

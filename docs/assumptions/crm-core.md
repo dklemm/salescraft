@@ -937,4 +937,54 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] A deal matches any of them
   - [ ] Other:
 
+- [ ] **A145. Which `g` letter goes to Today, now that it replaces Home in the navigation?** — built (task crm-core/12 · web/src/features/shell/nav.ts; docs/SPEC.md R-5.1.5)
+  The proposal renames the nav entry to Today but says nothing about its shortcut letter.
+  - [x] Keep `g h` (Today is the home page; existing journeys and habits keep working) _(recommended, built)_
+  - [ ] `g t` for Today
+  - [ ] Other:
+
+- [ ] **A146. What is Today's page heading?** — built (task crm-core/12 · web/src/features/today/Today.tsx; web/src/i18n/locales/*/today.json (title))
+  The proposal doesn't say. Keeping the greeting also keeps the existing journeys that look for /^Welcome/ working.
+  - [x] Keep "Welcome, <name>" as the heading, with a line about the day below it _(recommended, built)_
+  - [ ] "Today" as the heading
+  - [ ] Other:
+
+- [ ] **A147. When does the first-run checklist show?** — built (task crm-core/12 · web/src/features/today/Today.tsx (FirstRun); docs/SPEC.md R-5.1.15)
+  The proposal says "an empty workspace's Today shows a short checklist". A member who can't create lines is told that an owner or admin sets them up.
+  - [x] Until the reader can see at least one pipeline, one person and one deal; each step is marked Done as it is met _(recommended, built)_
+  - [ ] Only while the workspace has no CRM data at all
+  - [ ] Until the reader dismisses it
+  - [ ] Other:
+
+- [ ] **A148. How does Today show a list with nothing in it?** — built (task crm-core/12 · web/src/features/today/Today.tsx (Section))
+  The proposal lists the four lists but not their empty states.
+  - [x] All four lists always show, each with a count or a sentence saying it is empty _(recommended, built)_
+  - [ ] Hide empty lists and show one empty state when all four are empty
+  - [ ] Other:
+
+- [ ] **A149. How do palette search results get past the palette's own matching?** — built (task crm-core/12 · web/src/features/search/SearchPalette.tsx; docs/SPEC.md R-5.1.16)
+  Without this, the palette's own matching hides the server's typo, email, phone and domain matches.
+  - [x] Each result counts as matching whatever is typed, so typo matches the server finds still show; a closed deal is labelled "<title> (Won)" _(recommended, built)_
+  - [ ] Let the palette's matching filter results by their label
+  - [ ] Other:
+
+- [ ] **A150. Which pipeline does quick-add "New deal" use?** — built (task crm-core/12 · web/src/features/search/QuickDeal.tsx; docs/SPEC.md R-5.1.16)
+  The board's New deal form needs a pipeline, and quick add can be opened from anywhere.
+  - [x] A pipeline of the line the switcher shows (any line under "All lines"): with one it opens straight away, with several the reader picks one, with none it says a pipeline is needed (owners and admins get a link to settings) _(recommended, built)_
+  - [ ] Always ask for the pipeline first
+  - [ ] Go to the board instead
+  - [ ] Other:
+
+- [ ] **A151. What can a quick-add "New activity" be linked to?** — built (task crm-core/12 · web/src/features/search/QuickActivity.tsx; docs/SPEC.md R-5.1.16)
+  activity.create needs at least one link (R-3.7.2), and there is no deal picker yet.
+  - [x] A person, an organisation or both (at least one); a deal's activities are added on the deal's page _(recommended, built)_
+  - [ ] Also a deal, which would need a deal picker
+  - [ ] Other:
+
+- [ ] **A152. How does the contacts list name a relationship's line that the reader can't see?** — built (task crm-core/12 · web/src/features/contacts/ContactList.tsx (RelationshipBadges))
+  The brief asked for the line column to use LineName. The line colour was already shown since crm-core/13, so the remaining gap was this fallback.
+  - [x] "Not available: <status>", as LineName says it _(recommended, built)_
+  - [ ] "…: <status>" as before
+  - [ ] Other:
+
 ## Settled
