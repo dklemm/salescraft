@@ -45,6 +45,16 @@
       "moveTo": "Verschieben nach",
       "moveUp": "Nach oben",
       "moveDown": "Nach unten"
+    },
+    "command": {
+      "title": "Suchen oder direkt öffnen",
+      "placeholder": "Befehl oder Seite eingeben …",
+      "empty": "Keine Treffer.",
+      "general": "Allgemein",
+      "showShortcuts": "Tastenkürzel anzeigen",
+      "shortcuts": "Tastenkürzel",
+      "shortcutsHint": "Sie funktionieren überall auf der Seite – ausser während Sie in ein Feld tippen oder solange ein Dialog oder Menü offen ist. ⌘K / Ctrl+K klappt auch in einem Feld.",
+      "then": "dann"
     }
   }
 }

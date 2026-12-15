@@ -45,6 +45,16 @@
       "moveTo": "Flytt til",
       "moveUp": "Flytt opp",
       "moveDown": "Flytt ned"
+    },
+    "command": {
+      "title": "Søk eller gå til",
+      "placeholder": "Skriv en kommando eller et sidenavn…",
+      "empty": "Ingen treff.",
+      "general": "Generelt",
+      "showShortcuts": "Vis hurtigtaster",
+      "shortcuts": "Hurtigtaster",
+      "shortcutsHint": "De virker overalt på siden, unntatt når du skriver i et felt eller har en dialogboks eller meny åpen. ⌘K / Ctrl+K virker også i et felt.",
+      "then": "deretter"
     }
   }
 }

@@ -45,6 +45,16 @@
       "moveTo": "Siirrä sarakkeeseen",
       "moveUp": "Siirrä ylös",
       "moveDown": "Siirrä alas"
+    },
+    "command": {
+      "title": "Hae tai siirry",
+      "placeholder": "Kirjoita komento tai sivun nimi…",
+      "empty": "Ei osumia.",
+      "general": "Yleiset",
+      "showShortcuts": "Näytä pikanäppäimet",
+      "shortcuts": "Pikanäppäimet",
+      "shortcutsHint": "Ne toimivat kaikkialla sivulla paitsi silloin, kun kirjoitat kenttään tai kun valintaikkuna tai valikko on auki. ⌘K / Ctrl+K toimii myös kentässä.",
+      "then": "ja sitten"
     }
   }
 }

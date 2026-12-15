@@ -725,6 +725,23 @@ See `docs/decisions/2026-12-14-working-method-set-up-with-discipline-0-6-0.md` f
   end of a drag) opens it when the caller says how, as does the first item of its menu (assumed
   2026-12-15, not confirmed; docs/assumptions/design-system.md). Its texts are under `common:ui.kanban.*`
   (assumed 2026-12-14, not confirmed; docs/assumptions/design-system.md#a19).
+  The command palette and shortcuts (`web/src/ui/command/`, the only code that imports cmdk;
+  docs/decisions/2026-12-15-command-palette-cmdk-inside-our-dialog-one-provider-own-sequ.md): one
+  provider around the app holds the commands each screen registers while it is mounted (a label, words it
+  is also found by, an optional shortcut, what it does), grouped under the screen's headings. ⌘K on Apple
+  platforms, Ctrl+K elsewhere, opens and closes the palette from anywhere, a text field included
+  (assumed 2026-12-14, not confirmed; docs/assumptions/design-system.md#a5): a dialog titled "Search or
+  jump to" with the focus in its search field, the commands ranked by label and words as you type, the
+  arrows moving through them, Enter or a click running one, Esc closing it; it closes, gives the focus
+  back to where it was and then runs the command. Shortcuts are plain keys pressed one after the other,
+  each within a second of the one before (`g` then `m`), or one key (`?`); they never act while typing in
+  an input, textarea, select or editable content, or while the focus is on a widget that takes typed
+  text or typeahead (an ARIA combobox, such as the Select's button, a textbox, searchbox or spinbutton;
+  assumed 2026-12-15, not confirmed; docs/assumptions/design-system.md#a44), and neither shortcuts nor ⌘K / Ctrl+K act while
+  another dialog or a menu has the focus (assumed 2026-12-15, not confirmed;
+  docs/assumptions/design-system.md). `?` opens a dialog listing every shortcut by group, the palette's
+  first; the keys show as keycaps (⌘ or Ctrl, letters in capitals) in every language. Its texts are under
+  `common:ui.command.*` (assumed 2026-12-14, not confirmed; docs/assumptions/design-system.md#a19).
 - **Dependency licences:** every npm package in `web/package-lock.json` is under a permissive licence
   (MIT, ISC, Apache-2.0, BSD-2-Clause, BSD-3-Clause, 0BSD, BlueOak-1.0.0, CC0-1.0) or a named exception
   with its reason (the font under OFL-1.1; MPL-2.0 and data licences for development tooling only),

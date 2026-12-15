@@ -45,6 +45,16 @@
       "moveTo": "Mover a",
       "moveUp": "Subir",
       "moveDown": "Bajar"
+    },
+    "command": {
+      "title": "Buscar o ir a",
+      "placeholder": "Escribe un comando o el nombre de una página…",
+      "empty": "No hay resultados.",
+      "general": "Comandos generales",
+      "showShortcuts": "Ver atajos de teclado",
+      "shortcuts": "Atajos de teclado",
+      "shortcutsHint": "Funcionan en toda la página, salvo mientras escribes en un campo o mientras haya un cuadro de diálogo o un menú abierto. ⌘K / Ctrl+K funciona también dentro de un campo.",
+      "then": "y luego"
     }
   }
 }

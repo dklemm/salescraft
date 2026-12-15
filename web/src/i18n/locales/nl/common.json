@@ -45,6 +45,16 @@
       "moveTo": "Verplaatsen naar",
       "moveUp": "Omhoog",
       "moveDown": "Omlaag"
+    },
+    "command": {
+      "title": "Zoeken of openen",
+      "placeholder": "Typ een opdracht of paginanaam…",
+      "empty": "Geen resultaten.",
+      "general": "Algemeen",
+      "showShortcuts": "Sneltoetsen tonen",
+      "shortcuts": "Sneltoetsen",
+      "shortcutsHint": "Ze werken overal op de pagina, behalve terwijl je in een veld typt of zolang er een dialoogvenster of menu openstaat. ⌘K / Ctrl+K werkt ook in een veld.",
+      "then": "dan"
     }
   }
 }

@@ -45,6 +45,16 @@
       "moveTo": "Sposta in",
       "moveUp": "Sposta su",
       "moveDown": "Sposta giù"
+    },
+    "command": {
+      "title": "Cerca o vai a",
+      "placeholder": "Digita un comando o il nome di una pagina…",
+      "empty": "Nessun risultato.",
+      "general": "Generale",
+      "showShortcuts": "Mostra le scorciatoie da tastiera",
+      "shortcuts": "Scorciatoie da tastiera",
+      "shortcutsHint": "Funzionano ovunque nella pagina, tranne mentre scrivi in un campo o finché è aperta una finestra di dialogo o un menu. ⌘K / Ctrl+K funziona anche dentro un campo.",
+      "then": "poi"
     }
   }
 }

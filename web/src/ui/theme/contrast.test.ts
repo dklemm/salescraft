@@ -63,7 +63,8 @@ describe('parseHex', () => {
 // in web/src/ui/base, web/src/ui/overlay, web/src/ui/data and web/src/ui/kanban make (hover fills, the
 // switch thumb, hover borders, the tooltip's light text on its dark fill, a selected table row's text and
 // its stacked card's column labels on --accent-subtle, the board's Won and Lost drop zones' labels on
-// --success-subtle and --danger-subtle).
+// --success-subtle and --danger-subtle, the command palette's highlighted item's muted icon and "then" on
+// --bg-active).
 const TEXT: [string, string[]][] = [
   [
     '--fg',
@@ -78,7 +79,7 @@ const TEXT: [string, string[]][] = [
       '--danger-subtle',
     ],
   ],
-  ['--fg-muted', ['--bg', '--bg-subtle', '--bg-raised', '--bg-hover', '--accent-subtle']],
+  ['--fg-muted', ['--bg', '--bg-subtle', '--bg-raised', '--bg-hover', '--bg-active', '--accent-subtle']],
   ['--accent-text', ['--bg', '--bg-subtle', '--bg-raised', '--accent-subtle']],
   ['--accent-fg', ['--accent', '--accent-hover']],
   ['--danger', ['--bg', '--bg-subtle', '--bg-raised', '--danger-subtle']],

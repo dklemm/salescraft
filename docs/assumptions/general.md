@@ -25,4 +25,11 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "docs/SPEC.md", "lens": "contracts", "title": "New deal.update and deal.lose refusals are in the code and the OpenAPI text but not in the spec", "unit": null} -->
 
+- [ ] **A3. Spec still says shortcuts stop only in input, textarea, select or editable content; the fix also stops them in ARIA combobox, textbox, searchbox and spinbutton widgets** — built (docs/SPEC.md:737)
+  Review (contracts): The proposal says shortcuts never act 'while typing' but names no widgets; whether a focused ARIA combobox (our Select's trigger button), textbox, searchbox or spinbutton counts as typing is not settled.
+  - [x] Yes: input, textarea, select, editable content and ARIA combobox, textbox, searchbox and spinbutton widgets all count as typing _(recommended, built)_
+  - [ ] Only native input, textarea, select and editable content count; a focused Select button lets shortcuts through
+  - [ ] Other:
+  <!-- review: {"file": "docs/SPEC.md", "lens": "contracts", "title": "Spec still says shortcuts stop only in input, textarea, select or editable content; the fix also stops them in ARIA combobox, textbox, searchbox and spinbutton widgets", "unit": null} -->
+
 ## Settled

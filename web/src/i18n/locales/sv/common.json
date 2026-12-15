@@ -45,6 +45,16 @@
       "moveTo": "Flytta till",
       "moveUp": "Flytta upp",
       "moveDown": "Flytta ned"
+    },
+    "command": {
+      "title": "Sök eller gå till",
+      "placeholder": "Skriv ett kommando eller ett sidnamn…",
+      "empty": "Inga träffar.",
+      "general": "Allmänt",
+      "showShortcuts": "Visa kortkommandon",
+      "shortcuts": "Kortkommandon",
+      "shortcutsHint": "De fungerar överallt på sidan, utom när du skriver i ett fält eller har en dialogruta eller meny öppen. ⌘K / Ctrl+K fungerar även i ett fält.",
+      "then": "sedan"
     }
   }
 }

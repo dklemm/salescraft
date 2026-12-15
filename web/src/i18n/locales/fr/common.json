@@ -45,6 +45,16 @@
       "moveTo": "Déplacer vers",
       "moveUp": "Monter",
       "moveDown": "Descendre"
+    },
+    "command": {
+      "title": "Rechercher ou ouvrir",
+      "placeholder": "Saisissez une commande ou le nom d’une page…",
+      "empty": "Aucun résultat.",
+      "general": "Général",
+      "showShortcuts": "Afficher les raccourcis clavier",
+      "shortcuts": "Raccourcis clavier",
+      "shortcutsHint": "Ils fonctionnent partout sur la page, sauf pendant la saisie dans un champ ou tant qu’une boîte de dialogue ou un menu est ouvert. ⌘K / Ctrl+K fonctionne aussi dans un champ.",
+      "then": "puis"
     }
   }
 }

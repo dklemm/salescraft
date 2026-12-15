@@ -260,4 +260,41 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] A new 'ui' namespace (needs web/src/i18n/index.ts, outside this task's paths)
   - [ ] Other:
 
+- [ ] **A39. Does the palette keep the Dialog's visible title and close button above the search field?** — built (task design-system/07 · web/src/ui/command/CommandPalette.tsx)
+  The proposal says cmdk inside our Dialog. The Dialog always shows its title and a close button.
+  - [x] Yes: our Dialog as is, titled "Search or jump to", with the close button; the field gets the focus first _(recommended, built)_
+  - [ ] Only the search field, with the title hidden from sight (needs a hidden-title option on Dialog in web/src/ui/overlay/, outside this task)
+  - [ ] Other:
+
+- [ ] **A40. When do ⌘K / Ctrl+K and the shortcuts act?** — built (task design-system/07 · web/src/ui/command/CommandProvider.tsx, web/src/ui/command/shortcuts.ts (isInOverlay), web/src/ui/command/useShortcuts.ts; docs/SPEC.md §4.2)
+  The proposal says "⌘K / Ctrl+K anywhere" and shortcuts "never while typing". It does not cover open overlays or toggling.
+  - [x] ⌘K / Ctrl+K works anywhere, text fields included, and pressed again closes the palette; neither it nor the shortcuts act while another dialog, alert dialog, menu or listbox has the focus _(recommended, built)_
+  - [ ] ⌘K / Ctrl+K also opens the palette over another open dialog
+  - [ ] ⌘K / Ctrl+K is blocked in text fields like the shortcuts
+  - [ ] Other:
+
+- [ ] **A41. What exactly counts as a key sequence?** — built (task design-system/07 · web/src/ui/command/shortcuts.ts (createSequenceMatcher, plainKey))
+  The proposal gives only "g then a letter within 1 s" and "single keys like ?".
+  - [x] Each key within 1 s of the previous one (inclusive); a key that breaks a sequence may start a new one; where one sequence is the start of another, the shorter fires; Caps Lock is ignored, but Shift with a letter is a different key; modifier-only presses are skipped _(recommended, built)_
+  - [ ] Stop at the first wrong key and wait for a fresh start; with overlapping sequences, wait for the longer one
+  - [ ] Other:
+
+- [ ] **A42. How does the `?` list look, and what does it say?** — built (task design-system/07 · web/src/ui/command/ShortcutsDialog.tsx, web/src/ui/command/ShortcutKeys.tsx, web/src/i18n/locales/*/common.json (ui.command.*))
+  The proposal says only "? opens a dialog listing every registered shortcut". Spanish "General" became "Comandos generales" because the catalogue test refuses the English word.
+  - [x] A Dialog titled "Keyboard shortcuts" with the hint "They work anywhere on the page, except while you're typing in a field."; groups as h3 headings over description lists; keycaps with capital letters and a translated word between keys ("G then M"); ⌘ or Ctrl the same in every language _(recommended, built)_
+  - [ ] Localised modifier names (Strg in Germany): turned down because the proposal says ⌘K / Ctrl+K is universal (§3.7), and the catalogue test refuses messages left the same as English
+  - [ ] Other:
+
+- [ ] **A43. Where do the palette's texts go?** — built (task design-system/07 · web/src/i18n/locales/*/common.json)
+  Same question as A19, A33 and A38.
+  - [x] common:ui.command.* in all 12 locales, as the earlier steps did (A19) _(recommended, built)_
+  - [ ] A new 'ui' namespace (needs web/src/i18n/index.ts, outside this task)
+  - [ ] Other:
+
+- [ ] **A44. Do shortcuts stop while the focus is on a widget that takes typed text or typeahead (ARIA combobox, such as the Select's button, textbox, searchbox, spinbutton)?** — built (task design-system/07 · web/src/ui/command/shortcuts.ts (isTyping); docs/SPEC.md §4.2)
+  The proposal says shortcuts never act 'while typing'. It names no widgets; our Select's trigger is a button with role=combobox that takes typeahead letters, so 'g m' there would both jump in the list and navigate.
+  - [x] Yes: input, textarea, select, editable content and ARIA combobox, textbox, searchbox and spinbutton widgets all count as typing _(recommended, built)_
+  - [ ] Only native input, textarea, select and editable content count; a focused Select button lets shortcuts through
+  - [ ] Other:
+
 ## Settled

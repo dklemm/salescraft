@@ -45,6 +45,16 @@
       "moveTo": "Move to",
       "moveUp": "Move up",
       "moveDown": "Move down"
+    },
+    "command": {
+      "title": "Search or jump to",
+      "placeholder": "Type a command or page name…",
+      "empty": "No matches.",
+      "general": "General",
+      "showShortcuts": "Show keyboard shortcuts",
+      "shortcuts": "Keyboard shortcuts",
+      "shortcutsHint": "They work anywhere on the page, except while you're typing in a field or while a dialog or menu is open. ⌘K / Ctrl+K also works in a field.",
+      "then": "then"
     }
   }
 }
