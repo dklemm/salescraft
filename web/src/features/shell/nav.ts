@@ -4,15 +4,8 @@
 // Leads; agents Approvals and Insights; reports Reports. Each page is also a palette command
 // ("Go to …") with its `g` shortcut (R-5.1.5).
 import type { Role } from '../../api/client';
-import {
-  DealsGlyph,
-  HomeGlyph,
-  MembersGlyph,
-  OrganisationsGlyph,
-  PeopleGlyph,
-  SettingsGlyph,
-  type Glyph,
-} from './glyphs';
+import { Icon } from '../../ui/base';
+import { DealsGlyph, HomeGlyph, MembersGlyph, OrganisationsGlyph, SettingsGlyph, type Glyph } from './glyphs';
 
 export interface NavPage {
   /** The path, which is also the id of the page's palette command. */
@@ -29,7 +22,7 @@ export interface NavPage {
 export const NAV: readonly NavPage[] = [
   { to: '/', label: 'nav.today', icon: HomeGlyph, key: 'h' },
   { to: '/deals', label: 'nav.deals', icon: DealsGlyph, key: 'd' },
-  { to: '/people', label: 'nav.people', icon: PeopleGlyph, key: 'p' },
+  { to: '/people', label: 'nav.people', icon: Icon.User, key: 'p' },
   { to: '/organisations', label: 'nav.organisations', icon: OrganisationsGlyph, key: 'o' },
   { to: '/members', label: 'nav.members', icon: MembersGlyph, key: 'm' },
   { to: '/settings', label: 'nav.settings', icon: SettingsGlyph, key: 's', roles: ['owner', 'admin'] },

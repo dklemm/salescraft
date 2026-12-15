@@ -1,4 +1,4 @@
-// The shell's icons: lucide's house, users, search, menu, kanban, user, building-2 and settings, drawn
+// The shell's icons: lucide's house, users, search, menu, kanban, building-2 and settings, drawn
 // here in lucide's grid and stroke (24 px, 2 px, round caps) because ui/base/Icon.tsx, the one place lucide is imported, does not export
 // them yet and lies outside the shell's task; when it does, this file goes and the shell uses Icon's
 // (docs/tasks/design-system/08, "Built"; as ui/overlay/CloseGlyph.tsx). Decorative: what carries them
@@ -57,19 +57,12 @@ export const MenuGlyph: Glyph = ({ size }) => (
   </Svg>
 );
 
-// lucide's "kanban", "user", "building-2" and "settings".
+// lucide's "kanban", "building-2" and "settings".
 export const DealsGlyph: Glyph = ({ size }) => (
   <Svg size={size}>
     <path d="M6 5v11" />
     <path d="M12 5v6" />
     <path d="M18 5v14" />
-  </Svg>
-);
-
-export const PeopleGlyph: Glyph = ({ size }) => (
-  <Svg size={size}>
-    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
-    <circle cx="12" cy="7" r="4" />
   </Svg>
 );
 

@@ -10,11 +10,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useRouter } from '../../app/router';
+import { Icon } from '../../ui/base';
 import { useRegisterCommands, type CommandItem } from '../../ui/command';
 import { contactPath } from '../contacts/api';
 import { dealPath } from '../deals/api';
 import { SEARCH_DEBOUNCE_MS, useDebounced } from '../records/useDebounced';
-import { DealsGlyph, OrganisationsGlyph, PeopleGlyph } from '../shell/glyphs';
+import { DealsGlyph, OrganisationsGlyph } from '../shell/glyphs';
 import { searchTerm, useSearch } from './api';
 
 /** The palette's search field (cmdk marks its root; ui/command's provider finds it the same way). */
@@ -65,7 +66,7 @@ export function SearchPalette() {
         id: p.id,
         label: p.name,
         keywords: [...typedWord, ...(p.email === undefined ? [] : [p.email])],
-        icon: <PeopleGlyph />,
+        icon: <Icon.User size={16} />,
         run: () => {
           navigate(contactPath('person', p.id));
         },

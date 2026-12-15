@@ -3,9 +3,16 @@ import userEvent from '@testing-library/user-event';
 
 import { fakeServer, json, LINE_A, LINE_B, me, problem, type FakeServer } from '../../test/fakeApi';
 import { renderWith } from '../../test/render';
+import { keys } from '../../api/queries';
 import { NAV, isCurrent, visibleNav } from './nav';
 import { NotFound } from './NotFound';
+import { useSelectedLine } from './selectedLine';
 import { Shell } from './Shell';
+
+function LineProbe() {
+  const { line } = useSelectedLine();
+  return <output aria-label="Scoped to">{line}</output>;
+}
 
 function server(): FakeServer {
   return fakeServer({
@@ -223,6 +230,41 @@ describe('Shell', () => {
     expect(group('Language')).toHaveLength(12);
     expect(group('Language')).toContain('Change the language to français');
     expect(group('Account')).toEqual(['Sign out']);
+  });
+
+  // R-5.1.2: the views below the switcher are scoped to the line it shows. A chosen line that drops out
+  // of the list (archived, or the person's access to it removed) scopes nothing any more.
+  it('falls back to all lines, for the switcher and the pages, when the chosen line leaves the list', async () => {
+    const s = server();
+    const { client } = renderWith(
+      <Shell me={me()} apple={false}>
+        <LineProbe />
+      </Shell>,
+      s.api,
+    );
+    const user = userEvent.setup();
+    const button = await within(sidebar()).findByRole('button', { name: /, business line$/ });
+    await user.click(button);
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Product X' }));
+    await waitFor(() => {
+      expect(button).toHaveTextContent('Product X');
+    });
+    expect(screen.getByRole('status', { name: 'Scoped to' })).toHaveTextContent(LINE_B.id);
+    s.on('GET /v1/business-lines', json(200, { businessLines: [LINE_A] }));
+    await act(() => client.invalidateQueries({ queryKey: keys.businessLines }));
+    await waitFor(() => {
+      expect(button).toHaveAccessibleName('All lines, business line');
+    });
+    expect(screen.getByRole('status', { name: 'Scoped to' })).toHaveTextContent('all');
+    // The line coming back (access given back, or unarchived) does not re-scope to it: the person's
+    // last visible choice was "All lines".
+    s.on('GET /v1/business-lines', json(200, { businessLines: [LINE_A, LINE_B] }));
+    await act(() => client.invalidateQueries({ queryKey: keys.businessLines }));
+    await user.click(button);
+    expect(await screen.findByRole('menuitemradio', { name: 'Product X' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    expect(button).toHaveAccessibleName('All lines, business line');
+    expect(screen.getByRole('status', { name: 'Scoped to' })).toHaveTextContent('all');
   });
 
   it('switches the business line from the palette', async () => {

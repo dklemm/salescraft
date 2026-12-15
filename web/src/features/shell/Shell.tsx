@@ -2,6 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Me } from '../../api/client';
+import { useBusinessLines } from '../../api/queries';
 import { Link, useRouter } from '../../app/router';
 import { IconButton, Button } from '../../ui/base';
 import { CommandProvider, PALETTE_CHORD, ShortcutKeys, useCommandCenter } from '../../ui/command';
@@ -33,7 +34,15 @@ interface ShellProps {
  */
 export function Shell({ me, children, apple }: ShellProps) {
   const { t } = useTranslation('shell');
-  const [line, select] = useState(ALL_LINES);
+  const [chosen, select] = useState(ALL_LINES);
+  const lines = useBusinessLines();
+  // A line the person can no longer pick (archived, or their access to it removed) scopes nothing:
+  // the switcher and every page below it read "all" (R-5.1.2: the views are scoped to what the
+  // switcher shows). The choice itself is reset too, so the line coming back to the list later does
+  // not re-scope the views to a line the person last saw replaced by "all".
+  const gone = chosen !== ALL_LINES && lines.data !== undefined && !lines.data.some((l) => l.id === chosen);
+  if (gone) select(ALL_LINES);
+  const line = gone ? ALL_LINES : chosen;
   const selected = useMemo(() => ({ line, select }), [line]);
   return (
     <SelectedLineContext value={selected}>
@@ -122,7 +131,7 @@ function SidebarBody({ me, onLeave }: { me: Me; onLeave?: () => void }) {
                   aria-current={isCurrent(page.to, path) ? 'page' : undefined}
                   onClick={onLeave}
                 >
-                  <Glyph />
+                  <Glyph size={16} />
                   {t(page.label)}
                 </Link>
               </li>

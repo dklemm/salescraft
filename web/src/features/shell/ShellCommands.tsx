@@ -32,7 +32,7 @@ export function ShellCommands({ me }: { me: Me }) {
           id: page.to,
           label: t('commands.goTo', { page: t(page.label) }),
           shortcut: ['g', page.key],
-          icon: <Glyph />,
+          icon: <Glyph size={16} />,
           run: () => {
             navigate(page.to);
           },

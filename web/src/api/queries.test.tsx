@@ -15,6 +15,7 @@ describe('retry', () => {
     ['a server failure, first try', new ApiError(500, 'internal'), 0, true],
     ['a server failure, second try', new ApiError(500, 'internal'), 1, true],
     ['a server failure, third try', new ApiError(500, 'internal'), 2, false],
+    ['a report timeout (503)', new ApiError(503, 'report_timeout'), 0, false],
     ['no answer', networkError(), 0, true],
     ['a proxy error page', networkError(502), 1, true],
     ['anything else', new Error('x'), 0, true],

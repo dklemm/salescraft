@@ -22,9 +22,14 @@ export const keys = {
   invites: ['invites'] as const,
 };
 
-/** Retries only what may pass on a second try: not a refusal or a missing record (4xx). */
+/**
+ * Retries only what may pass on a second try: not a refusal or a missing record (4xx), nor a report
+ * that ran into its statement timeout (503 report_timeout, docs/proposals/reports.md "Limits"), which
+ * would time out again on the same data and only cost the database another 10 s and log another error.
+ */
 export function retry(failures: number, error: unknown): boolean {
   if (error instanceof ApiError && error.status >= 400 && error.status < 500) return false;
+  if (error instanceof ApiError && error.code === 'report_timeout') return false;
   return failures < 2;
 }
 
