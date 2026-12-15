@@ -132,9 +132,10 @@ func TestActivityQueriesOverREST(t *testing.T) {
 		"/v1/deals/" + d.ID.String() + "?tz=nowhere":                  "query.tz",
 		"/v1/pipelines/" + pipes[0].ID.String() + "/board?tz=nowhere": "query.tz",
 		"/v1/timeline?entityType=deal":                                "query.entityId",
-		"/v1/timeline?entityType=lead&entityId=" + d.ID.String():      "query.entityType",
-		"/v1/activities?due=later":                                    "query.due",
-		"/v1/activities?cursor=forged":                                "query.cursor",
+		// Leads have a timeline since inbound/02 (R-3.7.9; docs/decisions/2026-12-15-leads-reach-crm-core-through-exported-in-transaction-entry-p.md), so another kind stands for one that is none.
+		"/v1/timeline?entityType=quote&entityId=" + d.ID.String(): "query.entityType",
+		"/v1/activities?due=later":                                "query.due",
+		"/v1/activities?cursor=forged":                            "query.cursor",
 	} {
 		status, body = sc.query(path)
 		errs := asList(body, "errors")

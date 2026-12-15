@@ -14,6 +14,7 @@ import (
 	"github.com/chaordic-io/crm/server/internal/command"
 	"github.com/chaordic-io/crm/server/internal/contact"
 	"github.com/chaordic-io/crm/server/internal/deal"
+	"github.com/chaordic-io/crm/server/internal/lead"
 )
 
 // describe is each item of a timeline as kind:what (a note's text, an activity's subject, an event's
@@ -100,7 +101,11 @@ func TestDealTimeline(t *testing.T) {
 	wantError(t, err, contact.ErrPersonNotFound)
 	_, err = e.reader.Timeline(context.Background(), c.member, time.UTC, activity.EntityOrganisation, uuid.Must(uuid.NewV7()), nil, 10)
 	wantError(t, err, contact.ErrOrganisationNotFound)
-	_, err = e.reader.Timeline(context.Background(), c.member, time.UTC, activity.EntityType("lead"), d.ID, nil, 10)
+	// A lead has a timeline since inbound/02 (R-3.7.9; docs/decisions/2026-12-15-leads-reach-crm-core-through-exported-in-transaction-entry-p.md):
+	// a deal's id is no lead, and another kind is none.
+	_, err = e.reader.Timeline(context.Background(), c.member, time.UTC, activity.EntityLead, d.ID, nil, 10)
+	wantError(t, err, lead.ErrLeadNotFound)
+	_, err = e.reader.Timeline(context.Background(), c.member, time.UTC, activity.EntityType("quote"), d.ID, nil, 10)
 	wantError(t, err, invalid)
 }
 

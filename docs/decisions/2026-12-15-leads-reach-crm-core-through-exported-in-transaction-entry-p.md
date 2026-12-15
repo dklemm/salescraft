@@ -4,9 +4,9 @@ date: 2026-12-15
 kind: technical              # product | technical
 decided-by: agent            # agent | together | people
 people: []                   # who decided (names or roles); empty when an agent decided alone
-area: []                     # one or two of the spec's areas, e.g. invoicing
-spec: []                     # the docs/SPEC.md section(s)
-tests: []                    # the tests that pin it
+area: [leads, architecture]   # one or two of the spec's areas, e.g. invoicing
+spec: ['3.5', '3.7']          # the docs/SPEC.md section(s)
+tests: [server/internal/deal/entry_test.go, server/internal/contact/entry_test.go, server/internal/lead/commands_test.go] # the tests that pin it
 superseded-by:               # set later: the file of the decision that replaced it
 from: inbound#a21            # where it came from: docs/proposals/<name>.md, a task <proposal>/<NN>, an assumption <name>#aN; empty otherwise
 ---

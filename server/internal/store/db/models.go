@@ -208,6 +208,38 @@ type InviteLine struct {
 	BusinessLineID uuid.UUID
 }
 
+type Lead struct {
+	WorkspaceID      uuid.UUID
+	ID               uuid.UUID
+	BusinessLineID   uuid.UUID
+	Title            string
+	Source           string
+	Status           string
+	TargetPipelineID *uuid.UUID
+	PersonID         *uuid.UUID
+	OrganisationID   *uuid.UUID
+	ProductID        *uuid.UUID
+	OwnerID          *uuid.UUID
+	Score            *int16
+	ScoreByKind      *string
+	ScoreByID        *uuid.UUID
+	PqlRuleIds       []uuid.UUID
+	PqlScore         *int16
+	DisqualifyReason *string
+	DisqualifyNote   string
+	ConvertedDealID  *uuid.UUID
+	Attribution      []byte
+	Consent          []byte
+	Tags             []string
+	Custom           []byte
+	Version          int64
+	CreatedAt        time.Time
+	CreatedByKind    string
+	CreatedByID      *uuid.UUID
+	UpdatedAt        time.Time
+	DeletedAt        *time.Time
+}
+
 type LostReason struct {
 	WorkspaceID uuid.UUID
 	ID          uuid.UUID

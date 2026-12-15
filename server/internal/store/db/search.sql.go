@@ -75,6 +75,68 @@ func (q *Queries) SearchDeals(ctx context.Context, arg SearchDealsParams) ([]Sea
 	return items, nil
 }
 
+const searchLeads = `-- name: SearchLeads :many
+SELECT l.id, l.title, l.business_line_id, l.status,
+       app_search_score(lower(l.title), $1::text) AS score
+FROM leads l
+WHERE l.workspace_id = $2 AND l.deleted_at IS NULL
+  AND ($3::boolean OR l.business_line_id = ANY ($4::uuid[]))
+  AND ($1::text <% lower(l.title) OR lower(l.title) LIKE $5::text)
+ORDER BY score DESC, lower(l.title), l.id
+LIMIT $6
+`
+
+type SearchLeadsParams struct {
+	Q           string
+	WorkspaceID uuid.UUID
+	AllLines    bool
+	Lines       []uuid.UUID
+	Contains    string
+	RowLimit    int32
+}
+
+type SearchLeadsRow struct {
+	ID             uuid.UUID
+	Title          string
+	BusinessLineID uuid.UUID
+	Status         string
+	Score          float32
+}
+
+// Leads (not deleted) of the lines the reader may see (all_lines, or lines) by title.
+func (q *Queries) SearchLeads(ctx context.Context, arg SearchLeadsParams) ([]SearchLeadsRow, error) {
+	rows, err := q.db.Query(ctx, searchLeads,
+		arg.Q,
+		arg.WorkspaceID,
+		arg.AllLines,
+		arg.Lines,
+		arg.Contains,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SearchLeadsRow
+	for rows.Next() {
+		var i SearchLeadsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.BusinessLineID,
+			&i.Status,
+			&i.Score,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const searchOrganisations = `-- name: SearchOrganisations :many
 WITH hits AS (
     SELECT o.id, app_search_score(lower(o.name), $3::text) AS score

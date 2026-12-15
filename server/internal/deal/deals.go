@@ -459,3 +459,12 @@ func motionValues(m *Motion) map[string]any {
 		"amountMinor":     opt(m.AmountMinor != nil, func() any { return *m.AmountMinor }),
 	}
 }
+
+// Create is deal.create inside the caller's transaction (a lead's conversion): the same rules, one
+// source of truth; the calling command writes the one event. The input is validated here.
+func Create(ctx context.Context, tx command.Tx, actor *command.Actor, in CreateDealInput) (Deal, []command.EntityRef, error) { //nolint:gocritic // hugeParam: the command's input, by value as the command takes it
+	if err := in.Validate(); err != nil {
+		return Deal{}, nil, err
+	}
+	return createDeal(ctx, tx, actor, in)
+}

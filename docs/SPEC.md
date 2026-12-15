@@ -358,11 +358,11 @@ created them (`createdBy`: `user`, `agent` or `system`, with the id).
   `moved`: the ids (or addresses, phones, domains) of what moved, the relationships combined and the
   records whose reference values were rewritten. The event names both records, no business line, and
   keeps the survivor without relationships (§3.12).
-- **R-3.3.9 Search.** `GET /v1/search?q=` (`{people, organisations, deals}`; `q` 1–100 characters,
+- **R-3.3.9 Search.** `GET /v1/search?q=` (`{people, organisations, deals, leads}`; `q` 1–100 characters,
   not blank, without control characters, else `422 invalid_input` at `query.q`) finds, whatever the
   case, people by name, email address or phone number (a term written as a phone number, with at least
   3 digits, matches the digits of a number whatever its spaces and punctuation), organisations by name
-  or domain, and deals by title, of the lines the reader may see (R-2.6); notes and activities are not
+  or domain, and deals and leads (not deleted) by title, of the lines the reader may see (R-2.6); notes and activities are not
   searched (docs/assumptions/crm-core.md#a9). A record matches when the term is part of a field or
   near one of its words (trigram word similarity of at least 0.3, `pg_trgm`), so a misspelt name finds
   it; a term under 3 characters matches only the start of a field or of one of its words, never the
@@ -371,7 +371,8 @@ created them (`createdBy`: `user`, `agent` or `system`, with the id).
   People and organisations belong to the workspace, so every member finds them whatever lines their
   relationships are with. A hit is a person's id, name and main email, an organisation's id, name and
   main domain, a deal's id, title, line, pipeline and status (assumed 2026-12-15, not confirmed;
-  docs/assumptions/crm-core.md#a96). The term never reaches logs, spans or metrics; the span records the
+  docs/assumptions/crm-core.md#a96), a lead's id, title, line and status (assumed 2026-12-15, not
+  confirmed; docs/assumptions/inbound.md#a45). The term never reaches logs, spans or metrics; the span records the
   number of hits of each kind.
 
 ### 3.4 Motion types and deal values
@@ -408,6 +409,68 @@ The motion type decides a deal's fields, how its value is computed, and how it i
   signals, score (optional, set by a person or an agent).
 - Triage, by a person or an agent: qualify → convert to a deal, or disqualify with a reason.
 - Scoring: simple built-in PQL rules (e.g. "activated and ≥3 seats"), plus scores set by agents (D16).
+- A lead belongs to one business line and is seen and changed only by those who may see the line
+  (R-2.6): another line's lead is `404 lead_not_found`, as one that does not exist. Every lead command
+  writes one event naming the lead (in its line), and the person, organisation, deal and relationships
+  it touched. Commands on an existing lead take the lead's `version` as `If-Match` (§5) and refuse a
+  deleted lead (`409 lead_deleted`).
+- **R-3.5.1 Create.** `lead.create` (`businessLineId`; a person, `personId` or `person` to match or
+  create as `person.create` does; an organisation, `organisationId` or `organisation` to match or create
+  as `organisation.create` does; at least one of the two, each given one way; `title` of 1–200
+  characters, else the person's name, else the organisation's; `targetPipelineId`, a pipeline of the
+  line not archived (`422 lead_pipeline_other_line`); `ownerId`; `tags`; `custom`, the lead fields of
+  §3.8) puts a `new` lead in the line's inbox. A line the caller may not work in or archived, a person
+  or organisation deleted or unknown, an owner without access to the line are refused as for a deal
+  (R-3.6.1). A person it creates is linked to the organisation it names (assumed 2026-12-15, not
+  confirmed; docs/assumptions/inbound.md#a38). A person creating it owns it unless they name another
+  member; an agent's has no owner unless it names one. Its source is `agent` for an agent, `api` for
+  an integration and `manual` otherwise; `import` and `ingest` are set by those steps. It creates no
+  relationship; conversion does (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a39).
+- **R-3.5.2 Update and score.** `lead.update` (`title`, `targetPipelineId` and `ownerId`, the nil id
+  removing them, `tags`, `custom`) changes the fields given on a lead of any status and answers the lead
+  with its `changes`. `lead.set_score` (`score` 0–100) records the score with who set it (a person or an
+  agent); no score clears it (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a40); the
+  same score changes nothing.
+- **R-3.5.3 Triage.** The status moves only as this table allows; any other move is `409
+  lead_status_conflict` and writes nothing (a qualified lead is not qualified again) (assumed
+  2026-12-15, not confirmed; docs/assumptions/inbound.md#a41):
+
+  | command | from | to |
+  |---|---|---|
+  | `lead.qualify` | `new` | `qualified` |
+  | `lead.disqualify` | `new`, `qualified` | `disqualified` |
+  | `lead.reopen` | `disqualified` | `new` |
+  | `lead.convert` | `new`, `qualified` | `converted` |
+
+  `lead.disqualify` takes a `reason` (`not_a_fit`, `no_budget`, `no_response`, `competitor`,
+  `duplicate`, `spam`, `other`) and an optional `note` of up to 1000 characters
+  (docs/assumptions/inbound.md#a13); `lead.reopen` clears them. A converted lead stays converted.
+- **R-3.5.4 Convert.** `lead.convert` (`pipelineId`, else the lead's target pipeline, else the line's
+  first pipeline in use, `422 lead_no_pipeline` when there is none; a pipeline of another line is `422
+  lead_pipeline_other_line`; `stageId`, `title`, `currency`, `expectedCloseDate`, `motion`, `custom` as
+  `deal.create` takes them) opens exactly one deal through deal creation (R-3.6.1), in the same
+  transaction: the lead's title unless another is given, its organisation, owner and tags, its person
+  as a participant (role `other`) (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a42).
+  The person and the organisation each get a relationship with the line, status `prospect`, when they
+  have none in use; one they have is left as it is. The lead becomes `converted`, naming the deal
+  (`convertedDealId`). Whatever deal creation refuses, conversion refuses, and writes nothing.
+- **R-3.5.5 Delete and restore.** `lead.delete` takes a lead out of the inbox and its queries, keeping
+  its page and timeline; `lead.restore` puts it back. Deleting a deleted lead, or restoring one in use,
+  changes nothing. A person has at most one lead in use per product (docs/assumptions/inbound.md#a7):
+  restoring a second is `409 lead_exists`.
+- **R-3.5.6 Queries.** `GET /v1/leads` (`{leads, nextCursor}`) lists the leads in use of the lines the
+  reader may see, the new PQLs first, then newest first, a page at a time, narrowed by `businessLine`,
+  `status`, `source`, `pql` (`true`: the PQLs only; `false`: the others), `owner`, `person`,
+  `organisation`, `q` (part of the title, the person's or the organisation's name, whatever the case)
+  and `deleted` (`true`: the deleted ones too, as the other lists do) (assumed 2026-12-15, not confirmed;
+  docs/assumptions/inbound.md). `GET /v1/leads/counts` (`{counts}`) answers per line the
+  reader may see the leads in use by status and the new PQLs (`newPql`), for the inbox's badges.
+  `GET /v1/leads/{id}` answers one lead, deleted or not, with its person and organisation (name, main
+  email or domain, whether deleted), score and who set it, PQL flag, rules and score, disqualification,
+  converted deal, attribution, consent, tags and custom values. A lead's timeline is the events naming
+  it (R-3.7.9); notes and activities are not linked to leads yet (assumed 2026-12-15, not confirmed;
+  docs/assumptions/inbound.md#a43). Merging people or organisations does not move their leads yet
+  (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a44).
 
 ### 3.6 Deals
 
@@ -554,14 +617,15 @@ activities and notes (permission `data`) and their queries. Leads are linked onc
   `overdue` (oldest first) and due `today`; their open deals without a next activity (the longest
   untouched first); and their `rottingDeals` (the longest idle first): each list at most 100
   (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a85). `businessLine` keeps the activities linked to no deal (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a85).
-- **R-3.7.9 Timeline.** `GET /v1/timeline` (`entityType` `deal|person|organisation`, `entityId`,
+- **R-3.7.9 Timeline.** `GET /v1/timeline` (`entityType` `deal|person|organisation|lead`, `entityId`,
   `tz`, cursor, `limit`) answers, on its first page, the record's open activities by when due
   (`planned`) and its pinned notes; then, newest first a page at a time, its notes, done activities and
   the events naming it (`items`), each with its actor (`kind`, `id`, and for a person their `name`
   (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a87)) and, for events, the command, its `changes`, the records it named and who
   approved it. The events of activity and note commands are left out, their records being shown
   (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a86). An event naming a line the reader may not see is left out; an unknown or hidden
-  record is `404 <entity>_not_found`.
+  record is `404 <entity>_not_found`. A lead's timeline holds only the events naming it, having no
+  activities or notes of its own (R-3.5.6).
 - **R-3.7.10 Activities.** `GET /v1/activities` (`{activities, nextCursor}`) lists the activities, not
   deleted, by when due, a page at a time, narrowed by `assignee`, `deal`, `person`, `organisation`,
   `businessLine` (keeping those linked to no deal) and `due` (`overdue`, `today` and `upcoming`: open
@@ -1910,7 +1974,7 @@ Modelled on Pipedrive:
   outreach rule that denied a command).
 - **REST shape:** every command is `POST /v1/commands/<name>` (e.g. `/v1/commands/workspace.rename`)
   with its input as the JSON body and its output as the `200` body; queries are resource-style
-  `GET` routes under `/v1` (`/v1/members`, `/v1/business-lines`, `/v1/invites`, §2, `/v1/currencies`, §4.4, `/v1/people`, `/v1/organisations`, R-3.3.6, `/v1/deals`, `/v1/pipelines/{id}/board`, R-3.6.8, `/v1/activity-types`, R-3.7.1, `/v1/today`, R-3.7.8, `/v1/timeline`, R-3.7.9, `/v1/activities`, R-3.7.10, `/v1/search`, R-3.3.9, `/v1/products/{id}/ingest-keys`, R-3.10.1). Commands
+  `GET` routes under `/v1` (`/v1/members`, `/v1/business-lines`, `/v1/invites`, §2, `/v1/currencies`, §4.4, `/v1/people`, `/v1/organisations`, R-3.3.6, `/v1/deals`, `/v1/pipelines/{id}/board`, R-3.6.8, `/v1/activity-types`, R-3.7.1, `/v1/today`, R-3.7.8, `/v1/timeline`, R-3.7.9, `/v1/activities`, R-3.7.10, `/v1/search`, R-3.3.9, `/v1/leads`, `/v1/leads/counts`, `/v1/leads/{id}`, R-3.5.6, `/v1/products/{id}/ingest-keys`, R-3.10.1). Commands
   needing the permission `operator` or `ingest` have no REST route and are not in the contract; product
   events come in through `POST /ingest/v1/events` (R-3.10.3), outside `/v1`, versioned on its own.
   A query's input is its path parameters (a record's id: `/v1/<things>/{id}`) and query parameters, each

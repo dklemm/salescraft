@@ -250,4 +250,122 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "server/internal/prospect/touch.go", "lens": "behaviour", "title": "Unwritten: touch.log fails with 409 activity_type_label_taken when both candidate labels are in use", "unit": "server-inbound"} -->
 
+- [ ] **A38. When lead.create creates a new person and also names an organisation, is the person linked to that organisation?** — built (task inbound/02 · server/internal/lead/commands.go (createLead, subjectPerson); docs/SPEC.md R-3.5.1 (#a38))
+  The proposal says lead.create matches or creates both but is silent on linking them. Linking mirrors what a form submission implies.
+  - [x] Yes: a newly created person is linked to the lead's organisation _(recommended, built)_
+  - [ ] No: the person and the organisation stay unlinked
+  - [ ] Other:
+
+- [ ] **A39. Does lead.create give the person or organisation a relationship with the line?** — built (task inbound/02 · server/internal/lead/commands.go, convert.go; docs/SPEC.md R-3.5.1 (#a39))
+  Creating relationships for every unqualified lead (spam included) would fill the relationship lists.
+  - [x] No: only lead.convert creates relationships (status prospect) _(recommended, built)_
+  - [ ] Yes: create a prospect relationship when the lead is created
+  - [ ] Other:
+
+- [ ] **A40. What does lead.set_score do when no score is given?** — built (task inbound/02 · server/internal/lead/commands.go (SetScoreInput); docs/SPEC.md R-3.5.2 (#a40))
+  An agent needs some way to withdraw a score it set.
+  - [x] Clears the score and who set it _(recommended, built)_
+  - [ ] Refuses with 422
+  - [ ] Other:
+
+- [ ] **A41. Are status moves strict, so a no-op move such as qualifying an already qualified lead is refused?** — built (task inbound/02 · server/internal/lead/transition.go; docs/SPEC.md R-3.5.3 (#a41))
+  Strict moves surface an agent's stale view. Disqualify is allowed from new and from qualified; reopen from disqualified only, as docs/proposals/inbound.md §Leads has it; converted is final.
+  - [x] Strict: any move the table does not list is 409 lead_status_conflict _(recommended, built)_
+  - [ ] Idempotent: a move to the current status succeeds and changes nothing
+  - [ ] Other:
+
+- [ ] **A42. What does lead.convert copy to the deal?** — built (task inbound/02 · server/internal/lead/convert.go; docs/SPEC.md R-3.5.4 (#a42))
+  The proposal says conversion creates the deal through crm-core but does not say which fields carry over.
+  - [x] The lead's title (unless one is given), organisation, owner and tags, with the person as a participant in role other _(recommended, built)_
+  - [ ] Only the organisation and the person
+  - [ ] Other:
+
+- [ ] **A43. Can notes and activities be attached to leads?** — built (task inbound/02 · server/internal/activity/timeline.go, store/queries/activities.sql; docs/SPEC.md R-3.5.6, R-3.7.9 (#a43))
+  Attaching them needs migrations to activities and notes and changes to their commands, beyond this step. Ingest (step 07) records signals, not activities.
+  - [x] Not yet: a lead's timeline shows only the events naming it _(recommended, built)_
+  - [ ] Add lead_id to notes and activities now
+  - [ ] Other:
+
+- [ ] **A44. Does merging people or organisations move their leads to the survivor?** — built (task inbound/02 · docs/SPEC.md R-3.5.6 (#a44); server/internal/contact merge (unchanged))
+  The merged record's leads stay linked to it. The one-lead-per-person-and-product rule would also need resolving on merge.
+  - [x] Not yet: a follow-up task (merge is crm-core's command) _(recommended, built)_
+  - [ ] Move them in this step
+  - [ ] Other:
+
+- [ ] **A45. What does a lead search hit carry?** — built (task inbound/02 · server/internal/search/search.go (LeadHit); docs/SPEC.md R-3.3.9 (#a45))
+  This matches the shape of a deal hit (crm-core#a96).
+  - [x] The id, title, business line and status _(recommended, built)_
+  - [ ] The above plus the person's name and the score
+  - [ ] Other:
+
+- [ ] **A46. What is the line filter of GET /v1/leads called?** — built (task inbound/02 · server/internal/app/commands.go (LeadsInput))
+  This keeps it consistent with the other list queries.
+  - [x] businessLine (as the prospect queries use, inbound A34) _(recommended, built)_
+  - [ ] line
+  - [ ] Other:
+
+- [ ] **A47. What does pql=false mean in GET /v1/leads?** — built (task inbound/02 · server/internal/lead/queries.go, store/queries/leads.sql)
+  With a boolean filter, false naturally means the complement.
+  - [x] Only the leads that are not PQLs _(recommended, built)_
+  - [ ] No filter
+  - [ ] Other:
+
+- [ ] **A48. What source does lead.create record?** — built (task inbound/02 · server/internal/lead/lead.go (sourceOf))
+  Letting the caller choose would let anyone claim the source ingest.
+  - [x] agent for an agent, api for an integration, manual otherwise (import and ingest set their own) _(recommended, built)_
+  - [ ] Let the caller choose the source
+  - [ ] Other:
+
+- [ ] **A49. What do the inbox counts include?** — built (task inbound/02 · server/internal/lead/queries.go (InboxCounts), GET /v1/leads/counts)
+  These feed the inbox's badges.
+  - [x] Per line, the leads in use by status plus newPql (new leads that are PQLs) _(recommended, built)_
+  - [ ] Only the count of new leads
+  - [ ] Other:
+
+- [ ] **A50. Can a lead of any status be updated?** — built (task inbound/02 · server/internal/lead/commands.go (updateLead))
+  Correcting a converted or disqualified lead's data is harmless.
+  - [x] Yes: title, target, owner, tags and custom fields on any lead that is not deleted _(recommended, built)_
+  - [ ] Only new and qualified leads
+  - [ ] Other:
+
+- [ ] **A51. With deleted=true, ListLeads returns deleted and in-use leads, but R-3.5.6 says it should return only the deleted ones** — built (server/internal/store/queries/leads.sql:65)
+  Review (contracts): docs/SPEC.md R-3.5.6 says the lead list's `deleted` filter gives "the deleted ones instead". ListLeads filters on `(@include_deleted::boolean OR l.deleted_at IS NULL)`, so with deleted=true it returns every lead, deleted and in use. The generated contract disagrees with itself: the parameter says "true: deleted ones too" and the operation says "deleted ones only with deleted=true". People and deals (R-3.3.x line 313, R-3.6 line 528) use the 'too' meaning. A UI or agent written from the spec (a 'Deleted leads' view, say) would get the whole inbox. The spec and the code contradict each other, so which one is right is a product call.
+  - [x] Keep 'deleted ones too', the same as the people and deal lists. Change R-3.5.6 to say so and record it as an assumption in docs/assumptions/inbound.md. _(recommended, built)_
+  - [ ] Deleted ones too (current query and parameter text, the same as people and deals): correct R-3.5.6's wording
+  - [ ] Deleted ones instead (spec wording): change the query to `(l.deleted_at IS NOT NULL) = @include_deleted` and the parameter description
+  - [ ] Other:
+  <!-- review: {"file": "server/internal/store/queries/leads.sql", "lens": "contracts", "title": "With deleted=true, ListLeads returns deleted and in-use leads, but R-3.5.6 says it should return only the deleted ones", "unit": "server-store"} -->
+
+- [ ] **A52. lead.reopen: the spec's table allows qualified → new, but the proposal and the code allow only disqualified → new** — built (server/internal/lead/transition.go:31)
+  Review (behaviour): docs/SPEC.md R-3.5.3 (added in this change) lists `lead.reopen` from `qualified`, `disqualified` to `new`. docs/proposals/inbound.md §Leads says `disqualified` → `new`, and so do the transition table, the command's description ("A disqualified lead becomes new again") and TestTransitionTable. So reopening a qualified lead gets 409 lead_status_conflict, although the spec says it is allowed. People and agents who read the spec or the MCP tool description get different answers, and whether a qualified lead can be sent back to new changes how triage works in the UI.
+  - [x] Reopen only from disqualified, as the proposal and the code have it. Correct the R-3.5.3 table and record the choice in docs/assumptions/inbound.md (#a41 covers strict moves). _(recommended, built)_
+  - [ ] Reopen only from disqualified (current code, the proposal); correct the spec table
+  - [ ] Reopen from qualified and disqualified (the spec table); change the transition table, the description and the tests
+  - [ ] Other:
+  <!-- review: {"file": "server/internal/lead/transition.go", "lens": "behaviour", "title": "lead.reopen: the spec's table allows qualified \u2192 new, but the proposal and the code allow only disqualified \u2192 new", "unit": "server-inbound"} -->
+
+- [ ] **A53. `deleted=true` on /v1/leads adds the deleted leads, while SPEC R-3.5.6 says it lists the deleted ones instead** — built (server/internal/app/commands.go:265)
+  Review (contracts): SPEC R-3.5.6 describes `deleted` as '(the deleted ones instead)'. The code (LeadsInput.Deleted to Filter.Deleted to IncludeDeleted in ListLeads), the field doc ('true: deleted ones too') and the leads.list description ('deleted ones only with deleted=true') all return deleted and live leads together. The other lists (people, organisations, deals; SPEC lines 313 and 528) also add the deleted records. The spec and the published contract disagree, and a client built from the spec would expect a 'trash' view that shows only deleted leads.
+  - [x] Keep the current behaviour, which matches the other lists, and change R-3.5.6 to say 'and `deleted` (`true`: the deleted ones too)'. _(recommended, built)_
+  - [ ] Keep the current behaviour (deleted ones too, as every other list does) and correct the spec text of R-3.5.6
+  - [ ] Change /v1/leads so deleted=true returns only the deleted leads, as R-3.5.6 says, which then differs from the other lists
+  - [ ] Other:
+  <!-- review: {"file": "server/internal/app/commands.go", "lens": "contracts", "title": "`deleted=true` on /v1/leads adds the deleted leads, while SPEC R-3.5.6 says it lists the deleted ones instead", "unit": "server-core"} -->
+
+- [ ] **A54. Which statuses lead.reopen accepts: the contract and code say only disqualified, the spec and A41 say qualified too** — built (api/openapi.yaml)
+  Review (contracts): The /v1/commands/lead.reopen description says 'A disqualified lead becomes new again ... any other status is 409 lead_status_conflict', and server/internal/lead/transition.go:31 (pinned by transition_test.go:21) allows only disqualified -> new. docs/SPEC.md R-3.5.3 says `lead.reopen` goes from `qualified`, `disqualified` to `new`, and docs/assumptions/inbound.md#a41 says 'reopen from qualified and from disqualified'. The accepted proposal (docs/proposals/inbound.md:225) lists only `disqualified` -> `new`. An agent that reads the spec and reopens a qualified lead it qualified by mistake gets 409 lead_status_conflict. A UI built from the spec would offer a button that always fails. The documents disagree with each other, so this is a question, not a defect.
+  - [x] Disqualified only, as the accepted proposal says and the code and contract already do: correct the spec table in R-3.5.3 and the wording of A41. This is the more restrictive option and can be widened later. _(recommended, built)_
+  - [ ] Disqualified only (current contract and code, as in the proposal): correct R-3.5.3's table and the A41 text
+  - [ ] Qualified and disqualified (as the spec and A41 say): add StatusQualified to ActionReopen's from list and update the command description and transition test
+  - [ ] Other:
+  <!-- review: {"file": "api/openapi.yaml", "lens": "contracts", "title": "Which statuses lead.reopen accepts: the contract and code say only disqualified, the spec and A41 say qualified too", "unit": "web"} -->
+
+- [ ] **A55. lead.reopen: the contract and code reopen only disqualified leads, while SPEC R-3.5.3 and assumption A41 also allow reopening qualified ones** — built (api/openapi.yaml:10740)
+  Review (contracts): SPEC R-3.5.3 has `lead.reopen | qualified, disqualified | new`, and docs/assumptions/inbound.md A41 says "reopen from qualified and from disqualified". The accepted proposal (docs/proposals/inbound.md:225) says only `disqualified → new`. The code (server/internal/lead/transition.go: ActionReopen from []Status{StatusDisqualified}), its test (transition_test.go:21) and the contract (summary "Reopen a disqualified lead", description "A disqualified lead becomes new again") follow the proposal. An agent or client that reads the spec and calls lead.reopen on a qualified lead gets 409 lead_status_conflict, which the spec says should not happen. As things stand, a qualified lead can only be disqualified or converted and can never go back to the inbox's new state. The documents contradict each other, so someone has to decide which is right.
+  - [x] Reopen from qualified and disqualified, as the spec and A41 say (the spec is the more recent written intent, and it gives a qualified lead a way back). Add StatusQualified to ActionReopen's from list, update transition_test.go, change the lead.reopen summary and description in commands.go to "A qualified or disqualified lead becomes new again", and run `make gen`. _(recommended, built)_
+  - [ ] Reopen only from disqualified, as the proposal, code and contract have it now; correct SPEC R-3.5.3 and the A41 text
+  - [ ] Reopen from qualified and disqualified, as SPEC R-3.5.3 and A41 have it; change transition.go, its test, the command's summary and description, and regenerate the contract
+  - [ ] Other:
+  <!-- review: {"file": "api/openapi.yaml", "lens": "contracts", "title": "lead.reopen: the contract and code reopen only disqualified leads, while SPEC R-3.5.3 and assumption A41 also allow reopening qualified ones", "unit": "api-contract"} -->
+
 ## Settled

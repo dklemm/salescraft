@@ -1,7 +1,7 @@
 // Package search is the CRM's global search (docs/SPEC.md R-3.3.9): one term finds people (by name,
-// email address or phone number), organisations (by name or domain) and deals (by title), typo-tolerant
-// with trigram similarity (pg_trgm, migration 00010). People and organisations belong to the whole
-// workspace; deals only show in the business lines the reader may see (R-2.6). Deleted and merged
+// email address or phone number), organisations (by name or domain), deals and leads (by title),
+// typo-tolerant with trigram similarity (pg_trgm, migration 00010). People and organisations belong to
+// the whole workspace; deals and leads only show in the business lines the reader may see (R-2.6). Deleted and merged
 // records are left out. The terms never reach logs, spans or metrics.
 package search
 
@@ -69,11 +69,20 @@ type DealHit struct {
 	Status         string    `json:"status" enum:"open,won,lost"`
 }
 
+// LeadHit is a lead a search found.
+type LeadHit struct {
+	ID             uuid.UUID `json:"id"`
+	Title          string    `json:"title"`
+	BusinessLineID uuid.UUID `json:"businessLineId"`
+	Status         string    `json:"status" enum:"new,qualified,disqualified,converted"`
+}
+
 // Results are a search's hits by kind, the best first, at most PerKind of each.
 type Results struct {
 	People        []PersonHit       `json:"people" nullable:"false"`
 	Organisations []OrganisationHit `json:"organisations" nullable:"false"`
 	Deals         []DealHit         `json:"deals" nullable:"false"`
+	Leads         []LeadHit         `json:"leads" nullable:"false"`
 }
 
 // Term is a search term as the queries take it: lower-cased with its spaces collapsed, the LIKE
@@ -98,12 +107,9 @@ func ParseTerm(raw string) (Term, error) {
 	if q == "" || utf8.RuneCountInString(raw) > MaxTerm || !utf8.ValidString(raw) || command.HasControl(raw) {
 		return Term{}, ErrTerm
 	}
-	escaped := likeEscaper.Replace(q)
+	escaped := store.EscapeLike(q)
 	return Term{Q: q, Contains: "%" + escaped + "%", Starts: escaped + "%", Digits: phoneDigits(q)}, nil
 }
-
-// likeEscaper escapes the characters LIKE gives a meaning (\ is its default escape character).
-var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
 // phoneDigits are the digits of a term written as a phone number (digits, spaces and + - . / ( )),
 // with at least minPhoneDigits of them; "" for any other term.
@@ -132,8 +138,8 @@ type Reader struct {
 // NewReader reads through the store.
 func NewReader(st *store.Store) *Reader { return &Reader{store: st} }
 
-// Search finds the people, organisations and deals (of the lines the actor may see) that match the
-// term raw, at most PerKind of each, the best first.
+// Search finds the people, organisations, deals and leads (of the lines the actor may see) that match
+// the term raw, at most PerKind of each, the best first.
 func (r *Reader) Search(ctx context.Context, actor *command.Actor, raw string) (Results, error) {
 	if actor == nil || actor.Workspace == uuid.Nil {
 		return Results{}, errNoActor
@@ -142,7 +148,7 @@ func (r *Reader) Search(ctx context.Context, actor *command.Actor, raw string) (
 	if err != nil {
 		return Results{}, err
 	}
-	out := Results{People: []PersonHit{}, Organisations: []OrganisationHit{}, Deals: []DealHit{}}
+	out := Results{People: []PersonHit{}, Organisations: []OrganisationHit{}, Deals: []DealHit{}, Leads: []LeadHit{}}
 	err = r.store.WithTenant(ctx, actor.Workspace, func(q *db.Queries, _ pgx.Tx) error {
 		return search(ctx, q, actor, &t, &out)
 	})
@@ -153,6 +159,7 @@ func (r *Reader) Search(ctx context.Context, actor *command.Actor, raw string) (
 		attribute.Int("search.people", len(out.People)),
 		attribute.Int("search.organisations", len(out.Organisations)),
 		attribute.Int("search.deals", len(out.Deals)),
+		attribute.Int("search.leads", len(out.Leads)),
 	)
 	return out, nil
 }
@@ -184,6 +191,15 @@ func search(ctx context.Context, q *db.Queries, actor *command.Actor, t *Term, o
 	}
 	for _, d := range deals {
 		out.Deals = append(out.Deals, DealHit{ID: d.ID, Title: d.Title, BusinessLineID: d.BusinessLineID, PipelineID: d.PipelineID, Status: d.Status})
+	}
+	leads, err := q.SearchLeads(ctx, db.SearchLeadsParams{
+		WorkspaceID: ws, Q: t.Q, Contains: pattern, AllLines: actor.HasAllLines(), Lines: actor.LineList(), RowLimit: PerKind,
+	})
+	if err != nil {
+		return fmt.Errorf("leads: %w", err)
+	}
+	for _, l := range leads {
+		out.Leads = append(out.Leads, LeadHit{ID: l.ID, Title: l.Title, BusinessLineID: l.BusinessLineID, Status: l.Status})
 	}
 	return nil
 }

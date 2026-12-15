@@ -374,6 +374,24 @@ var fixtures = map[string]fixture{
 			return err
 		},
 	},
+	"leads": {
+		parents: func(ctx context.Context, q *db.Queries, workspace uuid.UUID) (parents, error) {
+			line, err := insertBusinessLine(ctx, q, workspace)
+			if err != nil {
+				return nil, err
+			}
+			person, err := insertPerson(ctx, q, workspace)
+			return parents{"business_lines": line, "people": person}, err
+		},
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			person := p["people"]
+			_, err := q.CreateLead(ctx, db.CreateLeadParams{
+				WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), BusinessLineID: p["business_lines"], Title: "Lead", Source: "manual",
+				PersonID: &person, Attribution: []byte("{}"), Tags: []string{}, Custom: []byte("{}"), CreatedByKind: "system",
+			})
+			return err
+		},
+	},
 	"password_tokens": {
 		parents: func(ctx context.Context, q *db.Queries, _ uuid.UUID) (parents, error) {
 			user, err := insertUser(ctx, q)

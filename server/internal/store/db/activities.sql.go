@@ -955,7 +955,7 @@ func (q *Queries) PinNote(ctx context.Context, arg PinNoteParams) (Note, error) 
 const pinnedNotes = `-- name: PinnedNotes :many
 SELECT n.workspace_id, n.id, n.body, n.pinned, n.deal_id, n.person_id, n.organisation_id, n.business_line_id, n.author_kind, n.author_id, n.version, n.created_at, n.edited_at, n.deleted_at FROM notes n
 WHERE n.workspace_id = $1 AND n.deleted_at IS NULL AND n.pinned
-  AND CASE $2::text WHEN 'deal' THEN n.deal_id WHEN 'person' THEN n.person_id ELSE n.organisation_id END = $3::uuid
+  AND CASE $2::text WHEN 'deal' THEN n.deal_id WHEN 'person' THEN n.person_id WHEN 'organisation' THEN n.organisation_id END = $3::uuid
   AND (n.business_line_id IS NULL OR $4::boolean OR n.business_line_id = ANY ($5::uuid[]))
 ORDER BY n.created_at DESC, n.id DESC
 LIMIT $6
@@ -1222,12 +1222,12 @@ const timelinePage = `-- name: TimelinePage :many
 SELECT t.kind, t.id, t.at FROM (
     SELECT 'note'::text AS kind, n.id, n.created_at AS at FROM notes n
     WHERE n.workspace_id = $1 AND n.deleted_at IS NULL
-      AND CASE $2::text WHEN 'deal' THEN n.deal_id WHEN 'person' THEN n.person_id ELSE n.organisation_id END = $3::uuid
+      AND CASE $2::text WHEN 'deal' THEN n.deal_id WHEN 'person' THEN n.person_id WHEN 'organisation' THEN n.organisation_id END = $3::uuid
       AND (n.business_line_id IS NULL OR $4::boolean OR n.business_line_id = ANY ($5::uuid[]))
     UNION ALL
     SELECT 'activity'::text, a.id, a.done_at FROM activities a
     WHERE a.workspace_id = $1 AND a.deleted_at IS NULL AND a.done_at IS NOT NULL
-      AND CASE $2::text WHEN 'deal' THEN a.deal_id WHEN 'person' THEN a.person_id ELSE a.organisation_id END = $3::uuid
+      AND CASE $2::text WHEN 'deal' THEN a.deal_id WHEN 'person' THEN a.person_id WHEN 'organisation' THEN a.organisation_id END = $3::uuid
       AND (a.business_line_id IS NULL OR $4::boolean OR a.business_line_id = ANY ($5::uuid[]))
     UNION ALL
     SELECT 'event'::text, e.id, e.occurred_at FROM events e
@@ -1264,7 +1264,8 @@ type TimelinePageRow struct {
 // One page of a record's history, newest first, after the cursor (at, id) when given: its notes (not
 // deleted), its done activities (not deleted) and the events that name it, but for the activity and
 // note commands (the activities and notes show as themselves). A note, an activity or an event of a
-// line the reader may not see is left out. entity_type is deal, person or organisation.
+// line the reader may not see is left out. entity_type is deal, person, organisation or lead (a lead
+// has no notes or activities of its own: only the events that name it).
 func (q *Queries) TimelinePage(ctx context.Context, arg TimelinePageParams) ([]TimelinePageRow, error) {
 	rows, err := q.db.Query(ctx, timelinePage,
 		arg.WorkspaceID,

@@ -12,6 +12,7 @@ import (
 	"github.com/chaordic-io/crm/server/internal/command"
 	"github.com/chaordic-io/crm/server/internal/contact"
 	"github.com/chaordic-io/crm/server/internal/deal"
+	"github.com/chaordic-io/crm/server/internal/lead"
 	"github.com/chaordic-io/crm/server/internal/search"
 	"github.com/chaordic-io/crm/server/internal/testutil"
 )
@@ -232,5 +233,28 @@ func TestSearchTerms(t *testing.T) {
 	}
 	if _, err := e.reader.Search(context.Background(), &command.Actor{}, "x"); err == nil {
 		t.Error("a search without a workspace ran")
+	}
+}
+
+// R-3.3.9: leads are found by title, typo-tolerant, in the lines the reader may see; deleted ones are
+// left out.
+func TestSearchFindsLeadsOfTheReadersLines(t *testing.T) {
+	e := newEnv(t)
+	ws, owner := e.newWorkspace(t)
+	line, _ := e.lineWithPipeline(t, owner, "Partners")
+	hidden, _ := e.lineWithPipeline(t, owner, "Products")
+	member := e.member(t, ws, command.RoleMember, line)
+	anna := mustRun[contact.PersonCreated](t, e, owner, "person.create", contact.CreatePersonInput{Name: "Anna"}).ID
+	seen := mustRun[lead.Lead](t, e, owner, "lead.create", lead.CreateLeadInput{BusinessLineID: line, PersonID: &anna, Title: "Trade fair Basel"})
+	mustRun[lead.Lead](t, e, owner, "lead.create", lead.CreateLeadInput{BusinessLineID: hidden, PersonID: &anna, Title: "Trade fair Bern"})
+	gone := mustRun[lead.Lead](t, e, owner, "lead.create", lead.CreateLeadInput{BusinessLineID: line, PersonID: &anna, Title: "Trade fair Chur"})
+	mustRun[lead.UpdatedLead](t, e, owner, "lead.delete", lead.LeadTarget{LeadID: gone.ID})
+
+	r := e.find(t, member, "trade fiar")
+	if len(r.Leads) != 1 || r.Leads[0].ID != seen.ID || r.Leads[0].Title != "Trade fair Basel" || r.Leads[0].Status != "new" {
+		t.Errorf("the member found %+v", r.Leads)
+	}
+	if r = e.find(t, owner, "trade fair"); len(r.Leads) != 2 {
+		t.Errorf("the owner found %+v", r.Leads)
 	}
 }

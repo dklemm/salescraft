@@ -109,7 +109,7 @@ func TestProspectListMembersPagesUseTheirIndex(t *testing.T) {
 		},
 	} {
 		for _, mode := range []string{"auto", "force_generic_plan"} {
-			plan := explainPrepared(t, s, ws, mode, c.run, c.statement, fmt.Sprintf(c.args, ws, list, afterID))
+			plan := explainPrepared(t, s, ws, mode, c.run, "'%FROM prospect_list_members m%'", c.statement, fmt.Sprintf(c.args, ws, list, afterID))
 			if !strings.Contains(plan, "Index Cond") || strings.Contains(plan, "Sort") ||
 				!regexp.MustCompile(`Index Scan using `+c.index+` `).MatchString(plan) {
 				t.Errorf("a page %s (%s): the plan does not page through %s:\n%s", c.name, mode, c.index, plan)
@@ -119,9 +119,10 @@ func TestProspectListMembersPagesUseTheirIndex(t *testing.T) {
 }
 
 // explainPrepared runs a generated query in a tenant transaction, so pgx prepares it, and answers the
-// plan of that prepared statement (the one on prospect_list_members whose text matches the condition
-// statement) executed with args (SQL literals) under the plan_cache_mode given.
-func explainPrepared(t *testing.T, s *store.Store, ws uuid.UUID, mode string, run func(*db.Queries) error, statement, args string) string {
+// plan of that prepared statement (the one whose text has from, a LIKE pattern such as
+// '%FROM leads l%', and matches the condition statement) executed with args (SQL literals) under the
+// plan_cache_mode given.
+func explainPrepared(t *testing.T, s *store.Store, ws uuid.UUID, mode string, run func(*db.Queries) error, from, statement, args string) string {
 	t.Helper()
 	var plan strings.Builder
 	err := s.WithTenant(t.Context(), ws, func(q *db.Queries, tx pgx.Tx) error {
@@ -135,7 +136,7 @@ func explainPrepared(t *testing.T, s *store.Store, ws uuid.UUID, mode string, ru
 			return err
 		}
 		var name string
-		if err := tx.QueryRow(t.Context(), "SELECT name FROM pg_prepared_statements WHERE statement LIKE '%FROM prospect_list_members m%' AND statement NOT LIKE '%pg_prepared%' AND "+statement).Scan(&name); err != nil {
+		if err := tx.QueryRow(t.Context(), "SELECT name FROM pg_prepared_statements WHERE statement LIKE "+from+" AND statement NOT LIKE '%pg_prepared%' AND "+statement).Scan(&name); err != nil {
 			return fmt.Errorf("find the prepared statement: %w", err)
 		}
 		rows, err := tx.Query(t.Context(), "EXPLAIN EXECUTE "+pgx.Identifier{name}.Sanitize()+"("+args+")")

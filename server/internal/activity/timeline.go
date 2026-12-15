@@ -13,6 +13,7 @@ import (
 	"github.com/chaordic-io/crm/server/internal/command"
 	"github.com/chaordic-io/crm/server/internal/contact"
 	"github.com/chaordic-io/crm/server/internal/deal"
+	"github.com/chaordic-io/crm/server/internal/lead"
 	"github.com/chaordic-io/crm/server/internal/store"
 	"github.com/chaordic-io/crm/server/internal/store/db"
 )
@@ -25,6 +26,9 @@ const (
 	EntityDeal         EntityType = "deal"
 	EntityPerson       EntityType = "person"
 	EntityOrganisation EntityType = "organisation"
+	// EntityLead's timeline is the events that name the lead: activities and notes are linked to its
+	// person or organisation, not to the lead.
+	EntityLead EntityType = "lead"
 )
 
 // The kinds of a timeline item.
@@ -95,8 +99,8 @@ func TimelineCursorOf(it *TimelineItem) TimelineCursor {
 }
 
 // Timeline reads up to limit+1 items of a record's history after the cursor (nil: the first page,
-// with its planned activities and pinned notes): the caller cuts the page. A deal of a line hidden
-// from the actor is not found; people and organisations are, deleted or not. Of an activity, a note
+// with its planned activities and pinned notes): the caller cuts the page. A deal or a lead of a line
+// hidden from the actor is not found; people and organisations are, deleted or not. Of an activity, a note
 // or an event, only those of no line or of a line the actor may see are shown (R-2.6). "Today" of
 // the planned activities is the zone's.
 func (r *Reader) Timeline(ctx context.Context, actor *command.Actor, loc *time.Location, entity EntityType, id uuid.UUID, after *TimelineCursor, limit int) (Timeline, error) {
@@ -106,7 +110,7 @@ func (r *Reader) Timeline(ctx context.Context, actor *command.Actor, loc *time.L
 		if err := exists(ctx, q, actor, entity, id); err != nil {
 			return err
 		}
-		if after == nil {
+		if after == nil && entity != EntityLead {
 			if err := firstPage(ctx, q, actor, &m, entity, id, &out); err != nil {
 				return err
 			}
@@ -128,7 +132,8 @@ func (r *Reader) Timeline(ctx context.Context, actor *command.Actor, loc *time.L
 	return out, err
 }
 
-// exists refuses a record the actor may not see: a deal of a hidden line, or one that is not there.
+// exists refuses a record the actor may not see: a deal or a lead of a hidden line, or one that is not
+// there.
 func exists(ctx context.Context, q *db.Queries, actor *command.Actor, entity EntityType, id uuid.UUID) error {
 	var err error
 	switch entity {
@@ -151,8 +156,14 @@ func exists(ctx context.Context, q *db.Queries, actor *command.Actor, entity Ent
 		if errors.Is(err, pgx.ErrNoRows) {
 			return contact.ErrOrganisationNotFound
 		}
+	case EntityLead:
+		var l db.Lead
+		l, err = q.GetLead(ctx, db.GetLeadParams{WorkspaceID: actor.Workspace, ID: id})
+		if errors.Is(err, pgx.ErrNoRows) || (err == nil && !actor.CanAccessLine(l.BusinessLineID)) {
+			return lead.ErrLeadNotFound
+		}
 	default:
-		return command.Invalid(command.CodeInvalidInput, "entityType: deal, person or organisation")
+		return command.Invalid(command.CodeInvalidInput, "entityType: deal, person, organisation or lead")
 	}
 	if err != nil {
 		return fmt.Errorf("read the %s: %w", entity, err)

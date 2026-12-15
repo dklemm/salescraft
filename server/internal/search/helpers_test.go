@@ -12,6 +12,7 @@ import (
 	"github.com/chaordic-io/crm/server/internal/contact"
 	"github.com/chaordic-io/crm/server/internal/customfield"
 	"github.com/chaordic-io/crm/server/internal/deal"
+	"github.com/chaordic-io/crm/server/internal/lead"
 	"github.com/chaordic-io/crm/server/internal/pipeline"
 	"github.com/chaordic-io/crm/server/internal/search"
 	"github.com/chaordic-io/crm/server/internal/store"
@@ -26,8 +27,8 @@ type fataler interface {
 	Fatalf(format string, args ...any)
 }
 
-// env is a migrated database, a command layer with what search finds (people, organisations, deals)
-// and the search's reader.
+// env is a migrated database, a command layer with what search finds (people, organisations, deals,
+// leads) and the search's reader.
 type env struct {
 	// owner is the database's owner, for what the app role may not do (ANALYZE after a bulk load).
 	owner  *pgxpool.Pool
@@ -45,6 +46,7 @@ func newEnv(tb testing.TB) env {
 	cmds = append(cmds, customfield.Commands()...)
 	cmds = append(cmds, contact.Commands()...)
 	cmds = append(cmds, deal.Commands()...)
+	cmds = append(cmds, lead.Commands()...)
 	return env{owner: d.Owner, store: st, layer: command.NewLayer(st, command.MustRegistry(cmds...)), reader: search.NewReader(st)}
 }
 
@@ -118,16 +120,16 @@ func (e env) lineWithPipeline(t fataler, a *command.Actor, name string) (line, p
 }
 
 // find searches as the actor; the search must succeed.
-func (e env) find(t fataler, a *command.Actor, q string) search.Results {
+func (e env) find(t fataler, a *command.Actor, q string) *search.Results {
 	t.Helper()
 	r, err := e.reader.Search(context.Background(), a, q)
 	if err != nil {
 		t.Fatalf("search %q: %v", q, err)
 	}
-	return r
+	return &r
 }
 
-func personIDs(r search.Results) []uuid.UUID {
+func personIDs(r *search.Results) []uuid.UUID {
 	out := make([]uuid.UUID, len(r.People))
 	for i, p := range r.People {
 		out[i] = p.ID
@@ -135,7 +137,7 @@ func personIDs(r search.Results) []uuid.UUID {
 	return out
 }
 
-func organisationIDs(r search.Results) []uuid.UUID {
+func organisationIDs(r *search.Results) []uuid.UUID {
 	out := make([]uuid.UUID, len(r.Organisations))
 	for i, o := range r.Organisations {
 		out[i] = o.ID
@@ -143,7 +145,7 @@ func organisationIDs(r search.Results) []uuid.UUID {
 	return out
 }
 
-func dealIDs(r search.Results) []uuid.UUID {
+func dealIDs(r *search.Results) []uuid.UUID {
 	out := make([]uuid.UUID, len(r.Deals))
 	for i, d := range r.Deals {
 		out[i] = d.ID

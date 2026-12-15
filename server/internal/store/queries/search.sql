@@ -72,3 +72,14 @@ WHERE d.workspace_id = @workspace_id AND d.deleted_at IS NULL
   AND (@q::text <% lower(d.title) OR lower(d.title) LIKE @contains::text)
 ORDER BY score DESC, lower(d.title), d.id
 LIMIT @row_limit;
+
+-- name: SearchLeads :many
+-- Leads (not deleted) of the lines the reader may see (all_lines, or lines) by title.
+SELECT l.id, l.title, l.business_line_id, l.status,
+       app_search_score(lower(l.title), @q::text) AS score
+FROM leads l
+WHERE l.workspace_id = @workspace_id AND l.deleted_at IS NULL
+  AND (@all_lines::boolean OR l.business_line_id = ANY (@lines::uuid[]))
+  AND (@q::text <% lower(l.title) OR lower(l.title) LIKE @contains::text)
+ORDER BY score DESC, lower(l.title), l.id
+LIMIT @row_limit;

@@ -16,6 +16,7 @@ import (
 	"github.com/chaordic-io/crm/server/internal/deal"
 	"github.com/chaordic-io/crm/server/internal/httpapi"
 	"github.com/chaordic-io/crm/server/internal/ingest"
+	"github.com/chaordic-io/crm/server/internal/lead"
 	"github.com/chaordic-io/crm/server/internal/money"
 	"github.com/chaordic-io/crm/server/internal/pipeline"
 	"github.com/chaordic-io/crm/server/internal/prospect"
@@ -65,6 +66,7 @@ func Commands(authSvc *auth.Service, opts ...Option) *command.Registry {
 	cmds = append(cmds, activity.Commands()...)
 	cmds = append(cmds, ingest.Commands(o.ingestSecrets)...)
 	cmds = append(cmds, prospect.Commands()...)
+	cmds = append(cmds, lead.Commands()...)
 	return command.MustRegistry(cmds...)
 }
 
@@ -238,7 +240,7 @@ type TodayInput struct {
 
 // TimelineInput is the input of a record's timeline.
 type TimelineInput struct {
-	EntityType activity.EntityType `query:"entityType" required:"true" enum:"deal,person,organisation" doc:"The kind of record"`
+	EntityType activity.EntityType `query:"entityType" required:"true" enum:"deal,person,organisation,lead" doc:"The kind of record"`
 	EntityID   uuid.UUID           `query:"entityId" required:"true" doc:"The record's id"`
 	ZoneInput
 	httpapi.Page
@@ -248,6 +250,43 @@ type TimelineInput struct {
 type TimelineOutput struct {
 	activity.Timeline
 	httpapi.NextPage
+}
+
+// LeadsInput is the input of the list of leads.
+type LeadsInput struct {
+	BusinessLine uuid.UUID   `query:"businessLine" doc:"Only this business line's leads"`
+	Status       lead.Status `query:"status" enum:"new,qualified,disqualified,converted" doc:"Only the leads with this status"`
+	Source       lead.Source `query:"source" enum:"manual,import,ingest,agent,api" doc:"Only the leads from this source"`
+	PQL          string      `query:"pql" enum:"true,false" doc:"true: only the leads a PQL rule matched; false: only the leads no PQL rule matched; absent: all"`
+	Owner        uuid.UUID   `query:"owner" doc:"Only those this member owns (a user id)"`
+	Person       uuid.UUID   `query:"person" doc:"Only this person's leads"`
+	Organisation uuid.UUID   `query:"organisation" doc:"Only this organisation's leads"`
+	Q            string      `query:"q" minLength:"1" maxLength:"100" doc:"Matched, whatever its case, anywhere in the title and the names of the lead's person and organisation"`
+	Deleted      bool        `query:"deleted" doc:"true: deleted ones too"`
+	httpapi.Page
+}
+
+func (in *LeadsInput) filter() lead.Filter {
+	f := lead.Filter{
+		BusinessLine: in.BusinessLine, Status: in.Status, Source: in.Source, Owner: in.Owner, Person: in.Person,
+		Organisation: in.Organisation, Q: in.Q, Deleted: in.Deleted,
+	}
+	if in.PQL != "" {
+		pql := in.PQL == "true"
+		f.PQL = &pql
+	}
+	return f
+}
+
+// LeadsOutput is the answer of GET /v1/leads.
+type LeadsOutput struct {
+	Leads []lead.Lead `json:"leads" nullable:"false"`
+	httpapi.NextPage
+}
+
+// LeadCountsOutput is the answer of GET /v1/leads/counts.
+type LeadCountsOutput struct {
+	Counts []lead.InboxCounts `json:"counts" nullable:"false" doc:"One per business line you may work in that has leads, by line id"`
 }
 
 // ProspectListsInput is the input of the list of prospect lists.
@@ -287,7 +326,7 @@ type CurrenciesOutput struct {
 // SearchInput is the input of the search.
 type SearchInput struct {
 	// maxLength is search.MaxTerm (a tag cannot name a constant; TestSearchOverREST pins the two together).
-	Q string `query:"q" required:"true" minLength:"1" maxLength:"100" doc:"What to find, whatever its case: part of a name, email address, phone number, domain or deal title (a term under 3 characters only at the start of a field or of one of its words); a near spelling finds it too. Not blank and without control characters, else 422 invalid_input"`
+	Q string `query:"q" required:"true" minLength:"1" maxLength:"100" doc:"What to find, whatever its case: part of a name, email address, phone number, domain, deal or lead title (a term under 3 characters only at the start of a field or of one of its words); a near spelling finds it too. Not blank and without control characters, else 422 invalid_input"`
 }
 
 // SearchOutput is the answer of GET /v1/search: the hits by kind, the best first.
@@ -322,6 +361,7 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 	finder := search.NewReader(st)
 	keys := ingest.NewReader(st)
 	lists := prospect.NewReader(st)
+	leads := lead.NewReader(st)
 	reports := report.NewReader(st)
 	return []httpapi.Query{
 		httpapi.DefineQuery(&httpapi.QueryInfo{
@@ -492,14 +532,14 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 		}),
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "timeline.get", Path: "timeline", Tag: "timeline", Summary: "Show a record's timeline",
-			Description: "A deal's, person's or organisation's planned activities and pinned notes (first page), then its notes, done activities and the events that changed it, newest first, each with who did it. Only what the business lines you may work in allow.",
+			Description: "A deal's, person's or organisation's planned activities and pinned notes (first page), then its notes, done activities and the events that changed it, newest first, each with who did it; a lead's events. Only what the business lines you may work in allow.",
 			Errors: map[string]string{
-				"404": "deal_not_found, person_not_found, organisation_not_found: no such record (a deal of a line you may not work in included).",
+				"404": "deal_not_found, person_not_found, organisation_not_found, lead_not_found: no such record (a deal or lead of a line you may not work in included).",
 			},
 		}, timeline(activities)),
 		httpapi.DefineQuery(&httpapi.QueryInfo{
-			ID: "search.get", Path: "search", Tag: "search", Summary: "Search people, organisations and deals",
-			Description: "Up to 5 of each kind, the best match first: people by name, email address or phone number, organisations by name or domain, deals of the business lines you may work in by title. Near spellings match too; deleted records are left out. Every member may read it.",
+			ID: "search.get", Path: "search", Tag: "search", Summary: "Search people, organisations, deals and leads",
+			Description: "Up to 5 of each kind, the best match first: people by name, email address or phone number, organisations by name or domain, deals and leads of the business lines you may work in by title. Near spellings match too; deleted records are left out. Every member may read it.",
 		}, searchQuery(finder)),
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "prospect_lists.list", Path: "prospect-lists", Tag: "prospect_list", Summary: "List the prospect lists",
@@ -515,6 +555,26 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 				"404": "prospect_list_not_found: no such list (a list of a business line you may not work in included).",
 			},
 		}, prospectListMembers(lists)),
+		httpapi.DefineQuery(&httpapi.QueryInfo{
+			ID: "leads.list", Path: "leads", Tag: "lead", Summary: "List the leads",
+			Description: "The leads of the business lines you may work in: the new leads a PQL rule matched first, then newest first, each with its person and organisation; deleted ones only with deleted=true.",
+		}, listLeads(leads)),
+		httpapi.DefineQuery(&httpapi.QueryInfo{
+			ID: "leads.counts", Path: "leads/counts", Tag: "lead", Summary: "Count the leads by business line and status",
+			Description: "The leads in use of each business line you may work in that has any, by status, with the new leads that are PQLs: the inbox's badges.",
+		}, func(ctx context.Context, actor *command.Actor, _ httpapi.NoInput) (LeadCountsOutput, error) {
+			c, err := leads.Counts(ctx, actor)
+			return LeadCountsOutput{Counts: command.NonNil(c)}, err //nolint:wrapcheck // wrapped by the reader
+		}),
+		httpapi.DefineQuery(&httpapi.QueryInfo{
+			ID: "leads.get", Path: "leads/{id}", Tag: "lead", Summary: "Show a lead",
+			Description: "A lead, deleted or not, with its person, organisation, attribution, consent and custom values.",
+			Errors: map[string]string{
+				"404": "lead_not_found: no such lead (a lead of a business line you may not work in included).",
+			},
+		}, func(ctx context.Context, actor *command.Actor, in IDInput) (lead.Lead, error) {
+			return leads.Lead(ctx, actor, in.ID)
+		}),
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "invites.list", Path: "invites", Tag: "invite", Permission: command.PermMembers, Summary: "List the open invites",
 			Description: "The invites that were neither accepted nor revoked, expired ones included, newest first. Owners and admins only.",
@@ -591,6 +651,23 @@ func listActivities(activities *activity.Reader) func(ctx context.Context, actor
 			return activity.CursorOf(&a, in.Due == deal.DueDone)
 		})
 		return ActivitiesOutput{Activities: out, NextPage: next}, err //nolint:wrapcheck // httpapi says what failed
+	}
+}
+
+// listLeads answers a page of leads.
+func listLeads(leads *lead.Reader) func(ctx context.Context, actor *command.Actor, in LeadsInput) (LeadsOutput, error) {
+	return func(ctx context.Context, actor *command.Actor, in LeadsInput) (LeadsOutput, error) {
+		after, err := cursorOf[lead.Cursor](in.Cursor)
+		if err != nil {
+			return LeadsOutput{}, err
+		}
+		f := in.filter()
+		rows, err := leads.Leads(ctx, actor, &f, after, in.Limit)
+		if err != nil {
+			return LeadsOutput{}, err //nolint:wrapcheck // wrapped by the reader
+		}
+		out, next, err := httpapi.Paginate(rows, in.Limit, func(l lead.Lead) lead.Cursor { return lead.CursorOf(&l) })
+		return LeadsOutput{Leads: out, NextPage: next}, err //nolint:wrapcheck // httpapi says what failed
 	}
 }
 

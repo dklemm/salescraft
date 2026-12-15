@@ -1,18 +1,18 @@
 ---
 title: Leads
 proposal: docs/proposals/inbound.md
-status: ready                # draft | ready | building | built | blocked | dropped
+status: built                # draft | ready | building | built | blocked | dropped
 owns: [server/internal/lead/, server/migrations/, server/internal/store/, server/internal/app/, api/, docs/SPEC.md, web/src/api/generated/, server/internal/deal/, server/internal/contact/, server/internal/activity/, server/internal/search/] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [inbound/01, crm-core/04, crm-core/05, crm-core/03] # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 spec: []                     # the docs/SPEC.md section(s)
 acceptance: [server/internal/lead/transition_test.go, server/internal/lead/commands_test.go, server/internal/lead/queries_test.go, server/internal/store/isolation_test.go] # the tests or spec rules that show it works
 tracker:                     # the issue in the team's tracker, if any (e.g. LIN-412)
-started: '2026-12-15T12:53:11.715Z'
-base: 468dcd8d746fe6eaaa9773c05ca47ef241548c95
-built:
-built-tree:
-units: []
+started: '2026-12-15T16:14:59.381Z'
+base: 1349904f5e2ef4307548232b9bdfd2bbdfda1524
+built: '2026-12-15T16:43:24.436Z'
+built-tree: dd7e0c6c35cf3d89b55268d5cdc520882d589413
+units: [api-contract, server-core, server-crm, server-inbound, server-store, web]
 blocked-by:
 ---
 
@@ -49,3 +49,21 @@ Plus the tests docs/proposals/inbound.md §5 assigns to this step.
 
 <!-- Filled in while building: conventions taken without asking, and each assumption made where the
 spec was silent (its item in docs/assumptions/), so they can be confirmed or changed. -->
+
+- Migration `00016_leads.sql`: `leads` with RLS, composite FKs keeping the target pipeline, product and
+  converted deal in the lead's line (`products_line_id` added for that), CHECKs tying the status to its
+  fields, one lead in use per person and product (docs/assumptions/inbound.md#a7), a title trigram index
+  for search. Constraints tested in `server/internal/store/leads_test.go`; isolation fixture `leads`.
+- Package `server/internal/lead`: the pure transition table (`transition.go`, property-tested), the nine
+  `lead.*` commands, `lead.convert` opening the deal through `deal.Create` and relationships through
+  `contact.EnsureRelationship` in its own transaction
+  (docs/decisions/2026-12-15-leads-reach-crm-core-through-exported-in-transaction-entry-p.md), the
+  reader (`Leads`, `Lead`, `Counts`). REST: `GET /v1/leads`, `/v1/leads/counts`, `/v1/leads/{id}`.
+- Registered with the timeline (`entityType=lead`, events only) and search (`leads` hits).
+- Assumptions built (reported to the workflow, spec-marked #a38–#a45): a new person is linked to the
+  lead's organisation; lead.create makes no relationship, convert does; set_score without a score
+  clears it; strict transitions (re-qualifying is 409); convert copies title, owner, tags and the person
+  (role other); a lead's timeline is events only, notes and activities not linked; merge does not move
+  leads; search hit shape. Also: the query parameter is `businessLine` (as A34); `pql` false lists the
+  non-PQLs; source agent/api/manual by actor kind; counts include `newPql`; updates allowed whatever
+  the status.

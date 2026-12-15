@@ -108,6 +108,20 @@ var CreateRelationship = command.Define(command.Info{
 	Summary: "Add a person or organisation to a business line",
 }, createRelationship)
 
+// lockRelationshipSubject serialises, until the transaction ends, the writes that give in's person or
+// organisation a relationship with in's line: the lookup for one in use and the insert that follows
+// see each other's work, so a second writer finds the first's relationship instead of failing on the
+// unique index. Commands take it after the line and the subject's share locks.
+func lockRelationshipSubject(ctx context.Context, tx command.Tx, actor *command.Actor, in *CreateRelationshipInput) error {
+	subject := "organisation:"
+	if in.PersonID != nil {
+		subject = "person:" + in.PersonID.String()
+	} else if in.OrganisationID != nil {
+		subject += in.OrganisationID.String()
+	}
+	return lockKeys(ctx, tx, actor, "relationship", []string{subject + ":" + in.BusinessLineID.String()})
+}
+
 func createRelationship(ctx context.Context, tx command.Tx, actor *command.Actor, in CreateRelationshipInput) (Relationship, []command.EntityRef, error) { //nolint:gocritic // hugeParam: command.Handler takes the input by value
 	if err := agentMayWarm(actor, BasisCold, StatusProspect, in.ContactBasis, ""); err != nil {
 		return Relationship{}, nil, err
@@ -127,6 +141,9 @@ func createRelationship(ctx context.Context, tx command.Tx, actor *command.Actor
 	}
 	if err != nil {
 		return Relationship{}, nil, err
+	}
+	if lerr := lockRelationshipSubject(ctx, tx, actor, &in); lerr != nil {
+		return Relationship{}, nil, lerr
 	}
 	var existing db.Relationship
 	if in.PersonID != nil {

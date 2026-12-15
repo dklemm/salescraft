@@ -12,8 +12,9 @@ import (
 
 // seedSQL fills the workspace ($1), one statement each, with the sizes .agents/review-context.md
 // expects: 50,000 people, each with an email address and a phone number, 10,000 organisations, each
-// with a domain, and 5,000 deals copied from the template deal ($2). Names come from 40 first names
-// and 40 surnames.
+// with a domain, 5,000 deals copied from the template deal ($2), and 10,000 leads in the template
+// deal's line, one each of the first 10,000 people, titled after them (inbound leads can be the
+// largest table a workspace has). Names come from 40 first names and 40 surnames.
 var seedSQL = []string{
 	`
 WITH names AS (
@@ -55,13 +56,22 @@ SELECT d.workspace_id, uuidv7(), d.business_line_id, d.pipeline_id, d.stage_id, 
        d.currency, d.amount_minor, g || 'r', 'system'
 FROM deals d, generate_series(1, 5000) g
 WHERE d.workspace_id = $1 AND d.id = $2`,
+	`INSERT INTO leads (workspace_id, id, business_line_id, title, source, person_id, created_by_kind)
+SELECT $1, uuidv7(), d.business_line_id,
+       (ARRAY['Webinar','Trade fair','Website form','Free trial','Referral'])[p.g % 5 + 1] || ' ' || p.name, 'ingest', p.id, 'system'
+FROM deals d, (SELECT id, name, row_number() OVER (ORDER BY id) AS g FROM people WHERE workspace_id = $1 ORDER BY id LIMIT 10000) p
+WHERE d.workspace_id = $1 AND d.id = $2`,
 }
+
+// templated is how many of seedSQL's statements, the last ones, also take the template deal ($2).
+const templated = 2
 
 // BenchmarkSearch runs a search, as the command palette does on each keystroke, in a workspace of the
 // expected size, for terms of 1, 2, 3 and 10 characters: the API budget is 300 ms at p95
 // (.agents/review-context.md). Run with go test -bench Search ./internal/search/. On the development
-// machine (2026-12-15) each term takes 200-270 ms for the three kinds together; while one or two
-// letters still matched anywhere in a field, "a" took 650 ms for the people alone (search.MinAnywhere).
+// machine (2026-12-15) each term takes 200-270 ms for people, organisations and deals together, and
+// 235-295 ms with the leads as well; while one or two letters still matched anywhere in a field, "a"
+// took 650 ms for the people alone (search.MinAnywhere).
 func BenchmarkSearch(b *testing.B) {
 	e := newEnv(b)
 	ws, owner := e.newWorkspace(b)
@@ -70,7 +80,7 @@ func BenchmarkSearch(b *testing.B) {
 	err := e.store.WithTenant(context.Background(), ws, func(_ *db.Queries, tx pgx.Tx) error {
 		for i, stmt := range seedSQL {
 			args := []any{ws}
-			if i == len(seedSQL)-1 {
+			if i >= len(seedSQL)-templated {
 				args = append(args, template.ID)
 			}
 			if _, xerr := tx.Exec(context.Background(), stmt, args...); xerr != nil {

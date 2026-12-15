@@ -80,18 +80,12 @@ func paramsOf(actor *command.Actor, f *Filter, after *Cursor) listParams {
 	if c := strings.ToUpper(strings.TrimSpace(f.Country)); c != "" {
 		p.country = &c
 	}
-	if q := strings.TrimSpace(f.Q); q != "" {
-		pattern := "%" + likeEscaper.Replace(q) + "%"
-		p.q = &pattern
-	}
+	p.q = store.ContainsPattern(f.Q)
 	if after != nil {
 		p.afterName, p.afterID = &after.Name, &after.ID
 	}
 	return p
 }
-
-// likeEscaper escapes the characters ILIKE gives a meaning (\ is its default escape character).
-var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
 
 // read runs fn in a transaction scoped to the actor's workspace.
 func (r *Reader) read(ctx context.Context, actor *command.Actor, fn func(q *db.Queries) error) error {

@@ -27,7 +27,7 @@ func TestSearchOverREST(t *testing.T) {
 	}
 	status, body := sc.query("/v1/search?q=" + url.QueryEscape("Ana Exmple"))
 	people := asList(body, "people")
-	if status != http.StatusOK || len(people) != 1 || asList(body, "organisations") == nil || asList(body, "deals") == nil {
+	if status != http.StatusOK || len(people) != 1 || asList(body, "organisations") == nil || asList(body, "deals") == nil || asList(body, "leads") == nil {
 		t.Fatalf("search: %d %v", status, body)
 	}
 	if p, _ := people[0].(map[string]any); p["name"] != "Anna Example" || p["email"] != "anna@example.com" {
@@ -88,7 +88,7 @@ func TestSearchTermStaysOutOfSpansAndLogs(t *testing.T) {
 			}
 		}
 	}
-	for _, k := range []string{"search.people", "search.organisations", "search.deals"} {
+	for _, k := range []string{"search.people", "search.organisations", "search.deals", "search.leads"} {
 		if !counts[k] {
 			t.Errorf("no span records %s", k)
 		}
