@@ -481,4 +481,11 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Light only
   - [ ] Other:
 
+- [ ] **A74. What happens when a page's chunk cannot be loaded (connection lost, or a deploy removed the old hashed file)?** — built (task design-system/13 · web/src/app/lazy.tsx (lazyPage), web/src/ui/ErrorBoundary.tsx; docs/SPEC.md R-5.1.7 (marker docs/assumptions/design-system.md#a74))
+  The brief says "handled like a failed request". The spec doesn't say whether to report it or how to recover. A failed dynamic import doesn't tell a lost connection apart from a 404 after a deploy. The spec marker expects this to be added as design-system#a74.
+  - [x] Show the network error a failed request shows ("We can't reach the server…"), send no client-error report (as for a request that got no answer, status 0), and try the download again on the next navigation _(recommended, built)_
+  - [ ] Reload the whole page automatically once, assuming a new release replaced the chunk
+  - [ ] Show the general error and report it to /v1/client-errors as a render failure
+  - [ ] Other:
+
 ## Settled

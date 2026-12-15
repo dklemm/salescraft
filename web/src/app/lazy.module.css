@@ -1,0 +1,7 @@
+/* A page's placeholder while its chunk loads: a heading, two lines and a block the height of a list. */
+.loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: calc(var(--space-8) * 4);
+}

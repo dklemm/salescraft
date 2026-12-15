@@ -11,16 +11,21 @@ interface Router {
   path: string;
   /** The query string, with its `?` when there is one: `?pipeline=7`. */
   search: string;
+  /**
+   * Counts the navigations: each one (a link, back or forward, a changed query string) shows the page
+   * anew, even at the same path. A page whose chunk failed to load tries again on a later one (lazy.tsx).
+   */
+  visit: number;
   navigate: (to: string, options?: { replace?: boolean }) => void;
 }
 
 const RouterContext = createContext<Router | null>(null);
 
 export function RouterProvider({ children }: { children: ReactNode }) {
-  const [location, setLocation] = useState(here);
+  const [location, setLocation] = useState(() => ({ ...here(), visit: 0 }));
   useEffect(() => {
     const onPop = () => {
-      setLocation(here());
+      setLocation(next);
     };
     window.addEventListener('popstate', onPop);
     return () => {
@@ -30,10 +35,10 @@ export function RouterProvider({ children }: { children: ReactNode }) {
   const navigate = useCallback((to: string, options?: { replace?: boolean }) => {
     if (options?.replace) window.history.replaceState(null, '', to);
     else window.history.pushState(null, '', to);
-    setLocation(here());
+    setLocation(next);
   }, []);
   const router = useMemo(
-    () => ({ path: location.path, search: location.search, navigate }),
+    () => ({ path: location.path, search: location.search, visit: location.visit, navigate }),
     [location, navigate],
   );
   return <RouterContext value={router}>{children}</RouterContext>;
@@ -41,6 +46,11 @@ export function RouterProvider({ children }: { children: ReactNode }) {
 
 function here(): { path: string; search: string } {
   return { path: window.location.pathname, search: window.location.search };
+}
+
+/** The location the browser is at now, one navigation after the previous one. */
+function next(previous: { visit: number }): { path: string; search: string; visit: number } {
+  return { ...here(), visit: previous.visit + 1 };
 }
 
 export function useRouter(): Router {

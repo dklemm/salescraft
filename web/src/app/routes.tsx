@@ -1,9 +1,12 @@
 // The pages of the signed-in app. The shell's own (members) is here; every other feature, Today at `/`
 // among them,
 // declares its pages in `features/<feature>/routes.tsx` (an exported `routes` list), gathered at build
-// time, so a later screen adds its pages inside its own folder (docs/SPEC.md R-5.1.7).
-import { Members } from '../features/members/Members';
+// time, so a later screen adds its pages inside its own folder (docs/SPEC.md R-5.1.7). Each page loads
+// on first use from a chunk of its own (lazyPage), so the entry holds only the shell and sign-in.
+import { lazyPage } from './lazy';
 import { resolve, routeShape, type RouteDef } from './router';
+
+const Members = lazyPage(() => import('../features/members/Members').then((m) => m.Members));
 
 const core: readonly RouteDef[] = [{ path: '/members', page: ({ me }) => <Members me={me} /> }];
 

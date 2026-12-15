@@ -1,6 +1,7 @@
 import { act, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
 
+import { ApiError, networkError } from '../api/client';
 import { fakeServer, json } from '../test/fakeApi';
 import { renderWith } from '../test/render';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -86,6 +87,51 @@ describe('ErrorBoundary', () => {
     await waitFor(() => {
       expect(s.to('POST /v1/client-errors')).toHaveLength(1);
     });
+    expect(logged).toHaveBeenCalled();
+  });
+
+  // A failed request that reaches the boundary (a page's chunk that could not be loaded, app/lazy.tsx)
+  // is handled as a failed request is (api/queries.ts): its own message, and a report only when no
+  // server log has seen it (task design-system/13).
+  it.each([
+    [
+      'no answer at all',
+      networkError(),
+      "We can't reach the server. Check your connection and try again.",
+      [],
+    ],
+    [
+      'an answer that was no answer of the API',
+      networkError(502),
+      "We can't reach the server. Check your connection and try again.",
+      [{ kind: 'network', name: 'ApiError', message: '502 network', status: 502, path: '/deals' }],
+    ],
+    [
+      'a problem the server logged',
+      new ApiError(500, 'internal', 't-9'),
+      'Something went wrong. Please try again. Reference: t-9',
+      [],
+    ],
+  ])('shows a failed request as such: %s', async (_, error, text, reports) => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const s = fakeServer({ 'POST /v1/client-errors': json(204) });
+    function Failing(): never {
+      throw error;
+    }
+    renderWith(
+      <ErrorBoundary inside>
+        <Failing />
+      </ErrorBoundary>,
+      s.api,
+      { path: '/deals' },
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent(text);
+    // A request sent after the boundary caught the error, through the same client: once the fake server
+    // has it, a report the boundary sent would have arrived too (waiting for an empty list would pass
+    // before any report could arrive; review web-ui#1).
+    await s.api.GET('/v1/auth/me');
+    expect(s.to('GET /v1/auth/me')).toHaveLength(1);
+    expect(s.to('POST /v1/client-errors').map((r) => r.body)).toEqual(reports);
     expect(logged).toHaveBeenCalled();
   });
 });

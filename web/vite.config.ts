@@ -69,19 +69,37 @@ export default defineConfig({
     sourcemap: false,
     rolldownOptions: {
       output: {
-        // Libraries change less often than the app: their own chunks stay cached across releases.
+        // Libraries change less often than the app: their own chunks stay cached across releases. No
+        // chunk may pass Vite's 500 kB warning (src/app/bundle.test.ts): pages load lazily from chunks
+        // of their own (src/app/lazy.tsx), and the libraries only some pages use get groups of their own,
+        // ahead of the groups the entry loads, so they load with those pages and not before.
         codeSplitting: {
           groups: [
+            // The translations, one chunk per locale: together they would pass 500 kB.
+            {
+              debugName: 'messages',
+              name: (id) => {
+                const locale = /[\\/]src[\\/]i18n[\\/]locales[\\/]([^\\/]+)[\\/]/.exec(id)?.[1];
+                return locale === undefined ? null : `messages-${locale}`;
+              },
+              test: /[\\/]src[\\/]i18n[\\/]locales[\\/]/,
+            },
             { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/ },
+            // Drag and drop, only on the deals board (after react: a group takes in what its modules
+            // import that no earlier group has taken, and the entry would then load it).
+            { name: 'dnd', test: /node_modules[\\/]@dnd-kit[\\/]/ },
+            // Markdown, only in the timeline's notes, with the parser it brings (unified, micromark, …).
+            { name: 'markdown', test: /node_modules[\\/]react-markdown[\\/]/ },
             {
               name: 'i18n',
               test: /node_modules[\\/](i18next|react-i18next|i18next-icu|intl-messageformat|@formatjs)[\\/]/,
             },
             // The design system's libraries (docs/proposals/design-system.md §4): the Radix primitives
-            // and what they bring (positioning, focus and scroll lock), icons, the palette, drag and drop.
+            // and what they bring (positioning, focus and scroll lock), icons and the palette (cmdk: the
+            // shell's, on every page).
             {
               name: 'ui',
-              test: /node_modules[\\/](@radix-ui|@floating-ui|react-remove-scroll|react-remove-scroll-bar|react-style-singleton|use-callback-ref|use-sidecar|aria-hidden|get-nonce|detect-node-es|tslib|lucide-react|cmdk|@dnd-kit)[\\/]/,
+              test: /node_modules[\\/](@radix-ui|@floating-ui|react-remove-scroll|react-remove-scroll-bar|react-style-singleton|use-callback-ref|use-sidecar|aria-hidden|get-nonce|detect-node-es|tslib|lucide-react|cmdk)[\\/]/,
             },
             { name: 'vendor', test: /node_modules[\\/]/ },
           ],

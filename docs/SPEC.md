@@ -1444,7 +1444,13 @@ Modelled on Pipedrive:
   which the app gathers by itself, so a screen adds its pages without touching `web/src/app/` (see
   docs/decisions/2026-12-15-web-routes-path-parameters-in-the-small-router-feature-route.md). A page's state worth keeping in its address (a chosen line or tab) is in
   the query string, replacing the history entry rather than adding one. Any other path is "Page not
-  found" (R-5.1.2).
+  found" (R-5.1.2). Each page loads the first time it is shown, from a part of the app of its own; the shell,
+  sign-in and the translations load with the app. While a page loads, it shows the design system's
+  loading placeholders. A page that cannot be loaded shows the error of a request that got no answer
+  ("We can't reach the server…") and is not reported to the client-error endpoint; going to the page
+  again tries again (assumed 2026-12-15, not confirmed; docs/assumptions/design-system.md#a74). No
+  part of the built app passes Vite's 500 kB chunk-size warning
+  (`web/src/app/bundle.test.ts`).
 - **R-5.1.8** Settings (`/settings`, which opens `/settings/lines`): owners and admins configure the
   workspace on six pages, each its own path with a section list beside it (assumed 2026-12-15, not
   confirmed; docs/assumptions/crm-core.md#a114): business lines (`/settings/lines`), pipelines (`/settings/pipelines`), products

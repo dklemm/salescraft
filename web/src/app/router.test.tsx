@@ -6,6 +6,7 @@ import fc from 'fast-check';
 
 import { fakeServer, json, LINE_A, me } from '../test/fakeApi';
 import { App } from './App';
+import { preloadPages } from './lazy';
 import {
   Link,
   matchPath,
@@ -229,6 +230,9 @@ describe('RouterProvider', () => {
 });
 
 describe('App routes', () => {
+  // The pages load on first use (app/lazy.tsx): loaded beforehand, for the tests that click through.
+  beforeAll(preloadPages);
+
   function server() {
     return fakeServer({
       'GET /v1/auth/me': json(200, me()),

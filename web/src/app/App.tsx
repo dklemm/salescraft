@@ -1,5 +1,5 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { I18nextProvider, useTranslation } from 'react-i18next';
 
 import type { Api } from '../api/client';
@@ -17,6 +17,7 @@ import { initialLocale, isLocale, type Locale } from '../i18n/locales';
 import { ErrorBoundary } from '../ui/ErrorBoundary';
 import { ErrorMessage } from '../ui/messages';
 import { listenForViolations } from './csp';
+import { PageLoading } from './lazy';
 import { Navigate, resolve, RouterProvider, useRouter } from './router';
 import { ROUTES } from './routes';
 
@@ -94,7 +95,7 @@ function Page() {
 }
 
 function Routes() {
-  const { path } = useRouter();
+  const { path, visit } = useRouter();
   const { t, i18n } = useTranslation('common');
   const me = useMe();
   // Signed in, the person's own locale wins over the browser's.
@@ -119,8 +120,11 @@ function Routes() {
   const content = found ? found.route.page({ me: signedIn, params: found.params }) : <NotFound />;
   return (
     <Shell me={signedIn}>
-      <ErrorBoundary key={path} inside>
-        {content}
+      {/* Built afresh on each page (key), and rendered again after a failure on any navigation
+          (resetKey), a link to the same page included: going to it again tries a failed chunk again. */}
+      <ErrorBoundary key={path} resetKey={visit} inside>
+        {/* A page's chunk loads on first use (app/lazy.tsx): placeholders meanwhile. */}
+        <Suspense fallback={<PageLoading />}>{content}</Suspense>
       </ErrorBoundary>
     </Shell>
   );

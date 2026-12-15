@@ -1,8 +1,11 @@
 // The people and organisations pages (docs/SPEC.md R-5.1.10): their lists and each one's page.
+// Each page loads on first use (app/lazy.tsx).
+import { lazyPage } from '../../app/lazy';
 import type { RouteDef } from '../../app/router';
-import { ContactList } from './ContactList';
-import { OrganisationDetail } from './OrganisationDetail';
-import { PersonDetail } from './PersonDetail';
+
+const ContactList = lazyPage(() => import('./ContactList').then((m) => m.ContactList));
+const PersonDetail = lazyPage(() => import('./PersonDetail').then((m) => m.PersonDetail));
+const OrganisationDetail = lazyPage(() => import('./OrganisationDetail').then((m) => m.OrganisationDetail));
 
 export const routes: readonly RouteDef[] = [
   { path: '/people', page: ({ me }) => <ContactList key="people" kind="person" me={me} /> },

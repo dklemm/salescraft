@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 
 import { fakeServer, json, LINE_A, LINE_B, me, problem, type FakeServer } from '../test/fakeApi';
 import { App } from './App';
+import { preloadPages } from './lazy';
 
 function signedIn(who = me('owner')): FakeServer {
   return fakeServer({
@@ -22,6 +23,10 @@ function open(path: string, s: FakeServer) {
   window.history.replaceState(null, '', path);
   return render(<App api={s.api} locale="en-US" />);
 }
+
+// The pages load on first use (app/lazy.tsx; lazy.test.tsx tests that): loaded beforehand here, where
+// tests go to them by key presses and clicks.
+beforeAll(preloadPages);
 
 // R-5.1.1 (signed out goes to /login), R-5.1.2 (the shell), R-5.2.1 (the person's own locale).
 describe('App', () => {

@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Me } from '../../api/client';
+import { PageLoading } from '../../app/lazy';
 import { Link, useRouter } from '../../app/router';
 import { Icon } from '../../ui/base';
 import { EmptyState, PageHeader } from '../../ui/data';
@@ -45,7 +46,10 @@ export function SettingsPage({ me, children }: { me: Me; children: ReactNode }) 
               ))}
             </ul>
           </nav>
-          <div className={styles['content']}>{children}</div>
+          <div className={styles['content']}>
+            {/* A section's chunk loads on first use: placeholders beside the section list meanwhile. */}
+            <Suspense fallback={<PageLoading />}>{children}</Suspense>
+          </div>
         </div>
       ) : (
         <EmptyState
