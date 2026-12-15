@@ -500,4 +500,10 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "server/internal/deal/deals.go", "lens": "behaviour", "title": "deal.update with `motion` refuses the product the deal already holds once that product is archived", "unit": "server-crm"} -->
 
+- [ ] **A76. Does a replay of a person or organisation command answer without relationships?** — built (task crm-core/04 · docs/SPEC.md §3.3 (event and replay of person/organisation commands))
+  Events of people and organisations record no business line (R-2.6), so their stored output cannot carry line-scoped relationships.
+  - [x] Yes: such an event records no business line, so the stored answer leaves out the relationships, and a replay returns it without them _(recommended, built)_
+  - [ ] Replay re-reads the record and adds the relationships the caller may see
+  - [ ] Other:
+
 ## Settled

@@ -244,7 +244,7 @@ created them (`createdBy`: `user`, `agent` or `system`, with the id).
   values (§3.8: the person fields, every required one); at most 20 emails and 20 phones (assumed
   2026-12-14, not confirmed; docs/assumptions/crm-core.md). `person.update` changes the fields given
   (If-Match: the person's version); a list given (`emails`, `phones`) replaces the person's, `[]` empties
-  it, and `""` clears a text field (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md).
+  it, and `""` clears a text field (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md#a49).
   `person.delete` deletes a person softly: they leave the lists, their page still shows them (with
   `deletedAt`), their relationships, links and history stay; `person.restore` brings them back. A
   deleted person is not changed, linked or given a relationship (`409 person_deleted`); deleting what is
@@ -257,9 +257,9 @@ created them (`createdBy`: `user`, `agent` or `system`, with the id).
   with `created: false` (the first address held, in the order given), also when two such creates run at
   once; a deleted person's address is `409 person_deleted`, whose detail names the person so they can
   be restored. `person.update` with an address another person has is `409 person_email_taken`, naming
-  them (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md). The dedupe comes before the
+  them (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md#a50). The dedupe comes before the
   owner, the custom values and the organisation are checked: a create answered with an existing person
-  applies none of them, so none of them refuses it (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md).
+  applies none of them, so none of them refuses it (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md#a62).
 - **R-3.3.3 Organisations** have a `name` (1–200 characters), `domains` (at most 20), an address
   (`street`, `postalCode`, `city`, `region`), a `country`, a `size` (`1-10`, `11-50`, `51-200`,
   `201-500`, `501-1000`, `1001-5000`, `5001+`; assumed 2026-12-14, not confirmed;
@@ -271,7 +271,7 @@ created them (`createdBy`: `user`, `agent` or `system`, with the id).
   one with a domain the workspace has answers it with `created: false` (a deleted one: `409
   organisation_deleted`, naming it), and an update with another's domain is `409
   organisation_domain_taken`. Organisations without domains are never deduplicated. As for people,
-  the dedupe comes before the owner and the custom values are checked (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md).
+  the dedupe comes before the owner and the custom values are checked (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md#a62).
 - **R-3.3.4 Relationships.** `relationship.create` takes a `businessLineId`, exactly one of `personId`
   and `organisationId` (`422 invalid_input` otherwise), a `status` (`prospect` unless given; assumed
   2026-12-14, not confirmed; docs/assumptions/crm-core.md), a `contactBasis` (`cold` unless given;
@@ -285,7 +285,7 @@ created them (`createdBy`: `user`, `agent` or `system`, with the id).
   (the whole list) or custom values given (If-Match: the relationship's version). An agent sets no
   contact basis but `cold` (or the one the relationship already has) and moves no relationship off
   `do_not_contact`, on create or update, nor deletes a `do_not_contact` relationship; that is `403 forbidden`, and a person makes the change, since
-  the outreach rules decide on them and bind agents with no override (§3.14) (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md).
+  the outreach rules decide on them and bind agents with no override (§3.14) (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md#a63).
   `relationship.delete` takes the subject out of the line: the relationship leaves every list and page,
   stays in the database for the record, and the subject can be added to the line again (assumed
   2026-12-14, not confirmed; docs/assumptions/crm-core.md). A relationship of a line hidden from the
@@ -313,7 +313,7 @@ created them (`createdBy`: `user`, `agent` or `system`, with the id).
   `jobTitle` and `primary`) links a person to an organisation they work for, or changes the link's job
   title or whether it is their main one; a person's first link is their main one, and making one the
   main one makes the other not. A link to a deleted organisation, which the person does not show, does
-  not count: the next link is then the main one, and the deleted organisation, restored, is not (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md). `person.unlink_organisation` removes a link; a person not linked to the
+  not count: the next link is then the main one, and the deleted organisation, restored, is not (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md#a61). `person.unlink_organisation` removes a link; a person not linked to the
   organisation is left as they are. Both change the person's version (If-Match: the person's version).
   A deleted organisation is not linked (`409 organisation_deleted`).
 
@@ -334,11 +334,11 @@ The motion type decides a deal's fields, how its value is computed, and how it i
 - Won deals stay plain won deals in v0.1; Engagements and Subscriptions come in v0.2 (D14).
 - **R-3.4.1 Values.** A deal's motion fields are one `motion` object; only the fields of its pipeline's
   motion type are accepted, and of a consulting deal only those of its fee type (`422 invalid_input`
-  otherwise) (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md). Amounts are integer minor units, not negative and at most 10^15; seats at most
+  otherwise) (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a65). Amounts are integer minor units, not negative and at most 10^15; seats at most
   10,000,000; months 1–600; estimated units a decimal string with at most two places. `valueMinor` is
   the fixed fee; rate × estimated units, rounded half to even to the minor unit; monthly fee × retainer
   months; MRR × 12 (ARR), with `tcvMinor` MRR × term months when a term is set; or the amount. A value
-  whose fields are not all set is 0 and lists the missing fields in `valueIncomplete` (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md); one beyond
+  whose fields are not all set is 0 and lists the missing fields in `valueIncomplete` (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a66); one beyond
   the limit is refused (`422 amount_out_of_range`), as is a `tcvMinor` beyond 2^53−1, the largest integer a
   browser reads exactly (docs/decisions/2026-12-15-deal-values-stored-on-the-deal-board-totals-summed-in-go-wit.md). `weightedValueMinor` is the value × its stage's win
   probability, rounded half to even (docs/assumptions/crm-core.md#a11).
@@ -370,10 +370,10 @@ The motion type decides a deal's fields, how its value is computed, and how it i
   that is archived is refused (`409 pipeline_archived`, `business_line_archived`), as are deleted
   organisations, people and archived products (on update, see R-3.6.2 for the product a deal already
   holds); a `motion.plan` with a control character is refused (`422 invalid_input`). It records the stage change into its first stage, from
-  none (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md).
+  none (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a69).
 - **R-3.6.2 Update.** `deal.update` (If-Match) changes the fields given: an empty `organisationId` or
   `ownerId` (the nil UUID) or `expectedCloseDate` clears it; a given `motion` replaces all motion
-  fields (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md); `tags` replace the tags (trimmed, at most 50 of 50 characters, no control characters, as a
+  fields (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a65); `tags` replace the tags (trimmed, at most 50 of 50 characters, no control characters, as a
   relationship's, duplicates whatever their case dropped); `custom` merges as for people (R-3.8.6). A
   `title` or `motion.plan` is refused with a control character, as on create (`422 invalid_input`). A
   change of `currency` to one with a different number of decimal places (EUR to JPY) while the deal
@@ -381,7 +381,7 @@ The motion type decides a deal's fields, how its value is computed, and how it i
   same command (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a72); a `motion` naming
   the product the deal already holds keeps it even if it is archived, and only a newly named product is
   refused when archived (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a73). The event lists the fields changed. A deleted
-  deal is not changed (`409 deal_deleted`); a deal in an archived pipeline still is (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md).
+  deal is not changed (`409 deal_deleted`); a deal in an archived pipeline still is (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a69).
 - **R-3.6.3 Move.** `deal.move` (If-Match; `dealId`, `stageId`, optional `afterDealId` or
   `beforeDealId`, the first winning) moves an open deal to a stage of a pipeline of the same line and
   motion type (`422 pipeline_motion_mismatch`), not archived, next to the deal named in the target
@@ -394,7 +394,7 @@ The motion type decides a deal's fields, how its value is computed, and how it i
 - **R-3.6.5 Win, lose, reopen.** `deal.win` and `deal.lose` (`lostReasonId` of a lost reason not
   archived, optional `comment` up to 1,000 characters with no control characters but tabs and line breaks,
   `422 invalid_input`; docs/assumptions/crm-core.md#a2) close an open
-  deal, setting `wonAt` or `lostAt` (`409 deal_closed` if it is closed already (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md)); `deal.reopen`
+  deal, setting `wonAt` or `lostAt` (`409 deal_closed` if it is closed already (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a67)); `deal.reopen`
   opens it again at the top of its column, clearing the reason and comment; an open deal is left as it
   is. All take If-Match.
 - **R-3.6.6 Delete, restore.** `deal.delete` soft-deletes a deal; `deal.restore` brings it back (an
@@ -406,7 +406,7 @@ The motion type decides a deal's fields, how its value is computed, and how it i
   marked.
 - **R-3.6.8 Queries.** `GET /v1/deals` (`{deals, nextCursor}`) lists deals newest first, a page at a
   time, narrowed by `businessLine`, `pipeline`, `stage`, `status`, `owner`, `organisation`, `person` and
-  `tag` (all of them, whatever their case); deleted ones only with `deleted=true` (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md).
+  `tag` (all of them, whatever their case); deleted ones only with `deleted=true` (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a71).
   `GET /v1/deals/{id}` shows one, deleted or not (`404 deal_not_found`), with its stage's win
   probability and its organisation's name. `GET /v1/pipelines/{id}/board` answers the pipeline and a
   column per stage, in order: the count of its open deals not deleted, their totals and weighted totals
@@ -419,7 +419,7 @@ The motion type decides a deal's fields, how its value is computed, and how it i
   any other answers `404 deal_not_found`, its pipeline `404 pipeline_not_found` and its stages
   `404 stage_not_found`, through every query and command.
 - **R-3.6.10 Deleting a stage.** `stage.delete` with `moveDealsTo` moves all its deals, open, closed or
-  deleted, to the target stage after that column's deals, recording a stage change for each (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md).
+  deleted, to the target stage after that column's deals, recording a stage change for each (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a70).
 
 ### 3.7 Activities and notes
 
@@ -448,16 +448,16 @@ through. Every update answers the field and `changes`, which its event keeps, as
   (`404 business_line_not_found`, `409 business_line_archived`).
 - **R-3.8.2 Keys** are lower snake case (`^[a-z][a-z0-9_]{0,62}$`), unique within the entity type across
   the workspace and every line, and never taken again, not even after the field is archived (`409
-  custom_field_key_taken`) (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md). The key and the type never change. A label is 1–100 characters, unique
+  custom_field_key_taken`) (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md#a44). The key and the type never change. A label is 1–100 characters, unique
   among the fields in use of the same entity type and scope (the workspace, or one line), whatever its
-  case (`409 custom_field_label_taken`) (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md).
+  case (`409 custom_field_label_taken`) (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md#a41).
 - **R-3.8.3 Options.** A `single_select` or `multi_select` field has 1–500 options, each with a stable
   key (same form as a field's) and a label unique among its options whatever its case; at least one is in
   use. Other types take none (`422 invalid_input`). `custom_field.update` changes the `label`, the
   `options` and `required`, the fields given (If-Match: the field's version); `options` is the whole new
   list in order: new keys add options, an option is archived (`archived: true`) rather than dropped, and a
   list that leaves out an option the field has is `422 invalid_input`, since records may hold its key
-  (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md).
+  (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md#a43).
 - **R-3.8.4 Archiving.** `custom_field.archive` takes a field out of use: records keep its values, which
   can no longer be written; it is not changed (`409 custom_field_archived`); archiving it again changes
   nothing. There is no restore, as for products and pipelines (docs/assumptions/crm-core.md#a24). The
@@ -466,12 +466,12 @@ through. Every update answers the field and `changes`, which its event keeps, as
 - **R-3.8.5 Order.** Fields are ordered within their entity type and scope; a new one comes last.
   `custom_field.reorder` (`entityType`, optional `businessLineId`, `customFieldIds`) names every field in
   use of that scope once, in the new order (`422 invalid_input` otherwise); archived ones follow them. A
-  record shows the workspace's fields before its line's (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md).
+  record shows the workspace's fields before its line's (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md#a42).
 - **R-3.8.6 Values.** A record's custom values are a JSON object by key. The validator normalises each
   value or refuses it; it refuses a key no field of the record's entity type has, a field of another
   line (a field of a line hidden from the writer is refused as a key no field has, R-2.6), an archived field, and a value that is not one of its type; on create every required field in
   use of the record's entity type and line needs a value. All reasons are reported at once, as one `422
-  invalid_input` whose reason lists them by key (`custom.<key>: …`, at most 20, then a count) (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md).
+  invalid_input` whose reason lists them by key (`custom.<key>: …`, at most 20, then a count) (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md#a39).
   Values by type:
 
   | Type | Value (JSON) |
@@ -487,11 +487,11 @@ through. Every update answers the field and `changes`, which its event keeps, as
   | `person_ref`, `org_ref` | the id of a person or organisation that exists and is not deleted |
 
   `null`, a blank text or url and an empty `multi_select` clear a field on update; a required field
-  cannot be cleared (`422 invalid_input`) (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md).
+  cannot be cleared (`422 invalid_input`) (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md#a40).
 - Query: `GET /v1/custom-fields` (`{customFields}`) lists the workspace-wide fields and those of the
   lines the reader may see (R-2.6), by entity type, the workspace's before the lines', and position;
   `entityType` narrows it to one entity type, `businessLine` to the fields a record of that line has
-  (the workspace's and the line's) (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md), `archived=true` adds the archived ones. Every member may read it.
+  (the workspace's and the line's) (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md#a45), `archived=true` adds the archived ones. Every member may read it.
 
 ### 3.9 Inbound and capture
 
@@ -547,7 +547,7 @@ through. Every update answers the field and `changes`, which its event keeps, as
   instead: the output with its secrets removed; assumed 2026-12-14, not confirmed;
   docs/assumptions/foundation.md#a17). A person's or an organisation's event records no business line,
   so it keeps them without their relationships (R-2.6); a replay of such a command answers them without
-  relationships too (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md).
+  relationships too (assumed 2026-12-14, not confirmed; docs/assumptions/crm-core.md#a76).
 - **Event lines:** the layer records the business lines of an event's entities with the event, each
   once (`event_lines`), so a reader who may not see one of them never sees the event in a timeline or
   an audit trail (R-2.6).
@@ -1108,7 +1108,7 @@ Modelled on Pipedrive:
   `nextCursor` of the page before; absent for the first page); the answer is `{<items>, nextCursor}`,
   `nextCursor` absent on the last page. A cursor is opaque: clients pass back what they were given, and
   one the list did not give is `422 invalid_input` at `query.cursor`
-  (docs/decisions/2026-12-14-query-inputs-httpapi-decodes-path-and-query-parameters-itsel.md). Sign-in lives under `/v1/auth/` (R-4.5.6 to R-4.5.17). The web app reports its own failures (a page that fails to render, an error nothing caught, an answer that is no answer of the API, something the Content Security Policy blocked) to `POST /v1/client-errors`, which needs no session, is limited per client address and logs each report once at error level (CLAUDE.md "Observable, with quiet logs"). A page load reports each failure once (by kind, name and message) and at most 20 in all; a CSP violation (kind `csp`) names the directive that blocked it and what was blocked: a URL's origin (never its path or query), the scheme of a URL without one (`data:`), or the browser's keyword (`inline`, `eval`). A violation from outside the app's own code is not reported: one whose source file's scheme is not `http` or `https`, or that blocked a browser extension's URL (`chrome-extension:`, `moz-extension:`, …) (assumed 2026-12-14, not confirmed; docs/assumptions/design-system.md). The OpenAPI document (`api/openapi.yaml`, OpenAPI 3.1) is generated from the
+  (docs/decisions/2026-12-14-query-inputs-httpapi-decodes-path-and-query-parameters-itsel.md). Sign-in lives under `/v1/auth/` (R-4.5.6 to R-4.5.17). The web app reports its own failures (a page that fails to render, an error nothing caught, an answer that is no answer of the API, something the Content Security Policy blocked) to `POST /v1/client-errors`, which needs no session, is limited per client address and logs each report once at error level (CLAUDE.md "Observable, with quiet logs"). A page load reports each failure once (by kind, name and message) and at most 20 in all; a CSP violation (kind `csp`) names the directive that blocked it and what was blocked: a URL's origin (never its path or query), the scheme of a URL without one (`data:`), or the browser's keyword (`inline`, `eval`). A violation from outside the app's own code is not reported: one whose source file's scheme is not `http` or `https`, or that blocked a browser extension's URL (`chrome-extension:`, `moz-extension:`, …) (assumed 2026-12-14, not confirmed; docs/assumptions/design-system.md#a18). The OpenAPI document (`api/openapi.yaml`, OpenAPI 3.1) is generated from the
   command registry and the queries; an operation that needs a permission names it in `x-permission`,
   and one every member may call (the members and business-line lists) has none. Each operation is
   tagged with its resource as the command names give it (`membership`, `business_line`, `invite`,
