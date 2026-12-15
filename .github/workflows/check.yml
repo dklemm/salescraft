@@ -25,7 +25,7 @@ jobs:
           # locked mode (MISE_LOCKED on the job).
           version: 2026.12.6
           sha256: 78c52668fc94bc7e4b82a902f9a192f80296edd7a04990c4ff4da47d174ccdef
-      - run: make check
+      - run: make check-static # the e2e job below runs the rest of `make check`
         env:
           # The breaking-change check compares the API contract with the commit a push replaced
           # (server/scripts/openapi-base.sh). Only on push: a pull request's synchronize event carries

@@ -26,13 +26,13 @@ At the end: `make check`, `make smoke`, `make e2e`, local preview on 8081 with `
 
 ## In progress
 
-- crm-core/12 (Today, search) built; commit refused (OpenActivity.tsx outside owns) -> owns + timeline/,
-  web/e2e/. Five e2e failures it caused (Home -> Today in palette/shell/visual specs, WebKit 'Load request
-  cancelled' in guard.ts) and five bare spec markers: a background agent fixes them (its edits in web/e2e/
-  and the new today-*.png baselines are in the tree, unverified). Then: `make e2e`,
-  `make check`, `discipline build commit crm-core/12` (retry; if refused for review, rerun the review on
-  the stale units). Then add `e2e` to `make check` (the gate let a web task break journeys) with a
-  decision, commit, relaunch the build loop. Committed: crm-core/01–14 except 12, design-system/01–12.
+- Build loop over the v0.1.0 tasks (committed: crm-core/01–14, design-system/01–12; crm-core proposal
+  done). `make check` now includes `make e2e` (decision 2026-12-15). Next: local preview for Wille with
+  demo data (ENVIRONMENT.md recipe), then relaunch `/discipline:build-loop`. If the session died:
+  `discipline tasks list`, inspect uncommitted changes, relaunch. Recurring stops and fixes: commit
+  refused for an unreviewed unit -> retry, else rerun the review on it; files outside the task -> widen
+  its owns; `tasks built --strict` sees other commits' files -> move the base to HEAD, delete
+  .claude/review/snapshot.index; bare spec markers -> link them.
 
 ## Goal of this branch
 

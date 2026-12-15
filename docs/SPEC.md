@@ -1219,8 +1219,8 @@ so open source, open core or closed all remain possible.
   Mailpit, checks the member sees only that line, fills workspace B with the demo data (`crmd admin
   seed-demo`) and checks a board of B answers cards, checks that B's session is refused on A, then
   backs up and restores and finds the data again. It stops at the first failed step and names it.
-- **Browser end-to-end suite** (`make e2e`, `scripts/e2e.sh`, tests in `web/e2e/`; not part of `make
-  check`): builds the image, starts Compose with the overlay `deploy/compose.e2e.yml` (crmd as one
+- **Browser end-to-end suite** (`make e2e`, `scripts/e2e.sh`, tests in `web/e2e/`; part of `make
+  check`, see docs/decisions/2026-12-15-the-gate-runs-the-browser-journeys-make-check-includes-make-.md): builds the image, starts Compose with the overlay `deploy/compose.e2e.yml` (crmd as one
   self-hosted workspace at `http://crm.e2e.test:8080`, a name on the stack's own network) and Mailpit
   (profile `e2e`), creates the workspace with `crmd admin create-workspace`, and runs Playwright in
   its runner image (`web/e2e/Dockerfile`: Playwright's image pinned by digest, its version the one
@@ -1698,10 +1698,11 @@ The gate, the slow suites and the review loop (see CLAUDE.md and /discipline:wor
 - **The gate** (`make check`): lint, tests with coverage, duplication, the vulnerability scans and the
   method's checks; it passes before any work is declared done, and CI runs it (job `gate`) on every
   push and pull request.
-- **The slow suites**, not part of `make check`, each needing Docker (§4.6): `make smoke` drives the
-  deployment over HTTP, on demand and before a release; `make e2e` runs the browser end-to-end suite
-  (journeys, axe in both themes, screenshot baselines; `make e2e-update` rewrites the baselines), and
-  CI runs it as the job `e2e` beside the gate on every push and pull request (assumed 2026-12-14, not
+- **The slow suites**, each needing Docker (§4.6): `make smoke` drives the deployment over HTTP, on
+  demand and before a release, and is not part of `make check`; `make e2e` runs the browser end-to-end
+  suite (journeys, axe in both themes, screenshot baselines; `make e2e-update` rewrites the baselines)
+  and is part of `make check` (`make check-static` is the gate without it). CI runs `make check-static`
+  and, as the job `e2e` beside it, `make e2e` on every push and pull request (assumed 2026-12-14, not
   confirmed; docs/assumptions/design-system.md#a6).
 - **The review loop** (`/discipline:review-loop`) at the end of each phase or sizeable feature.
 

@@ -43,7 +43,7 @@ Planned (created by the first build tasks; see docs/SPEC.md "Architecture"):
 
 ## Commands
 - `make check`: the full gate (lint + tests + coverage + duplication + vulnerability scan + review-unit
-  coverage). It must pass before you declare any work done. Until code exists it runs
+  coverage + the browser journeys, `make e2e`; `make check-static` is all but the journeys). It must pass before you declare any work done. Until code exists it runs
   `discipline check` only; each build task that adds a part adds its targets to the gate.
 - `make discipline-check`: the method's checks, pinned to the plugin version.
 - `make gen`: regenerate sqlc, the OpenAPI spec and the TypeScript client (once they exist).

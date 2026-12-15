@@ -10,6 +10,7 @@ decisions that concern you with `discipline decisions list --area <area>` (or `-
 |---|---|---|---|---|---|
 | 2026-12-15 | [Web routes: path parameters in the small router, feature routes gathered from features/*/routes.tsx](decisions/2026-12-15-web-routes-path-parameters-in-the-small-router-feature-route.md) | technical | agent | web |  |
 | 2026-12-15 | [Timeline read as one SQL union over notes, done activities and events](decisions/2026-12-15-timeline-read-as-one-sql-union-over-notes-done-activities-an.md) | technical | agent | server |  |
+| 2026-12-15 | [The gate runs the browser journeys: make check includes make e2e](decisions/2026-12-15-the-gate-runs-the-browser-journeys-make-check-includes-make-.md) | technical | agent | infra |  |
 | 2026-12-15 | [The command layer runs a transaction again when Postgres aborts it as a deadlock victim](decisions/2026-12-15-the-command-layer-runs-a-transaction-again-when-postgres-abo.md) | technical | agent | commands |  |
 | 2026-12-15 | [Spans never keep a URL query: a span processor redacts url.query and url.full](decisions/2026-12-15-spans-never-keep-a-url-query-a-span-processor-redacts-url-qu.md) | technical | agent | observability, search |  |
 | 2026-12-15 | [Shell: one sidebar body for the sidebar and the phone drawer, account actions shared by menu and palette](decisions/2026-12-15-shell-one-sidebar-body-for-the-sidebar-and-the-phone-drawer-.md) | technical | agent | ux |  |

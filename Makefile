@@ -40,11 +40,16 @@ IMAGE ?= crm:dev
 SHELLCHECK_IMAGE := koalaman/shellcheck-alpine:v0.12.0@sha256:6c27438a73fe4eefccc8ec6043f212f3fa13c29d7588abc24338ecd11c4245dd
 SHELL_SCRIPTS := $(wildcard scripts/*.sh server/scripts/*.sh)
 
-.PHONY: check lint test vuln gen dup discipline-check lint-server lint-api lint-web lint-scripts test-server test-web test-deploy vuln-server vuln-web gen-server gen-web build-web image smoke e2e e2e-update demo
+.PHONY: check check-static lint test vuln gen dup discipline-check lint-server lint-api lint-web lint-scripts test-server test-web test-deploy vuln-server vuln-web gen-server gen-web build-web image smoke e2e e2e-update demo
 
 # build-web first: the production build is checked on every run, and the server's tests then see the
 # real build embedded (the CSP check in server/internal/webui).
-check: build-web lint test vuln dup discipline-check
+# The full gate, run before any work is declared done and by `discipline tasks built`: everything below
+# plus the browser journeys, so a change can't break a journey and still pass (decision 2026-12-15).
+check: check-static e2e
+
+# The gate without the browser journeys: CI runs it beside its own e2e job.
+check-static: build-web lint test vuln dup discipline-check
 
 lint: lint-server lint-api lint-web lint-scripts
 
