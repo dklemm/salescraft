@@ -1,6 +1,7 @@
 # discipline: per-run review-loop files (ledger, history and trees are committed); personal preferences
 .claude/review/run.json
 .claude/review/snapshot.index
+.claude/review/snapshot.index.lock
 .claude/review/outcomes.tmp.json
 .claude/build/
 .agents/USER.local.md
