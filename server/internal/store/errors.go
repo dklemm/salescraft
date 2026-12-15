@@ -28,3 +28,10 @@ func Transient(err error) bool {
 	var pgErr *pgconn.PgError
 	return errors.As(err, &pgErr) && (pgErr.Code == "40P01" || pgErr.Code == "40001")
 }
+
+// StatementTimeout reports whether err is Postgres cancelling a statement that ran past the
+// transaction's statement_timeout (57014, query_canceled).
+func StatementTimeout(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && pgErr.Code == "57014"
+}

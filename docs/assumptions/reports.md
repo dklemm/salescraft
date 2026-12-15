@@ -54,4 +54,24 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] a CSV download of each report's table
   - [ ] Other:
 
+- [ ] **A8. In the pipeline report, which rows are listed without deals, and what does groupBy=none answer?** — built (task reports/01 · server/internal/report/pipeline.go (pipelineRows); docs/SPEC.md R-3.16.7 (marker #a8))
+  The proposal requires empty stages only; it says nothing about empty pipelines, lines or owners, or about the shape of `none`.
+  - [x] Only stages are listed with zero figures (every stage of the pipeline); rows by pipeline, line or owner exist only for groups with open deals; groupBy=none answers no rows, the total alone _(recommended, built)_
+  - [ ] List every pipeline or line in scope too, empty ones with zeros
+  - [ ] groupBy=none answers one row equal to the total
+  - [ ] Other:
+
+- [ ] **A9. How does a report that runs past its 10 s statement timeout answer?** — built (task reports/01 · server/internal/report/report.go (read, ErrTimeout); docs/SPEC.md R-3.16.6 (marker #a9))
+  command.Error has no kind that maps to 503, and httpapi is not among the paths this task owns, so the proposal's 503 could not be built here.
+  - [x] 500 internal, logged once at error level by the HTTP adapter (ErrTimeout wraps the Postgres cancellation) _(recommended, built)_
+  - [ ] 503 report_timeout, as the proposal says (needs a status mapping in server/internal/httpapi, outside this task's paths)
+  - [ ] Other:
+
+- [ ] **A10. What does 'a period of at most 5 years' mean exactly?** — built (task reports/01 · server/internal/report/period/period.go (New, MaxYears); docs/SPEC.md R-3.16.5 (marker #a10))
+  The proposal marks the 5-year limit as a convention and does not define its edge.
+  - [x] `to` must be before `from` plus 5 calendar years (e.g. 2027-01-01 to 2031-12-31 is accepted, to 2032-01-01 is refused; from 29 Feb 2024 the limit is 28 Feb 2029) _(recommended, built)_
+  - [ ] `to` may equal `from` plus 5 years (one extra day)
+  - [ ] A limit in days (e.g. 1,826)
+  - [ ] Other:
+
 ## Settled

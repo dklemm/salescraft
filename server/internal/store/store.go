@@ -125,8 +125,22 @@ func (s *Store) WithGlobal(ctx context.Context, fn TxFunc) error {
 	return s.inTx(ctx, "", fn)
 }
 
+// ReadTenant runs fn as WithTenant does, in a read-only transaction at REPEATABLE READ: every
+// statement in it sees the same snapshot, so a read made of several queries (a report's rows, totals and
+// names) agrees with itself, and nothing in it can write. Postgres refuses a write in it (25006).
+func (s *Store) ReadTenant(ctx context.Context, workspaceID uuid.UUID, fn TxFunc) error {
+	if workspaceID == uuid.Nil {
+		return ErrNoWorkspace
+	}
+	return s.inTxWith(ctx, &pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}, workspaceID.String(), fn)
+}
+
 func (s *Store) inTx(ctx context.Context, workspace string, fn TxFunc) error {
-	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+	return s.inTxWith(ctx, &pgx.TxOptions{}, workspace, fn)
+}
+
+func (s *Store) inTxWith(ctx context.Context, opts *pgx.TxOptions, workspace string, fn TxFunc) error {
+	err := pgx.BeginTxFunc(ctx, s.pool, *opts, func(tx pgx.Tx) error {
 		// set_config(..., true) is SET LOCAL with a bound parameter: it ends with the transaction.
 		if _, err := tx.Exec(ctx, "SELECT set_config('app.workspace_id', $1, true)", workspace); err != nil {
 			return fmt.Errorf("store: set the workspace: %w", err)

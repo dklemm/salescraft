@@ -1991,6 +1991,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/reports/pipeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report the open pipeline
+         * @description The open deals (not deleted) of the business lines you may see, now, narrowed by businessLine, pipeline and owner: per row (stage, pipeline, line or owner) and in total, their count, how many are unpriced (value still lacking a motion field), and per currency and value kind (arr for SaaS deals, contract for consulting and generic ones; never added to each other, no conversion) their value and weighted value (each deal's value × its stage's win probability, rounded half to even, then summed: a stage's figures equal the board's). Every member and agent may read it.
+         */
+        get: operations["pipeline.snapshot"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/search": {
         parameters: {
             query?: never;
@@ -2251,6 +2271,14 @@ export interface components {
              * @description How many of those named were on the list already (left as they are)
              */
             alreadyMembers: number;
+        };
+        AppliedFilters: {
+            /** Format: uuid */
+            businessLine?: string;
+            /** Format: uuid */
+            owner?: string;
+            /** Format: uuid */
+            pipeline?: string;
         };
         ArchiveCustomFieldInput: {
             /** Format: uuid */
@@ -2943,6 +2971,20 @@ export interface components {
             /** Format: date-time */
             wonAt?: string;
         };
+        DealFigures: {
+            /**
+             * Format: int64
+             * @description The deals, whatever their currency and kind
+             */
+            count: number;
+            /**
+             * Format: int64
+             * @description Of them, the deals whose value still lacks a motion field (counted, adding 0)
+             */
+            unpriced: number;
+            /** @description Per currency and kind, by currency, then kind; never added across */
+            values: components["schemas"]["MoneyFigure"][];
+        };
         DealHit: {
             /** Format: uuid */
             businessLineId: string;
@@ -3383,6 +3425,25 @@ export interface components {
             title?: string;
             /** Format: int64 */
             version: number;
+        };
+        MoneyFigure: {
+            /** @description The ISO 4217 code */
+            currency: string;
+            /**
+             * @description arr: the ARR of saas_sales deals; contract: the value of consulting and generic deals. Never added to each other.
+             * @enum {string}
+             */
+            kind: "arr" | "contract";
+            /**
+             * Format: int64
+             * @description The sum of their values, in minor units
+             */
+            totalMinor: number;
+            /**
+             * Format: int64
+             * @description The sum of their weighted values (each value × its stage's win probability, rounded half to even), in minor units
+             */
+            weightedMinor: number;
         };
         Motion: {
             /**
@@ -3928,6 +3989,39 @@ export interface components {
              */
             version: number;
         };
+        PipelineReport: {
+            /**
+             * Format: date-time
+             * @description The moment the report read the deals as of
+             */
+            asOf: string;
+            /** @description The filters it applied */
+            filters: components["schemas"]["AppliedFilters"];
+            /**
+             * @description What its rows are
+             * @enum {string}
+             */
+            groupBy: "stage" | "pipeline" | "businessLine" | "owner" | "none";
+            /** @description By stage: every stage of the pipeline in order; by pipeline: by line name, then position; by line or owner: by name (the deals without an owner last). Only stages are listed without deals. */
+            rows: components["schemas"]["PipelineRow"][];
+            /** @description All the open deals in scope; the rows, when there are any, add up to it (groupBy none has no rows, the total only) */
+            total: components["schemas"]["DealFigures"];
+        };
+        PipelineRow: {
+            /**
+             * Format: int64
+             * @description The deals, whatever their currency and kind
+             */
+            count: number;
+            key: components["schemas"]["RowKey"];
+            /**
+             * Format: int64
+             * @description Of them, the deals whose value still lacks a motion field (counted, adding 0)
+             */
+            unpriced: number;
+            /** @description Per currency and kind, by currency, then kind; never added across */
+            values: components["schemas"]["MoneyFigure"][];
+        };
         PipelinesOutput: {
             pipelines: components["schemas"]["Pipeline"][];
         };
@@ -4198,6 +4292,30 @@ export interface components {
         RevokeKeyInput: {
             /** Format: uuid */
             keyId: string;
+        };
+        RowKey: {
+            /**
+             * Format: uuid
+             * @description Rows by pipeline: the pipeline's business line
+             */
+            businessLineId?: string;
+            /**
+             * Format: uuid
+             * @description The stage, pipeline, business line or owner (a user id); absent on the row of the deals without an owner
+             */
+            id?: string;
+            /** @description Its name as stored (empty for the deals without an owner) */
+            name: string;
+            /**
+             * Format: int64
+             * @description Rows by stage: the stage's position, 1 for the first
+             */
+            position?: number;
+            /**
+             * Format: int64
+             * @description Rows by stage: the stage's win probability, in percent
+             */
+            winProbability?: number;
         };
         SearchOutput: {
             deals: components["schemas"]["DealHit"][];
@@ -16191,6 +16309,80 @@ export interface operations {
                 };
             };
             /** @description A path or query parameter is invalid (invalid_input with every reason). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "pipeline.snapshot": {
+        parameters: {
+            query?: {
+                /** @description Only the deals of this business line, one you may see (404 business_line_not_found otherwise) */
+                businessLine?: string;
+                /** @description Only the deals of this pipeline, archived or not, of a line you may see (404 pipeline_not_found otherwise) */
+                pipeline?: string;
+                /** @description Only the deals this member owns, a user id (404 member_not_found otherwise) */
+                owner?: string;
+                /** @description What the rows are: stage (needs pipeline; every stage in order, empty ones included), pipeline, businessLine, owner, or none (the total only). Absent: stage with pipeline, else pipeline */
+                groupBy?: "stage" | "pipeline" | "businessLine" | "owner" | "none";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer, as of now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PipelineReport"];
+                };
+            };
+            /** @description No valid credentials (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not read this (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found). business_line_not_found, pipeline_not_found: the filter names a line or pipeline that does not exist or that you may not see; member_not_found: owner is no member. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A path or query parameter is invalid (invalid_input with every reason). invalid_input: groupBy=stage without pipeline. amount_out_of_range: a figure is beyond what the API can answer exactly (2^53-1 minor units); narrow the report. */
             422: {
                 headers: {
                     [name: string]: unknown;

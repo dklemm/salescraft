@@ -424,7 +424,7 @@ func TestQueriesShareTheirCommandsTags(t *testing.T) {
 	for _, c := range Commands(nil).All() {
 		tags[strings.SplitN(c.Info().Name, ".", 2)[0]] = true
 	}
-	withoutCommands := map[string]bool{"currency": true, "timeline": true, "search": true}
+	withoutCommands := map[string]bool{"currency": true, "timeline": true, "search": true, "report": true}
 	for _, q := range Queries(nil, nil) {
 		if !tags[q.Tag] && !withoutCommands[q.Tag] {
 			t.Errorf("%s is tagged %q, which no command uses", q.ID, q.Tag)

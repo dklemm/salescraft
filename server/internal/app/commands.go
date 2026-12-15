@@ -19,6 +19,7 @@ import (
 	"github.com/chaordic-io/crm/server/internal/money"
 	"github.com/chaordic-io/crm/server/internal/pipeline"
 	"github.com/chaordic-io/crm/server/internal/prospect"
+	"github.com/chaordic-io/crm/server/internal/report"
 	"github.com/chaordic-io/crm/server/internal/search"
 	"github.com/chaordic-io/crm/server/internal/store"
 	"github.com/chaordic-io/crm/server/internal/workspace"
@@ -321,6 +322,7 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 	finder := search.NewReader(st)
 	keys := ingest.NewReader(st)
 	lists := prospect.NewReader(st)
+	reports := report.NewReader(st)
 	return []httpapi.Query{
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "members.list", Path: "members", Tag: "membership", Summary: "List the members",
@@ -457,6 +459,16 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 				"422": "amount_out_of_range: a column's total in a currency is beyond what the API can answer exactly (2^53-1 minor units); narrow the board (owner, tag) or read the deals.",
 			},
 		}, board(deals)),
+		httpapi.DefineQuery(&httpapi.QueryInfo{
+			ID: "pipeline.snapshot", Path: "reports/pipeline", Tag: "report", Summary: "Report the open pipeline",
+			Description: "The open deals (not deleted) of the business lines you may see, now, narrowed by businessLine, pipeline and owner: per row (stage, pipeline, line or owner) and in total, their count, how many are unpriced (value still lacking a motion field), and per currency and value kind (arr for SaaS deals, contract for consulting and generic ones; never added to each other, no conversion) their value and weighted value (each deal's value × its stage's win probability, rounded half to even, then summed: a stage's figures equal the board's). Every member and agent may read it.",
+			Errors: map[string]string{
+				"404": "business_line_not_found, pipeline_not_found: the filter names a line or pipeline that does not exist or that you may not see; member_not_found: owner is no member.",
+				"422": "invalid_input: groupBy=stage without pipeline. amount_out_of_range: a figure is beyond what the API can answer exactly (2^53-1 minor units); narrow the report.",
+			},
+		}, func(ctx context.Context, actor *command.Actor, in report.PipelineInput) (report.PipelineReport, error) {
+			return reports.Pipeline(ctx, actor, &in)
+		}),
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "activity_types.list", Path: "activity-types", Tag: "activity_type", Summary: "List the activity types",
 			Description: "The built-in types (call, meeting, email, task, deadline), then the workspace's own by label, whatever its case; archived ones only with archived=true. Every member may read it.",

@@ -871,7 +871,8 @@ changed (`409 business_line_archived`).
 - **Insight:** title, Markdown body, scope (workspace, line, pipeline, deal, …), severity, optional
   suggested commands. Accepting runs the suggestions (or turns them into Proposals); or dismiss.
 - **Analysis tools**, besides one read tool per entity (with filters):
-  - `pipeline_snapshot`: deals by stage, total and weighted values, by line/pipeline/owner.
+  - `pipeline_snapshot`: deals by stage, total and weighted values, by line/pipeline/owner (the query
+    `pipeline.snapshot`, R-3.16.7, REST `GET /v1/reports/pipeline`).
   - `stage_durations`: time spent in each stage, from the event log.
   - `conversion_rates`: stage-to-stage and lead-to-deal, over a period.
   - `win_loss`: won/lost counts, values and reasons over a period.
@@ -929,6 +930,67 @@ every outreach command (D17).
 
 - Export a person's data; erase a person.
 - Erasure redacts personal data in event payloads; events reference entities by id (D13).
+
+### 3.16 Reports
+
+Basic reports (§7, v0.1.0) are queries: figures over the CRM's own deals, the same for people (the
+Reports page) and agents (the analysis tools of §3.13), computed in SQL by `server/internal/report`.
+Built so far: the terms below and the pipeline report; forecast, won/lost and conversion follow
+(docs/proposals/reports.md).
+
+- **R-3.16.1 Deals in scope.** A report counts the workspace's deals that are not deleted, of the lines
+  the reader may see (R-2.6), narrowed by the filters given: `businessLine`, `pipeline`, `owner`. A
+  filter naming a line or pipeline that does not exist or that the reader may not see is
+  `404 business_line_not_found` / `404 pipeline_not_found` alike; an `owner` who is not a member of the
+  workspace is `404 member_not_found`. A deal counts in the line and pipeline it is in now; archived
+  pipelines count. Every member and agent reads reports, for the lines they may see, other owners'
+  figures included: the queries need no permission (assumed 2026-12-15, not confirmed; docs/assumptions/reports.md#a6).
+- **R-3.16.2 Value.** A deal's value is its `valueMinor` (R-3.4.1) in its currency. A deal whose value
+  still lacks a motion field (`valueIncomplete`) is counted, adds 0, and is counted again in
+  `unpriced`.
+- **R-3.16.3 Value kind.** `arr` for `saas_sales` deals (their value is ARR), `contract` for
+  `consulting` and `generic` deals. Every money figure is keyed by currency and kind,
+  `{currency, kind, totalMinor, weightedMinor}`, listed by currency, then kind; figures of different
+  keys are never added (no FX, D15), counts are (assumed 2026-12-15, not confirmed; docs/assumptions/reports.md#a1).
+- **R-3.16.4 Weighted value.** An open deal's weighted value is its value × its stage's win
+  probability, rounded half to even (R-3.4.1), the number its page shows; a weighted figure is the sum
+  of its deals' weighted values, so a report's stage figures equal the board's (R-3.6.8). SQL computes
+  it with `money_mul_round_pct(value, pct)`, pinned to `money.MulRound` by a property test.
+- **R-3.16.5 Periods.** Reports that take a period read `from` and `to` as calendar dates, both
+  included, in the reader's IANA zone `tz` (UTC when absent): the instants from `from`'s first instant
+  to the first instant of the day after `to`. A day's first instant is its midnight, or the change of
+  offset where one skipped midnight. Both dates or neither: neither is this calendar quarter in `tz`;
+  `to` on or after `from`, under 5 years after it (assumed 2026-12-15, not confirmed; docs/assumptions/reports.md#a10); anything else is
+  `422 invalid_input` (assumed 2026-12-15, not confirmed; docs/assumptions/reports.md#a5).
+  Buckets (`interval`: `week`, ISO 8601, Monday to Sunday; `month`; `quarter`, calendar) cut the period
+  at the zone's midnights, in order, contiguous, covering it exactly; a first or last bucket the
+  period cuts is `partial`. Go resolves periods and buckets (`server/internal/report/period`); SQL gets
+  instants and dates and never interprets a zone.
+- **R-3.16.6 Consistency and limits.** A report reads in one read-only `REPEATABLE READ` tenant
+  transaction (`store.ReadTenant`), so its parts agree; `asOf` is that transaction's start. Each
+  statement may run 10 s; one that runs longer fails the report as a server error (`500 internal`),
+  logged once at error level (at the sizes of §4 it is a performance bug) (assumed 2026-12-15, not confirmed; docs/assumptions/reports.md#a9). A figure beyond 2^53−1 minor units is
+  `422 amount_out_of_range`. The request's span carries `report.group_by` and `report.rows`, no ids,
+  names or amounts.
+- **R-3.16.7 Pipeline.** `GET /v1/reports/pipeline` (query `pipeline.snapshot`): the open deals in
+  scope, now. `groupBy`: `stage` (needs `pipeline`, else `422 invalid_input`; every stage of the
+  pipeline in position order, empty ones included), `pipeline` (by line name, then position, each with
+  its `businessLineId`), `businessLine` (by name), `owner` (by name, the deals without an owner last, a
+  row without `id`), or `none` (no rows, the total only); absent: `stage` with a pipeline, else
+  `pipeline`. Only stages are listed without deals (assumed 2026-12-15, not confirmed; docs/assumptions/reports.md#a8). Each row (`key`: `id`, `name`,
+  for stages `position` and `winProbability`) and the `total` carry `count`, `unpriced` and per key
+  `totalMinor` and `weightedMinor`; the rows, when there are any (not with `none`), add up to the total. The answer echoes its `filters`,
+  `groupBy` and `asOf`.
+- **Worked example** (`server/internal/report/golden_test.go`). Line Consulting (EUR): a fixed fee of
+  12,000.00 at 50 % weighs 6,000.00; 1,250.00 a day × 12.5 days = 15,625.00 at 20 % weighs 3,125.00; a
+  retainer of 3,333.33 × 6 = 19,999.98 at 70 % weighs 13,999.986 → 13,999.99; a day rate without its
+  days is 0 and unpriced; a deal won and reopened (2,500.00 at 90 %) counts as open, 2,250.00; in a
+  generic pipeline 750.50 at 40 % weighs 300.20 and 0.85 at 10 % weighs 0.085 → 0.08 (half to even).
+  Deleted, won and lost deals do not count. Consulting: 7 deals, 1 unpriced, EUR contract 50,876.33,
+  weighted 25,675.27. Line Product X (CHF): MRR 1,234.55 → ARR 14,814.60 at 25 % weighs 3,703.65; MRR
+  50.00 → ARR 600.00, moved to a second pipeline's stage at 60 %, weighs 360.00; an EUR deal of MRR
+  999.99 → ARR 11,999.88 at 40 % weighs 4,799.952 → 4,799.95. Product X: 3 deals, CHF ARR 15,414.60
+  (weighted 4,063.65) and EUR ARR 11,999.88 (4,799.95), never added to Consulting's EUR contract value.
 
 ## 4. Architecture
 
@@ -1205,6 +1267,9 @@ so open source, open core or closed all remain possible.
   list; `status`; `excluded_reason`, set exactly when excluded, by a CHECK; `added_*`;
   `status_changed_at`; `version`). The app role may read, insert and update both, and delete members
   (a removal), never a list.
+- **Reports** (migration 15): no tables; `money_mul_round_pct(bigint, smallint)`, immutable, the
+  weighted value of R-3.16.4 in SQL. The crm-core indexes serve the pipeline report (about 33 ms at
+  5,000 open and 50,000 closed deals, `BenchmarkPipelineReport`).
 - **Countries** are the 249 officially assigned ISO 3166-1 alpha-2 codes, kept as data in the server
   (`server/internal/contact`, as of 2026-12-14); names are the web app's (`Intl.DisplayNames`).
 - **Memberships:** `workspace_id`, `id`, `user_id` (one per user and workspace), `role`
