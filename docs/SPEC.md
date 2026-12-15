@@ -264,7 +264,7 @@ created them (`createdBy`: `user`, `agent` or `system`, with the id).
 - **R-3.3.3 Organisations** have a `name` (1–200 characters), `domains` (at most 20), an address
   (`street`, `postalCode`, `city`, `region`), a `country`, a `size` (`1-10`, `11-50`, `51-200`,
   `201-500`, `501-1000`, `1001-5000`, `5001+`; assumed 2026-12-14, not confirmed;
-  docs/assumptions/crm-core.md), an `industry`, an owner and custom values; `organisation.create`,
+  docs/assumptions/crm-core.md#a52), an `industry`, an owner and custom values; `organisation.create`,
   `organisation.update`, `organisation.delete` and `organisation.restore` work as for people. A domain is
   what a web address names (`https://www.Example.com/about` is `example.com`): lower-cased, leading
   `www.` labels dropped while two labels remain, an internationalised name as its A-label, at least two
@@ -282,7 +282,7 @@ created them (`createdBy`: `user`, `agent` or `system`, with the id).
   use per line (`409 relationship_exists`, naming it). The line must be one the actor may work in (`403
   business_line_forbidden`, R-2.6) and not archived (`409 business_line_archived`); the relationships of
   an archived line are not changed or deleted until it is restored (assumed 2026-12-14, not confirmed;
-  docs/assumptions/crm-core.md). `relationship.update` changes the status, contact basis, owner, tags
+  docs/assumptions/crm-core.md#a51). `relationship.update` changes the status, contact basis, owner, tags
   (the whole list) or custom values given (If-Match: the relationship's version). An agent sets no
   contact basis but `cold` (or the one the relationship already has) and moves no relationship off
   `do_not_contact`, on create or update, nor deletes a `do_not_contact` relationship; that is `403 forbidden`, and a person makes the change, since
@@ -298,7 +298,7 @@ created them (`createdBy`: `user`, `agent` or `system`, with the id).
   by the person who created it when they are such a member; agents and crmd own nothing (assumed
   2026-12-14, not confirmed; docs/assumptions/crm-core.md#a48). On update, the nil id
   (`00000000-0000-0000-0000-000000000000`) removes the owner (assumed 2026-12-14, not confirmed;
-  docs/assumptions/crm-core.md). A member removed from the workspace (R-2.4) leaves their records
+  docs/assumptions/crm-core.md#a49). A member removed from the workspace (R-2.4) leaves their records
   unowned.
 - **R-3.3.6 Queries.** `GET /v1/people` (`{people, nextCursor}`) and `GET /v1/organisations`
   (`{organisations, nextCursor}`) list the workspace's records by name (whatever its case), then id,
@@ -332,21 +332,21 @@ created them (`createdBy`: `user`, `agent` or `system`, with the id).
   owner, the tags of both (the survivor's first, at most 50) and is `do_not_contact` when either was
   (docs/assumptions/crm-core.md#a5); the merged one's is deleted. The merged one's other
   relationships, deleted ones too, become the survivor's (assumed 2026-12-15, not confirmed;
-  docs/assumptions/crm-core.md). The survivor keeps its own fields, takes the merged record's where it
+  docs/assumptions/crm-core.md#a93). The survivor keeps its own fields, takes the merged record's where it
   has none (an organisation's address as one: street, postal code, city and region), and takes the
   merged record's for every field `fields` names (people: `name`, `title`, `country`, `ownerId`,
   `custom.<key>`; organisations: `name`, `address`, `country`, `size`, `industry`, `ownerId`,
   `custom.<key>`); custom values the survivor has none of come from the merged record (assumed
-  2026-12-15, not confirmed; docs/assumptions/crm-core.md). The limits on a record's addresses,
+  2026-12-15, not confirmed; docs/assumptions/crm-core.md#a92). The limits on a record's addresses,
   phones and domains (R-3.3.1, R-3.3.3) do not cut a merge: no address or domain is dropped (assumed
-  2026-12-15, not confirmed; docs/assumptions/crm-core.md). The merged record is deleted, with
+  2026-12-15, not confirmed; docs/assumptions/crm-core.md#a94). The merged record is deleted, with
   `mergedInto` naming the survivor; it is not restored (`409 person_merged`, `409
-  organisation_merged`; assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md), and its
+  organisation_merged`; assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a95), and its
   addresses or domains now find the survivor on create. Every record a merge changes gets a new
   version. A merge that would change a record of a line the actor may not work in (a relationship, a
   deal, an activity or note of a deal, a line record's reference value) is `403
   business_line_forbidden` and changes nothing (R-2.6; assumed 2026-12-15, not confirmed;
-  docs/assumptions/crm-core.md); archived lines do not stop it. A survivor or merged record that is
+  docs/assumptions/crm-core.md#a91); archived lines do not stop it. A survivor or merged record that is
   deleted is `409 person_deleted` or `409 organisation_deleted`; the same record twice is `422
   invalid_input`. The answer is the survivor with its `changes` (as for an update), `mergedId` and
   `moved`: the ids (or addresses, phones, domains) of what moved, the relationships combined and the
@@ -364,7 +364,7 @@ created them (`createdBy`: `user`, `agent` or `system`, with the id).
   People and organisations belong to the workspace, so every member finds them whatever lines their
   relationships are with. A hit is a person's id, name and main email, an organisation's id, name and
   main domain, a deal's id, title, line, pipeline and status (assumed 2026-12-15, not confirmed;
-  docs/assumptions/crm-core.md). The term never reaches logs, spans or metrics; the span records the
+  docs/assumptions/crm-core.md#a96). The term never reaches logs, spans or metrics; the span records the
   number of hits of each kind.
 
 ### 3.4 Motion types and deal values
@@ -754,7 +754,7 @@ every outreach command (D17).
   - **Contact basis:** from the Relationship for the command's business line. `do_not_contact` is always
     denied on every channel. An agent cannot loosen either: it sets no basis but `cold` and moves no
     relationship off `do_not_contact` (R-3.3.4; assumed 2026-12-14, not confirmed;
-    docs/assumptions/crm-core.md).
+    docs/assumptions/crm-core.md#a63).
 - **Denied until verified:** cold outreach to a country is denied until an admin marks that country as
   verified. The default rule set denies cold email to DE, AT and CH permanently. Warm contact (`inbound`,
   `consent`, `existing_customer`, `referral`) is allowed.
@@ -815,7 +815,7 @@ See `docs/decisions/2026-12-14-working-method-set-up-with-discipline-0-6-0.md` f
   same, sliding from an edge, full screen at phone width), a confirmation (an alert dialog whose
   button names the action, the focus starting on Cancel, not closed by a press outside, staying open
   and busy while its action runs and open when it fails; assumed 2026-12-15, not confirmed;
-  docs/assumptions/design-system.md), a popover, a menu (modal by default, with radio and checkbox
+  docs/assumptions/design-system.md#a24), a popover, a menu (modal by default, with radio and checkbox
   items and submenus; a chosen item acts once the menu has closed and returned the focus to its
   trigger, so a confirmation it opens returns the focus there too), a tooltip (never the only carrier of what it says) and toasts (success and
   information only, announced politely, gone after five seconds unless pointed at or focused, at most
@@ -850,7 +850,7 @@ See `docs/decisions/2026-12-14-working-method-set-up-with-discipline-0-6-0.md` f
   it, and Escape, Tab or a press elsewhere puts it back); or from the card's menu (to the top of another
   column, as `deal.move` places a card with no neighbour named, R-3.6.3; up or down one place; then the
   caller's own items), so every move needs no dragging (WCAG 2.5.7) (assumed 2026-12-15, not confirmed;
-  docs/assumptions/design-system.md). Each step is announced in the board's one live region, and the
+  docs/assumptions/design-system.md#a34). Each step is announced in the board's one live region, and the
   card being moved keeps the focus. The board changes no data: it asks `onMove({cardId, toColumn,
   index})`, the index counted once the card has left its place, and one pure function, `move()`, places
   a card for every way of moving it. `useOptimisticMove` shows a move at once, keeps it until the server
@@ -874,7 +874,7 @@ See `docs/decisions/2026-12-14-working-method-set-up-with-discipline-0-6-0.md` f
   text or typeahead (an ARIA combobox, such as the Select's button, a textbox, searchbox or spinbutton;
   assumed 2026-12-15, not confirmed; docs/assumptions/design-system.md#a44), and neither shortcuts nor ⌘K / Ctrl+K act while
   another dialog or a menu has the focus (assumed 2026-12-15, not confirmed;
-  docs/assumptions/design-system.md). `?` opens a dialog listing every shortcut by group, the palette's
+  docs/assumptions/design-system.md#a40). `?` opens a dialog listing every shortcut by group, the palette's
   first; the keys show as keycaps (⌘ or Ctrl, letters in capitals) in every language. Its texts are under
   `common:ui.command.*` (assumed 2026-12-14, not confirmed; docs/assumptions/design-system.md#a19).
 - **Dependency licences:** every npm package in `web/package-lock.json` is under a permissive licence
@@ -1067,7 +1067,7 @@ so open source, open core or closed all remain possible.
 - **Money:** integer minor units plus an ISO 4217 code; rates as decimals. The currencies are those of
   ISO 4217 "List One" (SIX, published 2026-09-17) that have a numeric minor unit, without the funds codes
   (BOV, CHE, CHW, CLF, COU, MXV, USN, UYI, UYW, XAD) (assumed 2026-12-14, not confirmed;
-  docs/assumptions/crm-core.md), each with its exponent (JPY 0, EUR 2, BHD 3), kept as data in the server
+  docs/assumptions/crm-core.md#a12), each with its exponent (JPY 0, EUR 2, BHD 3), kept as data in the server
   (`server/internal/money`) and served as `GET /v1/currencies` (`{currencies: [{code, exponent}]}`, by
   code, for every member), so no client types the table again. A decimal (a rate, units, a factor)
   travels as a string in plain notation (`"8.50"`: an optional minus, digits, at most 18 after the point,
@@ -1366,7 +1366,7 @@ Modelled on Pipedrive:
   limit of 0, a value given twice that is not a list) is `422 invalid_input` with every reason at
   `path.<name>` or `query.<name>`, answered only to an authenticated caller. Query parameters a query does
   not name are ignored; a list parameter is repeated (`?tag=a&tag=b`) (assumed 2026-12-14, not confirmed;
-  docs/assumptions/crm-core.md). **Lists page by keyset:** `limit` (1–200, default 50) and `cursor` (the
+  docs/assumptions/crm-core.md#a13). **Lists page by keyset:** `limit` (1–200, default 50) and `cursor` (the
   `nextCursor` of the page before; absent for the first page); the answer is `{<items>, nextCursor}`,
   `nextCursor` absent on the last page. A cursor is opaque: clients pass back what they were given, and
   one the list did not give is `422 invalid_input` at `query.cursor`
