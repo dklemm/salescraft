@@ -104,6 +104,186 @@
       "noMatch": "Aucun résultat.",
       "clear": "Effacer"
     },
-    "boolean": "{value, select, true {Oui} other {Non}}"
+    "boolean": "{value, select, true {Oui} other {Non}}",
+    "actions": "Actions pour {name}",
+    "archived": "Archivé"
+  },
+  "timeline": {
+    "planned": "Prévu",
+    "nothingPlanned": "Rien de prévu. Ajoutez une activité ci-dessus.",
+    "plannedCapped": "Seules les {count} activités prévues dont l’échéance est la plus proche sont affichées.",
+    "pinnedCapped": "Seules les {count} notes épinglées les plus récentes sont affichées.",
+    "pinned": "Épinglé",
+    "history": "Historique",
+    "emptyTitle": "Pas encore d’historique",
+    "emptyText": "Les notes, les activités terminées et les modifications s’affichent ici.",
+    "older": "Afficher les éléments plus anciens",
+    "composer": {
+      "label": "Ajouter à l’historique",
+      "note": "Note",
+      "activity": "Activité",
+      "noteLabel": "Note",
+      "markdownHint": "Markdown accepté : **gras**, _italique_, listes et liens.",
+      "addNote": "Ajouter la note",
+      "noteAdded": "Note ajoutée",
+      "alreadyDone": "Déjà fait (simplement l’enregistrer)",
+      "addActivity": "Planifier l’activité",
+      "logActivity": "Enregistrer l’activité",
+      "activityAdded": "Activité planifiée",
+      "activityLogged": "Activité enregistrée"
+    },
+    "activity": {
+      "type": "Type d’activité",
+      "subject": "Objet",
+      "date": "Échéance",
+      "time": "Heure",
+      "timeHint": "Facultatif, par exemple 14:30.",
+      "timePlaceholder": "hh:mm",
+      "timeInvalid": "Indiquez l’heure en heures et minutes, par exemple 14:30.",
+      "assignee": "Attribuée à",
+      "body": "Descriptif",
+      "markDone": "Marquer « {subject} » comme fait",
+      "markOpen": "Marquer « {subject} » comme à faire",
+      "doneBy": "{type} effectué(e) par {actor}"
+    },
+    "complete": {
+      "title": "Planifier la suite ?",
+      "description": "« {subject} » va être marqué comme fait. Planifiez l’étape suivante, ou terminez simplement.",
+      "only": "Terminer seulement",
+      "andNext": "Terminer et planifier",
+      "done": "Activité terminée",
+      "doneAndNext": "Activité terminée et suivante planifiée"
+    },
+    "due": {
+      "overdue": "En retard",
+      "today": "Aujourd’hui"
+    },
+    "types": {
+      "call": "Appel",
+      "meeting": "Rendez-vous",
+      "email": "E-mail",
+      "task": "Tâche",
+      "deadline": "Échéance"
+    },
+    "actor": {
+      "agent": "Un agent IA",
+      "system": "Le CRM",
+      "someone": "Un ancien membre",
+      "agentBadge": "Agent IA",
+      "systemBadge": "Système"
+    },
+    "note": {
+      "by": "Note de {actor}",
+      "edited": "modifiée",
+      "pinnedBadge": "Épinglée",
+      "actions": "Actions sur la note",
+      "pin": "Épingler",
+      "unpin": "Désépingler",
+      "edit": "Modifier",
+      "editTitle": "Modifier la note",
+      "delete": "Supprimer la note",
+      "deleteTitle": "Supprimer cette note ?",
+      "deleteText": "Elle disparaît de l’historique.",
+      "deleted": "Note supprimée"
+    },
+    "events": {
+      "created": "{actor} a ajouté {what, select, thisPerson {ce contact} thisOrganisation {cette organisation} thisDeal {cette affaire} person {un contact} organisation {une organisation} other {une affaire}}",
+      "edited": "{actor} a modifié {what, select, thisPerson {ce contact} thisOrganisation {cette organisation} thisDeal {cette affaire} person {un contact} organisation {une organisation} other {une affaire}}",
+      "deleted": "{actor} a supprimé {what, select, thisPerson {ce contact} thisOrganisation {cette organisation} thisDeal {cette affaire} person {un contact} organisation {une organisation} other {une affaire}}",
+      "restored": "{actor} a restauré {what, select, thisPerson {ce contact} thisOrganisation {cette organisation} thisDeal {cette affaire} person {un contact} organisation {une organisation} other {une affaire}}",
+      "merged": "{actor} a fusionné deux {kind, select, person {contacts} other {organisations}} en une seule fiche",
+      "linked": "{actor} a rattaché un contact à une organisation",
+      "unlinked": "{actor} a retiré le rattachement d’un contact à une organisation",
+      "relationshipAdded": "{actor} a ajouté la relation avec {line}",
+      "relationshipChanged": "{actor} a modifié la relation avec {line}",
+      "relationshipRemoved": "{actor} a retiré la relation avec {line}",
+      "dealMoved": "{actor} a déplacé {what, select, thisDeal {cette affaire} other {une affaire}} vers une autre étape",
+      "dealWon": "{actor} a marqué {what, select, thisDeal {cette affaire} other {une affaire}} comme gagnée",
+      "dealLost": "{actor} a marqué {what, select, thisDeal {cette affaire} other {une affaire}} comme perdue",
+      "dealReopened": "{actor} a rouvert {what, select, thisDeal {cette affaire} other {une affaire}}",
+      "dealPersonAdded": "{actor} a ajouté un contact à une affaire",
+      "dealPersonRemoved": "{actor} a retiré un contact d’une affaire",
+      "other": "{actor} a fait une modification ({command})"
+    },
+    "change": {
+      "label": "Modifications",
+      "none": "aucun",
+      "personRole": "Rôle de {name}",
+      "entry": "{field} : {from} → {to}"
+    },
+    "fields": {
+      "name": "Nom",
+      "title": "Fonction",
+      "emails": "E-mails",
+      "phones": "Téléphones",
+      "country": "Pays",
+      "ownerId": "Responsable",
+      "domains": "Domaines",
+      "street": "Rue",
+      "postalCode": "Code postal",
+      "city": "Ville",
+      "region": "Région",
+      "size": "Taille",
+      "industry": "Secteur",
+      "status": "Statut",
+      "contactBasis": "Base de contact",
+      "tags": "Étiquettes",
+      "stageId": "Étape",
+      "expectedCloseDate": "Date de conclusion prévue",
+      "assigneeId": "Attribuée à",
+      "deletedAt": "Supprimé le",
+      "organisations": "Organisations",
+      "organisationId": "Organisation",
+      "currency": "Devise",
+      "valueMinor": "Valeur",
+      "pipelineId": "Pipeline de vente",
+      "lostReasonId": "Motif de perte",
+      "lostComment": "Commentaire sur la perte",
+      "rank": "Position dans le tableau",
+      "motion": {
+        "feeType": "Mode de facturation",
+        "fixedFeeMinor": "Forfait",
+        "rateMinor": "Tarif",
+        "rateUnit": "Tarif par",
+        "estimatedUnits": "Jours ou heures estimés",
+        "monthlyFeeMinor": "Honoraires mensuels",
+        "retainerMonths": "Durée du forfait mensuel (mois)",
+        "expectedStart": "Début prévu",
+        "productId": "Produit",
+        "plan": "Formule",
+        "seats": "Licences",
+        "mrrMinor": "Revenu mensuel récurrent (MRR)",
+        "termMonths": "Durée du contrat (mois)",
+        "trialStart": "Début de l’essai",
+        "trialEnd": "Fin de l’essai",
+        "amountMinor": "Montant"
+      }
+    },
+    "errors": {
+      "gone": "Cet élément n’existe plus ou ne vous est pas accessible. Rechargez la page.",
+      "typeArchived": "Ce type d’activité n’est plus utilisé. Choisissez-en un autre.",
+      "recordDeleted": "Cette fiche est supprimée. Restaurez-la d’abord.",
+      "lineArchived": "Ce pôle d’activité est archivé. Restaurez-le d’abord dans les paramètres.",
+      "assignee": "La personne assignée doit être un membre ayant accès à ce pôle d’activité."
+    },
+    "values": {
+      "role": {
+        "decision_maker": "Décideur",
+        "champion": "Promoteur",
+        "influencer": "Prescripteur",
+        "user": "Utilisateur",
+        "blocker": "Opposant",
+        "other": "Autre"
+      },
+      "feeType": {
+        "fixed": "Forfait",
+        "time_and_materials": "En régie",
+        "retainer": "Forfait mensuel"
+      },
+      "rateUnit": {
+        "day": "Jour",
+        "hour": "Heure"
+      }
+    }
   }
 }

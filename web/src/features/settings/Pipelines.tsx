@@ -13,16 +13,8 @@ import { useLocale } from '../../i18n/useLocale';
 import { ErrorMessage } from '../../ui/messages';
 import { ALL_LINES, useSelectedLine } from '../shell/selectedLine';
 import { MOTION_TYPES, TEMPLATES, useSettingsErrors, useSettingsLabels, type Template } from './labels';
-import {
-  ArchiveConfirm,
-  FormDialog,
-  moved,
-  OrderedRowMenu,
-  RenameDialog,
-  RowMenu,
-  Section,
-  useDialog,
-} from './parts';
+import { FormDialog, RowMenu, useDialog } from '../records/dialogs';
+import { ArchiveConfirm, moved, OrderedRowMenu, RenameDialog, Section } from './parts';
 import styles from './Settings.module.css';
 
 type Pipeline = Schemas['Pipeline'];

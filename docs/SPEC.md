@@ -68,7 +68,7 @@ a test, as the proposal that builds an area writes them down; until then section
 | Work with CRM data (people, organisations, leads, deals, activities, notes, lists) in lines they can access | ✓ | ✓ | ✓ | per policy |
 | Override a denied outreach command, with a reason | ✓ | ✓ | ✓ | never |
 | Approve or reject Proposals, accept or dismiss Insights | ✓ | ✓ | ✓ | never |
-| Their own account: sign in and out, accept an invite, reset or set their password, choose their language (`user.set_locale`; assumed 2026-12-14, not confirmed) (permission `account`; assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a35) | ✓ | ✓ | ✓ | never |
+| Their own account: sign in and out, accept an invite, reset or set their password, choose their language (`user.set_locale`; assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a45) (permission `account`; assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a35) | ✓ | ✓ | ✓ | never |
 
 - **Access per business line** for members and agents: either **all business lines** (including ones
   created later) or a **chosen set** of one or more. Shared people and organisations stay visible, but
@@ -123,7 +123,7 @@ a test, as the proposal that builds an area writes them down; until then section
   archived ones too with `?archived=true`, R-3.2.1) and `GET /v1/invites`
   (`{invites}`: the invites neither accepted nor revoked, expired ones included, newest first; owners
   and admins only, others `403 forbidden`; assumed 2026-12-14, not
-  confirmed). Their answers carry `Cache-Control: no-store`.
+  confirmed; docs/assumptions/foundation.md#a44). Their answers carry `Cache-Control: no-store`.
 - `user.set_locale` (`locale`, one of §5.2) sets the signed-in person's own locale, in every
   workspace: the web app's language and that of the emails sent to them (R-4.5.10). The event is
   written in the workspace of the request.
@@ -829,7 +829,7 @@ See `docs/decisions/2026-12-14-working-method-set-up-with-discipline-0-6-0.md` f
   items and submenus; a chosen item acts once the menu has closed and returned the focus to its
   trigger, so a confirmation it opens returns the focus there too), a tooltip (never the only carrier of what it says) and toasts (success and
   information only, announced politely, gone after five seconds unless pointed at or focused, at most
-  three at once; assumed 2026-12-15, not confirmed; docs/assumptions/design-system.md; errors stay
+  three at once; assumed 2026-12-15, not confirmed; docs/assumptions/design-system.md#a25; errors stay
   inline beside what failed). Modal dialogs, drawers, confirmations and menus make the page behind
   inert and lock its scroll with a `<style>` element carrying the page's nonce (R-4.2.3); their own
   texts are under `common:ui.*` in every locale (assumed 2026-12-14, not confirmed;
@@ -840,7 +840,7 @@ See `docs/decisions/2026-12-14-working-method-set-up-with-discipline-0-6-0.md` f
   the table shows them: a sortable column's heading is a button that asks for that column ascending,
   or the other way when it is the sorted one, and the sorted column carries `aria-sort`; optional
   checkboxes choose rows, the header's choosing all of the table's rows or, with all chosen, none,
-  keeping rows not on the table; assumed 2026-12-15, not confirmed; docs/assumptions/design-system.md;
+  keeping rows not on the table; assumed 2026-12-15, not confirmed; docs/assumptions/design-system.md#a30;
   the row's actions at its end; placeholder rows while loading, the
   table `aria-busy` and "Loading…" announced; an empty state across the table when it has no rows;
   below 40 rem each row stacks into a card, the first column its title and every other value under
@@ -1238,7 +1238,7 @@ the same seed gives the same records, dated back from the moment it runs. Every 
 ordinary command run through the command layer as crmd itself, with the layer's clock set to the
 step's time (§3.12, "Dated runs"), so records, events and the audit trail are real and dated over the
 last 120 days, in time order. Content, all fictional, in English (assumed 2026-12-15, not confirmed;
-docs/assumptions/crm-core.md):
+docs/assumptions/crm-core.md#a98):
 
 - Three lines with their pipelines from the templates: Consulting (EUR, `consulting`), Software (USD,
   `saas_sales`, with two products) and Partnerships (GBP, `generic`); two custom fields per line (a deal
@@ -1253,7 +1253,7 @@ docs/assumptions/crm-core.md):
   ranges kept for fiction (Ofcom 020 7946 0xxx, North American 555-01xx).
 - Records are owned by, and activities assigned to, the members who may work in every line (owners,
   admins, members with all lines), in turn; without one, unowned and unassigned (assumed 2026-12-15,
-  not confirmed; docs/assumptions/crm-core.md).
+  not confirmed; docs/assumptions/crm-core.md#a99).
 - A failed command stops the seed and names the step; what ran before it stays. It logs one info line
   with the counts and prints a summary.
 
@@ -1337,10 +1337,10 @@ Modelled on Pipedrive:
 - **R-5.1.2** The workspace shell: a 240 px left sidebar (assumed 2026-12-14, not confirmed;
   docs/assumptions/design-system.md#a1) with the workspace's name, the business-line switcher
   ("All lines" and the lines the reader may see, R-2.6; the choice lasts while the page is open,
-  assumed 2026-12-14, not confirmed), a "Search or jump to…" button showing the palette's keys
+  assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a47), a "Search or jump to…" button showing the palette's keys
   (R-5.1.5), the navigation with icons (Home, Deals, People, Organisations, Members, Settings; the
   list is `web/src/features/shell/nav.ts`; an entry shows only once the app has its page (R-5.1.7), and
-  Settings only to owners and admins (assumed 2026-12-15, not confirmed); a page is current on its own
+  Settings only to owners and admins (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a115); a page is current on its own
   path and the paths below it, Home only on `/`) and, at its foot, the user menu (their name and email, the language, the theme, sign out).
   Below 48 rem the sidebar gives way to a slim top bar with the workspace's name and a menu button
   that opens the same sidebar as a drawer, closed again when a page is chosen or the palette opened.
@@ -1358,7 +1358,7 @@ Modelled on Pipedrive:
   lines. Owners and admins also invite (email, role, and for members all lines, including later ones,
   or chosen lines; owners and admins always get all lines), change a member's role and access (sent
   with the version they read when they opened the editor, `If-Match`, as one `membership.change`;
-  assumed 2026-12-14, not confirmed), and see and revoke the open invitations. Only owners are
+  assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a53), and see and revoke the open invitations. Only owners are
   offered the owner role and an owner's row or invitation (R-2.2, R-4.5.12). Removing a member is not
   offered yet (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a48). The page is
   built on the design system (R-5.1.6): a page header whose "Invite member" button (owners and admins)
@@ -1404,25 +1404,25 @@ Modelled on Pipedrive:
 - **R-5.1.7** Routes: a page's path may name parameters (`/deals/:id`), matched segment by segment and
   decoded; a literal segment beats a parameter, and a trailing slash is ignored. The app's own pages are
   `/` and `/members`; every feature with pages lists them in `web/src/features/<feature>/routes.tsx`,
-  which the app gathers by itself, so a screen adds its pages without touching `web/src/app/` (assumed
-  2026-12-15, not confirmed). A page's state worth keeping in its address (a chosen line or tab) is in
+  which the app gathers by itself, so a screen adds its pages without touching `web/src/app/` (see
+  docs/decisions/2026-12-15-web-routes-path-parameters-in-the-small-router-feature-route.md). A page's state worth keeping in its address (a chosen line or tab) is in
   the query string, replacing the history entry rather than adding one. Any other path is "Page not
   found" (R-5.1.2).
 - **R-5.1.8** Settings (`/settings`, which opens `/settings/lines`): owners and admins configure the
   workspace on six pages, each its own path with a section list beside it (assumed 2026-12-15, not
-  confirmed): business lines (`/settings/lines`), pipelines (`/settings/pipelines`), products
+  confirmed; docs/assumptions/crm-core.md#a114): business lines (`/settings/lines`), pipelines (`/settings/pipelines`), products
   (`/settings/products`), custom fields (`/settings/fields`), activity types
   (`/settings/activity-types`) and lost reasons (`/settings/lost-reasons`). A member sees "Settings are
-  for owners and admins" instead (assumed 2026-12-15, not confirmed); the server refuses their commands
+  for owners and admins" instead (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a106); the server refuses their commands
   anyway (R-2.2).
   - Business lines: a table (name, colour, default currency, "Archived"), with archived lines too.
     "New business line" asks for a name, a colour (left empty, the next one no line uses; the colours in
     use are marked), a default currency (left empty, the workspace's usual one) and the first pipeline's
     template (consulting, SaaS sales, generic, or none; generic is chosen at first, assumed 2026-12-15,
-    not confirmed), creating both in one command (R-3.2.2; docs/assumptions/crm-core.md#a3). Editing
+    not confirmed; docs/assumptions/crm-core.md#a104), creating both in one command (R-3.2.2; docs/assumptions/crm-core.md#a3). Editing
     sends only what changed, with the version read (`If-Match`), and nothing when nothing changed;
     archiving asks first; archive and restore also send the version (assumed 2026-12-15, not
-    confirmed).
+    confirmed; docs/assumptions/crm-core.md#a108).
   - Pipelines: the pipelines of one line (the switcher's, else the first; the choice in `?line=`), each a
     card with its kind of deals and its stages in order: name, win probability as a percentage, and the
     days after which a deal rots, or "Never" (R-3.2.6). A new pipeline comes from a template, or empty
@@ -1438,21 +1438,58 @@ Modelled on Pipedrive:
     `?entity=`), each a table of its fields in order with their type, scope (the workspace or one line,
     lines only for relationships and deals, docs/assumptions/crm-core.md#a4) and whether required. A
     new field has a label, a type, a scope, required or not, and for the select types its options; its
-    key is made from the label until edited (assumed 2026-12-15, not confirmed) and, like the type, is
+    key is made from the label until edited (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a110) and, like the type, is
     fixed once created. Editing changes the label, required and the options: new ones are added, and
     existing ones are archived rather than removed. Fields move up and down within their scope, and are
     archived after a confirmation. Lead fields come with the leads screens (assumed 2026-12-15, not
-    confirmed).
+    confirmed; docs/assumptions/crm-core.md#a109).
   - Every dialog and confirmation shows a refusal inline and stays open; success closes it with a toast.
 - **R-5.1.9** The pieces the record screens share (`web/src/features/records/`): an amount input in a
   currency's minor units (R-5.2.3; with a currency picker where the currency may be chosen; negative
-  amounts refused except in custom money fields, assumed 2026-12-15, not confirmed); one input per
+  amounts refused except in custom money fields, assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a112); one input per
   custom field type, and their display (a link only for `http` and `https` addresses; a person or
   organisation by name, linked to its page); a date is typed as year-month-day (assumed 2026-12-15, not
-  confirmed); an owner picker offering the members with access to the record's line, never agents
+  confirmed; docs/assumptions/crm-core.md#a105); an owner picker offering the members with access to the record's line, never agents
   (docs/assumptions/crm-core.md#a7), plus "Nobody" where an owner is optional, and keeping a current
-  owner who has since lost access (assumed 2026-12-15, not confirmed); a record picker that searches
-  people or organisations by name as one types.
+  owner who has since lost access (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a113); a record picker that searches
+  people or organisations by name as one types; the form dialog, a row's actions menu and a business
+  line's name that every record screen, settings included, uses.
+- **R-5.1.10** People (`/people`, `/people/:id`) and organisations (`/organisations`,
+  `/organisations/:id`) (`web/src/features/contacts/`):
+  - The lists show name, email (people) or domain (organisations), main organisation (people), the
+    relationship per line as "Line: Status", owner and country, 50 at a time with "Show more". They
+    filter by search, business line, relationship status, owner, country and "Show deleted", all kept
+    in the address; the line filter starts at the line chosen in the switcher, `?line=all` shows every
+    line (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a116). The country choices are the countries the browser can
+    name in the reader's language (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a117).
+  - Create: name, title, emails, phones, owner (the reader by default), "Works for" (people); name,
+    domains, address, size, industry, owner (organisations); custom fields. While an email or domain is
+    typed, a record that already holds it is shown with a link to it, a deleted one with a link to
+    restore it (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a118); a create that finds the record opens it.
+  - The page shows the details and custom fields, the person's organisations (main one marked; link,
+    make main, unlink) or the organisation's people, the relationship per line (status, contact basis,
+    owner, tags, the line's fields; add to a line as a prospect with a cold basis unless chosen, edit,
+    remove), changed only by members who may work in that line, and the deals (every open one first,
+    then the closed ones newest first, 50 at a time with "Show more"; assumed 2026-12-15, not
+    confirmed; docs/assumptions/crm-core.md#a121), beside the composer and the timeline (R-5.1.11). Edit sends only what
+    changed. Each change sends the version read (`If-Match`).
+  - Delete asks first; a deleted record's page says so with Restore and changes nothing else; a merged
+    one links to the record it went into instead (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a122).
+  - "Merge with…" picks the other record by name, shows both side by side, lets the reader choose which
+    stays and, for each field both have with different values, which value is kept (the one that stays
+    by default); the page of the record that stays then opens (R-3.3.8).
+- **R-5.1.11** A record's timeline and composer (`web/src/features/timeline/`): the composer adds a
+  note (Markdown) or an activity (type, subject, due day with an optional time of day typed as hours
+  and minutes and sent as an instant in the reader's time zone, assignee, description), planned or
+  logged as already done (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a127). The timeline shows the planned activities
+  first (overdue and today marked; ticking one opens "Schedule the next one?", prefilled with its type
+  and assignee, to complete it alone or with the next in one command; assumed 2026-12-15, not
+  confirmed; docs/assumptions/crm-core.md#a124), then pinned notes, then the history, older pages on request: notes (rendered from
+  Markdown without raw HTML, without images, links only to `http`, `https` and `mailto` addresses;
+  assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a125), done activities (unticking reopens), and events as sentences with
+  what changed, by whom: a member by name, an agent or the CRM marked as such (assumed 2026-12-15, not
+  confirmed; docs/assumptions/crm-core.md#a126). A note offers Edit only to its author and Delete only to its author or an owner or admin,
+  as the server allows (R-3.7.5). A deleted record's timeline changes nothing.
 
 ### 5.2 Languages and formats
 
@@ -1466,12 +1503,12 @@ Modelled on Pipedrive:
 - **R-5.2.2** The web app's texts are ICU messages in `web/src/i18n/locales/<locale>/<area>.json`: every
   locale has the keys and placeholders of en-US, no message of another language is the English one
   unless allow-listed (the product's name), and de-CH never writes "ß". The words for business lines
-  and roles in each language are assumed 2026-12-14, not confirmed.
+  and roles in each language are assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a49.
 - **R-5.2.3** Money is shown with `Intl` in the reader's locale and the currency's own number of
   decimals (from `GET /v1/currencies`), exactly, from integer minor units, never through a float.
   Amounts and numbers are typed in the reader's locale: its group separators (and spaces and
   apostrophes) are ignored and its decimal separator is the decimal point; where the locale does not
-  group with `.`, a `.` is taken as the decimal point too (assumed 2026-12-15, not confirmed). An
+  group with `.`, a `.` is taken as the decimal point too (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a111). An
   amount with more decimals than its currency has, or beyond 2^53 − 1 minor units, is refused and says
   why; a number takes at most 18 decimals. Formatting and parsing round-trip in every locale
   (`web/src/features/records/money.property.test.ts`).

@@ -309,6 +309,11 @@ func TestLinkOrganisations(t *testing.T) {
 	if err != nil || detail.PeopleCount != 1 || len(detail.People) != 1 || detail.People[0].PersonID != p.ID || detail.People[0].JobTitle != "CTO" {
 		t.Errorf("organisation's people %+v %v", detail, err)
 	}
+	// With the person's version, for If-Match from the organisation's page (R-5.1.10).
+	now, readErr := e.reader.Person(context.Background(), c.member, p.ID)
+	if readErr != nil || len(detail.People) != 1 || detail.People[0].Version != now.Version {
+		t.Errorf("listed person's version %+v, the person's %d %v", detail.People, now.Version, readErr)
+	}
 
 	un := mustRun[contact.UpdatedPerson](t, e, c.member, "person.unlink_organisation", contact.UnlinkOrganisationInput{PersonID: p.ID, OrganisationID: acme.ID})
 	if len(un.Organisations) != 1 || un.Organisations[0].OrganisationID != globex.ID || len(un.Changes) != 1 {

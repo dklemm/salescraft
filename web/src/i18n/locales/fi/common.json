@@ -104,6 +104,186 @@
       "noMatch": "Ei osumia.",
       "clear": "Tyhjennä"
     },
-    "boolean": "{value, select, true {Kyllä} other {Ei}}"
+    "boolean": "{value, select, true {Kyllä} other {Ei}}",
+    "actions": "Toiminnot: {name}",
+    "archived": "Arkistoitu"
+  },
+  "timeline": {
+    "planned": "Suunniteltu",
+    "nothingPlanned": "Ei mitään suunniteltuna. Lisää aktiviteetti yllä.",
+    "plannedCapped": "Tässä näytetään vain {count} ensimmäisenä erääntyvää suunniteltua aktiviteettia.",
+    "pinnedCapped": "Tässä näytetään vain {count} uusinta kiinnitettyä muistiinpanoa.",
+    "pinned": "Kiinnitetyt",
+    "history": "Historia",
+    "emptyTitle": "Ei vielä historiaa",
+    "emptyText": "Täällä näkyvät muistiinpanot, tehdyt aktiviteetit ja muutokset.",
+    "older": "Näytä vanhemmat",
+    "composer": {
+      "label": "Lisää historiaan",
+      "note": "Muistiinpano",
+      "activity": "Aktiviteetti",
+      "noteLabel": "Muistiinpano",
+      "markdownHint": "Markdown toimii: **lihavointi**, _kursiivi_, luettelot ja linkit.",
+      "addNote": "Lisää muistiinpano",
+      "noteAdded": "Muistiinpano lisätty",
+      "alreadyDone": "Jo tehty (kirjaa vain)",
+      "addActivity": "Suunnittele aktiviteetti",
+      "logActivity": "Kirjaa aktiviteetti",
+      "activityAdded": "Aktiviteetti suunniteltu",
+      "activityLogged": "Aktiviteetti kirjattu"
+    },
+    "activity": {
+      "type": "Tyyppi",
+      "subject": "Aihe",
+      "date": "Eräpäivä",
+      "time": "Kellonaika",
+      "timeHint": "Valinnainen, esimerkiksi 14:30.",
+      "timePlaceholder": "tt:mm",
+      "timeInvalid": "Anna kellonaika tunteina ja minuutteina, esimerkiksi 14:30.",
+      "assignee": "Vastuussa",
+      "body": "Kuvaus",
+      "markDone": "Merkitse ”{subject}” tehdyksi",
+      "markOpen": "Merkitse ”{subject}” tekemättömäksi",
+      "doneBy": "{type}, tehnyt {actor}"
+    },
+    "complete": {
+      "title": "Suunnitellaanko seuraava?",
+      "description": "”{subject}” merkitään tehdyksi. Suunnittele seuraava vaihe tai vain merkitse tämä valmiiksi.",
+      "only": "Vain valmis",
+      "andNext": "Valmis ja suunnittele",
+      "done": "Aktiviteetti valmis",
+      "doneAndNext": "Aktiviteetti valmis ja seuraava suunniteltu"
+    },
+    "due": {
+      "overdue": "Myöhässä",
+      "today": "Tänään"
+    },
+    "types": {
+      "call": "Puhelu",
+      "meeting": "Tapaaminen",
+      "email": "Sähköposti",
+      "task": "Tehtävä",
+      "deadline": "Määräaika"
+    },
+    "actor": {
+      "agent": "Tekoälyagentti",
+      "system": "CRM",
+      "someone": "Entinen jäsen",
+      "agentBadge": "Tekoälyagentti",
+      "systemBadge": "Järjestelmä"
+    },
+    "note": {
+      "by": "Muistiinpano: {actor}",
+      "edited": "muokattu",
+      "pinnedBadge": "Kiinnitetty",
+      "actions": "Muistiinpanon toiminnot",
+      "pin": "Kiinnitä",
+      "unpin": "Irrota",
+      "edit": "Muokkaa",
+      "editTitle": "Muokkaa muistiinpanoa",
+      "delete": "Poista muistiinpano",
+      "deleteTitle": "Poistetaanko muistiinpano?",
+      "deleteText": "Se katoaa historiasta.",
+      "deleted": "Muistiinpano poistettu"
+    },
+    "events": {
+      "created": "{actor} lisäsi {what, select, thisPerson {tämän henkilön} thisOrganisation {tämän organisaation} thisDeal {tämän kaupan} person {henkilön} organisation {organisaation} other {kaupan}}",
+      "edited": "{actor} muokkasi {what, select, thisPerson {tätä henkilöä} thisOrganisation {tätä organisaatiota} thisDeal {tätä kauppaa} person {henkilöä} organisation {organisaatiota} other {kauppaa}}",
+      "deleted": "{actor} poisti {what, select, thisPerson {tämän henkilön} thisOrganisation {tämän organisaation} thisDeal {tämän kaupan} person {henkilön} organisation {organisaation} other {kaupan}}",
+      "restored": "{actor} palautti {what, select, thisPerson {tämän henkilön} thisOrganisation {tämän organisaation} thisDeal {tämän kaupan} person {henkilön} organisation {organisaation} other {kaupan}}",
+      "merged": "{actor} yhdisti kaksi {kind, select, person {henkilöä} other {organisaatiota}}",
+      "linked": "{actor} liitti henkilön organisaatioon",
+      "unlinked": "{actor} poisti henkilön liitoksen organisaatioon",
+      "relationshipAdded": "{actor} lisäsi suhteen alueeseen {line}",
+      "relationshipChanged": "{actor} muutti suhdetta alueeseen {line}",
+      "relationshipRemoved": "{actor} poisti suhteen alueeseen {line}",
+      "dealMoved": "{actor} siirsi {what, select, thisDeal {tämän kaupan} other {kaupan}} toiseen vaiheeseen",
+      "dealWon": "{actor} merkitsi {what, select, thisDeal {tämän kaupan} other {kaupan}} voitetuksi",
+      "dealLost": "{actor} merkitsi {what, select, thisDeal {tämän kaupan} other {kaupan}} hävityksi",
+      "dealReopened": "{actor} avasi {what, select, thisDeal {tämän kaupan} other {kaupan}} uudelleen",
+      "dealPersonAdded": "{actor} lisäsi henkilön kauppaan",
+      "dealPersonRemoved": "{actor} poisti henkilön kaupasta",
+      "other": "{actor} teki muutoksen ({command})"
+    },
+    "change": {
+      "label": "Muutokset",
+      "none": "ei mitään",
+      "personRole": "Henkilön {name} rooli",
+      "entry": "{field}: {from} → {to}"
+    },
+    "fields": {
+      "name": "Nimi",
+      "title": "Tehtävänimike",
+      "emails": "Sähköpostiosoitteet",
+      "phones": "Puhelinnumerot",
+      "country": "Maa",
+      "ownerId": "Vastuuhenkilö",
+      "domains": "Verkkotunnukset",
+      "street": "Katuosoite",
+      "postalCode": "Postinumero",
+      "city": "Postitoimipaikka",
+      "region": "Maakunta tai alue",
+      "size": "Koko",
+      "industry": "Toimiala",
+      "status": "Tila",
+      "contactBasis": "Yhteydenoton peruste",
+      "tags": "Tunnisteet",
+      "stageId": "Vaihe",
+      "expectedCloseDate": "Arvioitu päättymispäivä",
+      "assigneeId": "Vastuussa",
+      "deletedAt": "Poistettu",
+      "organisations": "Organisaatiot",
+      "organisationId": "Organisaatio",
+      "currency": "Valuutta",
+      "valueMinor": "Arvo",
+      "pipelineId": "Myyntiputki",
+      "lostReasonId": "Häviön syy",
+      "lostComment": "Kommentti häviöstä",
+      "rank": "Sijainti taululla",
+      "motion": {
+        "feeType": "Laskutustapa",
+        "fixedFeeMinor": "Kiinteä hinta",
+        "rateMinor": "Yksikköhinta",
+        "rateUnit": "Hinnoitteluyksikkö",
+        "estimatedUnits": "Arvioidut päivät tai tunnit",
+        "monthlyFeeMinor": "Kuukausipalkkio",
+        "retainerMonths": "Sopimuksen kesto (kuukautta)",
+        "expectedStart": "Arvioitu aloitus",
+        "productId": "Tuote",
+        "plan": "Tilaustaso",
+        "seats": "Käyttäjälisenssit",
+        "mrrMinor": "Kuukausittain toistuva tulo (MRR)",
+        "termMonths": "Sopimuskausi (kuukautta)",
+        "trialStart": "Kokeilun alku",
+        "trialEnd": "Kokeilun loppu",
+        "amountMinor": "Summa"
+      }
+    },
+    "errors": {
+      "gone": "Sitä ei enää ole, tai sinulla ei ole siihen pääsyä. Lataa sivu uudelleen.",
+      "typeArchived": "Tätä aktiviteettityyppiä ei enää käytetä. Valitse toinen.",
+      "recordDeleted": "Tietue on poistettu. Palauta se ensin.",
+      "lineArchived": "Tämä liiketoiminta-alue on arkistoitu. Palauta se ensin asetuksista.",
+      "assignee": "Vastuussa olevan on oltava jäsen, joka saa työskennellä tällä liiketoiminta-alueella."
+    },
+    "values": {
+      "role": {
+        "decision_maker": "Päättäjä",
+        "champion": "Puolestapuhuja",
+        "influencer": "Vaikuttaja",
+        "user": "Käyttäjä",
+        "blocker": "Jarruttaja",
+        "other": "Muu"
+      },
+      "feeType": {
+        "fixed": "Kiinteä hinta",
+        "time_and_materials": "Toteutuneen työn mukaan",
+        "retainer": "Kuukausipalkkio"
+      },
+      "rateUnit": {
+        "day": "Päivä",
+        "hour": "Tunti"
+      }
+    }
   }
 }

@@ -26,12 +26,14 @@ At the end: `make check`, `make smoke`, `make e2e`, local preview on 8081 with `
 
 ## In progress
 
-- Committed: crm-core/01–09, design-system/01–10. crm-core/10 built, failed on Shell.test.tsx (nav gains
-  People/Organisations): test updated. All remaining web tasks now own web/src/features/shell/,
-  web/src/app/, web/src/i18n/ (builders kept hitting nav tests and i18n namespaces). New tasks crm-core/13
-  (line colour tokens) and crm-core/14 (backdated demo stage history; reports/01 depends on it). A
-  background agent links bare spec markers. Next: `discipline tasks built crm-core/10 --strict`, review
-  its units, `make check`, commit, relaunch the build loop.
+- crm-core/10 verified (`tasks built --strict` ok after: base moved to HEAD, snapshot.index.lock ignored,
+  stale .claude/review/snapshot.index deleted). Review loop wf_cfe4e9ef-013 on dependencies, web, web-crm,
+  web-i18n done (15 fixed; web-crm partial), rerunning review on web-crm (wf_be4d8e1c-a2f); then `make
+  check`, `discipline build commit crm-core/10`, relaunch the build loop.
+  Committed: crm-core/01–09, design-system/01–10.
+- Review fixer (wf_cfe4e9ef-013) done: web, web-i18n, web-crm findings fixed (deals panel pages, search box
+  follows ?q=, relationship tags/line switch, timeline field labels + server cross-check test, translations,
+  FormDialog/RowMenu/useDialog/LineName moved to features/records/dialogs.tsx). lint-web and vitest green.
 
 ## Goal of this branch
 

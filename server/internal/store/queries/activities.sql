@@ -244,3 +244,11 @@ WHERE workspace_id = @workspace_id AND id = ANY (@ids::uuid[]);
 -- The names of the users, for the attribution a timeline shows.
 SELECT id, name FROM users
 WHERE id = ANY (@ids::uuid[]);
+
+-- name: RecordNames :many
+-- The names of the people and organisations a timeline's events named, deleted or not.
+SELECT 'person'::text AS type, id, name FROM people
+WHERE people.workspace_id = @workspace_id AND people.id = ANY (@people::uuid[])
+UNION ALL
+SELECT 'organisation'::text AS type, id, name FROM organisations
+WHERE organisations.workspace_id = @workspace_id AND organisations.id = ANY (@organisations::uuid[]);

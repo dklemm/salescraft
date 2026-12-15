@@ -99,3 +99,9 @@
     flex-basis: auto;
   }
 }
+
+/* A form in a dialog (dialogs.tsx): its fields stacked. */
+.form {
+  display: grid;
+  gap: var(--space-4);
+}

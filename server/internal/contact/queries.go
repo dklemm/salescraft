@@ -147,6 +147,7 @@ type OrganisationPerson struct {
 	Name     string    `json:"name"`
 	JobTitle string    `json:"jobTitle,omitempty"`
 	Primary  bool      `json:"primary" doc:"true: it is the person's main organisation"`
+	Version  int64     `json:"version" doc:"The person's version, for If-Match when linking or unlinking them from the organisation's page"`
 }
 
 // OrganisationDetail is an organisation with the people who work for it.
@@ -197,7 +198,7 @@ func (r *Reader) Organisation(ctx context.Context, actor *command.Actor, id uuid
 		}
 		out.People = make([]OrganisationPerson, len(people))
 		for i := range people {
-			out.People[i] = OrganisationPerson{PersonID: people[i].PersonID, Name: people[i].Name, JobTitle: people[i].JobTitle, Primary: people[i].IsPrimary}
+			out.People[i] = OrganisationPerson{PersonID: people[i].PersonID, Name: people[i].Name, JobTitle: people[i].JobTitle, Primary: people[i].IsPrimary, Version: people[i].Version}
 		}
 		if out.PeopleCount, err = q.CountOrganisationPeople(ctx, db.CountOrganisationPeopleParams{WorkspaceID: actor.Workspace, OrganisationID: id}); err != nil {
 			return fmt.Errorf("count the organisation's people: %w", err)

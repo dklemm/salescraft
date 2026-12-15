@@ -7,7 +7,8 @@ import { EmptyState, Table, type Column } from '../../ui/data';
 import { useToast } from '../../ui/overlay';
 import { ErrorMessage } from '../../ui/messages';
 import { useSettingsErrors } from './labels';
-import { ArchiveConfirm, moved, NameDialog, OrderedRowMenu, RenameDialog, Section, useDialog } from './parts';
+import { useDialog } from '../records/dialogs';
+import { ArchiveConfirm, moved, NameDialog, OrderedRowMenu, RenameDialog, Section } from './parts';
 
 type Reason = Schemas['LostReason'];
 

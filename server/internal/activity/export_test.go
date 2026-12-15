@@ -29,3 +29,6 @@ func TimelineItemsOf(ctx context.Context, st *store.Store, actor *command.Actor,
 	})
 	return out, err
 }
+
+// MaxPlanned is the most planned activities and pinned notes a timeline's first page shows.
+const MaxPlanned = maxPlanned

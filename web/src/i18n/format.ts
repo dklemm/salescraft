@@ -6,6 +6,18 @@ export function formatDate(locale: Locale, iso: string): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(iso));
 }
 
+/** A day (YYYY-MM-DD, no time zone) as the locale writes it: the same day on every reader's clock. */
+export function formatDay(locale: Locale, isoDay: string): string {
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(
+    new Date(`${isoDay}T00:00:00Z`),
+  );
+}
+
+/** A moment (an API timestamp) as the locale writes a day and a time, on the reader's clock. */
+export function formatDateTime(locale: Locale, iso: string): string {
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(iso));
+}
+
 /** Names joined as the locale joins a list ("A, B, and C" or "A, B und C"). */
 export function formatList(locale: Locale, items: readonly string[]): string {
   return new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(items);
@@ -16,4 +28,13 @@ export function languageName(locale: Locale): string {
   return (
     new Intl.DisplayNames([locale], { type: 'language', languageDisplay: 'standard' }).of(locale) ?? locale
   );
+}
+
+/** A country's name in the locale, or its code when the platform has no name for it. */
+export function countryName(locale: Locale, code: string): string {
+  try {
+    return new Intl.DisplayNames([locale], { type: 'region', fallback: 'code' }).of(code) ?? code;
+  } catch {
+    return code;
+  }
 }

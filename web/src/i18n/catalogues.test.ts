@@ -57,6 +57,13 @@ const sameAsEnglish: Record<string, string> = {
   'de-CH/shell:settings.fields.option': 'German says "Option", as the button and heading beside it do',
   'fr/shell:settings.fields.option': 'French says "Option", as the button beside it does',
   'fr/shell:settings.fields.options': 'French says "Options", as the button and rows below it do',
+  'de-DE/common:timeline.fields.name': 'German says "Name", as the contact forms beside it do',
+  'de-CH/common:timeline.fields.name': 'German says "Name", as the contact forms beside it do',
+  'fr/common:timeline.composer.note': 'French says "note", as the history and the merge dialog do',
+  'fr/common:timeline.composer.noteLabel': 'French says "note", as the history and the merge dialog do',
+  'common:timeline.change.entry': 'placeholders and signs only; French spaces the colon',
+  'shell:contacts.lineStatus': 'placeholders and signs only; French spaces the colon',
+  'nl/common:timeline.fields.motion.productId': 'Dutch says "Product", as the settings do ("Producten")',
 };
 
 describe('catalogues', () => {

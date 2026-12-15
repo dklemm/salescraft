@@ -104,6 +104,186 @@
       "noMatch": "Keine Treffer.",
       "clear": "Entfernen"
     },
-    "boolean": "{value, select, true {Ja} other {Nein}}"
+    "boolean": "{value, select, true {Ja} other {Nein}}",
+    "actions": "Aktionen für {name}",
+    "archived": "Archiviert"
+  },
+  "timeline": {
+    "planned": "Geplant",
+    "nothingPlanned": "Nichts geplant. Legen Sie oben eine Aktivität an.",
+    "plannedCapped": "Hier stehen nur die {count} am frühesten fälligen geplanten Aktivitäten.",
+    "pinnedCapped": "Hier stehen nur die {count} neuesten angehefteten Notizen.",
+    "pinned": "Angeheftet",
+    "history": "Verlauf",
+    "emptyTitle": "Noch kein Verlauf",
+    "emptyText": "Hier erscheinen Notizen, erledigte Aktivitäten und Änderungen.",
+    "older": "Ältere anzeigen",
+    "composer": {
+      "label": "Zum Verlauf hinzufügen",
+      "note": "Notiz",
+      "activity": "Aktivität",
+      "noteLabel": "Notiz",
+      "markdownHint": "Markdown wird unterstützt: **fett**, _kursiv_, Listen und Links.",
+      "addNote": "Notiz hinzufügen",
+      "noteAdded": "Notiz hinzugefügt",
+      "alreadyDone": "Bereits erledigt (nur erfassen)",
+      "addActivity": "Aktivität planen",
+      "logActivity": "Aktivität erfassen",
+      "activityAdded": "Aktivität geplant",
+      "activityLogged": "Aktivität erfasst"
+    },
+    "activity": {
+      "type": "Art",
+      "subject": "Betreff",
+      "date": "Fällig am",
+      "time": "Uhrzeit",
+      "timeHint": "Optional, z. B. 14:30.",
+      "timePlaceholder": "hh:mm",
+      "timeInvalid": "Geben Sie die Uhrzeit in Stunden und Minuten an, z. B. 14:30.",
+      "assignee": "Zuständig",
+      "body": "Beschreibung",
+      "markDone": "„{subject}“ als erledigt markieren",
+      "markOpen": "„{subject}“ wieder öffnen",
+      "doneBy": "{type} erledigt von {actor}"
+    },
+    "complete": {
+      "title": "Gleich die nächste planen?",
+      "description": "„{subject}“ wird als erledigt markiert. Planen Sie den nächsten Schritt – oder schließen Sie einfach ab.",
+      "only": "Nur abschließen",
+      "andNext": "Abschließen und planen",
+      "done": "Aktivität erledigt",
+      "doneAndNext": "Aktivität erledigt, nächste geplant"
+    },
+    "due": {
+      "overdue": "Überfällig",
+      "today": "Heute"
+    },
+    "types": {
+      "call": "Anruf",
+      "meeting": "Termin",
+      "email": "E-Mail",
+      "task": "Aufgabe",
+      "deadline": "Frist"
+    },
+    "actor": {
+      "agent": "Ein KI-Agent",
+      "system": "Das CRM",
+      "someone": "Ein ehemaliges Mitglied",
+      "agentBadge": "KI-Agent",
+      "systemBadge": "Automatisch"
+    },
+    "note": {
+      "by": "Notiz von {actor}",
+      "edited": "bearbeitet",
+      "pinnedBadge": "Angeheftet",
+      "actions": "Aktionen zur Notiz",
+      "pin": "Anheften",
+      "unpin": "Lösen",
+      "edit": "Bearbeiten",
+      "editTitle": "Notiz bearbeiten",
+      "delete": "Notiz löschen",
+      "deleteTitle": "Diese Notiz löschen?",
+      "deleteText": "Sie verschwindet aus dem Verlauf.",
+      "deleted": "Notiz gelöscht"
+    },
+    "events": {
+      "created": "{actor} hat {what, select, thisPerson {diese Person} thisOrganisation {diese Organisation} thisDeal {diese Verkaufschance} person {eine Person} organisation {eine Organisation} other {eine Verkaufschance}} angelegt",
+      "edited": "{actor} hat {what, select, thisPerson {diese Person} thisOrganisation {diese Organisation} thisDeal {diese Verkaufschance} person {eine Person} organisation {eine Organisation} other {eine Verkaufschance}} bearbeitet",
+      "deleted": "{actor} hat {what, select, thisPerson {diese Person} thisOrganisation {diese Organisation} thisDeal {diese Verkaufschance} person {eine Person} organisation {eine Organisation} other {eine Verkaufschance}} gelöscht",
+      "restored": "{actor} hat {what, select, thisPerson {diese Person} thisOrganisation {diese Organisation} thisDeal {diese Verkaufschance} person {eine Person} organisation {eine Organisation} other {eine Verkaufschance}} wiederhergestellt",
+      "merged": "{actor} hat zwei {kind, select, person {Personen} other {Organisationen}} zusammengeführt",
+      "linked": "{actor} hat eine Person mit einer Organisation verknüpft",
+      "unlinked": "{actor} hat die Verknüpfung einer Person mit einer Organisation entfernt",
+      "relationshipAdded": "{actor} hat die Beziehung zu {line} angelegt",
+      "relationshipChanged": "{actor} hat die Beziehung zu {line} geändert",
+      "relationshipRemoved": "{actor} hat die Beziehung zu {line} entfernt",
+      "dealMoved": "{actor} hat {what, select, thisDeal {diese Verkaufschance} other {eine Verkaufschance}} in eine andere Phase verschoben",
+      "dealWon": "{actor} hat {what, select, thisDeal {diese Verkaufschance} other {eine Verkaufschance}} als gewonnen markiert",
+      "dealLost": "{actor} hat {what, select, thisDeal {diese Verkaufschance} other {eine Verkaufschance}} als verloren markiert",
+      "dealReopened": "{actor} hat {what, select, thisDeal {diese Verkaufschance} other {eine Verkaufschance}} wieder geöffnet",
+      "dealPersonAdded": "{actor} hat einer Verkaufschance eine Person hinzugefügt",
+      "dealPersonRemoved": "{actor} hat eine Person aus einer Verkaufschance entfernt",
+      "other": "{actor} hat etwas geändert ({command})"
+    },
+    "change": {
+      "label": "Änderungen",
+      "none": "nichts",
+      "personRole": "Rolle von {name}",
+      "entry": "{field}: {from} → {to}"
+    },
+    "fields": {
+      "name": "Name",
+      "title": "Titel",
+      "emails": "E-Mail-Adressen",
+      "phones": "Telefonnummern",
+      "country": "Land",
+      "ownerId": "Verantwortlich",
+      "domains": "Webdomains",
+      "street": "Straße",
+      "postalCode": "PLZ",
+      "city": "Ort",
+      "region": "Bundesland oder Region",
+      "size": "Größe",
+      "industry": "Branche",
+      "status": "Beziehungsstatus",
+      "contactBasis": "Kontaktgrundlage",
+      "tags": "Schlagwörter",
+      "stageId": "Phase",
+      "expectedCloseDate": "Voraussichtlicher Abschluss",
+      "assigneeId": "Zuständig",
+      "deletedAt": "Gelöscht am",
+      "organisations": "Organisationen",
+      "organisationId": "Organisation",
+      "currency": "Währung",
+      "valueMinor": "Wert",
+      "pipelineId": "Vertriebspipeline",
+      "lostReasonId": "Verlustgrund",
+      "lostComment": "Kommentar zum Verlust",
+      "rank": "Position auf dem Board",
+      "motion": {
+        "feeType": "Honorarart",
+        "fixedFeeMinor": "Festpreis",
+        "rateMinor": "Honorarsatz",
+        "rateUnit": "Abgerechnet pro",
+        "estimatedUnits": "Geschätzte Tage oder Stunden",
+        "monthlyFeeMinor": "Monatliche Pauschale",
+        "retainerMonths": "Laufzeit der Pauschale (Monate)",
+        "expectedStart": "Voraussichtlicher Beginn",
+        "productId": "Produkt",
+        "plan": "Tarif",
+        "seats": "Lizenzen",
+        "mrrMinor": "Monatlich wiederkehrender Umsatz (MRR)",
+        "termMonths": "Vertragslaufzeit (Monate)",
+        "trialStart": "Beginn der Testphase",
+        "trialEnd": "Ende der Testphase",
+        "amountMinor": "Betrag"
+      }
+    },
+    "errors": {
+      "gone": "Das gibt es nicht mehr, oder es ist für Sie nicht sichtbar. Laden Sie die Seite neu.",
+      "typeArchived": "Diese Aktivitätsart wird nicht mehr verwendet. Wählen Sie eine andere.",
+      "recordDeleted": "Dieser Eintrag ist gelöscht. Stellen Sie ihn zuerst wieder her.",
+      "lineArchived": "Dieser Geschäftsbereich ist archiviert. Stellen Sie ihn zuerst in den Einstellungen wieder her.",
+      "assignee": "Zuständig kann nur ein Mitglied sein, das in diesem Geschäftsbereich arbeiten darf."
+    },
+    "values": {
+      "role": {
+        "decision_maker": "Entscheider",
+        "champion": "Fürsprecher",
+        "influencer": "Beeinflusser",
+        "user": "Anwender",
+        "blocker": "Bremser",
+        "other": "Sonstige"
+      },
+      "feeType": {
+        "fixed": "Festpreis",
+        "time_and_materials": "Nach Aufwand",
+        "retainer": "Monatliche Pauschale"
+      },
+      "rateUnit": {
+        "day": "Tag",
+        "hour": "Stunde"
+      }
+    }
   }
 }

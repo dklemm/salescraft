@@ -9,7 +9,8 @@ import { EmptyState, Table, type Column } from '../../ui/data';
 import { useToast } from '../../ui/overlay';
 import { ErrorMessage } from '../../ui/messages';
 import { useSettingsErrors } from './labels';
-import { ArchiveConfirm, FormDialog, LineName, RenameDialog, RowMenu, Section, useDialog } from './parts';
+import { FormDialog, LineName, RowMenu, useDialog } from '../records/dialogs';
+import { ArchiveConfirm, RenameDialog, Section } from './parts';
 
 type Product = Schemas['Product'];
 

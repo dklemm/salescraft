@@ -17,6 +17,8 @@ export const catalogueKeys = {
   customFields: ['custom-fields'] as const,
   people: ['people'] as const,
   organisations: ['organisations'] as const,
+  /** Every deals answer (lists, a contact's deals): what a deal, contact or activity command may change. */
+  deals: ['deals'] as const,
 };
 
 export type EntityType = Schemas['CustomField']['entityType'];
@@ -63,6 +65,38 @@ export function useLostReasons() {
   return useQuery({
     queryKey: catalogueKeys.lostReasons,
     queryFn: async () => (await call(api.GET('/v1/lost-reasons'))).lostReasons,
+  });
+}
+
+/**
+ * Every pipeline, product and lost reason, archived ones too: a record's history names what it was
+ * given then, archived since or not (R-3.7.9). Under each one's key, so whatever changes those reads
+ * these again.
+ */
+export function useAllPipelines() {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...catalogueKeys.pipelines, 'with-archived'],
+    queryFn: async () =>
+      (await call(api.GET('/v1/pipelines', { params: { query: { archived: true } } }))).pipelines,
+  });
+}
+
+export function useAllProducts() {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...catalogueKeys.products, 'with-archived'],
+    queryFn: async () =>
+      (await call(api.GET('/v1/products', { params: { query: { archived: true } } }))).products,
+  });
+}
+
+export function useAllLostReasons() {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...catalogueKeys.lostReasons, 'with-archived'],
+    queryFn: async () =>
+      (await call(api.GET('/v1/lost-reasons', { params: { query: { archived: true } } }))).lostReasons,
   });
 }
 

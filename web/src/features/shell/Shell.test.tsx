@@ -51,10 +51,23 @@ describe('Shell', () => {
     expect(search).toHaveAttribute('aria-keyshortcuts', 'Control+K');
     const nav = within(side).getByRole('navigation', { name: 'Main' });
     const links = within(nav).getAllByRole('link');
-    // R-5.1.2 (crm-core/09): the pages with a route, Settings for owners and admins; Deals, People and
-    // Organisations join as their screens add routes.
-    expect(links.map((l) => l.textContent)).toEqual(['Home', 'Members', 'Settings']);
-    expect(links.map((l) => l.getAttribute('href'))).toEqual(['/', '/members', '/settings']);
+    // R-5.1.2 (crm-core/09): the pages with a route, Settings for owners and admins. People and
+    // Organisations come from features/contacts/routes.tsx (crm-core/10); Deals joins once its screen
+    // adds a route.
+    expect(links.map((l) => l.textContent)).toEqual([
+      'Home',
+      'People',
+      'Organizations',
+      'Members',
+      'Settings',
+    ]);
+    expect(links.map((l) => l.getAttribute('href'))).toEqual([
+      '/',
+      '/people',
+      '/organisations',
+      '/members',
+      '/settings',
+    ]);
     expect(within(nav).getByRole('link', { name: 'Members' })).toHaveAttribute('aria-current', 'page');
     expect(within(nav).getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current');
     expect(within(side).getByRole('button', { name: 'Account menu' })).toHaveTextContent('Olive Owner');
@@ -135,7 +148,13 @@ describe('Shell', () => {
       within(within(palette).getByRole('group', { name }))
         .getAllByRole('option')
         .map((o) => o.textContent);
-    expect(group('Pages')).toEqual(['Go to HomeGthenH', 'Go to MembersGthenM', 'Go to SettingsGthenS']);
+    expect(group('Pages')).toEqual([
+      'Go to HomeGthenH',
+      'Go to PeopleGthenP',
+      'Go to OrganizationsGthenO',
+      'Go to MembersGthenM',
+      'Go to SettingsGthenS',
+    ]);
     await waitFor(() => {
       expect(group('Business line')).toEqual([
         'Show all business lines',
@@ -274,7 +293,7 @@ describe('nav', () => {
       within(nav)
         .getAllByRole('link')
         .map((l) => l.textContent),
-    ).toEqual(['Home', 'Members']);
+    ).toEqual(['Home', 'People', 'Organizations', 'Members']);
     const user = userEvent.setup();
     await user.keyboard('gs');
     expect(window.location.pathname).toBe('/');

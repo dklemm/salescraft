@@ -2622,6 +2622,8 @@ export interface components {
             businessLine?: string;
             /** Format: uuid */
             id: string;
+            /** @description On a timeline: a person's or an organisation's name, as it is now */
+            name?: string;
             type: string;
         };
         Event: {
@@ -3242,6 +3244,11 @@ export interface components {
             personId: string;
             /** @description true: it is the person's main organisation */
             primary: boolean;
+            /**
+             * Format: int64
+             * @description The person's version, for If-Match when linking or unlinking them from the organisation's page
+             */
+            version: number;
         };
         OrganisationsOutput: {
             /** @description Pass as cursor to read the next page; absent on the last page. */
@@ -3631,8 +3638,12 @@ export interface components {
             nextCursor?: string;
             /** @description First page only: the pinned notes, newest first; at most 100 */
             pinned: components["schemas"]["Note"][];
+            /** @description First page only: true when the record has more pinned notes than pinned holds */
+            pinnedMore: boolean;
             /** @description First page only: the open activities, by when due; at most 100 (GET /v1/activities with the deal, person or organisation lists them all) */
             planned: components["schemas"]["Activity"][];
+            /** @description First page only: true when the record has more open activities than planned holds */
+            plannedMore: boolean;
         };
         Today: {
             /** @description Your open deals with no open activity, the longest untouched first */

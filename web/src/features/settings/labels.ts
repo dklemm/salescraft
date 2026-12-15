@@ -56,11 +56,6 @@ export function useSettingsLabels() {
     template: (template: Template) => t(`settings.templates.${template}`),
     entity: (entity: EntityType) => t(`settings.entities.${entity}`),
     fieldType: (type: FieldType) => t(`settings.fieldTypes.${type}`),
-    /** A built-in activity type's name (they are code, not rows: R-3.7.1), or the key of another. */
-    builtInType: (key: string) =>
-      ['call', 'meeting', 'email', 'task', 'deadline'].includes(key)
-        ? t(`settings.builtInTypes.${key}`)
-        : key,
   };
 }
 

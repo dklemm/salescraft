@@ -104,6 +104,186 @@
       "noMatch": "Nessun risultato.",
       "clear": "Rimuovi"
     },
-    "boolean": "{value, select, true {Sì} other {No}}"
+    "boolean": "{value, select, true {Sì} other {No}}",
+    "actions": "Azioni per {name}",
+    "archived": "Archiviato"
+  },
+  "timeline": {
+    "planned": "In programma",
+    "nothingPlanned": "Niente in programma. Aggiungi un’attività qui sopra.",
+    "plannedCapped": "Sono mostrate solo le {count} attività in programma con la scadenza più vicina.",
+    "pinnedCapped": "Sono mostrate solo le {count} note in evidenza più recenti.",
+    "pinned": "In evidenza",
+    "history": "Cronologia",
+    "emptyTitle": "Ancora nessuna cronologia",
+    "emptyText": "Qui compaiono note, attività completate e modifiche.",
+    "older": "Mostra precedenti",
+    "composer": {
+      "label": "Aggiungi alla cronologia",
+      "note": "Nota",
+      "activity": "Attività",
+      "noteLabel": "Nota",
+      "markdownHint": "Supporta Markdown: **grassetto**, _corsivo_, elenchi e link.",
+      "addNote": "Aggiungi nota",
+      "noteAdded": "Nota aggiunta",
+      "alreadyDone": "Già fatta (registrala soltanto)",
+      "addActivity": "Pianifica attività",
+      "logActivity": "Registra attività",
+      "activityAdded": "Attività pianificata",
+      "activityLogged": "Attività registrata"
+    },
+    "activity": {
+      "type": "Tipo",
+      "subject": "Oggetto",
+      "date": "Scadenza",
+      "time": "Ora",
+      "timeHint": "Facoltativa, per esempio 14:30.",
+      "timePlaceholder": "hh:mm",
+      "timeInvalid": "Inserisci l’ora in ore e minuti, per esempio 14:30.",
+      "assignee": "Assegnata a",
+      "body": "Descrizione",
+      "markDone": "Segna «{subject}» come fatta",
+      "markOpen": "Segna «{subject}» come da fare",
+      "doneBy": "{type} completata da {actor}"
+    },
+    "complete": {
+      "title": "Pianifichi la prossima?",
+      "description": "«{subject}» verrà segnata come fatta. Pianifica il passo successivo o completala e basta.",
+      "only": "Completa e basta",
+      "andNext": "Completa e pianifica",
+      "done": "Attività completata",
+      "doneAndNext": "Attività completata e prossima pianificata"
+    },
+    "due": {
+      "overdue": "In ritardo",
+      "today": "Oggi"
+    },
+    "types": {
+      "call": "Chiamata",
+      "meeting": "Riunione",
+      "email": "E-mail",
+      "task": "Attività da fare",
+      "deadline": "Scadenza"
+    },
+    "actor": {
+      "agent": "Un agente",
+      "system": "Il CRM",
+      "someone": "Un ex membro",
+      "agentBadge": "Agente",
+      "systemBadge": "Sistema"
+    },
+    "note": {
+      "by": "Nota di {actor}",
+      "edited": "modificata",
+      "pinnedBadge": "In evidenza",
+      "actions": "Azioni sulla nota",
+      "pin": "Metti in evidenza",
+      "unpin": "Togli dall’evidenza",
+      "edit": "Modifica",
+      "editTitle": "Modifica nota",
+      "delete": "Elimina nota",
+      "deleteTitle": "Eliminare questa nota?",
+      "deleteText": "Sparisce dalla cronologia.",
+      "deleted": "Nota eliminata"
+    },
+    "events": {
+      "created": "{actor} ha aggiunto {what, select, thisPerson {questa persona} thisOrganisation {questa organizzazione} thisDeal {questa trattativa} person {una persona} organisation {un’organizzazione} other {una trattativa}}",
+      "edited": "{actor} ha modificato {what, select, thisPerson {questa persona} thisOrganisation {questa organizzazione} thisDeal {questa trattativa} person {una persona} organisation {un’organizzazione} other {una trattativa}}",
+      "deleted": "{actor} ha eliminato {what, select, thisPerson {questa persona} thisOrganisation {questa organizzazione} thisDeal {questa trattativa} person {una persona} organisation {un’organizzazione} other {una trattativa}}",
+      "restored": "{actor} ha ripristinato {what, select, thisPerson {questa persona} thisOrganisation {questa organizzazione} thisDeal {questa trattativa} person {una persona} organisation {un’organizzazione} other {una trattativa}}",
+      "merged": "{actor} ha unito due {kind, select, person {persone} other {organizzazioni}} in una",
+      "linked": "{actor} ha collegato una persona a un’organizzazione",
+      "unlinked": "{actor} ha rimosso il collegamento di una persona a un’organizzazione",
+      "relationshipAdded": "{actor} ha aggiunto la relazione con {line}",
+      "relationshipChanged": "{actor} ha modificato la relazione con {line}",
+      "relationshipRemoved": "{actor} ha rimosso la relazione con {line}",
+      "dealMoved": "{actor} ha spostato {what, select, thisDeal {questa trattativa} other {una trattativa}} in un’altra fase",
+      "dealWon": "{actor} ha segnato {what, select, thisDeal {questa trattativa} other {una trattativa}} come vinta",
+      "dealLost": "{actor} ha segnato {what, select, thisDeal {questa trattativa} other {una trattativa}} come persa",
+      "dealReopened": "{actor} ha riaperto {what, select, thisDeal {questa trattativa} other {una trattativa}}",
+      "dealPersonAdded": "{actor} ha aggiunto una persona a una trattativa",
+      "dealPersonRemoved": "{actor} ha rimosso una persona da una trattativa",
+      "other": "{actor} ha fatto una modifica ({command})"
+    },
+    "change": {
+      "label": "Modifiche",
+      "none": "nessuno",
+      "personRole": "Ruolo di {name}",
+      "entry": "{field}: {from} → {to}"
+    },
+    "fields": {
+      "name": "Nome",
+      "title": "Ruolo",
+      "emails": "E-mail",
+      "phones": "Telefoni",
+      "country": "Paese",
+      "ownerId": "Responsabile",
+      "domains": "Domini",
+      "street": "Via",
+      "postalCode": "CAP",
+      "city": "Città",
+      "region": "Provincia o regione",
+      "size": "Dimensioni",
+      "industry": "Settore",
+      "status": "Stato",
+      "contactBasis": "Base di contatto",
+      "tags": "Tag",
+      "stageId": "Fase",
+      "expectedCloseDate": "Chiusura prevista",
+      "assigneeId": "Assegnata a",
+      "deletedAt": "Eliminato il",
+      "organisations": "Organizzazioni",
+      "organisationId": "Organizzazione",
+      "currency": "Valuta",
+      "valueMinor": "Valore",
+      "pipelineId": "Pipeline di vendita",
+      "lostReasonId": "Motivo di perdita",
+      "lostComment": "Commento sulla perdita",
+      "rank": "Posizione nella bacheca",
+      "motion": {
+        "feeType": "Tipo di compenso",
+        "fixedFeeMinor": "Compenso fisso",
+        "rateMinor": "Tariffa",
+        "rateUnit": "Tariffa per",
+        "estimatedUnits": "Giorni o ore stimati",
+        "monthlyFeeMinor": "Canone mensile",
+        "retainerMonths": "Durata del canone (mesi)",
+        "expectedStart": "Inizio previsto",
+        "productId": "Prodotto",
+        "plan": "Piano",
+        "seats": "Licenze",
+        "mrrMinor": "Ricavi mensili ricorrenti (MRR)",
+        "termMonths": "Durata del contratto (mesi)",
+        "trialStart": "Inizio della prova",
+        "trialEnd": "Fine della prova",
+        "amountMinor": "Importo"
+      }
+    },
+    "errors": {
+      "gone": "Non esiste più oppure non hai accesso. Ricarica la pagina.",
+      "typeArchived": "Questo tipo di attività non è più in uso. Scegline un altro.",
+      "recordDeleted": "Questa scheda è eliminata. Ripristinala prima.",
+      "lineArchived": "Questa linea di business è archiviata. Ripristinala prima nelle impostazioni.",
+      "assignee": "La persona assegnata deve essere un membro con accesso a questa linea di business."
+    },
+    "values": {
+      "role": {
+        "decision_maker": "Decisore",
+        "champion": "Promotore",
+        "influencer": "Influenzatore",
+        "user": "Utente",
+        "blocker": "Oppositore",
+        "other": "Altro"
+      },
+      "feeType": {
+        "fixed": "Compenso fisso",
+        "time_and_materials": "A consuntivo",
+        "retainer": "Canone mensile"
+      },
+      "rateUnit": {
+        "day": "Giorno",
+        "hour": "Ora"
+      }
+    }
   }
 }

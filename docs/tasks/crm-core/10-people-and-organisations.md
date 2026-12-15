@@ -1,13 +1,19 @@
 ---
 title: People and organisations
 proposal: docs/proposals/crm-core.md
-status: ready                # draft | ready | building | built | blocked | dropped
-owns: [web/src/features/contacts/, web/src/features/timeline/, web/src/features/records/, web/src/i18n/locales/, web/package.json, web/package-lock.json, docs/SPEC.md] # the paths this task changes; nobody else edits them meanwhile
+status: built                # draft | ready | building | built | blocked | dropped
+owns: [web/src/features/contacts/, web/src/features/timeline/, web/src/features/records/, web/src/i18n/locales/, web/package.json, web/package-lock.json, docs/SPEC.md, web/src/features/shell/, web/src/app/, web/src/i18n/] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [crm-core/09]    # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 spec: []                     # the docs/SPEC.md section(s)
 acceptance: [web/src/features/contacts/People.test.tsx, web/src/features/contacts/PersonDetail.test.tsx, web/src/features/contacts/Merge.test.tsx, web/src/features/timeline/Timeline.test.tsx, web/src/features/timeline/Composer.test.tsx] # the tests or spec rules that show it works
 tracker:                     # the issue in the team's tracker, if any (e.g. LIN-412)
+started: '2026-12-15T06:48:10.588Z'
+base: 1e1c6be46aba1128fb254914a003ac2b2f47ec77
+built: '2026-12-15T07:32:06.177Z'
+built-tree: fc75d901ac9af5653f2d15efe1e008096ea611b2
+units: [dependencies, web, web-crm, web-i18n]
+blocked-by:
 ---
 
 ## Brief

@@ -66,9 +66,11 @@ type TimelineItem struct {
 // Timeline is a record's timeline (docs/SPEC.md R-3.7.9): on its first page its planned (open)
 // activities, by when due, and its pinned notes; then a page of its history, newest first.
 type Timeline struct {
-	Planned []Activity     `json:"planned" nullable:"false" doc:"First page only: the open activities, by when due; at most 100 (GET /v1/activities with the deal, person or organisation lists them all)"`
-	Pinned  []Note         `json:"pinned" nullable:"false" doc:"First page only: the pinned notes, newest first; at most 100"`
-	Items   []TimelineItem `json:"items" nullable:"false" doc:"Notes, done activities and events, newest first"`
+	Planned     []Activity     `json:"planned" nullable:"false" doc:"First page only: the open activities, by when due; at most 100 (GET /v1/activities with the deal, person or organisation lists them all)"`
+	PlannedMore bool           `json:"plannedMore" doc:"First page only: true when the record has more open activities than planned holds"`
+	Pinned      []Note         `json:"pinned" nullable:"false" doc:"First page only: the pinned notes, newest first; at most 100"`
+	PinnedMore  bool           `json:"pinnedMore" doc:"First page only: true when the record has more pinned notes than pinned holds"`
+	Items       []TimelineItem `json:"items" nullable:"false" doc:"Notes, done activities and events, newest first"`
 }
 
 // TimelineCursor is where a timeline continues: after this moment and id.
@@ -172,16 +174,18 @@ func firstPage(ctx context.Context, q *db.Queries, actor *command.Actor, m *mome
 	if err != nil {
 		return err
 	}
+	out.PlannedMore = len(planned) > maxPlanned
 	for i := range planned[:min(len(planned), maxPlanned)] {
 		out.Planned = append(out.Planned, activityFrom(&planned[i], m.now, m.loc))
 	}
 	pinned, err := q.PinnedNotes(ctx, db.PinnedNotesParams{
-		WorkspaceID: actor.Workspace, EntityType: string(entity), EntityID: id, AllLines: actor.HasAllLines(), Lines: actor.LineList(), RowLimit: maxPlanned,
+		WorkspaceID: actor.Workspace, EntityType: string(entity), EntityID: id, AllLines: actor.HasAllLines(), Lines: actor.LineList(), RowLimit: store.RowLimit(maxPlanned),
 	})
 	if err != nil {
 		return fmt.Errorf("read the pinned notes: %w", err)
 	}
-	for i := range pinned {
+	out.PinnedMore = len(pinned) > maxPlanned
+	for i := range pinned[:min(len(pinned), maxPlanned)] {
 		out.Pinned = append(out.Pinned, noteFrom(&pinned[i]))
 	}
 	return nil
@@ -241,7 +245,10 @@ func items(ctx context.Context, q *db.Queries, actor *command.Actor, m *moment, 
 		it.At = r.At
 		out = append(out, it)
 	}
-	return out, named(ctx, q, out)
+	if err := named(ctx, q, out); err != nil {
+		return nil, err
+	}
+	return out, recordsNamed(ctx, q, actor, out)
 }
 
 // eventFrom is an event as the audit trail shows it: the changes an update answered, and its entities.
@@ -289,6 +296,52 @@ func named(ctx context.Context, q *db.Queries, items []TimelineItem) error {
 	for i := range items {
 		if a := &items[i].Actor; a.Kind == command.ActorUser && a.ID != nil {
 			a.Name = names[*a.ID]
+		}
+	}
+	return nil
+}
+
+// recordsNamed gives each person and organisation the items' events named its name, read in one
+// statement for the page, so a reader sees the names without reading each record (R-3.7.9).
+func recordsNamed(ctx context.Context, q *db.Queries, actor *command.Actor, items []TimelineItem) error {
+	var people, orgs []uuid.UUID
+	for _, it := range items {
+		if it.Event == nil {
+			continue
+		}
+		for _, e := range it.Event.Entities {
+			switch e.Type {
+			case string(EntityPerson):
+				people = append(people, e.ID)
+			case string(EntityOrganisation):
+				orgs = append(orgs, e.ID)
+			}
+		}
+	}
+	if len(people) == 0 && len(orgs) == 0 {
+		return nil
+	}
+	rows, err := q.RecordNames(ctx, db.RecordNamesParams{
+		WorkspaceID: actor.Workspace, People: command.NonNil(people), Organisations: command.NonNil(orgs),
+	})
+	if err != nil {
+		return fmt.Errorf("read the names of the records the events named: %w", err)
+	}
+	type key struct {
+		typ string
+		id  uuid.UUID
+	}
+	names := make(map[key]string, len(rows))
+	for _, r := range rows {
+		names[key{r.Type, r.ID}] = r.Name
+	}
+	for _, it := range items {
+		if it.Event == nil {
+			continue
+		}
+		for j := range it.Event.Entities {
+			e := &it.Event.Entities[j]
+			e.Name = names[key{e.Type, e.ID}]
 		}
 	}
 	return nil

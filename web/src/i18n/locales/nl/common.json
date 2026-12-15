@@ -104,6 +104,186 @@
       "noMatch": "Geen resultaten.",
       "clear": "Wissen"
     },
-    "boolean": "{value, select, true {Ja} other {Nee}}"
+    "boolean": "{value, select, true {Ja} other {Nee}}",
+    "actions": "Acties voor {name}",
+    "archived": "Gearchiveerd"
+  },
+  "timeline": {
+    "planned": "Gepland",
+    "nothingPlanned": "Niets gepland. Voeg hierboven een activiteit toe.",
+    "plannedCapped": "Alleen de {count} geplande activiteiten met de eerstvolgende deadline worden getoond.",
+    "pinnedCapped": "Alleen de {count} nieuwste vastgezette notities worden getoond.",
+    "pinned": "Vastgezet",
+    "history": "Geschiedenis",
+    "emptyTitle": "Nog geen geschiedenis",
+    "emptyText": "Hier verschijnen notities, afgeronde activiteiten en wijzigingen.",
+    "older": "Oudere tonen",
+    "composer": {
+      "label": "Aan de geschiedenis toevoegen",
+      "note": "Notitie",
+      "activity": "Activiteit",
+      "noteLabel": "Notitie",
+      "markdownHint": "Markdown werkt: **vet**, _cursief_, lijsten en links.",
+      "addNote": "Notitie toevoegen",
+      "noteAdded": "Notitie toegevoegd",
+      "alreadyDone": "Al gedaan (alleen vastleggen)",
+      "addActivity": "Activiteit plannen",
+      "logActivity": "Activiteit vastleggen",
+      "activityAdded": "Activiteit gepland",
+      "activityLogged": "Activiteit vastgelegd"
+    },
+    "activity": {
+      "type": "Soort",
+      "subject": "Onderwerp",
+      "date": "Vervaldatum",
+      "time": "Tijd",
+      "timeHint": "Optioneel, bijvoorbeeld 14:30.",
+      "timePlaceholder": "uu:mm",
+      "timeInvalid": "Vul de tijd in als uren en minuten, bijvoorbeeld 14:30.",
+      "assignee": "Toegewezen aan",
+      "body": "Beschrijving",
+      "markDone": "„{subject}” als gedaan markeren",
+      "markOpen": "„{subject}” als niet gedaan markeren",
+      "doneBy": "{type} afgerond door {actor}"
+    },
+    "complete": {
+      "title": "Meteen de volgende plannen?",
+      "description": "„{subject}” wordt als gedaan gemarkeerd. Plan de volgende stap, of rond gewoon af.",
+      "only": "Alleen afronden",
+      "andNext": "Afronden en plannen",
+      "done": "Activiteit afgerond",
+      "doneAndNext": "Activiteit afgerond en volgende gepland"
+    },
+    "due": {
+      "overdue": "Te laat",
+      "today": "Vandaag"
+    },
+    "types": {
+      "call": "Gesprek",
+      "meeting": "Afspraak",
+      "email": "E-mail",
+      "task": "Taak",
+      "deadline": "Uiterste datum"
+    },
+    "actor": {
+      "agent": "Een AI-agent",
+      "system": "Het CRM",
+      "someone": "Een voormalig lid",
+      "agentBadge": "AI-agent",
+      "systemBadge": "Systeem"
+    },
+    "note": {
+      "by": "Notitie van {actor}",
+      "edited": "bewerkt",
+      "pinnedBadge": "Vastgezet",
+      "actions": "Acties voor notitie",
+      "pin": "Vastzetten",
+      "unpin": "Losmaken",
+      "edit": "Bewerken",
+      "editTitle": "Notitie bewerken",
+      "delete": "Notitie verwijderen",
+      "deleteTitle": "Deze notitie verwijderen?",
+      "deleteText": "Ze verdwijnt uit de geschiedenis.",
+      "deleted": "Notitie verwijderd"
+    },
+    "events": {
+      "created": "{actor} heeft {what, select, thisPerson {deze persoon} thisOrganisation {deze organisatie} thisDeal {deze verkoopkans} person {een persoon} organisation {een organisatie} other {een verkoopkans}} toegevoegd",
+      "edited": "{actor} heeft {what, select, thisPerson {deze persoon} thisOrganisation {deze organisatie} thisDeal {deze verkoopkans} person {een persoon} organisation {een organisatie} other {een verkoopkans}} bewerkt",
+      "deleted": "{actor} heeft {what, select, thisPerson {deze persoon} thisOrganisation {deze organisatie} thisDeal {deze verkoopkans} person {een persoon} organisation {een organisatie} other {een verkoopkans}} verwijderd",
+      "restored": "{actor} heeft {what, select, thisPerson {deze persoon} thisOrganisation {deze organisatie} thisDeal {deze verkoopkans} person {een persoon} organisation {een organisatie} other {een verkoopkans}} teruggezet",
+      "merged": "{actor} heeft twee {kind, select, person {personen} other {organisaties}} samengevoegd",
+      "linked": "{actor} heeft een persoon aan een organisatie gekoppeld",
+      "unlinked": "{actor} heeft de koppeling van een persoon met een organisatie verwijderd",
+      "relationshipAdded": "{actor} heeft de relatie met {line} toegevoegd",
+      "relationshipChanged": "{actor} heeft de relatie met {line} gewijzigd",
+      "relationshipRemoved": "{actor} heeft de relatie met {line} verwijderd",
+      "dealMoved": "{actor} heeft {what, select, thisDeal {deze verkoopkans} other {een verkoopkans}} naar een andere fase verplaatst",
+      "dealWon": "{actor} heeft {what, select, thisDeal {deze verkoopkans} other {een verkoopkans}} als gewonnen gemarkeerd",
+      "dealLost": "{actor} heeft {what, select, thisDeal {deze verkoopkans} other {een verkoopkans}} als verloren gemarkeerd",
+      "dealReopened": "{actor} heeft {what, select, thisDeal {deze verkoopkans} other {een verkoopkans}} heropend",
+      "dealPersonAdded": "{actor} heeft een persoon aan een verkoopkans toegevoegd",
+      "dealPersonRemoved": "{actor} heeft een persoon uit een verkoopkans verwijderd",
+      "other": "{actor} heeft iets gewijzigd ({command})"
+    },
+    "change": {
+      "label": "Wijzigingen",
+      "none": "niets",
+      "personRole": "Rol van {name}",
+      "entry": "{field}: {from} → {to}"
+    },
+    "fields": {
+      "name": "Naam",
+      "title": "Functie",
+      "emails": "E-mailadressen",
+      "phones": "Telefoonnummers",
+      "country": "Land",
+      "ownerId": "Eigenaar",
+      "domains": "Domeinen",
+      "street": "Straat",
+      "postalCode": "Postcode",
+      "city": "Plaats",
+      "region": "Provincie of regio",
+      "size": "Grootte",
+      "industry": "Branche",
+      "status": "Relatiestatus",
+      "contactBasis": "Contactgrondslag",
+      "tags": "Labels",
+      "stageId": "Fase",
+      "expectedCloseDate": "Verwachte afsluiting",
+      "assigneeId": "Toegewezen aan",
+      "deletedAt": "Verwijderd op",
+      "organisations": "Organisaties",
+      "organisationId": "Organisatie",
+      "currency": "Valuta",
+      "valueMinor": "Waarde",
+      "pipelineId": "Verkooptrechter",
+      "lostReasonId": "Reden van verlies",
+      "lostComment": "Toelichting bij het verlies",
+      "rank": "Positie op het bord",
+      "motion": {
+        "feeType": "Soort vergoeding",
+        "fixedFeeMinor": "Vaste prijs",
+        "rateMinor": "Tarief",
+        "rateUnit": "Tarief per",
+        "estimatedUnits": "Geschatte dagen of uren",
+        "monthlyFeeMinor": "Maandelijkse vergoeding",
+        "retainerMonths": "Looptijd van de maandvergoeding (maanden)",
+        "expectedStart": "Verwachte start",
+        "productId": "Product",
+        "plan": "Abonnement",
+        "seats": "Licenties",
+        "mrrMinor": "Maandelijks terugkerende omzet (MRR)",
+        "termMonths": "Looptijd (maanden)",
+        "trialStart": "Begin proefperiode",
+        "trialEnd": "Einde proefperiode",
+        "amountMinor": "Bedrag"
+      }
+    },
+    "errors": {
+      "gone": "Dit bestaat niet meer, of je hebt er geen toegang toe. Laad de pagina opnieuw.",
+      "typeArchived": "Dit soort activiteit wordt niet meer gebruikt. Kies een ander.",
+      "recordDeleted": "Dit record is verwijderd. Zet het eerst terug.",
+      "lineArchived": "Dit bedrijfsonderdeel is gearchiveerd. Zet het eerst terug in de instellingen.",
+      "assignee": "De toegewezen persoon moet een lid zijn dat in dit bedrijfsonderdeel mag werken."
+    },
+    "values": {
+      "role": {
+        "decision_maker": "Beslisser",
+        "champion": "Pleitbezorger",
+        "influencer": "Beïnvloeder",
+        "user": "Gebruiker",
+        "blocker": "Dwarsligger",
+        "other": "Overig"
+      },
+      "feeType": {
+        "fixed": "Vaste prijs",
+        "time_and_materials": "Op nacalculatie",
+        "retainer": "Vaste maandvergoeding"
+      },
+      "rateUnit": {
+        "day": "Dag",
+        "hour": "Uur"
+      }
+    }
   }
 }

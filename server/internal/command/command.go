@@ -24,11 +24,13 @@ import (
 // EntityRef names a record a command affected; the event lists them. BusinessLine is the line the
 // record belongs to, for a record of one line (a product, a pipeline, a deal; a business line names
 // itself): the layer records the event's lines with it, and a reader who may not see one of them never
-// sees the event (docs/SPEC.md §3.12).
+// sees the event (docs/SPEC.md §3.12). Name is never stored: a timeline fills it in as it reads the
+// event, for a person or an organisation (R-3.7.9).
 type EntityRef struct {
 	Type         string     `json:"type"`
 	ID           uuid.UUID  `json:"id"`
 	BusinessLine *uuid.UUID `json:"businessLine,omitempty"`
+	Name         string     `json:"name,omitempty" doc:"On a timeline: a person's or an organisation's name, as it is now"`
 }
 
 // InLine is a reference to a record of the business line.

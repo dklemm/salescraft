@@ -7,8 +7,10 @@ import { Badge, Button } from '../../ui/base';
 import { Table, type Column } from '../../ui/data';
 import { useToast } from '../../ui/overlay';
 import { ErrorMessage } from '../../ui/messages';
-import { useSettingsErrors, useSettingsLabels } from './labels';
-import { ArchiveConfirm, FormDialog, LabelAndKey, RenameDialog, RowMenu, Section, useDialog } from './parts';
+import { useSettingsErrors } from './labels';
+import { useTypeName } from '../records/activityTypes';
+import { FormDialog, RowMenu, useDialog } from '../records/dialogs';
+import { ArchiveConfirm, LabelAndKey, RenameDialog, Section } from './parts';
 
 type ActivityType = Schemas['ActivityType'];
 
@@ -20,15 +22,14 @@ const changes = [catalogueKeys.activityTypes] as const;
  */
 export function ActivityTypes() {
   const { t } = useTranslation('shell');
-  const labels = useSettingsLabels();
   const types = useActivityTypes();
   // Every type's key stays taken, archived ones' too (R-3.7.1): a new type's key avoids them all.
   const everyType = useAllActivityTypes();
   const create = useDialog<null>();
   const rename = useDialog<ActivityType>();
   const archive = useDialog<ActivityType>();
-  const name = (type: ActivityType) =>
-    type.builtIn ? labels.builtInType(type.key) : (type.label ?? type.key);
+  const typeName = useTypeName();
+  const name = (type: ActivityType) => (type.builtIn ? typeName(type.key) : (type.label ?? type.key));
   const columns: Column<ActivityType>[] = [
     {
       key: 'label',

@@ -104,6 +104,186 @@
       "noMatch": "Inga träffar.",
       "clear": "Rensa"
     },
-    "boolean": "{value, select, true {Ja} other {Nej}}"
+    "boolean": "{value, select, true {Ja} other {Nej}}",
+    "actions": "Åtgärder för {name}",
+    "archived": "Arkiverad"
+  },
+  "timeline": {
+    "planned": "Planerat",
+    "nothingPlanned": "Inget planerat. Lägg till en aktivitet ovan.",
+    "plannedCapped": "Bara de {count} planerade aktiviteterna som förfaller först visas här.",
+    "pinnedCapped": "Bara de {count} senaste fästa anteckningarna visas här.",
+    "pinned": "Fäst",
+    "history": "Historik",
+    "emptyTitle": "Ingen historik ännu",
+    "emptyText": "Här syns anteckningar, utförda aktiviteter och ändringar.",
+    "older": "Visa äldre",
+    "composer": {
+      "label": "Lägg till i historiken",
+      "note": "Anteckning",
+      "activity": "Aktivitet",
+      "noteLabel": "Anteckning",
+      "markdownHint": "Markdown fungerar: **fet**, _kursiv_, listor och länkar.",
+      "addNote": "Lägg till anteckning",
+      "noteAdded": "Anteckningen har lagts till",
+      "alreadyDone": "Redan gjort (logga bara)",
+      "addActivity": "Planera aktivitet",
+      "logActivity": "Logga aktivitet",
+      "activityAdded": "Aktiviteten har planerats",
+      "activityLogged": "Aktiviteten har loggats"
+    },
+    "activity": {
+      "type": "Typ",
+      "subject": "Ämne",
+      "date": "Förfallodag",
+      "time": "Tid",
+      "timeHint": "Valfritt, till exempel 14:30.",
+      "timePlaceholder": "tt:mm",
+      "timeInvalid": "Ange tiden i timmar och minuter, till exempel 14:30.",
+      "assignee": "Tilldelad",
+      "body": "Beskrivning",
+      "markDone": "Markera ”{subject}” som klar",
+      "markOpen": "Markera ”{subject}” som ej klar",
+      "doneBy": "{type} utfört av {actor}"
+    },
+    "complete": {
+      "title": "Planera nästa?",
+      "description": "”{subject}” markeras som klar. Planera nästa steg, eller avsluta bara.",
+      "only": "Bara avsluta",
+      "andNext": "Avsluta och planera",
+      "done": "Aktiviteten är klar",
+      "doneAndNext": "Aktiviteten är klar och nästa är planerad"
+    },
+    "due": {
+      "overdue": "Försenad",
+      "today": "I dag"
+    },
+    "types": {
+      "call": "Samtal",
+      "meeting": "Möte",
+      "email": "Mejl",
+      "task": "Uppgift",
+      "deadline": "Tidsfrist"
+    },
+    "actor": {
+      "agent": "En AI-agent",
+      "system": "CRM:et",
+      "someone": "En tidigare medlem",
+      "agentBadge": "AI-agent",
+      "systemBadge": "Systemet"
+    },
+    "note": {
+      "by": "Anteckning av {actor}",
+      "edited": "redigerad",
+      "pinnedBadge": "Fäst",
+      "actions": "Åtgärder för anteckningen",
+      "pin": "Fäst",
+      "unpin": "Lossa",
+      "edit": "Redigera",
+      "editTitle": "Redigera anteckning",
+      "delete": "Ta bort anteckning",
+      "deleteTitle": "Ta bort anteckningen?",
+      "deleteText": "Den försvinner ur historiken.",
+      "deleted": "Anteckningen har tagits bort"
+    },
+    "events": {
+      "created": "{actor} lade till {what, select, thisPerson {den här personen} thisOrganisation {den här organisationen} thisDeal {den här affären} person {en person} organisation {en organisation} other {en affär}}",
+      "edited": "{actor} redigerade {what, select, thisPerson {den här personen} thisOrganisation {den här organisationen} thisDeal {den här affären} person {en person} organisation {en organisation} other {en affär}}",
+      "deleted": "{actor} tog bort {what, select, thisPerson {den här personen} thisOrganisation {den här organisationen} thisDeal {den här affären} person {en person} organisation {en organisation} other {en affär}}",
+      "restored": "{actor} återställde {what, select, thisPerson {den här personen} thisOrganisation {den här organisationen} thisDeal {den här affären} person {en person} organisation {en organisation} other {en affär}}",
+      "merged": "{actor} slog ihop två {kind, select, person {personer} other {organisationer}}",
+      "linked": "{actor} kopplade en person till en organisation",
+      "unlinked": "{actor} tog bort en persons koppling till en organisation",
+      "relationshipAdded": "{actor} lade till relationen med {line}",
+      "relationshipChanged": "{actor} ändrade relationen med {line}",
+      "relationshipRemoved": "{actor} tog bort relationen med {line}",
+      "dealMoved": "{actor} flyttade {what, select, thisDeal {den här affären} other {en affär}} till ett annat steg",
+      "dealWon": "{actor} markerade {what, select, thisDeal {den här affären} other {en affär}} som vunnen",
+      "dealLost": "{actor} markerade {what, select, thisDeal {den här affären} other {en affär}} som förlorad",
+      "dealReopened": "{actor} öppnade {what, select, thisDeal {den här affären} other {en affär}} igen",
+      "dealPersonAdded": "{actor} lade till en person i en affär",
+      "dealPersonRemoved": "{actor} tog bort en person från en affär",
+      "other": "{actor} gjorde en ändring ({command})"
+    },
+    "change": {
+      "label": "Ändringar",
+      "none": "inget",
+      "personRole": "Roll för {name}",
+      "entry": "{field}: {from} → {to}"
+    },
+    "fields": {
+      "name": "Namn",
+      "title": "Befattning",
+      "emails": "Mejladresser",
+      "phones": "Telefonnummer",
+      "country": "Land",
+      "ownerId": "Ansvarig",
+      "domains": "Domäner",
+      "street": "Gatuadress",
+      "postalCode": "Postnummer",
+      "city": "Ort",
+      "region": "Län eller region",
+      "size": "Storlek",
+      "industry": "Bransch",
+      "status": "Relationsstatus",
+      "contactBasis": "Kontaktgrund",
+      "tags": "Taggar",
+      "stageId": "Steg",
+      "expectedCloseDate": "Förväntat avslut",
+      "assigneeId": "Tilldelad",
+      "deletedAt": "Raderad",
+      "organisations": "Organisationer",
+      "organisationId": "Organisation",
+      "currency": "Valuta",
+      "valueMinor": "Värde",
+      "pipelineId": "Säljprocess",
+      "lostReasonId": "Förlustorsak",
+      "lostComment": "Kommentar om förlusten",
+      "rank": "Plats på tavlan",
+      "motion": {
+        "feeType": "Arvodesform",
+        "fixedFeeMinor": "Fast pris",
+        "rateMinor": "Pris per enhet",
+        "rateUnit": "Pris per",
+        "estimatedUnits": "Beräknade dagar eller timmar",
+        "monthlyFeeMinor": "Månadsarvode",
+        "retainerMonths": "Avtalstid för månadsarvodet (månader)",
+        "expectedStart": "Beräknad start",
+        "productId": "Produkt",
+        "plan": "Abonnemangsnivå",
+        "seats": "Licenser",
+        "mrrMinor": "Månatliga återkommande intäkter (MRR)",
+        "termMonths": "Avtalstid (månader)",
+        "trialStart": "Provperiodens start",
+        "trialEnd": "Provperiodens slut",
+        "amountMinor": "Belopp"
+      }
+    },
+    "errors": {
+      "gone": "Det finns inte längre, eller så har du inte åtkomst. Ladda om sidan.",
+      "typeArchived": "Den här aktivitetstypen används inte längre. Välj en annan.",
+      "recordDeleted": "Posten är borttagen. Återställ den först.",
+      "lineArchived": "Affärsområdet är arkiverat. Återställ det först under Inställningar.",
+      "assignee": "Den tilldelade måste vara en medlem som får arbeta i affärsområdet."
+    },
+    "values": {
+      "role": {
+        "decision_maker": "Beslutsfattare",
+        "champion": "Förespråkare",
+        "influencer": "Påverkare",
+        "user": "Användare",
+        "blocker": "Bromskloss",
+        "other": "Annan"
+      },
+      "feeType": {
+        "fixed": "Fast pris",
+        "time_and_materials": "Löpande räkning",
+        "retainer": "Månadsarvode"
+      },
+      "rateUnit": {
+        "day": "Dag",
+        "hour": "Timme"
+      }
+    }
   }
 }

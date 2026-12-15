@@ -1496,6 +1496,9 @@ components:
         id:
           format: uuid
           type: string
+        name:
+          description: "On a timeline: a person's or an organisation's name, as it is now"
+          type: string
         type:
           type: string
       required:
@@ -2591,10 +2594,15 @@ components:
         primary:
           description: "true: it is the person's main organisation"
           type: boolean
+        version:
+          description: The person's version, for If-Match when linking or unlinking them from the organisation's page
+          format: int64
+          type: integer
       required:
         - personId
         - name
         - primary
+        - version
       type: object
     OrganisationsOutput:
       properties:
@@ -3402,14 +3410,22 @@ components:
           items:
             $ref: "#/components/schemas/Note"
           type: array
+        pinnedMore:
+          description: "First page only: true when the record has more pinned notes than pinned holds"
+          type: boolean
         planned:
           description: "First page only: the open activities, by when due; at most 100 (GET /v1/activities with the deal, person or organisation lists them all)"
           items:
             $ref: "#/components/schemas/Activity"
           type: array
+        plannedMore:
+          description: "First page only: true when the record has more open activities than planned holds"
+          type: boolean
       required:
         - planned
+        - plannedMore
         - pinned
+        - pinnedMore
         - items
       type: object
     Today:

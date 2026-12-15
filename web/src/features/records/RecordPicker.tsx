@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useRecordName, useRecordSearch } from '../../api/catalogue';
@@ -6,11 +6,9 @@ import { Button, FormField, Icon, Spinner, TextInput } from '../../ui/base';
 import { ErrorMessage } from '../../ui/messages';
 import { Popover } from '../../ui/overlay';
 import styles from './records.module.css';
+import { SEARCH_DEBOUNCE_MS, useDebounced } from './useDebounced';
 
 export type RecordKind = 'person' | 'organisation';
-
-/** How long typing pauses before the search runs (docs/proposals/crm-core.md §3.5: 150 ms). */
-export const SEARCH_DEBOUNCE_MS = 150;
 
 interface RecordPickerProps {
   kind: RecordKind;
@@ -97,15 +95,7 @@ export function RecordPicker({
 function Search({ kind, onPick }: { kind: RecordKind; onPick: (id: string) => void }) {
   const { t } = useTranslation('common');
   const [typed, setTyped] = useState('');
-  const [term, setTerm] = useState('');
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setTerm(typed);
-    }, SEARCH_DEBOUNCE_MS);
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [typed]);
+  const term = useDebounced(typed, SEARCH_DEBOUNCE_MS);
   const found = useRecordSearch(kind, term);
   return (
     <div className={styles['search']}>

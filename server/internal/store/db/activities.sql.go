@@ -1005,6 +1005,47 @@ func (q *Queries) PinnedNotes(ctx context.Context, arg PinnedNotesParams) ([]Not
 	return items, nil
 }
 
+const recordNames = `-- name: RecordNames :many
+SELECT 'person'::text AS type, id, name FROM people
+WHERE people.workspace_id = $1 AND people.id = ANY ($2::uuid[])
+UNION ALL
+SELECT 'organisation'::text AS type, id, name FROM organisations
+WHERE organisations.workspace_id = $1 AND organisations.id = ANY ($3::uuid[])
+`
+
+type RecordNamesParams struct {
+	WorkspaceID   uuid.UUID
+	People        []uuid.UUID
+	Organisations []uuid.UUID
+}
+
+type RecordNamesRow struct {
+	Type string
+	ID   uuid.UUID
+	Name string
+}
+
+// The names of the people and organisations a timeline's events named, deleted or not.
+func (q *Queries) RecordNames(ctx context.Context, arg RecordNamesParams) ([]RecordNamesRow, error) {
+	rows, err := q.db.Query(ctx, recordNames, arg.WorkspaceID, arg.People, arg.Organisations)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []RecordNamesRow
+	for rows.Next() {
+		var i RecordNamesRow
+		if err := rows.Scan(&i.Type, &i.ID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const setActivityDeleted = `-- name: SetActivityDeleted :one
 UPDATE activities SET deleted_at = CASE WHEN $1::boolean THEN now() END, version = version + 1
 WHERE workspace_id = $2 AND id = $3

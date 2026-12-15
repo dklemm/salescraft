@@ -239,7 +239,7 @@ ORDER BY organisation_id, position;
 
 -- name: ListOrganisationPeople :many
 -- The people (not deleted) who work for the organisation, by name, at most row_limit of them.
-SELECT po.person_id, p.name, po.job_title, po.is_primary
+SELECT po.person_id, p.name, po.job_title, po.is_primary, p.version
 FROM person_organisations po
 JOIN people p ON p.workspace_id = po.workspace_id AND p.id = po.person_id
 WHERE po.workspace_id = @workspace_id AND po.organisation_id = @organisation_id AND p.deleted_at IS NULL

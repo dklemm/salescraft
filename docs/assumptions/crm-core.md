@@ -750,4 +750,105 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] shown to everyone
   - [ ] Other:
 
+- [ ] **A116. Which business line does the people/organisations list filter by when the address names none?** — built (task crm-core/10 · web/src/features/contacts/ContactList.tsx filtersFrom; docs/SPEC.md R-5.1.10)
+  The spec has a line switcher but does not say whether lists follow it.
+  - [x] The line chosen in the switcher; ?line=all shows every line _(recommended, built)_
+  - [ ] Always all lines
+  - [ ] Other:
+
+- [ ] **A117. Where does the country list come from?** — built (task crm-core/10 · web/src/features/contacts/labels.ts countries; docs/SPEC.md R-5.1.10)
+  No server endpoint lists countries, and the server refuses unknown codes anyway.
+  - [x] Every region code the browser can name in the reader's language (Intl.DisplayNames), sorted in that language _(recommended, built)_
+  - [ ] A list served by the server
+  - [ ] Other:
+
+- [ ] **A118. How is a duplicate shown while creating a person or organisation?** — built (task crm-core/10 · web/src/features/contacts/NewContact.tsx; docs/SPEC.md R-5.1.10)
+  The proposal asks for a duplicate hint, and the server's person_deleted refusal does not carry a link.
+  - [x] Search the email or domain exactly (deleted records included) as it is typed and show the holder with a link; a deleted one links to its page to restore it _(recommended, built)_
+  - [ ] Show only the server's refusal after submitting
+  - [ ] Other:
+
+- [ ] **A119. Which currency do custom money fields of people and organisations use?** — built (task crm-core/10 · web/src/features/contacts/useDefaultCurrency.ts)
+  People and organisations belong to no single line.
+  - [x] The switcher line's default currency, else the first line's, else EUR _(recommended, built)_
+  - [ ] Always the workspace's first line
+  - [ ] Other:
+
+- [ ] **A120. What does a new relationship start as?** — built (task crm-core/10 · web/src/features/contacts/Relationships.tsx AddRelationship; docs/SPEC.md R-5.1.10)
+  The spec does not set UI defaults for adding a person to a line.
+  - [x] Prospect, cold contact basis, owned by the member adding it _(recommended, built)_
+  - [ ] No defaults: the member must choose each
+  - [ ] Other:
+
+- [ ] **A121. In what order are a record's deals shown?** — built (task crm-core/10 · web/src/features/contacts/ContactDeals.tsx; docs/SPEC.md R-5.1.10)
+  The deals panel's order is not specified.
+  - [x] Open deals first, then won and lost _(recommended, built)_
+  - [ ] As the server returns them
+  - [ ] Other:
+
+- [ ] **A122. What can be done on a deleted or merged record's page?** — built (task crm-core/10 · web/src/features/contacts/ContactPage.tsx; docs/SPEC.md R-5.1.10)
+  The server refuses most changes to deleted records; the UI hides them instead.
+  - [x] Nothing but Restore (deleted) or a link to the record it was merged into (merged); the timeline is read-only _(recommended, built)_
+  - [ ] Editing stays possible while deleted
+  - [ ] Other:
+
+- [ ] **A123. How is an activity's time of day entered?** — built (task crm-core/10 · web/src/features/timeline/activityDraft.ts, ActivityForm.tsx; docs/SPEC.md R-5.1.11)
+  The API takes either dueDate or dueAt; the UI form is not specified.
+  - [x] Optional HH:MM text beside the day; with a time it is sent as dueAt (an instant in the reader's time zone), without one as dueDate _(recommended, built)_
+  - [ ] Always a full date-time picker
+  - [ ] Other:
+
+- [ ] **A124. What is the next activity prefilled with when one is completed?** — built (task crm-core/10 · web/src/features/timeline/CompleteDialog.tsx; docs/SPEC.md R-5.1.11)
+  R-3.7.4 asks for the next one to be offered, not what it starts with.
+  - [x] The completed activity's type and assignee; subject empty, due today _(recommended, built)_
+  - [ ] Nothing prefilled
+  - [ ] Other:
+
+- [ ] **A125. How are notes rendered?** — built (task crm-core/10 · web/src/features/timeline/Markdown.tsx; docs/SPEC.md R-5.1.11)
+  Notes can come from agents or emails and are untrusted; images could be tracking pixels.
+  - [x] Markdown without raw HTML (shown as text) and without images; links only to http, https and mailto addresses, opened in a new tab _(recommended, built)_
+  - [ ] Markdown with sanitised HTML and images
+  - [ ] Other:
+
+- [ ] **A126. How are agents and the system shown in the timeline?** — built (task crm-core/10 · web/src/features/timeline/labels.ts useActorName, Timeline.tsx Who; docs/SPEC.md R-5.1.11)
+  The timeline does not return agent names.
+  - [x] As 'An agent' / 'The CRM' with an Agent / System badge; a removed member as 'A former member' _(recommended, built)_
+  - [ ] By the agent's own name
+  - [ ] Other:
+
+- [ ] **A127. Can an activity be logged as already done from the composer?** — built (task crm-core/10 · web/src/features/timeline/Composer.tsx; docs/SPEC.md R-5.1.11)
+  activity.create accepts done; the proposal mentions logging.
+  - [x] Yes, an 'Already done (log it)' checkbox sends done: true _(recommended, built)_
+  - [ ] Only planned activities can be added
+  - [ ] Other:
+
+- [ ] **A128. Where do the new screens' texts live?** — built (task crm-core/10 · web/src/i18n/locales/*/shell.json, common.json; docs/decisions/2026-12-15-contacts-and-timeline-texts-live-in-the-shell-and-common-cat.md)
+  A technical choice forced by the task's paths; follows task crm-core/09.
+  - [x] The contacts block in shell.json and the timeline block in common.json _(recommended, built)_
+  - [ ] New contacts/timeline namespaces (needs web/src/i18n/index.ts, outside this task's paths)
+  - [ ] Other:
+
+- [ ] **A129. The deals panel shows only the 50 newest deals, so older open deals can be missing with no sign the list is cut** — built (web/src/features/contacts/ContactDeals.tsx:431)
+  Review (behaviour): How the deals panel on a person's or organisation's page handles more deals than one page holds. A121 settles only the order (open first), not how many are loaded.
+  - [x] Load every open deal (all pages), then the closed ones newest first, 50 at a time with "Show more" _(recommended, built)_
+  - [ ] Page all deals together, newest first, with "Show more" (open deals can then sit behind "Show more")
+  - [ ] Load every deal at once
+  - [ ] Other:
+  <!-- review: {"file": "web/src/features/contacts/ContactDeals.tsx", "lens": "behaviour", "title": "The deals panel shows only the 50 newest deals, so older open deals can be missing with no sign the list is cut", "unit": "web-crm"} -->
+
+- [ ] **A130. On an organisation's page, linking and unlinking people send no If-Match, but R-5.1.10 says every change sends the version read** — built (web/src/features/contacts/Links.tsx:279)
+  Review (behaviour): R-5.1.10 says 'Each change sends the version read (If-Match)', and R-3.3.7 says link and unlink take If-Match with the person's version. On an organisation's page, Links gets version undefined (OrganisationDetail.tsx:479-485), because OrganisationPerson (schema.ts:3238) carries no person version. So person.link_organisation and person.unlink_organisation are sent without If-Match, and PersonDetail.test.tsx:506 and :515 pin that. Two people editing the same person's main organisation from the two pages can overwrite each other without a conflict. Since If-Match is optional on the server, this is a lost-update window that the person page closes and the organisation page leaves open. The spec does not mention this exception.
+  - [x] Add the person's version to OrganisationPerson and send it as If-Match from the organisation's page, so the spec's rule holds on both pages. _(recommended, built)_
+  - [ ] Keep it as it is: no If-Match from the organisation's page, and write the exception into R-5.1.10 (current behaviour)
+  - [ ] Other:
+  <!-- review: {"file": "web/src/features/contacts/Links.tsx", "lens": "behaviour", "title": "On an organisation's page, linking and unlinking people send no If-Match, but R-5.1.10 says every change sends the version read", "unit": "web-crm"} -->
+
+- [ ] **A131. The timeline shows at most 100 planned activities and 100 pinned notes, with no sign that the list is cut** — built (web/src/features/timeline/Timeline.tsx:60)
+  Review (behaviour): The TimelineOutput contract caps planned and pinned at 100 each ('GET /v1/activities with the deal, person or organisation lists them all'), but R-3.7.9 and R-5.1.11 don't mention a limit. Timeline renders first.planned and first.pinned as they come, with no 'more' link and no count. Example: an organisation with 130 open activities shows 100. The 30 due last are missing from the record's page, and nothing tells the reader. This is the same kind of gap as the deals panel finding that was resolved as an assumption.
+  - [x] When a list holds 100, say so and link to the activities list filtered by the record (GET /v1/activities already lists them all). Record the 100 cap in R-3.7.9. _(recommended, built)_
+  - [ ] Show what the server returns, with no indication (current behaviour)
+  - [ ] Page the planned activities as the history is paged
+  - [ ] Other:
+  <!-- review: {"file": "web/src/features/timeline/Timeline.tsx", "lens": "behaviour", "title": "The timeline shows at most 100 planned activities and 100 pinned notes, with no sign that the list is cut", "unit": "web-crm"} -->
+
 ## Settled

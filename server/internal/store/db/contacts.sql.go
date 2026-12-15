@@ -757,7 +757,7 @@ func (q *Queries) ListOrganisationDomains(ctx context.Context, arg ListOrganisat
 }
 
 const listOrganisationPeople = `-- name: ListOrganisationPeople :many
-SELECT po.person_id, p.name, po.job_title, po.is_primary
+SELECT po.person_id, p.name, po.job_title, po.is_primary, p.version
 FROM person_organisations po
 JOIN people p ON p.workspace_id = po.workspace_id AND p.id = po.person_id
 WHERE po.workspace_id = $1 AND po.organisation_id = $2 AND p.deleted_at IS NULL
@@ -776,6 +776,7 @@ type ListOrganisationPeopleRow struct {
 	Name      string
 	JobTitle  string
 	IsPrimary bool
+	Version   int64
 }
 
 // The people (not deleted) who work for the organisation, by name, at most row_limit of them.
@@ -793,6 +794,7 @@ func (q *Queries) ListOrganisationPeople(ctx context.Context, arg ListOrganisati
 			&i.Name,
 			&i.JobTitle,
 			&i.IsPrimary,
+			&i.Version,
 		); err != nil {
 			return nil, err
 		}

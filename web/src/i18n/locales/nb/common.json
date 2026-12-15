@@ -104,6 +104,186 @@
       "noMatch": "Ingen treff.",
       "clear": "Fjern"
     },
-    "boolean": "{value, select, true {Ja} other {Nei}}"
+    "boolean": "{value, select, true {Ja} other {Nei}}",
+    "actions": "Handlinger for {name}",
+    "archived": "Arkivert"
+  },
+  "timeline": {
+    "planned": "Planlagt",
+    "nothingPlanned": "Ingenting planlagt. Legg til en aktivitet over.",
+    "plannedCapped": "Bare de {count} planlagte aktivitetene med nærmest frist vises her.",
+    "pinnedCapped": "Bare de {count} nyeste festede notatene vises her.",
+    "pinned": "Festet",
+    "history": "Historikk",
+    "emptyTitle": "Ingen historikk ennå",
+    "emptyText": "Her vises notater, utførte aktiviteter og endringer.",
+    "older": "Vis eldre",
+    "composer": {
+      "label": "Legg til i historikken",
+      "note": "Notat",
+      "activity": "Aktivitet",
+      "noteLabel": "Notat",
+      "markdownHint": "Støtter Markdown: **fet**, _kursiv_, lister og lenker.",
+      "addNote": "Legg til notat",
+      "noteAdded": "Notatet er lagt til",
+      "alreadyDone": "Allerede gjort (bare loggfør)",
+      "addActivity": "Planlegg aktivitet",
+      "logActivity": "Loggfør aktivitet",
+      "activityAdded": "Aktiviteten er planlagt",
+      "activityLogged": "Aktiviteten er loggført"
+    },
+    "activity": {
+      "type": "Aktivitetstype",
+      "subject": "Emne",
+      "date": "Forfallsdato",
+      "time": "Klokkeslett",
+      "timeHint": "Valgfritt, for eksempel 14:30.",
+      "timePlaceholder": "tt:mm",
+      "timeInvalid": "Oppgi klokkeslettet i timer og minutter, for eksempel 14:30.",
+      "assignee": "Tildelt",
+      "body": "Beskrivelse",
+      "markDone": "Merk «{subject}» som utført",
+      "markOpen": "Merk «{subject}» som ikke utført",
+      "doneBy": "{type} utført av {actor}"
+    },
+    "complete": {
+      "title": "Planlegge den neste?",
+      "description": "«{subject}» merkes som utført. Planlegg neste steg, eller bare fullfør.",
+      "only": "Bare fullfør",
+      "andNext": "Fullfør og planlegg",
+      "done": "Aktiviteten er fullført",
+      "doneAndNext": "Aktiviteten er fullført og den neste er planlagt"
+    },
+    "due": {
+      "overdue": "Forfalt",
+      "today": "I dag"
+    },
+    "types": {
+      "call": "Samtale",
+      "meeting": "Møte",
+      "email": "E-post",
+      "task": "Oppgave",
+      "deadline": "Frist"
+    },
+    "actor": {
+      "agent": "En KI-agent",
+      "system": "CRM-et",
+      "someone": "Et tidligere medlem",
+      "agentBadge": "KI-agent",
+      "systemBadge": "Systemet"
+    },
+    "note": {
+      "by": "Notat fra {actor}",
+      "edited": "redigert",
+      "pinnedBadge": "Festet",
+      "actions": "Handlinger for notatet",
+      "pin": "Fest",
+      "unpin": "Løsne",
+      "edit": "Rediger",
+      "editTitle": "Rediger notat",
+      "delete": "Slett notat",
+      "deleteTitle": "Slette notatet?",
+      "deleteText": "Det forsvinner fra historikken.",
+      "deleted": "Notatet er slettet"
+    },
+    "events": {
+      "created": "{actor} la inn {what, select, thisPerson {denne personen} thisOrganisation {denne organisasjonen} thisDeal {denne salgsmuligheten} person {en person} organisation {en organisasjon} other {en salgsmulighet}}",
+      "edited": "{actor} redigerte {what, select, thisPerson {denne personen} thisOrganisation {denne organisasjonen} thisDeal {denne salgsmuligheten} person {en person} organisation {en organisasjon} other {en salgsmulighet}}",
+      "deleted": "{actor} slettet {what, select, thisPerson {denne personen} thisOrganisation {denne organisasjonen} thisDeal {denne salgsmuligheten} person {en person} organisation {en organisasjon} other {en salgsmulighet}}",
+      "restored": "{actor} gjenopprettet {what, select, thisPerson {denne personen} thisOrganisation {denne organisasjonen} thisDeal {denne salgsmuligheten} person {en person} organisation {en organisasjon} other {en salgsmulighet}}",
+      "merged": "{actor} slo sammen to {kind, select, person {personer} other {organisasjoner}}",
+      "linked": "{actor} knyttet en person til en organisasjon",
+      "unlinked": "{actor} fjernet en persons tilknytning til en organisasjon",
+      "relationshipAdded": "{actor} la til relasjonen med {line}",
+      "relationshipChanged": "{actor} endret relasjonen med {line}",
+      "relationshipRemoved": "{actor} fjernet relasjonen med {line}",
+      "dealMoved": "{actor} flyttet {what, select, thisDeal {denne salgsmuligheten} other {en salgsmulighet}} til et annet trinn",
+      "dealWon": "{actor} merket {what, select, thisDeal {denne salgsmuligheten} other {en salgsmulighet}} som vunnet",
+      "dealLost": "{actor} merket {what, select, thisDeal {denne salgsmuligheten} other {en salgsmulighet}} som tapt",
+      "dealReopened": "{actor} åpnet {what, select, thisDeal {denne salgsmuligheten} other {en salgsmulighet}} igjen",
+      "dealPersonAdded": "{actor} la til en person i en salgsmulighet",
+      "dealPersonRemoved": "{actor} fjernet en person fra en salgsmulighet",
+      "other": "{actor} gjorde en endring ({command})"
+    },
+    "change": {
+      "label": "Endringer",
+      "none": "ingenting",
+      "personRole": "Rolle for {name}",
+      "entry": "{field}: {from} → {to}"
+    },
+    "fields": {
+      "name": "Navn",
+      "title": "Stilling",
+      "emails": "E-postadresser",
+      "phones": "Telefonnumre",
+      "country": "Land",
+      "ownerId": "Ansvarlig",
+      "domains": "Domener",
+      "street": "Gateadresse",
+      "postalCode": "Postnummer",
+      "city": "Sted",
+      "region": "Fylke eller region",
+      "size": "Størrelse",
+      "industry": "Bransje",
+      "status": "Relasjonsstatus",
+      "contactBasis": "Kontaktgrunnlag",
+      "tags": "Stikkord",
+      "stageId": "Trinn",
+      "expectedCloseDate": "Forventet avslutning",
+      "assigneeId": "Tildelt",
+      "deletedAt": "Slettet",
+      "organisations": "Organisasjoner",
+      "organisationId": "Organisasjon",
+      "currency": "Valuta",
+      "valueMinor": "Verdi",
+      "pipelineId": "Salgsprosess",
+      "lostReasonId": "Tapsårsak",
+      "lostComment": "Kommentar om tapet",
+      "rank": "Plassering på tavlen",
+      "motion": {
+        "feeType": "Honorarform",
+        "fixedFeeMinor": "Fastpris",
+        "rateMinor": "Pris per enhet",
+        "rateUnit": "Pris per",
+        "estimatedUnits": "Anslåtte dager eller timer",
+        "monthlyFeeMinor": "Månedlig honorar",
+        "retainerMonths": "Avtalens varighet (måneder)",
+        "expectedStart": "Forventet oppstart",
+        "productId": "Produkt",
+        "plan": "Abonnement",
+        "seats": "Lisenser",
+        "mrrMinor": "Månedlige gjentakende inntekter (MRR)",
+        "termMonths": "Bindingstid (måneder)",
+        "trialStart": "Prøveperiodens start",
+        "trialEnd": "Prøveperiodens slutt",
+        "amountMinor": "Beløp"
+      }
+    },
+    "errors": {
+      "gone": "Det finnes ikke lenger, eller du har ikke tilgang. Last inn siden på nytt.",
+      "typeArchived": "Denne aktivitetstypen brukes ikke lenger. Velg en annen.",
+      "recordDeleted": "Oppføringen er slettet. Gjenopprett den først.",
+      "lineArchived": "Forretningsområdet er arkivert. Gjenopprett det først under Innstillinger.",
+      "assignee": "Den som tildeles, må være et medlem som har lov til å jobbe i forretningsområdet."
+    },
+    "values": {
+      "role": {
+        "decision_maker": "Beslutningstaker",
+        "champion": "Pådriver",
+        "influencer": "Påvirker",
+        "user": "Bruker",
+        "blocker": "Bremsekloss",
+        "other": "Annet"
+      },
+      "feeType": {
+        "fixed": "Fastpris",
+        "time_and_materials": "Etter medgått tid",
+        "retainer": "Månedlig honorar"
+      },
+      "rateUnit": {
+        "day": "Dag",
+        "hour": "Time"
+      }
+    }
   }
 }

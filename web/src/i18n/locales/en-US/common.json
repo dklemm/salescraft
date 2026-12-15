@@ -104,6 +104,186 @@
       "noMatch": "No matches.",
       "clear": "Clear"
     },
-    "boolean": "{value, select, true {Yes} other {No}}"
+    "boolean": "{value, select, true {Yes} other {No}}",
+    "actions": "Actions for {name}",
+    "archived": "Archived"
+  },
+  "timeline": {
+    "planned": "Planned",
+    "nothingPlanned": "Nothing planned. Add an activity above.",
+    "plannedCapped": "Only the first {count} planned activities are shown, soonest due first.",
+    "pinnedCapped": "Only the {count} newest pinned notes are shown.",
+    "pinned": "Pinned",
+    "history": "History",
+    "emptyTitle": "No history yet",
+    "emptyText": "Notes, done activities and changes show up here.",
+    "older": "Show older",
+    "composer": {
+      "label": "Add to the timeline",
+      "note": "Note",
+      "activity": "Activity",
+      "noteLabel": "Note",
+      "markdownHint": "Markdown works: **bold**, _italic_, lists and links.",
+      "addNote": "Add note",
+      "noteAdded": "Note added",
+      "alreadyDone": "Already done (log it)",
+      "addActivity": "Add activity",
+      "logActivity": "Log activity",
+      "activityAdded": "Activity added",
+      "activityLogged": "Activity logged"
+    },
+    "activity": {
+      "type": "Type",
+      "subject": "Subject",
+      "date": "Due date",
+      "time": "Time",
+      "timeHint": "Optional, such as 14:30.",
+      "timePlaceholder": "HH:MM",
+      "timeInvalid": "Enter a time as hours and minutes, such as 14:30.",
+      "assignee": "Assigned to",
+      "body": "Description",
+      "markDone": "Mark “{subject}” as done",
+      "markOpen": "Mark “{subject}” as not done",
+      "doneBy": "{type} done by {actor}"
+    },
+    "complete": {
+      "title": "Schedule the next one?",
+      "description": "“{subject}” will be marked as done. Plan what comes next, or just complete it.",
+      "only": "Just complete",
+      "andNext": "Complete and schedule",
+      "done": "Activity completed",
+      "doneAndNext": "Activity completed and next one scheduled"
+    },
+    "due": {
+      "overdue": "Overdue",
+      "today": "Today"
+    },
+    "types": {
+      "call": "Call",
+      "meeting": "Meeting",
+      "email": "Email",
+      "task": "Task",
+      "deadline": "Deadline"
+    },
+    "actor": {
+      "agent": "An agent",
+      "system": "The CRM",
+      "someone": "A former member",
+      "agentBadge": "Agent",
+      "systemBadge": "System"
+    },
+    "note": {
+      "by": "Note by {actor}",
+      "edited": "edited",
+      "pinnedBadge": "Pinned",
+      "actions": "Note actions",
+      "pin": "Pin",
+      "unpin": "Unpin",
+      "edit": "Edit",
+      "editTitle": "Edit note",
+      "delete": "Delete note",
+      "deleteTitle": "Delete this note?",
+      "deleteText": "It leaves the timeline.",
+      "deleted": "Note deleted"
+    },
+    "events": {
+      "created": "{actor} added {what, select, thisPerson {this person} thisOrganisation {this organization} thisDeal {this deal} person {a person} organisation {an organization} other {a deal}}",
+      "edited": "{actor} edited {what, select, thisPerson {this person} thisOrganisation {this organization} thisDeal {this deal} person {a person} organisation {an organization} other {a deal}}",
+      "deleted": "{actor} deleted {what, select, thisPerson {this person} thisOrganisation {this organization} thisDeal {this deal} person {a person} organisation {an organization} other {a deal}}",
+      "restored": "{actor} restored {what, select, thisPerson {this person} thisOrganisation {this organization} thisDeal {this deal} person {a person} organisation {an organization} other {a deal}}",
+      "merged": "{actor} merged two {kind, select, person {people} other {organizations}} into one",
+      "linked": "{actor} linked a person to an organization",
+      "unlinked": "{actor} removed a person’s link to an organization",
+      "relationshipAdded": "{actor} added the relationship with {line}",
+      "relationshipChanged": "{actor} changed the relationship with {line}",
+      "relationshipRemoved": "{actor} removed the relationship with {line}",
+      "dealMoved": "{actor} moved {what, select, thisDeal {this deal} other {a deal}} to another stage",
+      "dealWon": "{actor} marked {what, select, thisDeal {this deal} other {a deal}} as won",
+      "dealLost": "{actor} marked {what, select, thisDeal {this deal} other {a deal}} as lost",
+      "dealReopened": "{actor} reopened {what, select, thisDeal {this deal} other {a deal}}",
+      "dealPersonAdded": "{actor} added a person to a deal",
+      "dealPersonRemoved": "{actor} removed a person from a deal",
+      "other": "{actor} made a change ({command})"
+    },
+    "change": {
+      "label": "Changes",
+      "none": "none",
+      "personRole": "Role of {name}",
+      "entry": "{field}: {from} → {to}"
+    },
+    "fields": {
+      "name": "Name",
+      "title": "Title",
+      "emails": "Emails",
+      "phones": "Phones",
+      "country": "Country",
+      "ownerId": "Owner",
+      "domains": "Domains",
+      "street": "Street",
+      "postalCode": "ZIP code",
+      "city": "City",
+      "region": "State or region",
+      "size": "Size",
+      "industry": "Industry",
+      "status": "Status",
+      "contactBasis": "Contact basis",
+      "tags": "Tags",
+      "stageId": "Stage",
+      "expectedCloseDate": "Expected close date",
+      "assigneeId": "Assigned to",
+      "deletedAt": "Deleted on",
+      "organisations": "Organizations",
+      "organisationId": "Organization",
+      "currency": "Currency",
+      "valueMinor": "Value",
+      "pipelineId": "Pipeline",
+      "lostReasonId": "Lost reason",
+      "lostComment": "Comment on the loss",
+      "rank": "Position on the board",
+      "motion": {
+        "feeType": "Fee type",
+        "fixedFeeMinor": "Fixed fee",
+        "rateMinor": "Rate",
+        "rateUnit": "Rate per",
+        "estimatedUnits": "Estimated days or hours",
+        "monthlyFeeMinor": "Monthly fee",
+        "retainerMonths": "Retainer length in months",
+        "expectedStart": "Expected start",
+        "productId": "Product",
+        "plan": "Plan",
+        "seats": "Seats",
+        "mrrMinor": "MRR",
+        "termMonths": "Term in months",
+        "trialStart": "Trial start",
+        "trialEnd": "Trial end",
+        "amountMinor": "Amount"
+      }
+    },
+    "errors": {
+      "gone": "This no longer exists, or you can't see it. Reload the page.",
+      "typeArchived": "This activity type is no longer in use. Choose another.",
+      "recordDeleted": "This record is deleted. Restore it first.",
+      "lineArchived": "This business line is archived. Restore it in the settings first.",
+      "assignee": "The assignee must be a member who can work in this business line."
+    },
+    "values": {
+      "role": {
+        "decision_maker": "Decision maker",
+        "champion": "Champion",
+        "influencer": "Influencer",
+        "user": "User",
+        "blocker": "Blocker",
+        "other": "Other"
+      },
+      "feeType": {
+        "fixed": "Fixed fee",
+        "time_and_materials": "Time and materials",
+        "retainer": "Retainer"
+      },
+      "rateUnit": {
+        "day": "Day",
+        "hour": "Hour"
+      }
+    }
   }
 }

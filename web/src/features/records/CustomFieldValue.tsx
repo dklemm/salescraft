@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 
 import { useCurrencies, useRecordName } from '../../api/catalogue';
 import { Link, pathOf } from '../../app/router';
+import { formatDay } from '../../i18n/format';
 import { useLocale } from '../../i18n/useLocale';
 import type { Description } from '../../ui/data';
 import { isIsoDate, isMoney, type CustomField } from './CustomFieldInput';
@@ -49,11 +50,7 @@ export function CustomFieldValue({ field, value }: { field: CustomField; value: 
       );
     case 'date':
       return typeof value === 'string' && isIsoDate(value) ? (
-        <>
-          {new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(
-            new Date(`${value}T00:00:00Z`),
-          )}
-        </>
+        <>{formatDay(locale, value)}</>
       ) : (
         <Plain value={value} />
       );

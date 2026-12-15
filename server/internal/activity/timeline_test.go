@@ -2,6 +2,7 @@ package activity_test
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -144,4 +145,66 @@ func (e env) timeline(t *testing.T, a *command.Actor, entity activity.EntityType
 		t.Fatalf("timeline: %v", err)
 	}
 	return out
+}
+
+// R-3.7.9: an event carries the records it named, each person and organisation with its name, read
+// with the page, so the reader sees who and what without reading each record; a deal has no name there.
+func TestTimelineNamesTheRecords(t *testing.T) {
+	e := newEnv(t)
+	c := e.newCast(t)
+	anna := e.newPerson(t, c.owner)
+	acme := mustRun[contact.OrganisationCreated](t, e, c.owner, "organisation.create", contact.CreateOrganisationInput{Name: "Acme"}).Organisation
+	e.must(t, c.owner, "person.link_organisation", contact.LinkOrganisationInput{PersonID: anna.ID, OrganisationID: acme.ID})
+	d := mustRun[deal.Deal](t, e, c.owner, "deal.create", deal.CreateDealInput{PipelineID: c.p.ID, Title: "Pilot", OrganisationID: &acme.ID, People: []deal.PersonRole{{PersonID: anna.ID}}})
+
+	tl := e.timeline(t, c.member, activity.EntityOrganisation, acme.ID, nil, 100)
+	names := map[string]string{}
+	for _, it := range tl.Items {
+		if it.Event == nil {
+			continue
+		}
+		for _, ent := range it.Event.Entities {
+			names[it.Event.Command+"/"+ent.Type+"/"+ent.ID.String()] = ent.Name
+		}
+	}
+	want := map[string]string{
+		"organisation.create/organisation/" + acme.ID.String():      "Acme",
+		"person.link_organisation/person/" + anna.ID.String():       "Anna",
+		"person.link_organisation/organisation/" + acme.ID.String(): "Acme",
+		"deal.create/deal/" + d.ID.String():                         "",
+		"deal.create/organisation/" + acme.ID.String():              "Acme",
+		"deal.create/person/" + anna.ID.String():                    "Anna",
+	}
+	for k, v := range want {
+		if got, ok := names[k]; !ok || got != v {
+			t.Errorf("%s: name %q (present %v), want %q", k, got, ok, v)
+		}
+	}
+}
+
+// R-3.7.9: the first page shows at most 100 planned activities and 100 pinned notes, and says when the
+// record has more, so the reader can be told the list is cut (an assumption, not confirmed: the review
+// loop lists it in docs/assumptions/crm-core.md).
+func TestTimelineSaysWhenPlannedAndPinnedAreCut(t *testing.T) {
+	e := newEnv(t)
+	c := e.newCast(t)
+	anna := e.newPerson(t, c.owner)
+	links := activity.Links{PersonID: &anna.ID}
+	for i := range activity.MaxPlanned {
+		e.task(t, c.owner, fmt.Sprintf("Call %d", i), "2030-01-01", links)
+		mustRun[activity.Note](t, e, c.owner, "note.create", activity.CreateNoteInput{Body: fmt.Sprintf("Pin %d", i), Pinned: true, Links: links})
+	}
+	full := e.timeline(t, c.owner, activity.EntityPerson, anna.ID, nil, 10)
+	if len(full.Planned) != activity.MaxPlanned || full.PlannedMore || len(full.Pinned) != activity.MaxPlanned || full.PinnedMore {
+		t.Errorf("at the cap: planned %d (more %v), pinned %d (more %v)", len(full.Planned), full.PlannedMore, len(full.Pinned), full.PinnedMore)
+	}
+	e.task(t, c.owner, "One more", "2030-01-02", links)
+	mustRun[activity.Note](t, e, c.owner, "note.create", activity.CreateNoteInput{Body: "One more", Pinned: true, Links: links})
+	over := e.timeline(t, c.owner, activity.EntityPerson, anna.ID, nil, 10)
+	if len(over.Planned) != activity.MaxPlanned || !over.PlannedMore || len(over.Pinned) != activity.MaxPlanned || !over.PinnedMore {
+		t.Errorf("over the cap: planned %d (more %v), pinned %d (more %v)", len(over.Planned), over.PlannedMore, len(over.Pinned), over.PinnedMore)
+	}
+	if over.Pinned[0].Body != "One more" || over.Planned[len(over.Planned)-1].Subject == "One more" {
+		t.Errorf("the newest pinned note first and the latest due activity cut: %q, %q", over.Pinned[0].Body, over.Planned[len(over.Planned)-1].Subject)
+	}
 }

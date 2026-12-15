@@ -11,7 +11,8 @@ import { useToast } from '../../ui/overlay';
 import { ErrorMessage } from '../../ui/messages';
 import { currencyName } from '../records/money';
 import { LINE_COLOURS, TEMPLATES, useSettingsErrors, useSettingsLabels, type Template } from './labels';
-import { ArchiveConfirm, FormDialog, RowMenu, Section, useDialog } from './parts';
+import { FormDialog, RowMenu, useDialog } from '../records/dialogs';
+import { ArchiveConfirm, Section } from './parts';
 
 type Line = Schemas['BusinessLine'];
 

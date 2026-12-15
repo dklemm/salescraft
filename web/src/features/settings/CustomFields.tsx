@@ -24,17 +24,8 @@ import {
   useSettingsErrors,
   useSettingsLabels,
 } from './labels';
-import {
-  ArchiveConfirm,
-  FormDialog,
-  keyFrom,
-  LabelAndKey,
-  LineName,
-  moved,
-  OrderedRowMenu,
-  Section,
-  useDialog,
-} from './parts';
+import { FormDialog, LineName, useDialog } from '../records/dialogs';
+import { ArchiveConfirm, keyFrom, LabelAndKey, moved, OrderedRowMenu, Section } from './parts';
 import styles from './Settings.module.css';
 
 type Field = Schemas['CustomField'];

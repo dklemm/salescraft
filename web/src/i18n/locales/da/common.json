@@ -104,6 +104,186 @@
       "noMatch": "Ingen resultater.",
       "clear": "Ryd"
     },
-    "boolean": "{value, select, true {Ja} other {Nej}}"
+    "boolean": "{value, select, true {Ja} other {Nej}}",
+    "actions": "Handlinger for {name}",
+    "archived": "Arkiveret"
+  },
+  "timeline": {
+    "planned": "Planlagt",
+    "nothingPlanned": "Intet planlagt. Tilføj en aktivitet ovenfor.",
+    "plannedCapped": "Kun de {count} planlagte aktiviteter med den nærmeste frist vises her.",
+    "pinnedCapped": "Kun de {count} nyeste fastgjorte notater vises her.",
+    "pinned": "Fastgjort",
+    "history": "Historik",
+    "emptyTitle": "Ingen historik endnu",
+    "emptyText": "Her vises notater, udførte aktiviteter og ændringer.",
+    "older": "Vis ældre",
+    "composer": {
+      "label": "Føj til historikken",
+      "note": "Notat",
+      "activity": "Aktivitet",
+      "noteLabel": "Notattekst",
+      "markdownHint": "Understøtter Markdown: **fed**, _kursiv_, lister og links.",
+      "addNote": "Tilføj notat",
+      "noteAdded": "Notatet er tilføjet",
+      "alreadyDone": "Allerede udført (registrér den bare)",
+      "addActivity": "Planlæg aktivitet",
+      "logActivity": "Registrér aktivitet",
+      "activityAdded": "Aktiviteten er planlagt",
+      "activityLogged": "Aktiviteten er registreret"
+    },
+    "activity": {
+      "type": "Aktivitetstype",
+      "subject": "Emne",
+      "date": "Forfaldsdato",
+      "time": "Klokkeslæt",
+      "timeHint": "Valgfrit, for eksempel 14:30.",
+      "timePlaceholder": "tt:mm",
+      "timeInvalid": "Angiv klokkeslættet i timer og minutter, for eksempel 14:30.",
+      "assignee": "Tildelt",
+      "body": "Beskrivelse",
+      "markDone": "Markér »{subject}« som udført",
+      "markOpen": "Markér »{subject}« som ikke udført",
+      "doneBy": "{type} udført af {actor}"
+    },
+    "complete": {
+      "title": "Planlæg den næste?",
+      "description": "»{subject}« markeres som udført. Planlæg næste skridt, eller afslut den bare.",
+      "only": "Afslut bare",
+      "andNext": "Afslut og planlæg",
+      "done": "Aktiviteten er afsluttet",
+      "doneAndNext": "Aktiviteten er afsluttet, og den næste er planlagt"
+    },
+    "due": {
+      "overdue": "Forfalden",
+      "today": "I dag"
+    },
+    "types": {
+      "call": "Opkald",
+      "meeting": "Møde",
+      "email": "Mail",
+      "task": "Opgave",
+      "deadline": "Frist"
+    },
+    "actor": {
+      "agent": "En AI-agent",
+      "system": "CRM'et",
+      "someone": "Et tidligere medlem",
+      "agentBadge": "AI-agent",
+      "systemBadge": "Systemet"
+    },
+    "note": {
+      "by": "Notat fra {actor}",
+      "edited": "redigeret",
+      "pinnedBadge": "Fastgjort",
+      "actions": "Handlinger for notatet",
+      "pin": "Fastgør",
+      "unpin": "Frigør",
+      "edit": "Rediger",
+      "editTitle": "Rediger notat",
+      "delete": "Slet notat",
+      "deleteTitle": "Slet dette notat?",
+      "deleteText": "Det forsvinder fra historikken.",
+      "deleted": "Notatet er slettet"
+    },
+    "events": {
+      "created": "{actor} tilføjede {what, select, thisPerson {denne person} thisOrganisation {denne organisation} thisDeal {denne salgsmulighed} person {en person} organisation {en organisation} other {en salgsmulighed}}",
+      "edited": "{actor} redigerede {what, select, thisPerson {denne person} thisOrganisation {denne organisation} thisDeal {denne salgsmulighed} person {en person} organisation {en organisation} other {en salgsmulighed}}",
+      "deleted": "{actor} slettede {what, select, thisPerson {denne person} thisOrganisation {denne organisation} thisDeal {denne salgsmulighed} person {en person} organisation {en organisation} other {en salgsmulighed}}",
+      "restored": "{actor} gendannede {what, select, thisPerson {denne person} thisOrganisation {denne organisation} thisDeal {denne salgsmulighed} person {en person} organisation {en organisation} other {en salgsmulighed}}",
+      "merged": "{actor} flettede to {kind, select, person {personer} other {organisationer}}",
+      "linked": "{actor} tilknyttede en person til en organisation",
+      "unlinked": "{actor} fjernede en persons tilknytning til en organisation",
+      "relationshipAdded": "{actor} tilføjede relationen til {line}",
+      "relationshipChanged": "{actor} ændrede relationen til {line}",
+      "relationshipRemoved": "{actor} fjernede relationen til {line}",
+      "dealMoved": "{actor} flyttede {what, select, thisDeal {denne salgsmulighed} other {en salgsmulighed}} til en anden fase",
+      "dealWon": "{actor} markerede {what, select, thisDeal {denne salgsmulighed} other {en salgsmulighed}} som vundet",
+      "dealLost": "{actor} markerede {what, select, thisDeal {denne salgsmulighed} other {en salgsmulighed}} som tabt",
+      "dealReopened": "{actor} genåbnede {what, select, thisDeal {denne salgsmulighed} other {en salgsmulighed}}",
+      "dealPersonAdded": "{actor} føjede en person til en salgsmulighed",
+      "dealPersonRemoved": "{actor} fjernede en person fra en salgsmulighed",
+      "other": "{actor} lavede en ændring ({command})"
+    },
+    "change": {
+      "label": "Ændringer",
+      "none": "intet",
+      "personRole": "Rolle for {name}",
+      "entry": "{field}: {from} → {to}"
+    },
+    "fields": {
+      "name": "Navn",
+      "title": "Stilling",
+      "emails": "Mailadresser",
+      "phones": "Telefonnumre",
+      "country": "Land",
+      "ownerId": "Ansvarlig",
+      "domains": "Domæner",
+      "street": "Vejnavn og nummer",
+      "postalCode": "Postnummer",
+      "city": "By",
+      "region": "Region",
+      "size": "Størrelse",
+      "industry": "Branche",
+      "status": "Relationsstatus",
+      "contactBasis": "Kontaktgrundlag",
+      "tags": "Mærkater",
+      "stageId": "Fase",
+      "expectedCloseDate": "Forventet afslutning",
+      "assigneeId": "Tildelt",
+      "deletedAt": "Slettet den",
+      "organisations": "Organisationer",
+      "organisationId": "Organisation",
+      "currency": "Valuta",
+      "valueMinor": "Værdi",
+      "pipelineId": "Salgsforløb",
+      "lostReasonId": "Tabsårsag",
+      "lostComment": "Kommentar til tabet",
+      "rank": "Placering på tavlen",
+      "motion": {
+        "feeType": "Honorarform",
+        "fixedFeeMinor": "Fast pris",
+        "rateMinor": "Pris pr. enhed",
+        "rateUnit": "Pris pr.",
+        "estimatedUnits": "Anslåede dage eller timer",
+        "monthlyFeeMinor": "Månedligt honorar",
+        "retainerMonths": "Aftalens løbetid (måneder)",
+        "expectedStart": "Forventet start",
+        "productId": "Produkt",
+        "plan": "Abonnement",
+        "seats": "Licenser",
+        "mrrMinor": "Månedlig tilbagevendende omsætning (MRR)",
+        "termMonths": "Bindingsperiode (måneder)",
+        "trialStart": "Prøveperiodens start",
+        "trialEnd": "Prøveperiodens slutning",
+        "amountMinor": "Beløb"
+      }
+    },
+    "errors": {
+      "gone": "Det findes ikke længere, eller du har ikke adgang. Genindlæs siden.",
+      "typeArchived": "Denne aktivitetstype bruges ikke længere. Vælg en anden.",
+      "recordDeleted": "Posten er slettet. Gendan den først.",
+      "lineArchived": "Forretningsområdet er arkiveret. Gendan det først under Indstillinger.",
+      "assignee": "Den tildelte skal være et medlem, der må arbejde i forretningsområdet."
+    },
+    "values": {
+      "role": {
+        "decision_maker": "Beslutningstager",
+        "champion": "Fortaler",
+        "influencer": "Påvirker",
+        "user": "Bruger",
+        "blocker": "Bremseklods",
+        "other": "Andet"
+      },
+      "feeType": {
+        "fixed": "Fast pris",
+        "time_and_materials": "Efter forbrug",
+        "retainer": "Månedligt honorar"
+      },
+      "rateUnit": {
+        "day": "Dag",
+        "hour": "Time"
+      }
+    }
   }
 }
