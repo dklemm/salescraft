@@ -26,14 +26,11 @@ At the end: `make check`, `make smoke`, `make e2e`, local preview on 8081 with `
 
 ## In progress
 
-- crm-core/10 verified (`tasks built --strict` ok after: base moved to HEAD, snapshot.index.lock ignored,
-  stale .claude/review/snapshot.index deleted). Review loop wf_cfe4e9ef-013 on dependencies, web, web-crm,
-  web-i18n done (15 fixed; web-crm partial), rerunning review on web-crm (wf_be4d8e1c-a2f); then `make
-  check`, `discipline build commit crm-core/10`, relaunch the build loop.
-  Committed: crm-core/01–09, design-system/01–10.
-- Review fixer (wf_cfe4e9ef-013) done: web, web-i18n, web-crm findings fixed (deals panel pages, search box
-  follows ?q=, relationship tags/line switch, timeline field labels + server cross-check test, translations,
-  FormDialog/RowMenu/useDialog/LineName moved to features/records/dialogs.tsx). lint-web and vitest green.
+- Build loop over the v0.1.0 tasks (committed: crm-core/01–10, design-system/01–10). If the session died:
+  `discipline tasks list`, inspect uncommitted changes, relaunch `/discipline:build-loop`. Recurring stops
+  and fixes: commit refused for an unreviewed unit -> retry the commit, else rerun the review on it; review
+  fixers touching files outside the task -> widen the task's owns; `tasks built --strict` sees files from
+  other commits -> move the task's base to HEAD; bare spec markers -> link them.
 
 ## Goal of this branch
 
