@@ -27,6 +27,9 @@
     "close": "Chiudi",
     "dismissNotification": "Chiudi la notifica",
     "notification": "Notifica:",
-    "notifications": "Notifiche ({hotkey})"
+    "notifications": "Notifiche ({hotkey})",
+    "selectAllRows": "Seleziona tutte le righe",
+    "selectRow": "Seleziona {name}",
+    "rowActions": "Azioni"
   }
 }

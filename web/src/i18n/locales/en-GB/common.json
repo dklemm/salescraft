@@ -27,6 +27,9 @@
     "close": "Close",
     "dismissNotification": "Dismiss notification",
     "notification": "Notification:",
-    "notifications": "Notifications ({hotkey})"
+    "notifications": "Notifications ({hotkey})",
+    "selectAllRows": "Select all rows",
+    "selectRow": "Select {name}",
+    "rowActions": "Row actions"
   }
 }

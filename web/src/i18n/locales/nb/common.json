@@ -27,6 +27,9 @@
     "close": "Lukk",
     "dismissNotification": "Lukk varselet",
     "notification": "Varsel:",
-    "notifications": "Varsler ({hotkey})"
+    "notifications": "Varsler ({hotkey})",
+    "selectAllRows": "Velg alle rader",
+    "selectRow": "Velg {name}",
+    "rowActions": "Handlinger"
   }
 }

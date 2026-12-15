@@ -27,6 +27,9 @@
     "close": "Sluiten",
     "dismissNotification": "Melding sluiten",
     "notification": "Melding:",
-    "notifications": "Meldingen ({hotkey})"
+    "notifications": "Meldingen ({hotkey})",
+    "selectAllRows": "Alle rijen selecteren",
+    "selectRow": "{name} selecteren",
+    "rowActions": "Acties"
   }
 }

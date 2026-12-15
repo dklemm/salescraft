@@ -56,6 +56,52 @@ describe('colour literals', () => {
   });
 });
 
+const DECLARED = new Set(Array.from(tokensCss.matchAll(/(--[\w-]+)\s*:/g), (m) => m[1]));
+
+/**
+ * The custom properties a stylesheet reads that tokens.css does not declare, comments left out. Radix
+ * sets --radix-* on its elements itself, so those are allowed.
+ */
+function undeclaredTokens(css: string): string[] {
+  const code = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  return Array.from(code.matchAll(/var\(\s*(--[\w-]+)/g), (m) => m[1] ?? '').filter(
+    (name) => !DECLARED.has(name) && !name.startsWith('--radix-'),
+  );
+}
+
+// The components' stylesheets take their values from the tokens: every custom property they read is
+// declared in tokens.css, so a typo or a removed token fails here rather than falling back silently in
+// the browser.
+describe('component stylesheets', () => {
+  const modules = import.meta.glob<string>('/src/ui/**/*.module.css', {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  });
+
+  it('are found in every component folder', () => {
+    expect(Object.keys(modules)).toEqual(
+      expect.arrayContaining([
+        '/src/ui/base/Button.module.css',
+        '/src/ui/overlay/Dialog.module.css',
+        '/src/ui/data/Table.module.css',
+      ]),
+    );
+  });
+
+  it.each(Object.entries(modules))('%s reads only declared tokens', (_, css) => {
+    expect(undeclaredTokens(css)).toEqual([]);
+  });
+
+  it('would catch an unknown token, and allow what Radix sets', () => {
+    expect(
+      undeclaredTokens(
+        'a { color: var(--fg); margin: var(--spcae-2); width: var( --radix-popper-anchor-width); } /* var(--x) */',
+      ),
+    ).toEqual(['--spcae-2']);
+  });
+});
+
 describe('tokens.css', () => {
   const tokens = parseTokens(tokensCss);
   const steps = (scale: string, numbers: number[]) => numbers.map((n) => `--${scale}-${String(n)}`);

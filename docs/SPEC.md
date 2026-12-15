@@ -690,6 +690,20 @@ See `docs/decisions/2026-12-14-working-method-set-up-with-discipline-0-6-0.md` f
   texts are under `common:ui.*` in every locale (assumed 2026-12-14, not confirmed;
   docs/assumptions/design-system.md#a19)
   (docs/decisions/2026-12-15-overlay-components-modal-menus-a-provider-per-tooltip-a-conf.md).
+  The data display (`web/src/ui/data/`): a table (a semantic `<table>` named by a visually hidden
+  caption; its header stays in view while the page scrolls; the caller sorts and holds the selection,
+  the table shows them: a sortable column's heading is a button that asks for that column ascending,
+  or the other way when it is the sorted one, and the sorted column carries `aria-sort`; optional
+  checkboxes choose rows, the header's choosing all of the table's rows or, with all chosen, none,
+  keeping rows not on the table; assumed 2026-12-15, not confirmed; docs/assumptions/design-system.md;
+  the row's actions at its end; placeholder rows while loading, the
+  table `aria-busy` and "Loading…" announced; an empty state across the table when it has no rows;
+  below 40 rem each row stacks into a card, the first column its title and every other value under
+  its column's name), tabs (Radix Tabs: arrows move between tabs and show the one reached), a page
+  header (the page's one `h1`, a sentence on what it is for, its actions), an empty state (an icon,
+  what is missing, one sentence and the first action), placeholders while loading (sized by classes,
+  never inline styles) and description lists. Their own texts are under `common:ui.*` (assumed
+  2026-12-15, not confirmed; docs/assumptions/design-system.md#a19).
 - **Dependency licences:** every npm package in `web/package-lock.json` is under a permissive licence
   (MIT, ISC, Apache-2.0, BSD-2-Clause, BSD-3-Clause, 0BSD, BlueOak-1.0.0, CC0-1.0) or a named exception
   with its reason (the font under OFL-1.1; MPL-2.0 and data licences for development tooling only),

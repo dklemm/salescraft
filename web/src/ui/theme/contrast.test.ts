@@ -60,11 +60,12 @@ describe('parseHex', () => {
 });
 
 // Foreground tokens and the backgrounds each is used on, including the pairs the component stylesheets
-// in web/src/ui/base and web/src/ui/overlay make (hover fills, the switch thumb, hover borders, the
-// tooltip's light text on its dark fill).
+// in web/src/ui/base, web/src/ui/overlay and web/src/ui/data make (hover fills, the switch thumb, hover
+// borders, the tooltip's light text on its dark fill, a selected table row's text and its stacked
+// card's column labels on --accent-subtle).
 const TEXT: [string, string[]][] = [
-  ['--fg', ['--bg', '--bg-subtle', '--bg-raised', '--bg-hover', '--bg-active']],
-  ['--fg-muted', ['--bg', '--bg-subtle', '--bg-raised', '--bg-hover']],
+  ['--fg', ['--bg', '--bg-subtle', '--bg-raised', '--bg-hover', '--bg-active', '--accent-subtle']],
+  ['--fg-muted', ['--bg', '--bg-subtle', '--bg-raised', '--bg-hover', '--accent-subtle']],
   ['--accent-text', ['--bg', '--bg-subtle', '--bg-raised', '--accent-subtle']],
   ['--accent-fg', ['--accent', '--accent-hover']],
   ['--danger', ['--bg', '--bg-subtle', '--bg-raised', '--danger-subtle']],

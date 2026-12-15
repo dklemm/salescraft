@@ -27,6 +27,9 @@
     "close": "Stäng",
     "dismissNotification": "Stäng aviseringen",
     "notification": "Avisering:",
-    "notifications": "Aviseringar ({hotkey})"
+    "notifications": "Aviseringar ({hotkey})",
+    "selectAllRows": "Markera alla rader",
+    "selectRow": "Markera {name}",
+    "rowActions": "Åtgärder"
   }
 }

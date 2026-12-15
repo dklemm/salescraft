@@ -1,13 +1,19 @@
 ---
 title: Data display
 proposal: docs/proposals/design-system.md
-status: ready                # draft | ready | building | built | blocked | dropped
+status: built                # draft | ready | building | built | blocked | dropped
 owns: [web/src/ui/data/, web/package.json, web/package-lock.json, web/src/i18n/locales/, docs/SPEC.md] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [design-system/03] # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 spec: []                     # the docs/SPEC.md section(s)
 acceptance: [web/src/ui/data/Table.test.tsx, web/src/ui/data/Tabs.test.tsx, web/src/ui/data/EmptyState.test.tsx] # the tests or spec rules that show it works
 tracker:                     # the issue in the team's tracker, if any (e.g. LIN-412)
+started: '2026-12-15T01:09:13.358Z'
+base: df77287ca31583c2d4f0f0c3ed298f41acfba43b
+built: '2026-12-15T01:19:13.491Z'
+built-tree: 487ca0380f81a7d6e91b6e5fbc212ede5d921e3e
+units: [dependencies, web-i18n, web-ui]
+blocked-by:
 ---
 
 ## Brief
@@ -42,3 +48,16 @@ Plus the tests docs/proposals/design-system.md §5 assigns to this step.
 
 <!-- Filled in while building: conventions taken without asking, and each assumption made where the
 spec was silent (its item in docs/assumptions/), so they can be confirmed or changed. -->
+
+- Dependency: `@radix-ui/react-tabs` 1.2.4 (MIT, pinned exactly; its Radix dependencies dedupe with the
+  ones already in the lockfile: one package added), the tabs primitive the proposal (§4) chose.
+- Table API *(convention)*: columns as data (`key`, `header`, `cell`, `sortable`, `numeric`); the caller
+  sorts the rows and holds the selection (a set of row keys); the first column is the title of the
+  stacked card at phone width; a visually hidden live status says "Loading…" while loading.
+- Assumed (listed for docs/assumptions/design-system.md): a sortable heading toggles ascending and
+  descending only (no third "unsorted" press); the header checkbox selects all rows on the table, or
+  clears them when all are chosen, and keeps chosen rows not on the table; the stacked card labels come
+  from each cell's own visible label (hidden on wide screens), not CSS generated content; the actions
+  column's hidden header reads "Row actions" in English (French "Actions" would equal the English
+  "Actions", which the catalogue test refuses).
+- Texts: `common:ui.selectAllRows`, `common:ui.selectRow`, `common:ui.rowActions` in all 12 locales.

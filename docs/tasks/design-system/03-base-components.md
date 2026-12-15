@@ -59,4 +59,5 @@ spec was silent (its item in docs/assumptions/), so they can be confirmed or cha
 - Conventions: a loading Button stays focusable (`aria-disabled`, `aria-busy`, clicks and submits
   suppressed) rather than `disabled`; PasswordInput's toggle keeps the name "Show password" with
   `aria-pressed`; Avatar is `role="img"` named by the name unless `decorative`; Select option values are
-  non-empty ("" shows the placeholder); `styles.test.ts` fails on any `var(--…)` not declared in tokens.css.
+  non-empty ("" shows the placeholder); `ui/theme/tokens.test.ts` fails on any `var(--…)` in a component stylesheet
+  not declared in tokens.css (moved there from per-folder `styles.test.ts` files).

@@ -195,4 +195,37 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] No prefix (an empty label is refused by Radix, so a space or a workaround would be needed).
   - [ ] Other:
 
+- [ ] **A29. What does pressing a sortable column heading ask for?** — built (task design-system/05 · web/src/ui/data/Table.tsx (nextSort); docs/SPEC.md §4.2 data display)
+  The proposal says the sort affordance is driven by the caller but does not say how presses cycle.
+  - [x] The sorted column flips between ascending and descending; any other column starts ascending. There is no third, unsorted press. _(recommended, built)_
+  - [ ] Cycle ascending, then descending, then unsorted (the caller's default order).
+  - [ ] Start some columns (dates, numbers) descending.
+  - [ ] Other:
+
+- [ ] **A30. What does the header 'select all' checkbox do?** — built (task design-system/05 · web/src/ui/data/Table.tsx (headerState, toggleAll); docs/SPEC.md §4.2)
+  Paging and bulk actions arrive with crm-core; the proposal only says 'optional selection with checkboxes'.
+  - [x] It selects every row on the table, or clears them when all are already chosen. Chosen rows not on the table (another page) are kept either way. Partly chosen shows a dash. _(recommended, built)_
+  - [ ] It always replaces the selection with exactly the table's rows, or none.
+  - [ ] It selects every record matching the list, beyond the rows shown (needs a server query).
+  - [ ] Other:
+
+- [ ] **A31. How are the stacked cards labelled at phone width, and which column becomes the card's title?** — built (task design-system/05 · web/src/ui/data/Table.tsx, Table.module.css (@media max-width: 40rem))
+  The proposal says 'each row stacks into a labelled card, as the members list does now', without settling the mechanism.
+  - [x] Each cell but the first carries its column name as real text, hidden on wide screens (the headers do the job there). The first column is the card's title. The header row is hidden on screen but kept for screen readers. _(recommended, built)_
+  - [ ] CSS generated content (data-label with ::before), which screen readers read unreliably.
+  - [ ] A per-column 'primary' flag to choose the title column.
+  - [ ] Other:
+
+- [ ] **A32. How is the actions column's hidden header worded?** — built (task design-system/05 · web/src/i18n/locales/*/common.json (ui.rowActions))
+  The catalogue test refuses a French text identical to the English one, and its exception list is in web/src/i18n/catalogues.test.ts, which this task does not own.
+  - [x] English 'Row actions' (en-US, en-GB). The other locales keep their short word: Aktionen, Actions, Acciones, Azioni, Åtgärder, Toiminnot, Handlinger, Acties. _(recommended, built)_
+  - [ ] English 'Actions', with French added to the catalogue test's same-as-English exceptions (that test file is outside this task's paths).
+  - [ ] Other:
+
+- [ ] **A33. Where do the table's own texts go?** — built (task design-system/05 · web/src/i18n/locales/*/common.json)
+  This follows the earlier steps' assumption A19 (docs/assumptions/design-system.md#a19).
+  - [x] common:ui.* (selectAllRows, selectRow, rowActions), as the earlier steps did under A19. _(recommended, built)_
+  - [ ] A new 'ui' namespace (needs web/src/i18n/index.ts, outside this task's paths).
+  - [ ] Other:
+
 ## Settled

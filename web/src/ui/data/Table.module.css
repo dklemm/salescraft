@@ -1,0 +1,225 @@
+/* The frame draws the border and rounds the corners. overflow: clip (not hidden) cuts the corners
+   without making the frame a scroll container, so the sticky header still sticks to the page. As the
+   frame cannot scroll sideways, the table must never be wider than it: headings and values wrap, even
+   inside a word (overflow-wrap: anywhere), so the columns shrink to the frame in a narrow container or
+   just above the phone width, and the row actions at the end stay in reach. */
+.frame {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-3);
+  background: var(--bg-raised);
+  box-shadow: var(--shadow-1);
+  overflow: clip;
+}
+
+.table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--text-md);
+  line-height: var(--leading-snug);
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+}
+
+.headCell,
+.head .selectCell,
+.head .actionsCell {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  height: var(--row-height);
+  padding: var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-subtle);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-align: start;
+  overflow-wrap: anywhere;
+  color: var(--fg-muted);
+}
+
+.cell,
+.selectCell,
+.actionsCell {
+  height: var(--row-height);
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.row:first-child > * {
+  border-top: 0;
+}
+
+.selectCell {
+  width: var(--space-6);
+  padding-inline-end: 0;
+}
+
+.actionsCell {
+  width: 1%;
+  text-align: end;
+  white-space: nowrap;
+}
+
+.box {
+  gap: 0;
+}
+
+.numeric {
+  text-align: end;
+}
+
+.row {
+  transition: background-color var(--duration-1) var(--ease-out);
+}
+
+.row:hover {
+  background: var(--bg-hover);
+}
+
+.row[data-selected] {
+  background: var(--accent-subtle);
+}
+
+.row[data-skeleton]:hover {
+  background: transparent;
+}
+
+/* A cell's column name, for the stacked cards only: the header names the columns on a wide screen. */
+.label {
+  display: none;
+}
+
+.value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.emptyRow > td {
+  padding: 0;
+}
+
+/* The sort affordance: the heading as a button, a pair of chevrons (muted) or the one for the sort. */
+.sort {
+  all: unset;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 24px;
+  margin-inline-start: calc(var(--space-1) * -1);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-1);
+  cursor: pointer;
+  transition: color var(--duration-1) var(--ease-out);
+}
+
+.sort:hover,
+.sort[data-sorted] {
+  color: var(--fg);
+}
+
+.sort:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: 0;
+}
+
+.numeric .sort {
+  flex-direction: row-reverse;
+  margin-inline: 0 calc(var(--space-1) * -1);
+}
+
+.sortGlyph {
+  display: inline-flex;
+  flex-direction: column;
+  color: var(--fg-muted);
+}
+
+.sortGlyph svg + svg {
+  margin-top: -6px;
+}
+
+.sort[data-sorted] .sortGlyph {
+  color: var(--accent-text);
+}
+
+/* Phone width: each row a card, the first column its title, every other value under its column's
+   name. The header leaves the screen but stays for screen readers. */
+@media (max-width: 40rem) {
+  .frame {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .table,
+  .table tbody,
+  .row,
+  .emptyRow,
+  .emptyRow > td {
+    display: block;
+  }
+
+  .head {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    margin-bottom: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-3);
+    background: var(--bg-raised);
+    box-shadow: var(--shadow-1);
+  }
+
+  .cell,
+  .selectCell,
+  .actionsCell {
+    display: block;
+    height: auto;
+    padding: 0;
+    border-top: 0;
+  }
+
+  .selectCell {
+    order: 0;
+    width: auto;
+  }
+
+  .titleCell {
+    order: 1;
+    flex: 1 1 0;
+    font-weight: var(--weight-medium);
+  }
+
+  .actionsCell {
+    order: 2;
+    width: auto;
+  }
+
+  .cell:not(.titleCell) {
+    order: 3;
+    display: grid;
+    grid-template-columns: minmax(6rem, 1fr) 2fr;
+    gap: var(--space-3);
+    flex: 1 1 100%;
+    text-align: start;
+  }
+
+  .label {
+    display: block;
+    font-size: var(--text-sm);
+    color: var(--fg-muted);
+  }
+}

@@ -27,6 +27,9 @@
     "close": "Sulje",
     "dismissNotification": "Sulje ilmoitus",
     "notification": "Ilmoitus:",
-    "notifications": "Ilmoitukset ({hotkey})"
+    "notifications": "Ilmoitukset ({hotkey})",
+    "selectAllRows": "Valitse kaikki rivit",
+    "selectRow": "Valitse {name}",
+    "rowActions": "Toiminnot"
   }
 }

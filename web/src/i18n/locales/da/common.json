@@ -27,6 +27,9 @@
     "close": "Luk",
     "dismissNotification": "Luk notifikationen",
     "notification": "Notifikation:",
-    "notifications": "Notifikationer ({hotkey})"
+    "notifications": "Notifikationer ({hotkey})",
+    "selectAllRows": "Vælg alle rækker",
+    "selectRow": "Vælg {name}",
+    "rowActions": "Handlinger"
   }
 }
