@@ -26,11 +26,12 @@ At the end: `make check`, `make smoke`, `make e2e`, local preview on 8081 with `
 
 ## In progress
 
-- inbound/11 (prospect lists, touches) built; acceptance repointed (command/outreach_test.go is
-  inbound/01's; TestOutreachCommandsAreScoped covers this step); follow-ups -> new task inbound/13.
-  `tasks built --strict` ok. Review loop on api-contract, server-core, server-inbound, server-store, web;
-  then link markers (#a27–a35 in inbound), `make check`, `discipline build commit inbound/11`, relaunch.
-  Committed: crm-core/* (built), design-system/01–13, inbound/01, 06. Preview on 8081 (crm-local).
+- Build loop over the v0.1.0 tasks (committed: crm-core/* and design-system/* (built), inbound/01, 06,
+  11). Preview on 8081 (crm-local, image of 1e3b6dd). If the session died: `discipline tasks list`,
+  inspect uncommitted changes, relaunch `/discipline:build-loop`. Recurring stops and fixes: commit refused
+  for an unreviewed unit -> retry, else rerun the review on it; files outside the task -> widen its owns
+  (or repoint an acceptance entry that belongs to another task); `tasks built --strict` sees other
+  commits' files -> move the base to HEAD, delete .claude/review/snapshot.index; bare markers -> link.
 
 ## Goal of this branch
 
