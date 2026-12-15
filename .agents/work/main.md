@@ -26,7 +26,7 @@ At the end: `make check`, `make smoke`, `make e2e`, local preview on 8081 with `
 
 ## In progress
 
-- Build loop run wf_d9cbe052-e0d running (started 2026-12-15 ~19:55). Uncommitted files are its builders' work in flight; if the session died, `discipline tasks list` and relaunch. Recurring: a server task that changes web/src/api/generated/ leaves unit web pending -> requeue its 9 lenses (--reason), review-loop units=[web], make check, commit.
+- inbound/05 restarted: owns widened (settings/, Leads.test.tsx), status reset to ready (a task left "building" is never re-planned; `discipline tasks set ID ready`), partial work saved aside in scratchpad inbound05-partial.patch. Build loop relaunched. 
 - Build loop over the v0.1.0 tasks (done: crm-core/*, design-system/*, inbound/01, 02, 03, 04, 06, 11,
   reports/01, 05). Preview on 8081 (crm-local). e2e flake fixed: runner without IPv6 (Chromium
   ERR_NETWORK_CHANGED during IPv6 DAD, decision); e2e output now ends with Playwright's summary (a
