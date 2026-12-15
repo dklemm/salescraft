@@ -1,20 +1,28 @@
 {
   "title": "Leden",
+  "description": "Wie er in het team zit, met hun rol en bedrijfsonderdelen.",
   "list": {
     "title": "Je team",
+    "name": "Lid",
+    "email": "E-mailadres",
     "role": "Rol",
-    "roleLabel": "Rol:",
     "access": "Bedrijfsonderdelen",
-    "accessLabel": "Bedrijfsonderdelen:",
-    "you": "(jij)"
+    "you": "(jij)",
+    "actions": "Acties voor {name}",
+    "alone": {
+      "title": "Voorlopig ben je hier alleen",
+      "text": "Nodig de mensen uit met wie je samenwerkt. Iedereen krijgt een e-mail met een link om mee te doen."
+    }
   },
   "edit": {
-    "button": "Bewerken",
-    "label": "{name} bewerken",
-    "title": "Rol en toegang van {name}"
+    "button": "Rol en toegang wijzigen",
+    "title": "Rol en toegang van {name}",
+    "saved": "Rol en toegang van {name} opgeslagen."
   },
   "invite": {
+    "open": "Lid uitnodigen",
     "title": "Iemand uitnodigen",
+    "description": "Diegene krijgt een e-mail met een link naar deze werkruimte. De link is 7 dagen geldig.",
     "email": "E-mailadres",
     "role": "Rol",
     "submit": "Uitnodiging versturen",
@@ -32,10 +40,13 @@
   "invites": {
     "title": "Openstaande uitnodigingen",
     "empty": "Geen openstaande uitnodigingen.",
-    "expires": "Verloopt op {date}",
+    "expiresColumn": "Verloopt",
     "expired": "Verlopen",
     "revoke": "Intrekken",
     "revokeLabel": "Uitnodiging voor {email} intrekken",
+    "confirmTitle": "Uitnodiging voor {email} intrekken?",
+    "confirmText": "De link in de e-mail werkt dan niet meer. Je kunt diegene altijd opnieuw uitnodigen.",
+    "confirmAction": "Uitnodiging intrekken",
     "revoked": "Uitnodiging voor {email} ingetrokken."
   },
   "errors": {

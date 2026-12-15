@@ -1,20 +1,28 @@
 {
   "title": "Membri",
+  "description": "Chi fa parte del team, con il suo ruolo e le sue linee di business.",
   "list": {
     "title": "Il tuo team",
+    "name": "Membro",
+    "email": "Indirizzo email",
     "role": "Ruolo",
-    "roleLabel": "Ruolo:",
     "access": "Linee di business",
-    "accessLabel": "Linee di business:",
-    "you": "(tu)"
+    "you": "(tu)",
+    "actions": "Azioni per {name}",
+    "alone": {
+      "title": "Per ora ci sei solo tu",
+      "text": "Invita le persone con cui lavori: ognuna riceverà un’email con un link per unirsi."
+    }
   },
   "edit": {
-    "button": "Modifica",
-    "label": "Modifica {name}",
-    "title": "Ruolo e accesso di {name}"
+    "button": "Modifica ruolo e accesso",
+    "title": "Ruolo e accesso di {name}",
+    "saved": "Ruolo e accesso di {name} salvati."
   },
   "invite": {
+    "open": "Invita un membro",
     "title": "Invita qualcuno",
+    "description": "Riceverà un’email con un link per entrare in questo spazio di lavoro. Il link resta valido per 7 giorni.",
     "email": "Indirizzo email",
     "role": "Ruolo",
     "submit": "Invia l’invito",
@@ -32,10 +40,13 @@
   "invites": {
     "title": "Inviti in sospeso",
     "empty": "Nessun invito in sospeso.",
-    "expires": "Scade il {date}",
+    "expiresColumn": "Scadenza",
     "expired": "Scaduto",
     "revoke": "Ritira",
     "revokeLabel": "Ritira l’invito per {email}",
+    "confirmTitle": "Ritirare l’invito per {email}?",
+    "confirmText": "Il link nell’email non funzionerà più. Potrai invitare di nuovo questa persona in qualsiasi momento.",
+    "confirmAction": "Ritira l’invito",
     "revoked": "Invito per {email} ritirato."
   },
   "errors": {

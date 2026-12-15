@@ -69,28 +69,41 @@ function undeclaredTokens(css: string): string[] {
   );
 }
 
-// The components' stylesheets take their values from the tokens: every custom property they read is
-// declared in tokens.css, so a typo or a removed token fails here rather than falling back silently in
-// the browser.
-describe('component stylesheets', () => {
-  const modules = import.meta.glob<string>('/src/ui/**/*.module.css', {
+// Every stylesheet takes its values from the tokens: every custom property it reads is declared in
+// tokens.css, so a typo or a removed token fails here rather than falling back silently in the
+// browser. The components' and the screens' CSS Modules, index.css and base.css alike (docs/SPEC.md
+// R-5.1.6).
+describe('stylesheets', () => {
+  const sheets = import.meta.glob<string>('/src/**/*.css', {
     query: '?raw',
     import: 'default',
     eager: true,
   });
+  const readers = Object.entries(sheets).filter(([path]) => path !== '/src/ui/theme/tokens.css');
 
-  it('are found in every component folder', () => {
-    expect(Object.keys(modules)).toEqual(
+  it('are found in every component folder and in the screens', () => {
+    expect(readers.map(([path]) => path)).toEqual(
       expect.arrayContaining([
+        '/src/index.css',
+        '/src/ui/theme/base.css',
         '/src/ui/base/Button.module.css',
         '/src/ui/overlay/Dialog.module.css',
         '/src/ui/data/Table.module.css',
+        '/src/features/members/Members.module.css',
       ]),
     );
   });
 
-  it.each(Object.entries(modules))('%s reads only declared tokens', (_, css) => {
+  it.each(readers)('%s reads only declared tokens', (_, css) => {
     expect(undeclaredTokens(css)).toEqual([]);
+  });
+
+  // The clean-up of step 10 (docs/proposals/design-system.md §3.3): the screens' global classes left
+  // index.css; what remains are the four classes the app's frame outside features/ still names.
+  it('leave index.css only the classes the app frame names, and no element styles', () => {
+    const code = (sheets['/src/index.css'] ?? '').replace(/\/\*[\s\S]*?\*\//g, '');
+    const selectors = Array.from(code.matchAll(/([^{}]+)\{/g), (m) => (m[1] ?? '').trim());
+    expect(selectors).toEqual(['.auth', '.loading', '.error', '.notice']);
   });
 
   it('would catch an unknown token, and allow what Radix sets', () => {

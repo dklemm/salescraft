@@ -177,6 +177,8 @@ describe('App', () => {
     await user.click(
       await screen.findByRole('button', { name: 'Revoke the invitation for ivy@example.com' }),
     );
+    // Revoking asks first (R-5.1.3).
+    await user.click(await screen.findByRole('button', { name: 'Revoke invitation' }));
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
     expect(window.location.pathname).toBe('/login');
   });

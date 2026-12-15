@@ -359,7 +359,8 @@ created them (`createdBy`: `user`, `agent` or `system`, with the id).
   or domain, and deals by title, of the lines the reader may see (R-2.6); notes and activities are not
   searched (docs/assumptions/crm-core.md#a9). A record matches when the term is part of a field or
   near one of its words (trigram word similarity of at least 0.3, `pg_trgm`), so a misspelt name finds
-  it; the best first (the whole field, then its start, then a word's start, then anywhere, then near
+  it; a term under 3 characters matches only the start of a field or of one of its words, never the
+  middle of a word (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a97); the best first (the whole field, then its start, then a word's start, then anywhere, then near
   matches; closer spellings first), at most 5 of each kind. Deleted and merged records are left out.
   People and organisations belong to the workspace, so every member finds them whatever lines their
   relationships are with. A hit is a person's id, name and main email, an organisation's id, name and
@@ -1315,7 +1316,27 @@ Modelled on Pipedrive:
   with the version they read when they opened the editor, `If-Match`, as one `membership.change`;
   assumed 2026-12-14, not confirmed), and see and revoke the open invitations. Only owners are
   offered the owner role and an owner's row or invitation (R-2.2, R-4.5.12). Removing a member is not
-  offered yet (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a48).
+  offered yet (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a48). The page is
+  built on the design system (R-5.1.6): a page header whose "Invite member" button (owners and admins)
+  opens the invitation in a dialog; the members in a table (avatar and name, email, role as a badge,
+  business lines), each row an owner or admin may change carrying an actions menu whose "Change role
+  and access" opens the editor in a drawer; the open invitations in a second table (email, role,
+  business lines, expiry date or "Expired"; assumed 2026-12-15, not confirmed;
+  docs/assumptions/design-system.md#a56, #a61), each with "Revoke", which asks first in a confirmation
+  naming the invitation. A sent invitation, a saved change and a revoked invitation close their dialog,
+  drawer or confirmation and are confirmed in a toast; a change that changes nothing sends nothing and
+  shows no toast (assumed 2026-12-15, not confirmed; docs/assumptions/design-system.md#a60); a refusal is said inline in the dialog, drawer or confirmation, which stays open, and
+  each opening starts afresh. An owner or admin who is the only member sees an empty state inviting the
+  team, with the same "Invite member" button (assumed 2026-12-15, not confirmed;
+  docs/assumptions/design-system.md#a57).
+- **R-5.1.6** The design system's rules for screens (`web/src/features/`): they are built from the
+  shared components of `web/src/ui/` and the tokens, never from raw controls: ESLint refuses a raw
+  `<button>`, `<input>`, `<select>`, `<textarea>` or `<table>` in `web/src/features/**`, naming the
+  component to use. Every stylesheet reads only tokens `tokens.css` declares, and none but `tokens.css`
+  holds a colour literal (`web/src/ui/theme/tokens.test.ts`). `web/src/index.css` keeps only the four
+  global classes the app's frame outside the screens still names (`auth`, `loading`, `error`,
+  `notice`; assumed 2026-12-15, not confirmed; docs/assumptions/design-system.md#a58); the reset and base
+  typography are in `web/src/ui/theme/base.css`, everything else in the components' CSS Modules.
 - **R-5.1.4** Light and dark: the web app follows the operating system's light or dark setting, live,
   unless a theme is chosen (System, Light or Dark, in the user menu's Theme submenu and the palette,
   R-5.1.5); a choice (light or dark; choosing "system" again forgets it) is kept in this

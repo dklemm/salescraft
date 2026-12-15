@@ -1,20 +1,28 @@
 {
   "title": "Membres",
+  "description": "Les membres de l’équipe, avec leur rôle et leurs pôles d’activité.",
   "list": {
     "title": "Équipe",
+    "name": "Membre",
+    "email": "Adresse e-mail",
     "role": "Rôle",
-    "roleLabel": "Rôle :",
     "access": "Pôles d’activité",
-    "accessLabel": "Pôles d’activité :",
-    "you": "(vous)"
+    "you": "(vous)",
+    "actions": "Actions pour {name}",
+    "alone": {
+      "title": "Pour l’instant, il n’y a que vous",
+      "text": "Invitez les personnes avec qui vous travaillez : chacune recevra un e-mail avec un lien pour vous rejoindre."
+    }
   },
   "edit": {
-    "button": "Modifier",
-    "label": "Modifier {name}",
-    "title": "Rôle et accès de {name}"
+    "button": "Modifier le rôle et l’accès",
+    "title": "Rôle et accès de {name}",
+    "saved": "Rôle et accès de {name} enregistrés."
   },
   "invite": {
+    "open": "Inviter un membre",
     "title": "Inviter quelqu’un",
+    "description": "La personne recevra un e-mail avec un lien pour rejoindre cet espace de travail. Le lien est valable 7 jours.",
     "email": "Adresse e-mail",
     "role": "Rôle",
     "submit": "Envoyer l’invitation",
@@ -32,10 +40,13 @@
   "invites": {
     "title": "Invitations en attente",
     "empty": "Aucune invitation en attente.",
-    "expires": "Expire le {date}",
+    "expiresColumn": "Expiration",
     "expired": "Expirée",
     "revoke": "Retirer",
     "revokeLabel": "Retirer l’invitation envoyée à {email}",
+    "confirmTitle": "Retirer l’invitation envoyée à {email} ?",
+    "confirmText": "Le lien de l’e-mail ne fonctionnera plus. Vous pourrez inviter cette personne à nouveau à tout moment.",
+    "confirmAction": "Retirer l’invitation",
     "revoked": "L’invitation envoyée à {email} a été retirée."
   },
   "errors": {

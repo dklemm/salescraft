@@ -227,7 +227,7 @@ type CurrenciesOutput struct {
 // SearchInput is the input of the search.
 type SearchInput struct {
 	// maxLength is search.MaxTerm (a tag cannot name a constant; TestSearchOverREST pins the two together).
-	Q string `query:"q" required:"true" minLength:"1" maxLength:"100" doc:"What to find, whatever its case: part of a name, email address, phone number, domain or deal title; a near spelling finds it too. Not blank and without control characters, else 422 invalid_input"`
+	Q string `query:"q" required:"true" minLength:"1" maxLength:"100" doc:"What to find, whatever its case: part of a name, email address, phone number, domain or deal title (a term under 3 characters only at the start of a field or of one of its words); a near spelling finds it too. Not blank and without control characters, else 422 invalid_input"`
 }
 
 // SearchOutput is the answer of GET /v1/search: the hits by kind, the best first.

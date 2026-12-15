@@ -123,8 +123,8 @@ func TestSearchRanksByTier(t *testing.T) {
 }
 
 // A term shorter than search.MinAnywhere finds the start of a field or of one of its words, never the
-// middle of a word (assumed 2026-12-15, docs/assumptions/crm-core.md): one or two letters are part of
-// nearly every record (BenchmarkSearch).
+// middle of a word (R-3.3.9; assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a97): one
+// or two letters are part of nearly every record (BenchmarkSearch).
 func TestSearchShortTermsMatchStarts(t *testing.T) {
 	e := newEnv(t)
 	_, owner := e.newWorkspace(t)

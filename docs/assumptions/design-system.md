@@ -249,6 +249,7 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
 
 - [ ] **A37. Where do the menu button's three dots come from, given that ui/base/Icon.tsx (outside this task) does not export lucide's Ellipsis?** — built (task design-system/06 · web/src/ui/kanban/MoreGlyph.tsx)
   lucide may be imported only through Icon.tsx, and a test enforces that.
+  Since design-system/10's review the local glyph is gone: Icon.tsx exports Ellipsis (web/src/ui/base/Icon.tsx) and the card uses `Icon.Ellipsis`.
   - [x] A local SVG drawn in lucide's grid (web/src/ui/kanban/MoreGlyph.tsx), as A27 did for the close cross, to be replaced when Icon.tsx exports Ellipsis _(recommended, built)_
   - [ ] Use Icon's ChevronDown as the menu button's icon
   - [ ] Edit ui/base/Icon.tsx (outside this task's paths)
@@ -366,6 +367,51 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   §3.3 says only 'errors announced inline as now'.
   - [x] The existing ErrorMessage (role=alert) and Notice (role=status) go inside a tinted box: --danger on --danger-subtle, --success on --success-subtle. Both pairs are already in the contrast test. _(recommended, built)_
   - [ ] Plain coloured text, as before.
+  - [ ] Other:
+
+- [ ] **A56. Are the open invitations a second table or a tab beside the members?** — built (task design-system/10 · web/src/features/members/Members.tsx (OpenInvites); docs/SPEC.md R-5.1.3)
+  Proposal §3.3 allows either. A separate table keeps both lists in view, and a workspace has only a few invitations.
+  - [x] A second table under the members, in its own section headed 'Open invitations' _(recommended, built)_
+  - [ ] A tab 'Invitations' beside 'Team'
+  - [ ] Other:
+
+- [ ] **A57. When is the 'invite the team' empty state shown?** — built (task design-system/10 · web/src/features/members/Members.tsx; members:list.alone.*; docs/SPEC.md R-5.1.3)
+  §3.3 says 'a member who is alone sees an EmptyState inviting the team'. Members can't invite (R-5.1.3), so the state is shown only to those who can act on it.
+  - [x] To an owner or admin who is the only member, below the one-row table, with the same 'Invite member' button _(recommended, built)_
+  - [ ] To anyone who is the only member, members included (who cannot invite)
+  - [ ] Only when there are also no open invitations
+  - [ ] Other:
+
+- [ ] **A58. Which global classes stay in index.css after the clean-up?** — built (task design-system/10 · web/src/index.css; web/src/ui/theme/tokens.test.ts; docs/SPEC.md R-5.1.6)
+  §3.3 says the old classes leave index.css, but the code that still uses these four is outside this task's paths.
+  - [x] Keep .auth, .loading, .error and .notice, which app/App.tsx, ui/ErrorBoundary.tsx and ui/messages.tsx still use (all outside this task); everything else removed _(recommended, built)_
+  - [ ] Remove everything and leave those screens unstyled until a later task moves them onto components
+  - [ ] Other:
+
+- [ ] **A59. Where does the row menu's three-dots icon come from?** — built (task design-system/10 · web/src/features/members/Members.tsx (MemberTable rowActions))
+  Same gap as A37 and A45. Reusing the existing glyph avoids a duplicate.
+  Since design-system/10's review the glyph is gone: Icon.tsx exports Ellipsis (web/src/ui/base/Icon.tsx) and the row menu uses `Icon.Ellipsis`.
+  - [x] Reuse ui/kanban/MoreGlyph.tsx, imported directly (ui/base/Icon.tsx exports no Ellipsis and is outside this task) _(recommended, built)_
+  - [ ] A copy of the glyph in features/members
+  - [ ] A text button 'Actions' instead of an icon button
+  - [ ] Other:
+
+- [ ] **A60. Is a toast shown when 'Save' in the drawer changes nothing?** — built (task design-system/10 · web/src/features/members/MemberDrawer.tsx (MemberEditor onSubmit))
+  A toast saying something was saved when nothing was sent would claim a change that didn't happen.
+  - [x] No: nothing is sent and no toast is shown; the drawer just closes _(recommended, built)_
+  - [ ] Yes: confirm the save anyway
+  - [ ] Other:
+
+- [ ] **A61. How does the invitations table show the expiry?** — built (task design-system/10 · web/src/features/members/Members.tsx (OpenInvites); members:invites.expiresColumn (invites.expires removed))
+  The column heading already says 'Expires', and it labels the value when rows stack at phone width.
+  - [x] An 'Expires' column with the date alone, or an 'Expired' warning badge _(recommended, built)_
+  - [ ] The old sentence 'Expires {date}' in the cell
+  - [ ] Other:
+
+- [ ] **A62. What does the invite dialog's description promise?** — built (task design-system/10 · members:invite.description in all 12 locales)
+  The 7 days matches R-4.5.10. The text has to change if the expiry period becomes configurable.
+  - [x] 'They get an email with a link to join this workspace. The link works for 7 days.' _(recommended, built)_
+  - [ ] No description
   - [ ] Other:
 
 ## Settled

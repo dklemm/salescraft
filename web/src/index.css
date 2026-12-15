@@ -1,58 +1,22 @@
 /*
- * The screens' styles until they move onto the shared components (docs/proposals/design-system.md
- * step 10): plain CSS on the tokens (ui/theme/tokens.css), mobile first; the layout widens from 40rem.
- * The reset and base typography are in ui/theme/base.css.
+ * What is left of the global classes once the screens moved onto the design system
+ * (docs/proposals/design-system.md §3.3, step 10): the four the app's frame still names, outside
+ * web/src/features/ (app/App.tsx: loading and the failed-sign-in page; ui/ErrorBoundary.tsx: the
+ * failed page; ui/messages.tsx: inline errors and confirmations). Tokens only. The reset and base
+ * typography are in ui/theme/base.css; everything else lives in the components' CSS Modules.
  */
-button {
-  border: 1px solid var(--border-strong);
+.auth {
+  max-width: 26rem;
+  margin: var(--space-12) auto;
+  padding: var(--space-6);
   background: var(--bg-raised);
-  border-radius: var(--radius-2);
-  padding: 0.4rem 0.8rem;
-  cursor: pointer;
-  min-height: 2.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-4);
 }
 
-button.primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-fg);
-}
-
-button:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
-input[type='email'],
-input[type='password'],
-input[type='text'],
-input:not([type]),
-select {
-  width: 100%;
-  padding: 0.45rem 0.6rem;
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-2);
-  background: var(--bg-raised);
-}
-
-.field {
-  margin-bottom: 0.9rem;
-}
-
-.field label {
-  display: block;
-  font-weight: 600;
-  margin-bottom: 0.25rem;
-}
-
-.hint,
-.muted {
-  color: var(--fg-muted);
-  font-size: 0.9rem;
-}
-
-.hint {
-  margin: 0.25rem 0 0.75rem;
+.loading {
+  padding: var(--space-8);
+  text-align: center;
 }
 
 .error {
@@ -61,175 +25,4 @@ select {
 
 .notice {
   color: var(--success);
-}
-
-.auth {
-  max-width: 26rem;
-  margin: 3rem auto;
-  padding: 1.5rem;
-  background: var(--bg-raised);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-}
-
-.loading {
-  padding: 2rem;
-  text-align: center;
-}
-
-.topbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1rem;
-  padding: 0.5rem 1rem;
-  background: var(--bg-raised);
-  border-bottom: 1px solid var(--border);
-}
-
-.topbar .workspace {
-  font-weight: 700;
-}
-
-.topbar nav {
-  display: flex;
-  gap: 0.75rem;
-}
-
-.topbar nav a[aria-current='page'] {
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.topbar .spacer {
-  flex: 1;
-}
-
-.page {
-  padding: 1rem;
-  max-width: 64rem;
-  margin: 0 auto;
-}
-
-.card {
-  background: var(--bg-raised);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 1rem;
-  margin-bottom: 1rem;
-}
-
-.rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.row {
-  display: grid;
-  gap: 0.25rem 1rem;
-  padding: 0.75rem 0;
-  border-top: 1px solid var(--border);
-}
-
-.row:first-child {
-  border-top: 0;
-}
-
-.row .label {
-  color: var(--fg-muted);
-}
-
-.editor {
-  border-left: 3px solid var(--accent);
-  padding-left: 0.75rem;
-}
-
-.access {
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  margin: 0 0 0.9rem;
-  padding: 0.5rem 0.75rem;
-}
-
-.access label {
-  display: block;
-  padding: 0.2rem 0;
-}
-
-.lines {
-  padding-left: 1.5rem;
-}
-
-.actions {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.menu-trigger {
-  background: var(--bg-raised);
-}
-
-.menu {
-  min-width: 12rem;
-  background: var(--bg-raised);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 0.25rem;
-  box-shadow: var(--shadow-2);
-  z-index: var(--z-overlay);
-}
-
-.menu-label {
-  padding: 0.35rem 0.6rem;
-  color: var(--fg-muted);
-  font-size: 0.85rem;
-}
-
-.menu-item {
-  padding: 0.45rem 0.6rem;
-  border-radius: 4px;
-  cursor: pointer;
-  outline: none;
-}
-
-.menu-item[data-highlighted] {
-  background: var(--accent);
-  color: var(--accent-fg);
-}
-
-.menu-item[data-state='checked'] {
-  font-weight: 700;
-}
-
-.menu-item[data-disabled] {
-  color: var(--fg-muted);
-  cursor: default;
-}
-
-.menu-separator {
-  height: 1px;
-  background: var(--border);
-  margin: 0.25rem 0;
-}
-
-@media (min-width: 40rem) {
-  .row {
-    grid-template-columns: 2fr 1fr 2fr auto;
-    align-items: start;
-  }
-
-  /* The labels stay for screen readers; the columns speak for themselves on screen. */
-  .row .label {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .row .editor {
-    grid-column: 1 / -1;
-  }
 }

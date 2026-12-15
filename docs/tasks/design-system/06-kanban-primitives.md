@@ -63,4 +63,5 @@ spec was silent (its item in docs/assumptions/), so they can be confirmed or cha
   offers `onOpen` (a click, not a drag's end, and the menu's first item), `cardActions` and drop `zones`
   for crm-core/11, which cannot edit this folder.
 - Convention: the menu button's dots are a local glyph (`MoreGlyph.tsx`), as #a27 did for the close
-  cross, until `ui/base/Icon.tsx` exports lucide's `Ellipsis`.
+  cross, until `ui/base/Icon.tsx` exports lucide's `Ellipsis`. (It does since design-system/10's review: the
+  glyph is gone and the card uses `Icon.Ellipsis`.)

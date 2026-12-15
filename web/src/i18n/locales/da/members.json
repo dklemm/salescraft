@@ -1,20 +1,28 @@
 {
   "title": "Medlemmer",
+  "description": "Hvem der er med i teamet, med rolle og forretningsområder.",
   "list": {
     "title": "Teamet",
+    "name": "Medlem",
+    "email": "E-mailadresse",
     "role": "Rolle",
-    "roleLabel": "Rolle:",
     "access": "Forretningsområder",
-    "accessLabel": "Forretningsområder:",
-    "you": "(dig)"
+    "you": "(dig)",
+    "actions": "Handlinger for {name}",
+    "alone": {
+      "title": "Indtil videre er det kun dig",
+      "text": "Inviter dem, du arbejder sammen med. De får hver en e-mail med et link, så de kan blive en del af teamet."
+    }
   },
   "edit": {
-    "button": "Rediger",
-    "label": "Rediger {name}",
-    "title": "Rolle og adgang for {name}"
+    "button": "Skift rolle og adgang",
+    "title": "Rolle og adgang for {name}",
+    "saved": "Rolle og adgang for {name} er gemt."
   },
   "invite": {
+    "open": "Inviter medlem",
     "title": "Inviter en person",
+    "description": "Personen får en e-mail med et link til dette arbejdsområde. Linket gælder i 7 dage.",
     "email": "E-mailadresse",
     "role": "Rolle",
     "submit": "Send invitationen",
@@ -32,10 +40,13 @@
   "invites": {
     "title": "Åbne invitationer",
     "empty": "Ingen åbne invitationer.",
-    "expires": "Udløber {date}",
+    "expiresColumn": "Udløber",
     "expired": "Udløbet",
     "revoke": "Træk tilbage",
     "revokeLabel": "Træk invitationen til {email} tilbage",
+    "confirmTitle": "Vil du trække invitationen til {email} tilbage?",
+    "confirmText": "Linket i e-mailen holder op med at virke. Du kan altid invitere personen igen.",
+    "confirmAction": "Træk invitationen tilbage",
     "revoked": "Invitationen til {email} er trukket tilbage."
   },
   "errors": {

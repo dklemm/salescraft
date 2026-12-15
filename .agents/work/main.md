@@ -26,8 +26,10 @@ At the end: `make check`, `make smoke`, `make e2e`, local preview on 8081 with `
 
 ## In progress
 
-- Build loop over the v0.1.0 tasks (committed: crm-core/01–07, design-system/01–09). If the session died:
-  `discipline tasks list`, inspect uncommitted changes, relaunch `/discipline:build-loop`.
+- design-system/10 built; verification had failed on web/src/app/App.test.tsx (revoke now confirms),
+  fixed and added to the task's owns; `tasks built --strict` ok. Review loop wf_13f64470-e06 on web,
+  web-i18n, web-ui; then `make check`, `discipline build commit design-system/10`, relaunch build loop.
+  Committed so far: crm-core/01–07, design-system/01–09.
 
 ## Goal of this branch
 

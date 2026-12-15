@@ -1,20 +1,28 @@
 {
   "title": "Jäsenet",
+  "description": "Tiimin jäsenet, heidän roolinsa ja liiketoiminta-alueensa.",
   "list": {
     "title": "Tiimi",
+    "name": "Jäsen",
+    "email": "Sähköpostiosoite",
     "role": "Rooli",
-    "roleLabel": "Rooli:",
     "access": "Liiketoiminta-alueet",
-    "accessLabel": "Liiketoiminta-alueet:",
-    "you": "(sinä)"
+    "you": "(sinä)",
+    "actions": "Toiminnot: {name}",
+    "alone": {
+      "title": "Toistaiseksi olet täällä yksin",
+      "text": "Kutsu mukaan ihmiset, joiden kanssa teet töitä. Jokainen saa sähköpostiinsa linkin, jolla hän pääsee liittymään."
+    }
   },
   "edit": {
-    "button": "Muokkaa",
-    "label": "Muokkaa: {name}",
-    "title": "Käyttäjän {name} rooli ja käyttöoikeudet"
+    "button": "Muuta roolia ja käyttöoikeuksia",
+    "title": "Käyttäjän {name} rooli ja käyttöoikeudet",
+    "saved": "Käyttäjän {name} rooli ja käyttöoikeudet tallennettu."
   },
   "invite": {
+    "open": "Kutsu jäsen",
     "title": "Kutsu jäsen",
+    "description": "Kutsuttu saa sähköpostiinsa linkin tähän työtilaan. Linkki on voimassa 7 päivää.",
     "email": "Sähköpostiosoite",
     "role": "Rooli",
     "submit": "Lähetä kutsu",
@@ -32,10 +40,13 @@
   "invites": {
     "title": "Avoimet kutsut",
     "empty": "Ei avoimia kutsuja.",
-    "expires": "Vanhenee {date}",
+    "expiresColumn": "Voimassa",
     "expired": "Vanhentunut",
     "revoke": "Peru",
     "revokeLabel": "Peru kutsu: {email}",
+    "confirmTitle": "Perutaanko kutsu osoitteeseen {email}?",
+    "confirmText": "Sähköpostin linkki lakkaa toimimasta. Voit kutsua henkilön uudelleen milloin tahansa.",
+    "confirmAction": "Peru kutsu",
     "revoked": "Kutsu peruttu: {email}."
   },
   "errors": {

@@ -3,11 +3,10 @@ import { CSS } from '@dnd-kit/utilities';
 import type { FocusEvent, KeyboardEvent, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { IconButton } from '../base';
+import { Icon, IconButton } from '../base';
 import { cx } from '../base/cx';
 import { Menu, MenuItem, MenuLabel, MenuSeparator } from '../overlay';
 import styles from './Board.module.css';
-import { MoreGlyph } from './MoreGlyph';
 import type { MoveIntent } from './move';
 
 /** The id dnd-kit knows a card by: cards, columns and drop zones share its id space. */
@@ -113,7 +112,11 @@ export function Card({
         <Menu
           align="end"
           trigger={
-            <IconButton size="sm" label={t('ui.kanban.cardMenu', { card: label })} icon={<MoreGlyph />} />
+            <IconButton
+              size="sm"
+              label={t('ui.kanban.cardMenu', { card: label })}
+              icon={<Icon.Ellipsis size={16} />}
+            />
           }
         >
           {onOpen ? (

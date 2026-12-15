@@ -1,20 +1,28 @@
 {
   "title": "Members",
+  "description": "Who is on the team, with their role and the business lines they work in.",
   "list": {
     "title": "Team",
+    "name": "Member",
+    "email": "Email",
     "role": "Role",
-    "roleLabel": "Role:",
     "access": "Business lines",
-    "accessLabel": "Business lines:",
-    "you": "(you)"
+    "you": "(you)",
+    "actions": "Actions for {name}",
+    "alone": {
+      "title": "It's just you so far",
+      "text": "Invite the people you work with. Each of them will get an email with a link to join."
+    }
   },
   "edit": {
-    "button": "Edit",
-    "label": "Edit {name}",
-    "title": "Role and access for {name}"
+    "button": "Change role and access",
+    "title": "Role and access for {name}",
+    "saved": "Role and access saved for {name}."
   },
   "invite": {
+    "open": "Invite member",
     "title": "Invite someone",
+    "description": "They'll get an email with a link to join this workspace. The link works for 7 days.",
     "email": "Email",
     "role": "Role",
     "submit": "Send invitation",
@@ -32,10 +40,13 @@
   "invites": {
     "title": "Open invitations",
     "empty": "No open invitations.",
-    "expires": "Expires {date}",
+    "expiresColumn": "Expires",
     "expired": "Expired",
     "revoke": "Revoke",
     "revokeLabel": "Revoke the invitation for {email}",
+    "confirmTitle": "Revoke the invitation for {email}?",
+    "confirmText": "The link in the email will stop working. You can invite them again at any time.",
+    "confirmAction": "Revoke invitation",
     "revoked": "Invitation for {email} revoked."
   },
   "errors": {

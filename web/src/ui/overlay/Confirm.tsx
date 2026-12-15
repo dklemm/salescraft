@@ -1,11 +1,12 @@
 import * as AlertDialog from '@radix-ui/react-alert-dialog';
-import { useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { useState, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '../base';
 import { cx } from '../base/cx';
 import styles from './Dialog.module.css';
 import { useOpenState, type OpenStateProps } from './useOpenState';
+import { useReturnFocus } from './useReturnFocus';
 
 export type ConfirmProps = OpenStateProps & {
   /**
@@ -51,9 +52,7 @@ export function Confirm({
   const { t } = useTranslation('common');
   const [open, setOpen] = useOpenState(state);
   const [busy, setBusy] = useState(false);
-  // Without a trigger (opened by its owner, from a menu item for one), the focus goes back on close to
-  // where it was when the confirmation opened; Radix would return it only to its own trigger.
-  const returnFocus = useRef<HTMLElement | null>(null);
+  const returnFocus = useReturnFocus(trigger);
 
   const confirm = () => {
     const result = onConfirm();
@@ -90,18 +89,7 @@ export function Confirm({
           // Modal (WAI-ARIA dialog pattern); Radix also hides the rest of the page from screen readers.
           aria-modal="true"
           {...(description === undefined && { 'aria-describedby': undefined })}
-          {...(!trigger && {
-            onOpenAutoFocus: () => {
-              returnFocus.current =
-                document.activeElement instanceof HTMLElement ? document.activeElement : null;
-            },
-            onCloseAutoFocus: (event: Event) => {
-              event.preventDefault();
-              const target = returnFocus.current;
-              returnFocus.current = null;
-              if (target?.isConnected) target.focus();
-            },
-          })}
+          {...returnFocus}
         >
           <div className={styles['header']}>
             <AlertDialog.Title className={styles['title']}>{title}</AlertDialog.Title>

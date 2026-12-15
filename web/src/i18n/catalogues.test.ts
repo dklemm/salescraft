@@ -107,6 +107,27 @@ describe('catalogues', () => {
     }
   });
 
+  // French puts a non-breaking space (U+202F or U+00A0) before ? ! ; and :, so the sign never wraps onto
+  // a line of its own (CLAUDE.md "Translations are written for the market": French typography).
+  const frenchBreakingSpace = / [?!;:]/u;
+
+  it('fr never puts a breaking space before ? ! ; or :', () => {
+    for (const ns of NAMESPACES) {
+      for (const [key, message] of flatten(resources['fr']?.[ns])) {
+        expect(message, `fr/${ns}:${key}`).not.toMatch(frenchBreakingSpace);
+      }
+    }
+  });
+
+  it('would catch a breaking space before French punctuation and pass a non-breaking one', () => {
+    for (const bad of ['oublié ?', 'Notification :', 'Attention !', 'a ; b']) {
+      expect(bad, bad).toMatch(frenchBreakingSpace);
+    }
+    for (const good of ['oublié ?', 'Notification :', 'https://example.com', '{count, plural}']) {
+      expect(good, good).not.toMatch(frenchBreakingSpace);
+    }
+  });
+
   // The British counterpart of the ß check: en-GB is skipped by "not left in English", so this keeps
   // American-only spellings out of it (.agents/review-context.md "localisation": en-GB spelling distinct
   // from en-US). Only forms British English never uses; -ize is left alone (Oxford spelling takes it).

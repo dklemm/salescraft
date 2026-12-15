@@ -225,16 +225,17 @@ type Role = Schemas['Member']['role'];
 
 /**
  * Changes a member's role and access as one membership.change: both apply, or neither (assumed
- * 2026-12-14, not confirmed). Nothing is sent when neither changed. Owners and admins always get all
- * lines. Who is signed in is read again: the change may be their own role.
+ * 2026-12-14, not confirmed). Nothing is sent when neither changed: the mutation's result says whether
+ * the command was sent, so the screen confirms only a change that was made. Owners and admins always get
+ * all lines. Who is signed in is read again: the change may be their own role.
  */
 export function useChangeMembership() {
   const api = useApi();
   const client = useQueryClient();
   return useMutation({
-    mutationFn: async ({ read, role, access }: MembershipChange) => {
+    mutationFn: async ({ read, role, access }: MembershipChange): Promise<boolean> => {
       const lines: Schemas['Access'] = role === 'member' ? access : { allLines: true, businessLines: [] };
-      if (role === read.role && sameAccess(lines, read.access)) return;
+      if (role === read.role && sameAccess(lines, read.access)) return false;
       await call(
         api.POST('/v1/commands/membership.change', {
           body: {
@@ -246,6 +247,7 @@ export function useChangeMembership() {
           params: { header: ifMatch(read.version) },
         }),
       );
+      return true;
     },
     onSettled: () =>
       Promise.all([

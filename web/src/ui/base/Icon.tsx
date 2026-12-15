@@ -7,6 +7,7 @@ export {
   ChevronDown,
   ChevronUp,
   CircleAlert,
+  Ellipsis,
   Eye,
   EyeOff,
   LoaderCircle,

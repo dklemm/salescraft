@@ -1,20 +1,28 @@
 {
   "title": "Mitglieder",
+  "description": "Wer zum Team gehört, mit Rolle und Geschäftsbereichen.",
   "list": {
     "title": "Ihr Team",
+    "name": "Mitglied",
+    "email": "E-Mail-Adresse",
     "role": "Rolle",
-    "roleLabel": "Rolle:",
     "access": "Geschäftsbereiche",
-    "accessLabel": "Geschäftsbereiche:",
-    "you": "(Sie)"
+    "you": "(Sie)",
+    "actions": "Aktionen für {name}",
+    "alone": {
+      "title": "Bisher sind nur Sie hier",
+      "text": "Laden Sie die Menschen ein, mit denen Sie zusammenarbeiten. Jede eingeladene Person erhält eine E-Mail mit einem Link zum Beitreten."
+    }
   },
   "edit": {
-    "button": "Bearbeiten",
-    "label": "{name} bearbeiten",
-    "title": "Rolle und Zugriff von {name}"
+    "button": "Rolle und Zugriff ändern",
+    "title": "Rolle und Zugriff von {name}",
+    "saved": "Rolle und Zugriff von {name} gespeichert."
   },
   "invite": {
+    "open": "Mitglied einladen",
     "title": "Jemanden einladen",
+    "description": "Die eingeladene Person erhält eine E-Mail mit einem Link zu diesem Arbeitsbereich. Der Link ist 7 Tage gültig.",
     "email": "E-Mail-Adresse",
     "role": "Rolle",
     "submit": "Einladung senden",
@@ -32,10 +40,13 @@
   "invites": {
     "title": "Offene Einladungen",
     "empty": "Keine offenen Einladungen.",
-    "expires": "Gültig bis {date}",
+    "expiresColumn": "Gültig bis",
     "expired": "Abgelaufen",
     "revoke": "Zurückziehen",
     "revokeLabel": "Einladung an {email} zurückziehen",
+    "confirmTitle": "Einladung an {email} zurückziehen?",
+    "confirmText": "Der Link in der E-Mail funktioniert dann nicht mehr. Sie können die Person jederzeit erneut einladen.",
+    "confirmAction": "Einladung zurückziehen",
     "revoked": "Einladung an {email} zurückgezogen."
   },
   "errors": {

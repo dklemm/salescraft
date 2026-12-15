@@ -13225,12 +13225,12 @@ paths:
       description: "Up to 5 of each kind, the best match first: people by name, email address or phone number, organisations by name or domain, deals of the business lines you may work in by title. Near spellings match too; deleted records are left out. Every member may read it."
       operationId: search.get
       parameters:
-        - description: "What to find, whatever its case: part of a name, email address, phone number, domain or deal title; a near spelling finds it too. Not blank and without control characters, else 422 invalid_input"
+        - description: "What to find, whatever its case: part of a name, email address, phone number, domain or deal title (a term under 3 characters only at the start of a field or of one of its words); a near spelling finds it too. Not blank and without control characters, else 422 invalid_input"
           in: query
           name: q
           required: true
           schema:
-            description: "What to find, whatever its case: part of a name, email address, phone number, domain or deal title; a near spelling finds it too. Not blank and without control characters, else 422 invalid_input"
+            description: "What to find, whatever its case: part of a name, email address, phone number, domain or deal title (a term under 3 characters only at the start of a field or of one of its words); a near spelling finds it too. Not blank and without control characters, else 422 invalid_input"
             maxLength: 100
             minLength: 1
             type: string

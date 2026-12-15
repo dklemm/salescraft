@@ -34,6 +34,26 @@ export default defineConfig(
     },
   },
   {
+    // Screens are built from the design system (docs/SPEC.md R-5.1.6): no raw controls or tables in
+    // features, each refusal naming the component to use instead.
+    files: ['src/features/**/*.tsx'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...[
+          ['button', 'Button or IconButton (ui/base), or a Menu item'],
+          ['input', 'TextInput, PasswordInput, Checkbox, RadioGroup or Switch (ui/base) in a FormField'],
+          ['select', 'Select (ui/base) in a FormField'],
+          ['textarea', 'Textarea (ui/base) in a FormField'],
+          ['table', 'Table (ui/data)'],
+        ].map(([element, instead]) => ({
+          selector: `JSXOpeningElement[name.name='${element}']`,
+          message: `No raw <${element}> in features: use ${instead}.`,
+        })),
+      ],
+    },
+  },
+  {
     // This file is JavaScript outside the TypeScript project, and its plugins ship no types: the
     // type-aware rules cannot read it (typescript-eslint's documented setup for config files).
     files: ['eslint.config.js'],

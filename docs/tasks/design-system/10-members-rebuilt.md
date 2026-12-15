@@ -1,13 +1,19 @@
 ---
 title: Members rebuilt
 proposal: docs/proposals/design-system.md
-status: ready                # draft | ready | building | built | blocked | dropped
-owns: [web/src/features/members/, web/src/ui/Field.tsx, web/src/index.css, web/eslint.config.js, web/src/ui/theme/, web/src/i18n/locales/, docs/SPEC.md] # the paths this task changes; nobody else edits them meanwhile
+status: built                # draft | ready | building | built | blocked | dropped
+owns: [web/src/features/members/, web/src/ui/Field.tsx, web/src/index.css, web/eslint.config.js, web/src/ui/theme/, web/src/i18n/locales/, docs/SPEC.md, web/src/app/App.test.tsx, web/src/ui/overlay/, web/src/ui/base/, web/src/ui/kanban/, web/src/features/, web/src/i18n/, web/src/api/, server/internal/auth/, server/internal/app/, server/internal/search/, api/] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [design-system/04, design-system/08, design-system/09] # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 spec: []                     # the docs/SPEC.md section(s)
 acceptance: [web/src/features/members/Members.test.tsx, web/src/ui/theme/tokens.test.ts] # the tests or spec rules that show it works
 tracker:                     # the issue in the team's tracker, if any (e.g. LIN-412)
+started: '2026-12-15T04:56:50.644Z'
+base: e852550597d6c96a5d96d4570d66fdbf8b1b3481
+built: '2026-12-15T05:09:37.455Z'
+built-tree: 7daf3b1a7a7d3ec0ff8e8f8324cd54a650b3db54
+units: [web, web-i18n, web-ui]
+blocked-by:
 ---
 
 ## Brief
@@ -41,3 +47,19 @@ Plus the tests docs/proposals/design-system.md §5 assigns to this step.
 
 <!-- Filled in while building: conventions taken without asking, and each assumption made where the
 spec was silent (its item in docs/assumptions/), so they can be confirmed or changed. -->
+
+- Members page rebuilt on the design system (`features/members/`: `Members.tsx`, `InviteDialog.tsx`,
+  `MemberDrawer.tsx`, `RoleField.tsx`, `AccessPicker.tsx`, `Members.module.css`); `InviteForm.tsx` and
+  `ui/Field.tsx` deleted; `index.css` down to the four classes the app frame still names; ESLint
+  `no-restricted-syntax` on raw controls and tables in `src/features/**/*.tsx`; the token test now checks
+  every stylesheet for undeclared tokens and pins what is left in `index.css`. Spec R-5.1.3 extended,
+  R-5.1.6 added.
+- Assumptions (listed for docs/assumptions/design-system.md): invitations as a second table rather than
+  a tab; the empty state for an owner or admin who is the only member; `index.css` keeps `.auth`,
+  `.loading`, `.error`, `.notice` (used by `app/App.tsx`, `ui/ErrorBoundary.tsx`, `ui/messages.tsx`,
+  outside this task); the row menu's dots come from `ui/kanban/MoreGlyph.tsx` (Icon.tsx has no
+  Ellipsis; since design-system/10's review the glyph is gone and the code uses `Icon.Ellipsis`); no toast when a change changed nothing; the expiry column shows the date alone.
+  Listed as A56 to A62; docs/SPEC.md R-5.1.3 and R-5.1.6 carry their `#aN` anchors.
+- Left open: `web/src/app/App.test.tsx` ("goes to sign-in when any request finds the session ended")
+  clicks Revoke and expects the request at once; Revoke now asks first, so that test needs a click on
+  "Revoke invitation" in the confirmation. The file is outside this task's paths.

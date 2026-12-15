@@ -1,5 +1,5 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { useRef, type ReactElement, type ReactNode } from 'react';
+import { type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { IconButton } from '../base';
@@ -7,6 +7,7 @@ import { cx } from '../base/cx';
 import { CloseGlyph } from './CloseGlyph';
 import styles from './Dialog.module.css';
 import type { OpenStateProps } from './useOpenState';
+import { useReturnFocus } from './useReturnFocus';
 
 export type DialogSize = 'sm' | 'md' | 'lg';
 export type DrawerSide = 'right' | 'left';
@@ -53,9 +54,7 @@ function Sheet({
   kind,
 }: SheetProps) {
   const { t } = useTranslation('common');
-  // Radix gives the focus back only to its own trigger. A dialog opened some other way (held `open`, from
-  // a menu or the command palette) gives it back to what had it when it opened, if that is still there.
-  const opener = useRef<HTMLElement | null>(null);
+  const returnFocus = useReturnFocus(trigger);
   return (
     <DialogPrimitive.Root
       {...(open !== undefined && { open })}
@@ -69,17 +68,7 @@ function Sheet({
           className={cx(styles['panel'], styles[kind], className)}
           // Modal (WAI-ARIA dialog pattern); Radix also hides the rest of the page from screen readers.
           aria-modal="true"
-          onOpenAutoFocus={() => {
-            opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-          }}
-          onCloseAutoFocus={(event) => {
-            const back = opener.current;
-            opener.current = null;
-            if (!trigger && back?.isConnected) {
-              event.preventDefault();
-              back.focus();
-            }
-          }}
+          {...returnFocus}
           // Without a description nothing describes the dialog (Radix's documented opt-out).
           {...(description === undefined && { 'aria-describedby': undefined })}
         >

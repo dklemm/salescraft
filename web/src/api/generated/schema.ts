@@ -14039,7 +14039,7 @@ export interface operations {
     "search.get": {
         parameters: {
             query: {
-                /** @description What to find, whatever its case: part of a name, email address, phone number, domain or deal title; a near spelling finds it too. Not blank and without control characters, else 422 invalid_input */
+                /** @description What to find, whatever its case: part of a name, email address, phone number, domain or deal title (a term under 3 characters only at the start of a field or of one of its words); a near spelling finds it too. Not blank and without control characters, else 422 invalid_input */
                 q: string;
             };
             header?: never;

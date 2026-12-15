@@ -1,0 +1,59 @@
+/* The members page: its sections, the person cell, the invite and role-and-access forms. Tokens only. */
+
+.section {
+  margin-bottom: var(--space-8);
+}
+
+.heading {
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+}
+
+.person {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: var(--weight-medium);
+}
+
+.muted {
+  color: var(--fg-muted);
+  font-weight: var(--weight-regular);
+}
+
+.none {
+  margin: 0;
+  padding: var(--space-4) var(--space-3);
+  color: var(--fg-muted);
+}
+
+.alone {
+  margin-top: var(--space-4);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius-3);
+}
+
+.form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.access {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.lines {
+  display: grid;
+  gap: var(--space-2);
+  padding-left: var(--space-6);
+}
+
+.hint {
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}

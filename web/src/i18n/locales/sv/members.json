@@ -1,20 +1,28 @@
 {
   "title": "Medlemmar",
+  "description": "Vilka som är med i teamet, med roll och affärsområden.",
   "list": {
     "title": "Teamet",
+    "name": "Medlem",
+    "email": "E-postadress",
     "role": "Roll",
-    "roleLabel": "Roll:",
     "access": "Affärsområden",
-    "accessLabel": "Affärsområden:",
-    "you": "(du)"
+    "you": "(du)",
+    "actions": "Åtgärder för {name}",
+    "alone": {
+      "title": "Än så länge är det bara du",
+      "text": "Bjud in dem du jobbar med. Var och en får ett mejl med en länk för att gå med."
+    }
   },
   "edit": {
-    "button": "Redigera",
-    "label": "Redigera {name}",
-    "title": "Roll och åtkomst för {name}"
+    "button": "Ändra roll och åtkomst",
+    "title": "Roll och åtkomst för {name}",
+    "saved": "Roll och åtkomst för {name} har sparats."
   },
   "invite": {
+    "open": "Bjud in medlem",
     "title": "Bjud in någon",
+    "description": "Personen får ett mejl med en länk till den här arbetsytan. Länken gäller i 7 dagar.",
     "email": "E-postadress",
     "role": "Roll",
     "submit": "Skicka inbjudan",
@@ -32,10 +40,13 @@
   "invites": {
     "title": "Öppna inbjudningar",
     "empty": "Inga öppna inbjudningar.",
-    "expires": "Går ut {date}",
+    "expiresColumn": "Går ut",
     "expired": "Har gått ut",
     "revoke": "Dra tillbaka",
     "revokeLabel": "Dra tillbaka inbjudan till {email}",
+    "confirmTitle": "Dra tillbaka inbjudan till {email}?",
+    "confirmText": "Länken i mejlet slutar fungera. Du kan bjuda in personen igen när som helst.",
+    "confirmAction": "Dra tillbaka inbjudan",
     "revoked": "Inbjudan till {email} har dragits tillbaka."
   },
   "errors": {
