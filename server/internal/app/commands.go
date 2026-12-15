@@ -21,6 +21,7 @@ import (
 	"github.com/chaordic-io/crm/server/internal/lead"
 	"github.com/chaordic-io/crm/server/internal/money"
 	"github.com/chaordic-io/crm/server/internal/pipeline"
+	"github.com/chaordic-io/crm/server/internal/pql"
 	"github.com/chaordic-io/crm/server/internal/prospect"
 	"github.com/chaordic-io/crm/server/internal/report"
 	"github.com/chaordic-io/crm/server/internal/search"
@@ -86,6 +87,7 @@ func Commands(authSvc *auth.Service, opts ...Option) *command.Registry {
 	cmds = append(cmds, prospect.Commands()...)
 	cmds = append(cmds, lead.Commands()...)
 	cmds = append(cmds, capture.Commands()...)
+	cmds = append(cmds, pql.Commands()...)
 	return command.MustRegistry(cmds...)
 }
 
@@ -315,8 +317,8 @@ func (in *LeadsInput) filter() lead.Filter {
 		Organisation: in.Organisation, Q: in.Q, Deleted: in.Deleted,
 	}
 	if in.PQL != "" {
-		pql := in.PQL == "true"
-		f.PQL = &pql
+		isPQL := in.PQL == "true"
+		f.PQL = &isPQL
 	}
 	return f
 }
@@ -407,7 +409,7 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 	lists := prospect.NewReader(st)
 	leads := lead.NewReader(st)
 	reports := report.NewReader(st)
-	return []httpapi.Query{
+	return append([]httpapi.Query{
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "members.list", Path: "members", Tag: "membership", Summary: "List the members",
 			Description: "The workspace's members with their role and business-line access, oldest membership first. Every member may read it.",
@@ -651,7 +653,7 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 		}, func(context.Context, *command.Actor, httpapi.NoInput) (CurrenciesOutput, error) {
 			return CurrenciesOutput{Currencies: money.Currencies()}, nil
 		}),
-	}
+	}, pqlQueries(st)...)
 }
 
 // board answers a pipeline's board, each column cut to the limit with the cursor of its next cards. A
@@ -795,6 +797,7 @@ func (a *App) MountAPI(run httpapi.Runner, svc *auth.Service, queries []httpapi.
 		TracerProvider: a.tel.TracerProvider, MeterProvider: a.tel.MeterProvider,
 	})
 	a.router.Group(func(r chi.Router) {
+		r.Use(withPQLMetrics(pql.NewMetrics(a.tel.MeterProvider)))
 		r.Use(httpapi.ResolveWorkspace(svc.ResolveWorkspace, a.log))
 		authn := httpapi.SessionAuthenticator(svc)
 		var bearers []httpapi.Bearer

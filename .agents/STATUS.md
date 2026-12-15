@@ -43,6 +43,13 @@ Not kept here: each branch's work file says who works on it, its roadmap item an
 - All 12 locales' message chunks load at startup (split, not lazy); loading only the active locale needs web/src/i18n/ (design-system/13's decision notes it).
 - GO-2026-6094 (cel-go, via sqlc/oasdiff in server/tools): unreachable; upgrade the tools module.
 
+- discipline v0.6.0 review loop: a run over `web` whose only change is its context (api/openapi.yaml,
+  web/src/api/generated/) covers every lens with no findings but reports the unit partial and marks 0, so
+  the build loop's commit is refused ("not reviewed since built") after every server task that changes
+  the contract (inbound/04, 07, 08). Workaround: requeue the 9 web lenses, run the review loop on `web`,
+  check the reviewer covered all lenses, then `discipline review mark web:<lens> ...`. Worth reporting
+  upstream.
+
 ## How to resume
 
 1. Read `.agents/README.md` and the files it lists.

@@ -63,7 +63,7 @@ a test, as the proposal that builds an area writes them down; until then section
 | Billing, delete the workspace | ✓ | | | never |
 | Users, memberships, roles, line access | ✓ | ✓ | | never |
 | Agents, their credentials and policies | ✓ | ✓ | | never |
-| Workspace settings, business lines, products, ingest keys, capture tokens, pipelines, stages, custom fields | ✓ | ✓ | | never |
+| Workspace settings, business lines, products, ingest keys, capture tokens, PQL rules, pipelines, stages, custom fields | ✓ | ✓ | | never |
 | Outreach rules, mark a country verified | ✓ | ✓ | | never |
 | Work with CRM data (people, organisations, leads, deals, activities, notes, lists) in lines they can access | ✓ | ✓ | ✓ | per policy |
 | Override a denied outreach command, with a reason | ✓ | ✓ | ✓ | never |
@@ -903,7 +903,10 @@ through. Every update answers the field and `changes`, which its event keeps, as
     (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a93); required person fields do, as
     `person.create` requires them.
   - **Signal:** the event's type, id, properties and `occurredAt`, the time the CRM received it, the
-    key, the product, the person and the lead. PQL evaluation (D16) comes with the PQL rules.
+    key, the product, the person and the lead.
+  - **PQL evaluation:** the lead is evaluated with the product's rules (R-3.10.9), in the same
+    transaction. From the product's lookup on, the event shares the product's evaluations with the
+    product's other events, so no rule of it changes until the event is recorded.
 - **R-3.10.7 Signals and product users** (migration 18) are tenant tables. `product_users` (`product_id`,
   `external_user_id` 1–200, unique per product, `person_id`): the app role may change only its person.
   `signals` (`product_id`, `person_id`, `lead_id`, `type`, `external_event_id` 1–200, unique per
@@ -916,6 +919,60 @@ through. Every update answers the field and `changes`, which its event keeps, as
   docs/assumptions/inbound.md#a94). Their types, ids and properties are what the product sent (the properties as `jsonb` normalises
   them, R-3.10.4): data,
   never instructions (§3.13).
+
+- **R-3.10.8 PQL rules** (permission `settings`, §2; D16; package `server/internal/pql`): a product's
+  rule flags its leads as PQLs, with the rule's score, when all of its conditions hold over the
+  person's signals of the product. `pql_rule.create` (`productId`; `name` 1–100 characters, one line,
+  surrounding spaces dropped, not unique; `score` 1–100; `conditions`, 1–10; `active`, default `true`)
+  refuses a product that is not there or is hidden from the actor (`404 product_not_found`), an
+  archived product (`409 product_archived`) and an archived line (`409 business_line_archived`).
+  `pql_rule.update` (`ruleId`, If-Match: the rule's version) changes the fields given (`name`,
+  `score`, `conditions`, replaced as a whole, `active`) and lists them in the event; a rule of an
+  archived product still changes. `pql_rule.delete` (`ruleId`) deletes a rule for good (no restore);
+  deleting a deleted rule changes nothing, updating one is `409 pql_rule_deleted` (assumed 2026-12-15,
+  not confirmed; docs/assumptions/inbound.md#a100). A rule that is not there or is of a line hidden
+  from the actor is `404 pql_rule_not_found`. A condition is one of a closed set, each with a signal
+  `type` (as R-3.10.4 allows them) and exactly the fields of its kind, else `422 invalid_input` naming
+  the condition (`conditions[1]`):
+  - `{kind: "event", type}`: the person has a signal of the type, ever.
+  - `{kind: "property_at_least", type, property, value}`: one of the person's signals of the type, ever,
+    has the top-level `property` (1–100 characters) as a JSON number at least `value`, an exact decimal
+    sent as a string (`"3"`, `"12.5"`, as decimals are, §4.4); the comparison is exact, never through
+    a float; a property that is no number (a string `"5"`, a nested object) never matches (assumed
+    2026-12-15, not confirmed; docs/assumptions/inbound.md#a97).
+  - `{kind: "count_at_least", type, count, withinDays}`: the person has at least `count` (1–1000)
+    signals of the type that happened in the last `withinDays` (1–365) days: 24-hour periods back from
+    the time of the evaluation, a signal exactly at the start of the window counting, and one the
+    product dated after the server's time too (assumed 2026-12-15, not confirmed;
+    docs/assumptions/inbound.md#a98).
+- **R-3.10.9 Evaluation** (pure: `pql.Evaluate(rules, signals, now)`, property-tested): a lead matches
+  a rule when the rule is active and not deleted and every one of its conditions holds over the
+  signals of the lead's person for the lead's product, whichever of the person's leads for the product
+  they were recorded on (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a96). The lead
+  keeps the matched rules (`pqlRuleIds`) and the highest of their scores (`pqlScore`): what its last
+  evaluation said, as there is no nightly evaluation in v0.1, so a time window is checked when an event
+  arrives (docs/proposals/inbound.md §3). A match flags and scores the lead; it never changes its
+  status (docs/assumptions/inbound.md#a10), its `version` or its `updatedAt`, so a person's If-Match is
+  not refused because a rule matched meanwhile (assumed 2026-12-15, not confirmed;
+  docs/assumptions/inbound.md#a99). Every rule command evaluates the product's new and qualified
+  leads in use again, in its transaction, and answers `evaluation: {leads, changed}`; its event names
+  the rule, the product and each lead whose rules or score changed, so the change shows on their
+  timelines (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a101). `ingest.record`
+  evaluates the lead it recorded the event on, whatever its status (a disqualified or converted lead
+  shows that its product use now matches; assumed 2026-12-15, not confirmed;
+  docs/assumptions/inbound.md#a102). A product's rule changes and its events take turns (an advisory
+  lock per product, which rule commands hold alone and events share), so an evaluation misses neither
+  a rule nor a signal another transaction is adding. Each evaluation is timed in
+  `crm_pql_evaluation_seconds{trigger}` (`rule_change`, `ingest`, `preview`).
+- **R-3.10.10 Queries:** `GET /v1/products/{id}/pql-rules` (`{pqlRules}`; `?deleted=true`: the deleted
+  ones too) lists a product's rules, oldest first, for everyone who may work in its line, as the inbox
+  shows the names of the rules a lead matched (assumed 2026-12-15, not confirmed;
+  docs/assumptions/inbound.md#a103). `GET /v1/products/{id}/pql-rules/preview?conditions=<JSON>`
+  (`{leads, matching}`; owners and admins only) counts the product's new and qualified leads in use and
+  how many of them a rule of these conditions would match now, storing nothing; the conditions are
+  checked against `pql_rule.create`'s schema and decoded as its body is, and conditions that are no
+  JSON array of valid conditions are `422 invalid_input` at `query.conditions`. A product that is not
+  there or is hidden from the reader is `404 product_not_found`.
 
 ### 3.11 Outbound
 
@@ -1479,6 +1536,12 @@ so open source, open core or closed all remain possible.
   user, the person it is) and `signals` (append-only but for their person, which `person.merge` moves; the event id unique per
   product), indexed for a
   lead's signals and for PQL evaluation by person, product, type and time.
+- **PQL rules** (migration 19; R-3.10.8): `pql_rules` (`business_line_id` and `product_id`, the
+  product of that line by a composite key; `name`; `score` 1–100; `conditions`, a JSON array of 1–10,
+  at most 8 KiB, whose schema Go checks; `active`; `version`; `created_*`; `updated_at`; `deleted_at`).
+  The app role may read and insert rules and change what the rule commands change, never a rule's
+  product or line, and never delete one. An index on a product's leads in use by status serves a rule
+  change's evaluation.
 - **Reports** (migration 15): no tables; `money_mul_round_pct(bigint, smallint)`, immutable, the
   weighted value of R-3.16.4 in SQL. The crm-core indexes serve the pipeline report (about 33 ms at
   5,000 open and 50,000 closed deals, `BenchmarkPipelineReport`).
@@ -2200,7 +2263,7 @@ Modelled on Pipedrive:
   outreach rule that denied a command).
 - **REST shape:** every command is `POST /v1/commands/<name>` (e.g. `/v1/commands/workspace.rename`)
   with its input as the JSON body and its output as the `200` body; queries are resource-style
-  `GET` routes under `/v1` (`/v1/members`, `/v1/business-lines`, `/v1/invites`, §2, `/v1/currencies`, §4.4, `/v1/people`, `/v1/organisations`, R-3.3.6, `/v1/deals`, `/v1/pipelines/{id}/board`, R-3.6.8, `/v1/activity-types`, R-3.7.1, `/v1/today`, R-3.7.8, `/v1/timeline`, R-3.7.9, `/v1/activities`, R-3.7.10, `/v1/search`, R-3.3.9, `/v1/leads`, `/v1/leads/counts`, `/v1/leads/{id}`, R-3.5.6, `/v1/leads/{id}/signals`, R-3.10.7, `/v1/products/{id}/ingest-keys`, R-3.10.1, `/v1/capture-tokens`, R-3.9.1). Commands
+  `GET` routes under `/v1` (`/v1/members`, `/v1/business-lines`, `/v1/invites`, §2, `/v1/currencies`, §4.4, `/v1/people`, `/v1/organisations`, R-3.3.6, `/v1/deals`, `/v1/pipelines/{id}/board`, R-3.6.8, `/v1/activity-types`, R-3.7.1, `/v1/today`, R-3.7.8, `/v1/timeline`, R-3.7.9, `/v1/activities`, R-3.7.10, `/v1/search`, R-3.3.9, `/v1/leads`, `/v1/leads/counts`, `/v1/leads/{id}`, R-3.5.6, `/v1/leads/{id}/signals`, R-3.10.7, `/v1/products/{id}/ingest-keys`, R-3.10.1, `/v1/products/{id}/pql-rules`, `/v1/products/{id}/pql-rules/preview`, R-3.10.10, `/v1/capture-tokens`, R-3.9.1). Commands
   needing the permission `operator` or `ingest` have no REST route and are not in the contract; product
   events come in through `POST /ingest/v1/events` (R-3.10.3), outside `/v1`, versioned on its own.
   A query's input is its path parameters (a record's id: `/v1/<things>/{id}`) and query parameters, each
@@ -2216,7 +2279,7 @@ Modelled on Pipedrive:
   command registry and the queries; an operation that needs a permission names it in `x-permission`,
   and one every member may call (the members and business-line lists) has none. Each operation is
   tagged with its resource as the command names give it (`membership`, `business_line`, `invite`,
-  `product`, `pipeline`, `stage`, `lost_reason`, `custom_field`, `person`, `organisation`, `relationship`, `deal`, `ingest_key`, `capture_token`, `capture`; the ingest endpoint `ingest`); a
+  `product`, `pipeline`, `stage`, `lost_reason`, `custom_field`, `person`, `organisation`, `relationship`, `deal`, `ingest_key`, `capture_token`, `capture`, `pql_rule`; the ingest endpoint `ingest`); a
   resource no command changes is tagged with its own name in the singular (`currency`).
 - **Problem body:** `type` (`about:blank`), `title` (the status text), `status`, `code`, `detail` (for
   a person; omitted when there is nothing to say), `traceId`. Statuses and codes:
@@ -2226,8 +2289,8 @@ Modelled on Pipedrive:
   | 400 | malformed request | `malformed_json`, `invalid_if_match`, `unreadable_body` |
   | 401 | no valid credentials | `unauthenticated` (also a bearer token that is malformed, unknown, revoked or expired, R-3.9.2), `invalid_credentials` (sign-in), `ingest_signature_invalid`, `ingest_timestamp_out_of_window` (ingest, R-3.10.3) |
   | 403 | refused by authorisation | `forbidden` (role or agent denylist), `business_line_forbidden`, `csrf_token_invalid` |
-  | 404 | a record the input names does not exist | per command (`<thing>_not_found`: `membership_not_found`, `business_line_not_found`, `workspace_not_found`, `invite_not_found`, `product_not_found`, `pipeline_not_found`, `stage_not_found`, `lost_reason_not_found`, `custom_field_not_found`, `person_not_found`, `organisation_not_found`, `relationship_not_found`, `deal_not_found`, `activity_type_not_found`, `activity_not_found`, `note_not_found`, `ingest_key_not_found`, `capture_token_not_found`), `password_link_invalid` |
-  | 409 | conflict | `version_conflict`, `idempotency_key_reused`, `last_owner`, `business_line_name_taken`, `workspace_slug_taken`, `already_member`, `invite_accepted`, `invite_revoked`, `invite_expired`, `business_line_archived`, `product_name_taken`, `product_archived`, `pipeline_name_taken`, `pipeline_archived`, `stage_name_taken`, `stage_has_deals`, `lost_reason_label_taken`, `lost_reason_archived`, `custom_field_key_taken`, `custom_field_label_taken`, `custom_field_archived`, `person_deleted`, `person_email_taken`, `person_merged`, `organisation_deleted`, `organisation_domain_taken`, `organisation_merged`, `relationship_exists`, `deal_deleted`, `deal_closed`, `activity_type_key_taken`, `activity_type_label_taken`, `activity_type_archived`, `activity_deleted`, `note_deleted`, `ingest_key_limit`, `ingest_not_configured` |
+  | 404 | a record the input names does not exist | per command (`<thing>_not_found`: `membership_not_found`, `business_line_not_found`, `workspace_not_found`, `invite_not_found`, `product_not_found`, `pipeline_not_found`, `stage_not_found`, `lost_reason_not_found`, `custom_field_not_found`, `person_not_found`, `organisation_not_found`, `relationship_not_found`, `deal_not_found`, `activity_type_not_found`, `activity_not_found`, `note_not_found`, `ingest_key_not_found`, `capture_token_not_found`, `pql_rule_not_found`), `password_link_invalid` |
+  | 409 | conflict | `version_conflict`, `idempotency_key_reused`, `last_owner`, `business_line_name_taken`, `workspace_slug_taken`, `already_member`, `invite_accepted`, `invite_revoked`, `invite_expired`, `business_line_archived`, `product_name_taken`, `product_archived`, `pipeline_name_taken`, `pipeline_archived`, `stage_name_taken`, `stage_has_deals`, `lost_reason_label_taken`, `lost_reason_archived`, `custom_field_key_taken`, `custom_field_label_taken`, `custom_field_archived`, `person_deleted`, `person_email_taken`, `person_merged`, `organisation_deleted`, `organisation_domain_taken`, `organisation_merged`, `relationship_exists`, `deal_deleted`, `deal_closed`, `activity_type_key_taken`, `activity_type_label_taken`, `activity_type_archived`, `activity_deleted`, `note_deleted`, `ingest_key_limit`, `ingest_not_configured`, `pql_rule_deleted` |
   | 413 | input over 1 MiB | `body_too_large` |
   | 415 | the body is not sent as JSON (`application/json` or `application/*+json`) | `unsupported_media_type` |
   | 422 | invalid input | `invalid_input` (with `errors: [{location, message}]`, every reason), `invalid_idempotency_key`, per command (`access_fixed_for_role`, `unknown_currency`, `owner_not_member`, `owner_no_line_access`, `pipeline_motion_mismatch`, `amount_out_of_range`, `capture_pipeline_other_line`) |

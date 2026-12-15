@@ -391,6 +391,23 @@ type Pipeline struct {
 	ArchivedAt     *time.Time
 }
 
+type PqlRule struct {
+	WorkspaceID    uuid.UUID
+	ID             uuid.UUID
+	BusinessLineID uuid.UUID
+	ProductID      uuid.UUID
+	Name           string
+	Score          int16
+	Conditions     []byte
+	Active         bool
+	Version        int64
+	CreatedAt      time.Time
+	CreatedByKind  string
+	CreatedByID    *uuid.UUID
+	UpdatedAt      time.Time
+	DeletedAt      *time.Time
+}
+
 type Product struct {
 	WorkspaceID    uuid.UUID
 	ID             uuid.UUID

@@ -1558,6 +1558,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/commands/pql_rule.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a PQL rule for a product
+         * @description A rule flags a lead of the product as a PQL, with the rule's score, when all of its conditions hold over the person's signals of the product. The product's new and qualified leads are evaluated again at once; later events evaluate their lead when they arrive. A match never changes the lead's status.
+         */
+        post: operations["pql_rule.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/pql_rule.delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete a PQL rule
+         * @description The rule no longer applies; the product's new and qualified leads are evaluated again at once. Deleting a deleted rule changes nothing.
+         */
+        post: operations["pql_rule.delete"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/pql_rule.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change a PQL rule
+         * @description Changes the fields given; the product's new and qualified leads are evaluated again at once.
+         */
+        post: operations["pql_rule.update"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/commands/product.archive": {
         parameters: {
             query?: never;
@@ -2291,6 +2351,46 @@ export interface paths {
          * @description The product's ingest keys, revoked ones too, newest first, each with the last 4 characters of its secret and when it was last used (never the secret). Owners and admins only.
          */
         get: operations["ingest_keys.list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/products/{id}/pql-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a product's PQL rules
+         * @description The product's PQL rules, oldest first; deleted ones only with deleted=true. Everyone who may work in the product's business line may read them.
+         */
+        get: operations["pql_rules.list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/products/{id}/pql-rules/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview the leads PQL conditions match
+         * @description How many of the product's new and qualified leads a rule with these conditions would match now, before it is saved. Nothing is stored. Owners and admins only.
+         */
+        get: operations["pql_rules.preview"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3262,6 +3362,21 @@ export interface components {
             size?: "1-10" | "11-50" | "51-200" | "201-500" | "501-1000" | "1001-5000" | "5001+";
             street?: string;
         };
+        CreatePQLRuleInput: {
+            /** @description false: kept, but no lead is evaluated with it; absent: true */
+            active?: boolean;
+            /** @description All of them hold for a lead to match */
+            conditions: components["schemas"]["PQLCondition"][];
+            /** @description What the rule finds, e.g. Activated team; surrounding spaces are dropped. Shown with the lead's PQL badge */
+            name: string;
+            /** Format: uuid */
+            productId: string;
+            /**
+             * Format: int64
+             * @description The PQL score a match gives the lead
+             */
+            score: number;
+        };
         CreatePersonInput: {
             /** @description ISO 3166-1 alpha-2 code, in any case */
             country?: string;
@@ -3634,6 +3749,42 @@ export interface components {
             /** @description On a timeline: a person's or an organisation's name, as it is now */
             name?: string;
             type: string;
+        };
+        EvaluatedPQLRule: {
+            /** @description false: kept, but no lead is evaluated with it */
+            active: boolean;
+            /**
+             * Format: uuid
+             * @description The product's business line
+             */
+            businessLineId: string;
+            /** @description All of them hold for a lead to match */
+            conditions: components["schemas"]["PQLCondition"][];
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When the rule was deleted; absent while it is in use
+             */
+            deletedAt?: string;
+            evaluation: components["schemas"]["PQLEvaluation"];
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: uuid */
+            productId: string;
+            /**
+             * Format: int64
+             * @description The PQL score a match gives the lead; a lead matching several rules gets the highest
+             */
+            score: number;
+            /** Format: date-time */
+            updatedAt: string;
+            /**
+             * Format: int64
+             * @description Send it as If-Match with pql_rule.update
+             */
+            version: number;
         };
         Event: {
             /**
@@ -4572,6 +4723,95 @@ export interface components {
         OutreachOverride: {
             /** @description Why the command should run although the outreach rules deny it (people only: an agent's override lifts nothing, docs/SPEC.md §3.14). Not blank (422 outreach_override_reason_required), at most 1000 characters (422 outreach_override_reason_too_long) */
             reason: string;
+        };
+        PQLCondition: {
+            /**
+             * Format: int64
+             * @description count_at_least only: the least number of signals
+             */
+            count?: number;
+            /**
+             * @description event: a signal of the type happened; property_at_least: a signal of the type has the property, a number, at least the value; count_at_least: at least count signals of the type in the last withinDays days
+             * @enum {string}
+             */
+            kind: "event" | "property_at_least" | "count_at_least";
+            /** @description property_at_least only: a top-level key of the signal's properties */
+            property?: string;
+            /** @description The signal type: signup, activated, usage, trial_started, trial_ending, subscribed, cancelled or a custom type */
+            type: string;
+            /** @description property_at_least only: the least value the property has, an exact decimal (a property that is no JSON number never matches) */
+            value?: string;
+            /**
+             * Format: int64
+             * @description count_at_least only: the days (24-hour periods back from now) the signals are counted in
+             */
+            withinDays?: number;
+        };
+        PQLEvaluation: {
+            /**
+             * Format: int64
+             * @description Of them, the leads whose PQL rules or score changed
+             */
+            changed: number;
+            /**
+             * Format: int64
+             * @description The product's new and qualified leads evaluated again
+             */
+            leads: number;
+        };
+        PQLPreview: {
+            /**
+             * Format: int64
+             * @description The product's new and qualified leads: those a rule change evaluates
+             */
+            leads: number;
+            /**
+             * Format: int64
+             * @description Of them, the leads all of the conditions hold for now
+             */
+            matching: number;
+        };
+        PQLRule: {
+            /** @description false: kept, but no lead is evaluated with it */
+            active: boolean;
+            /**
+             * Format: uuid
+             * @description The product's business line
+             */
+            businessLineId: string;
+            /** @description All of them hold for a lead to match */
+            conditions: components["schemas"]["PQLCondition"][];
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When the rule was deleted; absent while it is in use
+             */
+            deletedAt?: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: uuid */
+            productId: string;
+            /**
+             * Format: int64
+             * @description The PQL score a match gives the lead; a lead matching several rules gets the highest
+             */
+            score: number;
+            /** Format: date-time */
+            updatedAt: string;
+            /**
+             * Format: int64
+             * @description Send it as If-Match with pql_rule.update
+             */
+            version: number;
+        };
+        PQLRuleTarget: {
+            /** Format: uuid */
+            ruleId: string;
+        };
+        PQLRulesOutput: {
+            pqlRules: components["schemas"]["PQLRule"][];
         };
         Participant: {
             /** @description true: the person is deleted */
@@ -5580,6 +5820,17 @@ export interface components {
             /** @description "" clears it */
             street?: string;
         };
+        UpdatePQLRuleInput: {
+            active?: boolean;
+            /** @description All of them, replacing the rule's */
+            conditions?: components["schemas"]["PQLCondition"][] | null;
+            /** @description Surrounding spaces are dropped */
+            name?: string;
+            /** Format: uuid */
+            ruleId: string;
+            /** Format: int64 */
+            score?: number;
+        };
         UpdatePersonInput: {
             /** @description ISO 3166-1 alpha-2 code, in any case; "" clears it */
             country?: string;
@@ -6079,6 +6330,43 @@ export interface components {
             size?: "1-10" | "11-50" | "51-200" | "201-500" | "501-1000" | "1001-5000" | "5001+";
             street?: string;
             /** Format: int64 */
+            version: number;
+        };
+        UpdatedPQLRule: {
+            /** @description false: kept, but no lead is evaluated with it */
+            active: boolean;
+            /**
+             * Format: uuid
+             * @description The product's business line
+             */
+            businessLineId: string;
+            changes: components["schemas"]["Change"][];
+            /** @description All of them hold for a lead to match */
+            conditions: components["schemas"]["PQLCondition"][];
+            /** Format: date-time */
+            createdAt: string;
+            /**
+             * Format: date-time
+             * @description When the rule was deleted; absent while it is in use
+             */
+            deletedAt?: string;
+            evaluation: components["schemas"]["PQLEvaluation"];
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: uuid */
+            productId: string;
+            /**
+             * Format: int64
+             * @description The PQL score a match gives the lead; a lead matching several rules gets the highest
+             */
+            score: number;
+            /** Format: date-time */
+            updatedAt: string;
+            /**
+             * Format: int64
+             * @description Send it as If-Match with pql_rule.update
+             */
             version: number;
         };
         UpdatedPerson: {
@@ -16246,6 +16534,377 @@ export interface operations {
             };
         };
     };
+    "pql_rule.create": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePQLRuleInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluatedPQLRule"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "pql_rule.delete": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PQLRuleTarget"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdatedPQLRule"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "pql_rule.update": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since. */
+                "If-Match"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePQLRuleInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdatedPQLRule"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     "product.archive": {
         parameters: {
             query?: never;
@@ -20053,6 +20712,148 @@ export interface operations {
                 };
             };
             /** @description A path or query parameter is invalid (invalid_input with every reason). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "pql_rules.list": {
+        parameters: {
+            query?: {
+                /** @description true: deleted ones too */
+                deleted?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description The product's id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer, as of now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PQLRulesOutput"];
+                };
+            };
+            /** @description No valid credentials (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not read this (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or the record the path names does not exist or is hidden from you (<thing>_not_found). product_not_found: no such product (a product of a business line you may not work in included). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A path or query parameter is invalid (invalid_input with every reason). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "pql_rules.preview": {
+        parameters: {
+            query: {
+                /** @description The rule's conditions as JSON, as pql_rule.create takes them: an array of 1 to 10 conditions */
+                conditions: string;
+            };
+            header?: never;
+            path: {
+                /** @description The product's id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer, as of now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PQLPreview"];
+                };
+            };
+            /** @description No valid credentials (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not read this (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or the record the path names does not exist or is hidden from you (<thing>_not_found). product_not_found: no such product. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A path or query parameter is invalid (invalid_input with every reason). invalid_input at query.conditions: not a JSON array of valid conditions. */
             422: {
                 headers: {
                     [name: string]: unknown;

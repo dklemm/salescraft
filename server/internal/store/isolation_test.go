@@ -421,6 +421,16 @@ var fixtures = map[string]fixture{
 			return err
 		},
 	},
+	"pql_rules": {
+		parents: productUserParents,
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			_, err := q.CreatePqlRule(ctx, db.CreatePqlRuleParams{
+				WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), BusinessLineID: p["business_lines"], ProductID: p["products"], Name: "Rule",
+				Score: 50, Conditions: []byte(`[{"kind":"event","type":"activated"}]`), Active: true, CreatedByKind: "system",
+			})
+			return err
+		},
+	},
 	"password_tokens": {
 		parents: func(ctx context.Context, q *db.Queries, _ uuid.UUID) (parents, error) {
 			user, err := insertUser(ctx, q)
@@ -823,7 +833,7 @@ func TestTenantIsolation(t *testing.T) {
 	// (has_table_privilege does not see a column grant): workspace A cannot revoke B's ingest keys.
 	for name, cols := range map[string][]string{
 		"ingest_keys": {"revoked_at", "last_used_at"}, "capture_tokens": {"name", "revoked_at", "last_used_at"}, "product_users": {"person_id"},
-		"signals": {"person_id"},
+		"signals": {"person_id"}, "pql_rules": {"name", "score", "conditions", "active", "version", "updated_at", "deleted_at"},
 	} {
 		if col := updatableColumn(t, d, table{name: name, key: "workspace_id"}); !slices.Contains(cols, col) {
 			t.Errorf("%s: probed through column %q, want one of %v", name, col, cols)

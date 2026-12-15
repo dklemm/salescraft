@@ -15,6 +15,7 @@ import (
 	"github.com/chaordic-io/crm/server/internal/contact"
 	"github.com/chaordic-io/crm/server/internal/lead"
 	"github.com/chaordic-io/crm/server/internal/pipeline"
+	"github.com/chaordic-io/crm/server/internal/pql"
 	"github.com/chaordic-io/crm/server/internal/store"
 	"github.com/chaordic-io/crm/server/internal/store/db"
 )
@@ -63,7 +64,7 @@ var Record = command.Define(command.Info{
 	Description: "Finds the person by the product's user id, else by email, else creates them; the organisation the event names by its domain " +
 		"(or, without one, among the person's by name), else creates it; gives both a relationship with the product's line (inbound when new; " +
 		"subscribed makes it customer, cancelled former, never changing do_not_contact); records the signal; and attaches it to the person's lead " +
-		"for the product, whatever its status, or opens one. An event id the product sent before is a duplicate and changes nothing.",
+		"for the product, whatever its status, or opens one; then evaluates that lead with the product's PQL rules. An event id the product sent before is a duplicate and changes nothing.",
 }, record)
 
 // recording is what ingest.record has found or made so far, and the event's references.
@@ -86,6 +87,11 @@ func record(ctx context.Context, tx command.Tx, actor *command.Actor, in RecordI
 		return RecordOutput{}, nil, pipeline.ErrProductNotFound
 	case err != nil:
 		return RecordOutput{}, nil, fmt.Errorf("read the product: %w", err)
+	}
+	// No rule of the product changes until this event is recorded and its lead evaluated (pql.Share).
+	err = pql.Share(ctx, tx, actor.Workspace, product.ID)
+	if err != nil {
+		return RecordOutput{}, nil, err //nolint:wrapcheck // pql says what failed
 	}
 	// The events of one product user take turns from here, so the duplicate check below sees an event
 	// with the same id that another request recorded meanwhile.
@@ -111,6 +117,10 @@ func record(ctx context.Context, tx command.Tx, actor *command.Actor, in RecordI
 	sig, err := r.insertSignal(ctx, tx, actor, ev, l.ID)
 	if err != nil {
 		return RecordOutput{}, nil, err
+	}
+	// The lead's PQL flag is what this evaluation says, whatever the lead's status (docs/SPEC.md R-3.10.9).
+	if _, err = pql.EvaluateLead(ctx, tx, actor.Workspace, product.ID, l.ID, r.person.ID, pql.ResultOf(l.PqlRuleIds, l.PqlScore)); err != nil {
+		return RecordOutput{}, nil, err //nolint:wrapcheck // pql says what failed
 	}
 	refs := append([]command.EntityRef{command.InLine("lead", l.ID, r.line), command.InLine("product", product.ID, r.line)}, r.refs...)
 	return RecordOutput{PersonID: r.person.ID, LeadID: l.ID, SignalID: sig.ID}, command.DedupeRefs(refs), nil

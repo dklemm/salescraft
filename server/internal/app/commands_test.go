@@ -1,6 +1,7 @@
 package app
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -85,7 +86,7 @@ func TestCommandsHoldTheWorkspaceCommands(t *testing.T) {
 		"note.create", "note.delete", "note.pin", "note.restore", "note.update",
 		"organisation.create", "organisation.delete", "organisation.merge", "organisation.restore", "organisation.update",
 		"person.create", "person.delete", "person.link_organisation", "person.merge", "person.restore", "person.unlink_organisation", "person.update",
-		"pipeline.archive", "pipeline.create", "pipeline.update",
+		"pipeline.archive", "pipeline.create", "pipeline.update", "pql_rule.create", "pql_rule.delete", "pql_rule.update",
 		"product.archive", "product.create", "product.update",
 		"prospect_list.add_members", "prospect_list.archive", "prospect_list.create", "prospect_list.remove_members",
 		"prospect_list.set_member_status", "prospect_list.unarchive", "prospect_list.update",
@@ -156,11 +157,15 @@ type sessionClient struct {
 	svc   *auth.Service
 	out   workspace.CreateOutput
 	query func(path string) (int, map[string]any)
+	// post runs the command with the body as the signed-in owner (the session cookie and its CSRF token).
+	post func(command string, body any) (int, map[string]any)
 	// f is the app's fixture: the spans and logs the requests leave.
 	f fixture
 }
 
-func newSessionClient(t *testing.T) sessionClient {
+// newSessionClient is the owner of a new workspace signed in on crmd's API; setup changes the app's
+// fixture before the API is mounted (its telemetry, say).
+func newSessionClient(t *testing.T, setup ...func(*fixture)) sessionClient {
 	t.Helper()
 	d := testutil.NewDB(t)
 	st := store.New(d.App)
@@ -175,17 +180,24 @@ func newSessionClient(t *testing.T) sessionClient {
 		t.Fatal(err)
 	}
 	f := newFixture(t)
+	for _, s := range setup {
+		s(&f)
+	}
 	f.app.MountAPI(command.NewLayer(st, Commands(svc)), svc, Queries(st, svc))
 	srv := f.server(t)
 	host := out.Workspace.Slug + ".crm.test"
-	query := func(path string) (int, map[string]any) {
+	send := func(method, path string, payload []byte) (int, map[string]any) {
 		t.Helper()
-		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL+path, http.NoBody)
+		req, err := http.NewRequestWithContext(t.Context(), method, srv.URL+path, bytes.NewReader(payload))
 		if err != nil {
 			t.Fatal(err)
 		}
 		req.Host = host
 		req.AddCookie(svc.Cookies().Session(signed.Token, signed.Session.ExpiresAt, time.Now()))
+		if method != http.MethodGet {
+			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set(auth.HeaderCSRF, signed.Me.CSRFToken)
+		}
 		resp, err := http.DefaultClient.Do(req)
 		if err != nil {
 			t.Fatal(err)
@@ -195,7 +207,19 @@ func newSessionClient(t *testing.T) sessionClient {
 		_ = json.NewDecoder(resp.Body).Decode(&body) // an empty body leaves it nil
 		return resp.StatusCode, body
 	}
-	return sessionClient{st: st, svc: svc, out: out, query: query, f: f}
+	query := func(path string) (int, map[string]any) {
+		t.Helper()
+		return send(http.MethodGet, path, nil)
+	}
+	post := func(name string, body any) (int, map[string]any) {
+		t.Helper()
+		b, err := json.Marshal(body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return send(http.MethodPost, "/v1/commands/"+name, b)
+	}
+	return sessionClient{st: st, svc: svc, out: out, query: query, post: post, f: f}
 }
 
 // The server's queries over REST with a session: every member reads the members and their own lines;

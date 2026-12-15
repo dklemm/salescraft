@@ -1434,6 +1434,39 @@ components:
       required:
         - name
       type: object
+    CreatePQLRuleInput:
+      additionalProperties: false
+      properties:
+        active:
+          description: "false: kept, but no lead is evaluated with it; absent: true"
+          type: boolean
+        conditions:
+          description: All of them hold for a lead to match
+          items:
+            $ref: "#/components/schemas/PQLCondition"
+          maxItems: 10
+          minItems: 1
+          type: array
+        name:
+          description: What the rule finds, e.g. Activated team; surrounding spaces are dropped. Shown with the lead's PQL badge
+          maxLength: 100
+          minLength: 1
+          type: string
+        productId:
+          format: uuid
+          type: string
+        score:
+          description: The PQL score a match gives the lead
+          format: int64
+          maximum: 100
+          minimum: 1
+          type: integer
+      required:
+        - productId
+        - name
+        - score
+        - conditions
+      type: object
     CreatePersonInput:
       additionalProperties: false
       properties:
@@ -2077,6 +2110,63 @@ components:
       required:
         - type
         - id
+      type: object
+    EvaluatedPQLRule:
+      properties:
+        active:
+          description: "false: kept, but no lead is evaluated with it"
+          type: boolean
+        businessLineId:
+          description: The product's business line
+          format: uuid
+          type: string
+        conditions:
+          description: All of them hold for a lead to match
+          items:
+            $ref: "#/components/schemas/PQLCondition"
+          type: array
+        createdAt:
+          format: date-time
+          type: string
+        deletedAt:
+          description: When the rule was deleted; absent while it is in use
+          format: date-time
+          type: string
+        evaluation:
+          $ref: "#/components/schemas/PQLEvaluation"
+        id:
+          format: uuid
+          type: string
+        name:
+          type: string
+        productId:
+          format: uuid
+          type: string
+        score:
+          description: The PQL score a match gives the lead; a lead matching several rules gets the highest
+          format: int64
+          maximum: 100
+          minimum: 1
+          type: integer
+        updatedAt:
+          format: date-time
+          type: string
+        version:
+          description: Send it as If-Match with pql_rule.update
+          format: int64
+          type: integer
+      required:
+        - evaluation
+        - id
+        - productId
+        - businessLineId
+        - name
+        - score
+        - conditions
+        - active
+        - version
+        - createdAt
+        - updatedAt
       type: object
     Event:
       properties:
@@ -3718,6 +3808,146 @@ components:
           type: string
       required:
         - reason
+      type: object
+    PQLCondition:
+      additionalProperties: false
+      properties:
+        count:
+          description: "count_at_least only: the least number of signals"
+          format: int64
+          maximum: 1000
+          minimum: 1
+          type: integer
+        kind:
+          description: "event: a signal of the type happened; property_at_least: a signal of the type has the property, a number, at least the value; count_at_least: at least count signals of the type in the last withinDays days"
+          enum:
+            - event
+            - property_at_least
+            - count_at_least
+          type: string
+        property:
+          description: "property_at_least only: a top-level key of the signal's properties"
+          maxLength: 100
+          minLength: 1
+          type: string
+        type:
+          description: "The signal type: signup, activated, usage, trial_started, trial_ending, subscribed, cancelled or a custom type"
+          pattern: ^[a-z][a-z0-9_.]{0,63}$
+          type: string
+        value:
+          description: "property_at_least only: the least value the property has, an exact decimal (a property that is no JSON number never matches)"
+          maxLength: 40
+          pattern: ^-?[0-9]+(\.[0-9]{1,18})?$
+          type: string
+        withinDays:
+          description: "count_at_least only: the days (24-hour periods back from now) the signals are counted in"
+          format: int64
+          maximum: 365
+          minimum: 1
+          type: integer
+      required:
+        - kind
+        - type
+      type: object
+    PQLEvaluation:
+      properties:
+        changed:
+          description: Of them, the leads whose PQL rules or score changed
+          format: int64
+          type: integer
+        leads:
+          description: The product's new and qualified leads evaluated again
+          format: int64
+          type: integer
+      required:
+        - leads
+        - changed
+      type: object
+    PQLPreview:
+      properties:
+        leads:
+          description: "The product's new and qualified leads: those a rule change evaluates"
+          format: int64
+          type: integer
+        matching:
+          description: Of them, the leads all of the conditions hold for now
+          format: int64
+          type: integer
+      required:
+        - leads
+        - matching
+      type: object
+    PQLRule:
+      properties:
+        active:
+          description: "false: kept, but no lead is evaluated with it"
+          type: boolean
+        businessLineId:
+          description: The product's business line
+          format: uuid
+          type: string
+        conditions:
+          description: All of them hold for a lead to match
+          items:
+            $ref: "#/components/schemas/PQLCondition"
+          type: array
+        createdAt:
+          format: date-time
+          type: string
+        deletedAt:
+          description: When the rule was deleted; absent while it is in use
+          format: date-time
+          type: string
+        id:
+          format: uuid
+          type: string
+        name:
+          type: string
+        productId:
+          format: uuid
+          type: string
+        score:
+          description: The PQL score a match gives the lead; a lead matching several rules gets the highest
+          format: int64
+          maximum: 100
+          minimum: 1
+          type: integer
+        updatedAt:
+          format: date-time
+          type: string
+        version:
+          description: Send it as If-Match with pql_rule.update
+          format: int64
+          type: integer
+      required:
+        - id
+        - productId
+        - businessLineId
+        - name
+        - score
+        - conditions
+        - active
+        - version
+        - createdAt
+        - updatedAt
+      type: object
+    PQLRuleTarget:
+      additionalProperties: false
+      properties:
+        ruleId:
+          format: uuid
+          type: string
+      required:
+        - ruleId
+      type: object
+    PQLRulesOutput:
+      properties:
+        pqlRules:
+          items:
+            $ref: "#/components/schemas/PQLRule"
+          type: array
+      required:
+        - pqlRules
       type: object
     Participant:
       properties:
@@ -5656,6 +5886,36 @@ components:
       required:
         - organisationId
       type: object
+    UpdatePQLRuleInput:
+      additionalProperties: false
+      properties:
+        active:
+          type: boolean
+        conditions:
+          description: All of them, replacing the rule's
+          items:
+            $ref: "#/components/schemas/PQLCondition"
+          maxItems: 10
+          minItems: 1
+          type:
+            - array
+            - "null"
+        name:
+          description: Surrounding spaces are dropped
+          maxLength: 100
+          minLength: 1
+          type: string
+        ruleId:
+          format: uuid
+          type: string
+        score:
+          format: int64
+          maximum: 100
+          minimum: 1
+          type: integer
+      required:
+        - ruleId
+      type: object
     UpdatePersonInput:
       additionalProperties: false
       properties:
@@ -6522,6 +6782,68 @@ components:
         - version
         - createdAt
         - createdBy
+      type: object
+    UpdatedPQLRule:
+      properties:
+        active:
+          description: "false: kept, but no lead is evaluated with it"
+          type: boolean
+        businessLineId:
+          description: The product's business line
+          format: uuid
+          type: string
+        changes:
+          items:
+            $ref: "#/components/schemas/Change"
+          type: array
+        conditions:
+          description: All of them hold for a lead to match
+          items:
+            $ref: "#/components/schemas/PQLCondition"
+          type: array
+        createdAt:
+          format: date-time
+          type: string
+        deletedAt:
+          description: When the rule was deleted; absent while it is in use
+          format: date-time
+          type: string
+        evaluation:
+          $ref: "#/components/schemas/PQLEvaluation"
+        id:
+          format: uuid
+          type: string
+        name:
+          type: string
+        productId:
+          format: uuid
+          type: string
+        score:
+          description: The PQL score a match gives the lead; a lead matching several rules gets the highest
+          format: int64
+          maximum: 100
+          minimum: 1
+          type: integer
+        updatedAt:
+          format: date-time
+          type: string
+        version:
+          description: Send it as If-Match with pql_rule.update
+          format: int64
+          type: integer
+      required:
+        - changes
+        - evaluation
+        - id
+        - productId
+        - businessLineId
+        - name
+        - score
+        - conditions
+        - active
+        - version
+        - createdAt
+        - updatedAt
       type: object
     UpdatedPerson:
       properties:
@@ -15892,6 +16214,341 @@ paths:
       tags:
         - pipeline
       x-permission: settings
+  /v1/commands/pql_rule.create:
+    post:
+      description: A rule flags a lead of the product as a PQL, with the rule's score, when all of its conditions hold over the person's signals of the product. The product's new and qualified leads are evaluated again at once; later events evaluate their lead when they arrive. A match never changes the lead's status.
+      operationId: pql_rule.create
+      parameters:
+        - description: Retrying with the same key and input within 24 hours returns the first result without running the command again.
+          in: header
+          name: Idempotency-Key
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+        - description: "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid."
+          in: header
+          name: X-CSRF-Token
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePQLRuleInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EvaluatedPQLRule"
+          description: "The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key)."
+          headers:
+            Idempotent-Replayed:
+              description: true when the result was stored under the idempotency key and the command did not run again
+              schema:
+                enum:
+                  - "true"
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The request is malformed (not JSON, an unreadable body, a bad If-Match header).
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found), or a record the input names does not exist.
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken)."
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The input is larger than 1 MiB.
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is not sent as application/json.
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      security:
+        - session: []
+        - bearer: []
+      summary: Create a PQL rule for a product
+      tags:
+        - pql_rule
+      x-permission: settings
+  /v1/commands/pql_rule.delete:
+    post:
+      description: The rule no longer applies; the product's new and qualified leads are evaluated again at once. Deleting a deleted rule changes nothing.
+      operationId: pql_rule.delete
+      parameters:
+        - description: Retrying with the same key and input within 24 hours returns the first result without running the command again.
+          in: header
+          name: Idempotency-Key
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+        - description: "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid."
+          in: header
+          name: X-CSRF-Token
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PQLRuleTarget"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdatedPQLRule"
+          description: "The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key)."
+          headers:
+            Idempotent-Replayed:
+              description: true when the result was stored under the idempotency key and the command did not run again
+              schema:
+                enum:
+                  - "true"
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The request is malformed (not JSON, an unreadable body, a bad If-Match header).
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found), or a record the input names does not exist.
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken)."
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The input is larger than 1 MiB.
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is not sent as application/json.
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      security:
+        - session: []
+        - bearer: []
+      summary: Delete a PQL rule
+      tags:
+        - pql_rule
+      x-permission: settings
+  /v1/commands/pql_rule.update:
+    post:
+      description: Changes the fields given; the product's new and qualified leads are evaluated again at once.
+      operationId: pql_rule.update
+      parameters:
+        - description: Retrying with the same key and input within 24 hours returns the first result without running the command again.
+          in: header
+          name: Idempotency-Key
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+        - description: The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since.
+          in: header
+          name: If-Match
+          schema:
+            type: string
+        - description: "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid."
+          in: header
+          name: X-CSRF-Token
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePQLRuleInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UpdatedPQLRule"
+          description: "The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key)."
+          headers:
+            Idempotent-Replayed:
+              description: true when the result was stored under the idempotency key and the command did not run again
+              schema:
+                enum:
+                  - "true"
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The request is malformed (not JSON, an unreadable body, a bad If-Match header).
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found), or a record the input names does not exist.
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken)."
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The input is larger than 1 MiB.
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is not sent as application/json.
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      security:
+        - session: []
+        - bearer: []
+      summary: Change a PQL rule
+      tags:
+        - pql_rule
+      x-permission: settings
   /v1/commands/product.archive:
     post:
       operationId: product.archive
@@ -19494,6 +20151,132 @@ paths:
       summary: List a product's ingest keys
       tags:
         - ingest_key
+      x-permission: settings
+  /v1/products/{id}/pql-rules:
+    get:
+      description: The product's PQL rules, oldest first; deleted ones only with deleted=true. Everyone who may work in the product's business line may read them.
+      operationId: pql_rules.list
+      parameters:
+        - description: The product's id
+          in: path
+          name: id
+          required: true
+          schema:
+            description: The product's id
+            format: uuid
+            type: string
+        - description: "true: deleted ones too"
+          in: query
+          name: deleted
+          schema:
+            description: "true: deleted ones too"
+            type: boolean
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PQLRulesOutput"
+          description: The answer, as of now.
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: No valid credentials (unauthenticated).
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not read this (forbidden).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "The host names no workspace (workspace_not_found), or the record the path names does not exist or is hidden from you (<thing>_not_found). product_not_found: no such product (a product of a business line you may not work in included)."
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: A path or query parameter is invalid (invalid_input with every reason).
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      security:
+        - session: []
+      summary: List a product's PQL rules
+      tags:
+        - pql_rule
+  /v1/products/{id}/pql-rules/preview:
+    get:
+      description: How many of the product's new and qualified leads a rule with these conditions would match now, before it is saved. Nothing is stored. Owners and admins only.
+      operationId: pql_rules.preview
+      parameters:
+        - description: The product's id
+          in: path
+          name: id
+          required: true
+          schema:
+            description: The product's id
+            format: uuid
+            type: string
+        - description: "The rule's conditions as JSON, as pql_rule.create takes them: an array of 1 to 10 conditions"
+          in: query
+          name: conditions
+          required: true
+          schema:
+            description: "The rule's conditions as JSON, as pql_rule.create takes them: an array of 1 to 10 conditions"
+            maxLength: 8192
+            minLength: 2
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PQLPreview"
+          description: The answer, as of now.
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: No valid credentials (unauthenticated).
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not read this (forbidden).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "The host names no workspace (workspace_not_found), or the record the path names does not exist or is hidden from you (<thing>_not_found). product_not_found: no such product."
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: "A path or query parameter is invalid (invalid_input with every reason). invalid_input at query.conditions: not a JSON array of valid conditions."
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      security:
+        - session: []
+      summary: Preview the leads PQL conditions match
+      tags:
+        - pql_rule
       x-permission: settings
   /v1/prospect-lists:
     get:

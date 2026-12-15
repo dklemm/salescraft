@@ -636,4 +636,55 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "server/migrations/00018_product_users_signals.sql", "lens": "contracts", "title": "signals.person_id cannot follow a person merge (no UPDATE grant), but R-3.3.8 says every reference to the merged record moves, and the PQL index keys on person_id", "unit": "server-store"} -->
 
+- [ ] **A96. Which signals does a lead's PQL evaluation read?** — built (task inbound/08 · server/internal/pql/commands.go (signalsOf), server/internal/store/queries/pql.sql (ListPqlSignals); docs/SPEC.md R-3.10.9 #a96)
+  The proposal says 'over the person's signals' and the signals index is keyed by person and product. After a deleted lead is replaced, the new lead inherits the earlier signals.
+  - [x] Every signal of the lead's person for the lead's product, whichever of the person's leads it was recorded on (built, #a96) _(recommended, built)_
+  - [ ] Only the signals recorded on this lead
+  - [ ] Other:
+
+- [ ] **A97. How does a property_at_least condition read a signal's property?** — built (task inbound/08 · server/internal/pql/evaluate.go, number.go; docs/SPEC.md R-3.10.8 #a97)
+  The proposal calls this condition monotone in signals, which rules out 'latest value only'. API decimals are strings, never floats.
+  - [x] Any signal of that type, ever, whose top-level property is a JSON number at least the value; the value is an exact decimal sent as a string; strings like "5" and nested properties never match (built, #a97) _(recommended, built)_
+  - [ ] Only the latest signal of the type
+  - [ ] Also nested paths, and numeric strings
+  - [ ] Other:
+
+- [ ] **A98. How is the count_at_least window measured?** — built (task inbound/08 · server/internal/pql/evaluate.go (holds); docs/SPEC.md R-3.10.8 #a98)
+  There is no nightly job, so windows are checked only when an event arrives. Leaving out events dated slightly ahead (clock skew) could leave a lead unflagged until the next event.
+  - [x] withinDays 24-hour periods back from the time of evaluation; a signal exactly at the start counts, and so does one dated slightly ahead of the server's clock (built, #a98) _(recommended, built)_
+  - [ ] Calendar days in the workspace's time zone
+  - [ ] Leave out signals dated after the server's time
+  - [ ] Other:
+
+- [ ] **A99. Does a PQL change bump the lead's version and updatedAt?** — built (task inbound/08 · server/internal/store/queries/pql.sql (SetLeadsPql); docs/SPEC.md R-3.10.9 #a99)
+  If it bumped the version, every matching event would make a person's open lead drawer answer 409 on their next action.
+  - [x] No: an If-Match the person read earlier stays valid (built, #a99) _(recommended, built)_
+  - [ ] Yes, like every other change to the lead
+  - [ ] Other:
+
+- [ ] **A100. How are rules deleted, and what else holds for them?** — built (task inbound/08 · server/internal/pql/commands.go; docs/SPEC.md R-3.10.8 #a100)
+  The proposal lists only create, update and delete. Leads keep the ids of deleted rules their last evaluation matched.
+  - [x] pql_rule.delete is permanent (no restore); updating a deleted rule is 409 pql_rule_deleted; names need not be unique; an archived product takes no new rule, but its existing rules can still change (built, #a100) _(recommended, built)_
+  - [ ] Soft delete with a restore command
+  - [ ] Rule names unique per product
+  - [ ] Other:
+
+- [ ] **A101. What does a rule change's event name?** — built (task inbound/08 · server/internal/pql/commands.go (evaluated); docs/SPEC.md R-3.10.9 #a101)
+  A product has at most a few thousand leads, so the event stays bounded.
+  - [x] The rule, the product and every lead whose rules or score changed, so the change shows on those leads' timelines (built, #a101) _(recommended, built)_
+  - [ ] Only the rule and the product
+  - [ ] Other:
+
+- [ ] **A102. Does ingest.record evaluate its lead whatever the lead's status?** — built (task inbound/08 · server/internal/ingest/record.go, server/internal/pql/commands.go (EvaluateLead); docs/SPEC.md R-3.10.9 #a102)
+  The proposal says 'ingest.record re-evaluates its lead' without limiting it, and A7 attaches events to a lead whatever its status.
+  - [x] Yes, whatever the status: a disqualified or converted lead shows when its product use now matches (built, #a102) _(recommended, built)_
+  - [ ] Only new and qualified leads, as rule changes do
+  - [ ] Other:
+
+- [ ] **A103. Who may read the PQL rules and the match preview?** — built (task inbound/08 · server/internal/app/pql.go, server/internal/pql/queries.go; docs/SPEC.md R-3.10.10 #a103)
+  The inbox's PQL badge shows rule names to members, but only owners and admins edit rules.
+  - [x] Anyone who may work in the product's line reads the rules (the inbox shows matched rule names); the preview is for owners and admins only (built, #a103) _(recommended, built)_
+  - [ ] Both for owners and admins only
+  - [ ] Other:
+
 ## Settled
