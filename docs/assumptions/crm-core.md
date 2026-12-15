@@ -851,4 +851,32 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "web/src/features/timeline/Timeline.tsx", "lens": "behaviour", "title": "The timeline shows at most 100 planned activities and 100 pinned notes, with no sign that the list is cut", "unit": "web-crm"} -->
 
+- [ ] **A132. Which exact shades should the twelve line colours use in light and dark?** — built (task crm-core/13 · web/src/ui/theme/tokens.css (the --line-* tokens))
+  R-3.2.1 names the colours but not their values. Every pair passes the AA checks in contrast.test.ts.
+  - [x] Close to Radix Colors (solid around step 9, text around step 11, pale background step 3), with the light-theme dots for cyan, teal, green, lime, amber, orange and brown darkened to reach 3:1 against the page _(recommended, built)_
+  - [ ] Pure Radix step-9 values (several fail 3:1 on white in light mode)
+  - [ ] A palette designed separately
+  - [ ] Other:
+
+- [ ] **A133. Where is a line shown as a coloured pill, and where as a dot inline with the text?** — built (task crm-core/13 · web/src/features/records/dialogs.tsx (LineName, default variant), web/src/features/settings/Products.tsx)
+  The brief asks for a line badge but not where it is a pill. A pill inside an h3 would shrink the heading, so the shared default is inline.
+  - [x] Inline dot by default (line switcher, headings such as a person's relationship panels, the settings colour column and picker, the custom-field scope); pill in table cells that name a line (the products' line column) _(recommended, built)_
+  - [ ] Pill everywhere
+  - [ ] Inline everywhere
+  - [ ] Other:
+
+- [ ] **A134. Does the line switcher's button show the chosen line's dot too, or only its menu items?** — built (task crm-core/13 · web/src/features/shell/LineSwitcher.tsx)
+  The brief asks for a dot in the switcher without saying whether the closed button shows it.
+  - [x] Both the button (for a chosen line) and every menu item; "All lines" has no dot _(recommended, built)_
+  - [ ] Only the menu items
+  - [ ] Other:
+
+- [ ] **A135. The people and organisations tables still show business lines without their colour** — built (web/src/features/contacts/ContactList.tsx:79)
+  Review (behaviour): In the people and organisations lists, R-5.1.12 asks for a line pill in the line's colours, but a "Do not contact" relationship was shown as a danger badge. Nothing settles how the two combine.
+  - [x] A pill in the line's colours for every status, but "Do not contact" stays a danger badge with the line's dot inside _(recommended, built)_
+  - [ ] A pill in the line's colours for every status, which drops the danger signal
+  - [ ] A line pill followed by a separate status badge
+  - [ ] Other:
+  <!-- review: {"file": "web/src/features/contacts/ContactList.tsx", "lens": "behaviour", "title": "The people and organisations tables still show business lines without their colour", "unit": "web-crm"} -->
+
 ## Settled

@@ -15,6 +15,7 @@ export { Checkbox, type CheckedState } from './Checkbox';
 export { FormField, useFieldControl } from './FormField';
 export { initials } from './initials';
 export { Kbd } from './Kbd';
+export { LineBadge, type LineBadgeVariant } from './LineBadge';
 export { RadioGroup, type RadioOption } from './RadioGroup';
 export { Select, type SelectOption, type SelectProps } from './Select';
 export { Spinner, SpinnerGlyph } from './Spinner';

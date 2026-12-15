@@ -1,0 +1,141 @@
+/* A business line's colour beside its name (LineBadge.tsx; tokens and contrast: ui/theme). */
+.line {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+/* The pill's shape is Badge's (one definition); only the colours below are the line's. */
+.badge {
+  composes: badge from './Badge.module.css';
+}
+
+/* The dot before text that keeps its surroundings' style; a pill's gap is Badge's. */
+.inline {
+  gap: var(--space-2);
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* One rule per colour: its swatch for the dot; its subtle background and text for the badge. */
+.line[data-colour='indigo'] .dot {
+  background: var(--line-indigo);
+}
+
+.badge[data-colour='indigo'] {
+  background: var(--line-indigo-subtle);
+  color: var(--line-indigo-text);
+}
+
+.line[data-colour='blue'] .dot {
+  background: var(--line-blue);
+}
+
+.badge[data-colour='blue'] {
+  background: var(--line-blue-subtle);
+  color: var(--line-blue-text);
+}
+
+.line[data-colour='cyan'] .dot {
+  background: var(--line-cyan);
+}
+
+.badge[data-colour='cyan'] {
+  background: var(--line-cyan-subtle);
+  color: var(--line-cyan-text);
+}
+
+.line[data-colour='teal'] .dot {
+  background: var(--line-teal);
+}
+
+.badge[data-colour='teal'] {
+  background: var(--line-teal-subtle);
+  color: var(--line-teal-text);
+}
+
+.line[data-colour='green'] .dot {
+  background: var(--line-green);
+}
+
+.badge[data-colour='green'] {
+  background: var(--line-green-subtle);
+  color: var(--line-green-text);
+}
+
+.line[data-colour='lime'] .dot {
+  background: var(--line-lime);
+}
+
+.badge[data-colour='lime'] {
+  background: var(--line-lime-subtle);
+  color: var(--line-lime-text);
+}
+
+.line[data-colour='amber'] .dot {
+  background: var(--line-amber);
+}
+
+.badge[data-colour='amber'] {
+  background: var(--line-amber-subtle);
+  color: var(--line-amber-text);
+}
+
+.line[data-colour='orange'] .dot {
+  background: var(--line-orange);
+}
+
+.badge[data-colour='orange'] {
+  background: var(--line-orange-subtle);
+  color: var(--line-orange-text);
+}
+
+.line[data-colour='tomato'] .dot {
+  background: var(--line-tomato);
+}
+
+.badge[data-colour='tomato'] {
+  background: var(--line-tomato-subtle);
+  color: var(--line-tomato-text);
+}
+
+.line[data-colour='pink'] .dot {
+  background: var(--line-pink);
+}
+
+.badge[data-colour='pink'] {
+  background: var(--line-pink-subtle);
+  color: var(--line-pink-text);
+}
+
+.line[data-colour='violet'] .dot {
+  background: var(--line-violet);
+}
+
+.badge[data-colour='violet'] {
+  background: var(--line-violet-subtle);
+  color: var(--line-violet-text);
+}
+
+.line[data-colour='brown'] .dot {
+  background: var(--line-brown);
+}
+
+.badge[data-colour='brown'] {
+  background: var(--line-brown-subtle);
+  color: var(--line-brown-text);
+}

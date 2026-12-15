@@ -4,7 +4,7 @@ import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Schemas } from '../../api/client';
-import { Badge, Button, Icon, IconButton } from '../../ui/base';
+import { Badge, Button, Icon, IconButton, LineBadge, type LineBadgeVariant } from '../../ui/base';
 import { ErrorMessage, type Messages } from '../../ui/messages';
 import { Dialog, DialogClose, Menu, MenuItem } from '../../ui/overlay';
 import styles from './records.module.css';
@@ -110,15 +110,24 @@ export function RowMenu({ name, actions }: { name: string; actions: readonly Row
 }
 
 /**
- * A business line by its name, with an "Archived" badge when it is archived (R-3.2.1: what it holds
- * keeps its line); a line the reader cannot see is said to be not available.
+ * A business line by its name with its colour's dot (R-5.1.12; `badge` makes it a pill in the line's
+ * colours, for tables), and an "Archived" badge when it is archived (R-3.2.1: what it holds keeps its
+ * line); a line the reader cannot see is said to be not available.
  */
-export function LineName({ line }: { line: Schemas['BusinessLine'] | undefined }) {
+export function LineName({
+  line,
+  variant = 'inline',
+}: {
+  line: Schemas['BusinessLine'] | undefined;
+  variant?: LineBadgeVariant;
+}) {
   const { t } = useTranslation('common');
   if (line === undefined) return <>{t('records.unknownRecord')}</>;
   return (
     <>
-      {line.name}
+      <LineBadge colour={line.colour} variant={variant}>
+        {line.name}
+      </LineBadge>
       {line.archivedAt === undefined ? null : (
         <>
           {' '}

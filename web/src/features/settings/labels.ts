@@ -2,22 +2,14 @@ import { useTranslation } from 'react-i18next';
 
 import type { EntityType, FieldType, LineColour, MotionType } from '../../api/catalogue';
 import type { Messages } from '../../ui/messages';
+import { LINE_COLOURS as THEME_LINE_COLOURS } from '../../ui/theme/lineColours';
 
-/** The twelve line colours, in the server's order (docs/SPEC.md R-3.2.1). */
-export const LINE_COLOURS: readonly LineColour[] = [
-  'indigo',
-  'blue',
-  'cyan',
-  'teal',
-  'green',
-  'lime',
-  'amber',
-  'orange',
-  'tomato',
-  'pink',
-  'violet',
-  'brown',
-];
+/**
+ * The twelve line colours, in the server's order (docs/SPEC.md R-3.2.1): the design system's list,
+ * typed as the API's, so the compiler refuses the two drifting apart in either direction (LineBadge
+ * takes the API's colour as the theme's).
+ */
+export const LINE_COLOURS: readonly LineColour[] = THEME_LINE_COLOURS;
 
 export const MOTION_TYPES: readonly MotionType[] = ['consulting', 'saas_sales', 'generic'];
 

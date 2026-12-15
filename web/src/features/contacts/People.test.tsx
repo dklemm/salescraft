@@ -5,7 +5,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import fc from 'fast-check';
 
-import { LINE_A, json, me, problem } from '../../test/fakeApi';
+import { LINE_A, LINE_B, json, me, problem } from '../../test/fakeApi';
 import { Link } from '../../app/router';
 import { countryName } from '../../i18n/format';
 import { renderWith } from '../../test/render';
@@ -22,7 +22,17 @@ import {
   personDraft,
   personUpdateBody,
 } from './drafts';
-import { ACME_ID, ANNA_ID, BEN_ID, contactServer, organisation, person, present } from './fixtures';
+import {
+  ACME_ID,
+  ANNA_ID,
+  BEN_ID,
+  contactServer,
+  organisation,
+  person,
+  present,
+  REL_ID,
+  relationship,
+} from './fixtures';
 import { countries } from './labels';
 
 const BEN = person({
@@ -64,6 +74,26 @@ describe('People', () => {
     expect(await cells.findByText('Olive')).toBeInTheDocument();
     expect(cells.getByText('Switzerland')).toBeInTheDocument();
     expect(s.to('GET /v1/people')[0]?.query.get('limit')).toBe('50');
+  });
+
+  // R-5.1.9, R-5.1.12: a line in a table is shown with its colour; "do not contact" keeps its danger badge.
+  it("shows each relationship in its line's colour", async () => {
+    const anna = person({
+      relationships: [
+        relationship(),
+        relationship({ id: `${REL_ID}-b`, businessLineId: LINE_B.id, status: 'do_not_contact' }),
+      ],
+    });
+    const s = contactServer({ 'GET /v1/people': json(200, { people: [anna] }) });
+    show('person', s);
+    const row = (await screen.findByRole('link', { name: 'Anna Berg' })).closest('tr') as HTMLElement;
+    const customer = (await within(row).findByText('Consulting: Customer')).parentElement;
+    expect(customer).toHaveAttribute('data-colour', LINE_A.colour);
+    expect(customer?.className).toMatch(/badge/);
+    const blocked = within(row).getByText(/^Product X: /).parentElement;
+    expect(blocked).toHaveAttribute('data-colour', LINE_B.colour);
+    expect(blocked?.className).toMatch(/inline/);
+    expect(blocked?.parentElement?.className).toMatch(/danger/);
   });
 
   it('searches as one types, after a pause, and keeps the term in the address', async () => {

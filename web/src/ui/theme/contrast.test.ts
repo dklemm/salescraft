@@ -4,6 +4,7 @@
 import fc from 'fast-check';
 
 import { contrastRatio, parseHex, relativeLuminance, type Rgb } from './contrast';
+import { LINE_COLOURS, lineColourTokens } from './lineColours';
 import { parseTokens, resolveToken, type Scheme } from './tokenFile';
 import tokensCss from './tokens.css?raw';
 
@@ -104,6 +105,22 @@ const NON_TEXT: [string, string[]][] = [
   ['--success-solid', ['--bg', '--bg-subtle', '--bg-raised']],
 ];
 
+// The line colours (docs/SPEC.md R-3.2.1, R-5.1.12): each line's text on its subtle background (a line
+// badge) and on the page; its solid swatch (the dot of a badge, the line switcher, the colour picker)
+// on the page, the hover and pressed fills, a menu's or a select's highlighted item (--accent-subtle)
+// and its own subtle background.
+const LINE_TEXT: [string, string[]][] = LINE_COLOURS.map((colour) => {
+  const { subtle, text } = lineColourTokens(colour);
+  return [text, [subtle, '--bg', '--bg-subtle', '--bg-raised']];
+});
+const LINE_SOLID: [string, string[]][] = LINE_COLOURS.map((colour) => {
+  const { solid, subtle } = lineColourTokens(colour);
+  return [
+    solid,
+    ['--bg', '--bg-subtle', '--bg-raised', '--bg-hover', '--bg-active', '--accent-subtle', subtle],
+  ];
+});
+
 describe('the tokens', () => {
   const tokens = parseTokens(tokensCss);
   const ratio = (fg: string, bg: string, scheme: Scheme) =>
@@ -124,6 +141,12 @@ describe('the tokens', () => {
 
   it('give borders, solid fills and the focus ring at least 3:1 in both themes (WCAG 1.4.11)', () => {
     expect(failures(NON_TEXT, 3)).toEqual([]);
+  });
+
+  it('give each line colour readable text and a visible swatch in both themes (WCAG 1.4.3, 1.4.11)', () => {
+    expect(LINE_TEXT).toHaveLength(12);
+    expect(failures(LINE_TEXT, 4.5)).toEqual([]);
+    expect(failures(LINE_SOLID, 3)).toEqual([]);
   });
 
   it('differ between the themes', () => {

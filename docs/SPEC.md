@@ -1415,9 +1415,9 @@ Modelled on Pipedrive:
   (`/settings/activity-types`) and lost reasons (`/settings/lost-reasons`). A member sees "Settings are
   for owners and admins" instead (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a106); the server refuses their commands
   anyway (R-2.2).
-  - Business lines: a table (name, colour, default currency, "Archived"), with archived lines too.
-    "New business line" asks for a name, a colour (left empty, the next one no line uses; the colours in
-    use are marked), a default currency (left empty, the workspace's usual one) and the first pipeline's
+  - Business lines: a table (name, colour as its swatch beside its name, default currency, "Archived"),
+    with archived lines too. "New business line" asks for a name, a colour (each offered as its swatch
+    beside its name; left empty, the next one no line uses; the colours in use are marked), a default currency (left empty, the workspace's usual one) and the first pipeline's
     template (consulting, SaaS sales, generic, or none; generic is chosen at first, assumed 2026-12-15,
     not confirmed; docs/assumptions/crm-core.md#a104), creating both in one command (R-3.2.2; docs/assumptions/crm-core.md#a3). Editing
     sends only what changed, with the version read (`If-Match`), and nothing when nothing changed;
@@ -1453,7 +1453,7 @@ Modelled on Pipedrive:
   (docs/assumptions/crm-core.md#a7), plus "Nobody" where an owner is optional, and keeping a current
   owner who has since lost access (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a113); a record picker that searches
   people or organisations by name as one types; the form dialog, a row's actions menu and a business
-  line's name that every record screen, settings included, uses.
+  line's name with its colour (R-5.1.12) that every record screen, settings included, uses.
 - **R-5.1.10** People (`/people`, `/people/:id`) and organisations (`/organisations`,
   `/organisations/:id`) (`web/src/features/contacts/`):
   - The lists show name, email (people) or domain (organisations), main organisation (people), the
@@ -1490,6 +1490,19 @@ Modelled on Pipedrive:
   what changed, by whom: a member by name, an agent or the CRM marked as such (assumed 2026-12-15, not
   confirmed; docs/assumptions/crm-core.md#a126). A note offers Edit only to its author and Delete only to its author or an owner or admin,
   as the server allows (R-3.7.5). A deleted record's timeline changes nothing.
+- **R-5.1.12** Line colours: each of the twelve line colours (R-3.2.1) has three tokens in
+  `web/src/ui/theme/tokens.css`, in light and in dark: a solid swatch (`--line-<colour>`), a subtle
+  background (`--line-<colour>-subtle`) and a text colour (`--line-<colour>-text`). The text passes WCAG
+  AA (at least 4.5:1) on the subtle background and on the page's backgrounds; the swatch is at least 3:1
+  against the page's backgrounds, the hover, pressed and highlighted fills and its own subtle background
+  (`web/src/ui/theme/contrast.test.ts`). A line is shown with its colour as a dot of its swatch beside
+  its name (`LineBadge`, `web/src/ui/base/`), never by colour alone: inline in the line switcher (its
+  lines and the chosen one; "All lines" has none), in headings and in the settings' colour column and
+  colour picker (beside the colour's own name), and as a small pill in the line's subtle background and
+  text colour in the table cells that name a line (the products' line; the people's and organisations'
+  lines with their status, where "Do not contact" stays a danger badge with the line's dot inside); inline
+  in the custom fields' scope column (assumed 2026-12-15, not confirmed;
+  docs/assumptions/crm-core.md#a133).
 
 ### 5.2 Languages and formats
 

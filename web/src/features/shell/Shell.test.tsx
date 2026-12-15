@@ -23,6 +23,12 @@ function renderShell(s: FakeServer, { path = '/', apple = false } = {}) {
   );
 }
 
+function nthItem(items: HTMLElement[], index: number): HTMLElement {
+  const item = items[index];
+  if (item === undefined) throw new Error(`no item at ${String(index)}`);
+  return item;
+}
+
 const sidebar = () => screen.getByRole('complementary', { name: 'Workspace' });
 
 async function openPalette(user: ReturnType<typeof userEvent.setup>) {
@@ -72,6 +78,30 @@ describe('Shell', () => {
     expect(within(nav).getByRole('link', { name: 'Home' })).not.toHaveAttribute('aria-current');
     expect(within(side).getByRole('button', { name: 'Account menu' })).toHaveTextContent('Olive Owner');
     expect(screen.getByRole('main')).toHaveTextContent('The page');
+  });
+
+  // R-5.1.12: each line in the switcher with its colour's dot beside its name, the chosen one on the
+  // button too; "All lines" has none.
+  it('shows each line’s colour beside its name in the line switcher', async () => {
+    renderShell(server());
+    const user = userEvent.setup();
+    const button = await within(sidebar()).findByRole('button', { name: 'Business line' });
+    expect(button.querySelector('[data-colour]')).toBeNull();
+    await user.click(button);
+    const items = await screen.findAllByRole('menuitemradio');
+    expect(
+      items.map((i) => [i.textContent, i.querySelector('[data-colour]')?.getAttribute('data-colour')]),
+    ).toEqual([
+      ['All lines', undefined],
+      ['Consulting', 'indigo'],
+      ['Product X', 'teal'],
+    ]);
+    expect(nthItem(items, 2).querySelector('[data-colour] [aria-hidden="true"]')).not.toBeNull();
+    await user.click(nthItem(items, 2));
+    await waitFor(() => {
+      expect(button).toHaveTextContent('Product X');
+    });
+    expect(button.querySelector('[data-colour]')).toHaveAttribute('data-colour', 'teal');
   });
 
   it('shows ⌘ on Apple platforms', () => {

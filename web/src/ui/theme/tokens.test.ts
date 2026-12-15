@@ -4,6 +4,7 @@
 import fc from 'fast-check';
 
 import { parseHex } from './contrast';
+import { LINE_COLOURS, lineColourTokens } from './lineColours';
 import { parseTokens, resolveToken, splitLightDark } from './tokenFile';
 import tokensCss from './tokens.css?raw';
 
@@ -160,6 +161,56 @@ describe('tokens.css', () => {
     for (const name of colours) {
       for (const scheme of ['light', 'dark'] as const) {
         expect(() => parseHex(resolveToken(tokens, name, scheme)), `${name} (${scheme})`).not.toThrow();
+      }
+    }
+  });
+
+  // The line colours (docs/SPEC.md R-3.2.1, R-5.1.12): three tokens each, a light and a dark value.
+  const lineTokens = LINE_COLOURS.flatMap((c) => Object.values(lineColourTokens(c)));
+
+  it('declares the twelve line colours, each a solid, a subtle background and a text colour', () => {
+    expect(LINE_COLOURS).toEqual([
+      'indigo',
+      'blue',
+      'cyan',
+      'teal',
+      'green',
+      'lime',
+      'amber',
+      'orange',
+      'tomato',
+      'pink',
+      'violet',
+      'brown',
+    ]);
+    expect(lineTokens).toHaveLength(36);
+    for (const name of lineTokens) {
+      const [light, dark] = splitLightDark(tokens.get(name) ?? '');
+      expect(() => parseHex(light), `${name} (light)`).not.toThrow();
+      expect(() => parseHex(dark), `${name} (dark)`).not.toThrow();
+      expect(light, name).not.toBe(dark);
+    }
+    const declared = Array.from(tokens.keys()).filter((name) => name.startsWith('--line-'));
+    expect(declared.sort()).toEqual([...lineTokens].sort());
+  });
+
+  it('keeps the line swatches apart from each other in both themes', () => {
+    // No two swatches the same colour, and no two the same hue and lightness: at least one channel
+    // differs by a visible amount. The names beside them carry the meaning (WCAG 1.4.1).
+    for (const scheme of ['light', 'dark'] as const) {
+      const solids = LINE_COLOURS.map((c) =>
+        parseHex(resolveToken(tokens, lineColourTokens(c).solid, scheme)),
+      );
+      for (let i = 0; i < solids.length; i++) {
+        for (let j = i + 1; j < solids.length; j++) {
+          const [a, b] = [solids[i], solids[j]];
+          if (!a || !b) throw new Error('missing swatch');
+          const distance = Math.max(Math.abs(a.r - b.r), Math.abs(a.g - b.g), Math.abs(a.b - b.b));
+          expect(
+            distance,
+            `${scheme}: ${String(LINE_COLOURS[i])} and ${String(LINE_COLOURS[j])}`,
+          ).toBeGreaterThan(24);
+        }
       }
     }
   });

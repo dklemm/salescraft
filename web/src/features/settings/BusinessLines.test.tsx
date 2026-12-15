@@ -92,6 +92,45 @@ describe('BusinessLines', () => {
     expect(screen.getByRole('link', { name: 'Business lines' })).toHaveAttribute('aria-current', 'page');
   });
 
+  // R-5.1.12: the colour is shown, never alone: the swatch beside the colour's name, in the table and in
+  // the picker, its value and its options alike.
+  it('shows each colour as a swatch beside its name, in the table and the picker', async () => {
+    const { user } = show();
+    const swatch = (scope: HTMLElement) => scope.querySelector('[data-colour] [aria-hidden="true"]');
+    const colourCell = (row: HTMLElement) => nth(within(row).getAllByRole('cell'), 1);
+    const cells = (await rows()).map(colourCell);
+    expect(cells.map((c) => c.querySelector('[data-colour]')?.getAttribute('data-colour'))).toEqual([
+      'indigo',
+      'teal',
+      'amber',
+    ]);
+    for (const cell of cells) expect(swatch(cell)).not.toBeNull();
+    await rowAction(user, 'Consulting', 'Edit');
+    const dialog = await screen.findByRole('dialog', { name: /Consulting/ });
+    const picker = within(dialog).getByRole('combobox', { name: 'Color' });
+    expect(picker).toHaveTextContent('Indigo');
+    expect(swatch(picker)).not.toBeNull();
+    await user.click(picker);
+    const options = await screen.findAllByRole('option');
+    expect(options).toHaveLength(12);
+    expect(options.map((o) => o.querySelector('[data-colour]')?.getAttribute('data-colour'))).toEqual([
+      'indigo',
+      'blue',
+      'cyan',
+      'teal',
+      'green',
+      'lime',
+      'amber',
+      'orange',
+      'tomato',
+      'pink',
+      'violet',
+      'brown',
+    ]);
+    expect(options.map((o) => o.textContent)).toContain('Teal (in use)');
+    await user.keyboard('{Escape}');
+  });
+
   it('creates a line with its first pipeline from a template in one step (R-3.2.2)', async () => {
     const { s, user } = show();
     await rows();

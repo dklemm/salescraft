@@ -27,7 +27,7 @@ export function Products() {
   const lines = useAllBusinessLines();
   const known = lines.data ?? [];
   const inUse = known.filter((l) => l.archivedAt === undefined);
-  const lineName = (id: string) => <LineName line={known.find((l) => l.id === id)} />;
+  const lineName = (id: string) => <LineName line={known.find((l) => l.id === id)} variant="badge" />;
   const create = useDialog<null>();
   const rename = useDialog<Product>();
   const archive = useDialog<Product>();

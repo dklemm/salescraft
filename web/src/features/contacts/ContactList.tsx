@@ -10,7 +10,7 @@ import { useAllBusinessLines, useBusinessLines, useMembers } from '../../api/que
 import { Link, useSearchParams } from '../../app/router';
 import { countryName } from '../../i18n/format';
 import { useLocale } from '../../i18n/useLocale';
-import { Avatar, Badge, Button, Checkbox, FormField, Select, TextInput } from '../../ui/base';
+import { Avatar, Badge, Button, Checkbox, FormField, LineBadge, Select, TextInput } from '../../ui/base';
 import { EmptyState, PageHeader, Table, type Column } from '../../ui/data';
 import { ErrorMessage } from '../../ui/messages';
 import { displayName } from '../../ui/people';
@@ -64,7 +64,10 @@ export function narrowed(f: ContactFilters): boolean {
   );
 }
 
-/** A record's relationships as badges: the line's name and the status there. */
+/**
+ * A record's relationships as badges: the line's name and the status there, in the line's colours
+ * (R-5.1.9, R-5.1.12). "Do not contact" keeps its danger badge, with the line's dot inside it.
+ */
 export function RelationshipBadges({
   relationships,
   lines,
@@ -77,14 +80,35 @@ export function RelationshipBadges({
   if (relationships.length === 0) return null;
   return (
     <span className={styles['badges']}>
-      {relationships.map((r) => (
-        <Badge key={r.id} tone={r.status === 'do_not_contact' ? 'danger' : 'neutral'}>
-          {t('contacts.lineStatus', {
-            line: lines.find((l) => l.id === r.businessLineId)?.name ?? '…',
-            status: labels.status(r.status),
-          })}
-        </Badge>
-      ))}
+      {relationships.map((r) => {
+        const line = lines.find((l) => l.id === r.businessLineId);
+        const text = t('contacts.lineStatus', { line: line?.name ?? '…', status: labels.status(r.status) });
+        if (r.status === 'do_not_contact') {
+          return (
+            <Badge key={r.id} tone="danger">
+              {line === undefined ? (
+                text
+              ) : (
+                <LineBadge colour={line.colour} variant="inline">
+                  {text}
+                </LineBadge>
+              )}
+            </Badge>
+          );
+        }
+        if (line === undefined) {
+          return (
+            <Badge key={r.id} tone="neutral">
+              {text}
+            </Badge>
+          );
+        }
+        return (
+          <LineBadge key={r.id} colour={line.colour}>
+            {text}
+          </LineBadge>
+        );
+      })}
     </span>
   );
 }

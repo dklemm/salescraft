@@ -54,6 +54,48 @@
   --green-9: #1b7f52;
   --green-11: light-dark(#18794e, #5fd69a);
 
+  /*
+   * The twelve business-line colours (docs/SPEC.md R-3.2.1, R-5.1.9), each a solid swatch (at least
+   * 3:1 against the backgrounds, WCAG 1.4.11), a subtle background, and text readable on that
+   * background and on the page (at least 4.5:1, 1.4.3). Pinned by contrast.test.ts.
+   */
+  --line-indigo: light-dark(#3e63dd, #5472e4);
+  --line-indigo-subtle: light-dark(#edf2fe, #182449);
+  --line-indigo-text: light-dark(#3a5bc7, #9eb1ff);
+  --line-blue: light-dark(#0b74d4, #3b9eff);
+  --line-blue-subtle: light-dark(#e6f4fe, #0d2847);
+  --line-blue-text: light-dark(#0d6cbf, #70b8ff);
+  --line-cyan: light-dark(#0a8aa8, #00a2c7);
+  --line-cyan-subtle: light-dark(#def7f9, #082c36);
+  --line-cyan-text: light-dark(#0b7590, #4ccce6);
+  --line-teal: light-dark(#0f8a7c, #12a594);
+  --line-teal-subtle: light-dark(#e0f8f3, #0d2d2a);
+  --line-teal-text: light-dark(#00786a, #0bd8b6);
+  --line-green: light-dark(#2b8a5c, #33b074);
+  --line-green-subtle: light-dark(#e6f6eb, #132d21);
+  --line-green-text: light-dark(#1f7a50, #3dd68c);
+  --line-lime: light-dark(#5d7f1f, #bdee63);
+  --line-lime-subtle: light-dark(#eef6d6, #1f2917);
+  --line-lime-text: light-dark(#4e6b1d, #d4ff70);
+  --line-amber: light-dark(#a86e00, #ffc53d);
+  --line-amber-subtle: light-dark(#fff7c2, #302008);
+  --line-amber-text: light-dark(#935a00, #ffca16);
+  --line-orange: light-dark(#d45a0b, #f76b15);
+  --line-orange-subtle: light-dark(#ffefd6, #331e0b);
+  --line-orange-text: light-dark(#b84a00, #ff9a4d);
+  --line-tomato: light-dark(#d93d1f, #e54d2e);
+  --line-tomato-subtle: light-dark(#feebe7, #391714);
+  --line-tomato-text: light-dark(#c12f12, #ff977d);
+  --line-pink: light-dark(#cc3a96, #d6409f);
+  --line-pink-subtle: light-dark(#fee9f5, #37172f);
+  --line-pink-text: light-dark(#b3247f, #ff8dcc);
+  --line-violet: light-dark(#6e56cf, #7c66dc);
+  --line-violet-subtle: light-dark(#f4f0fe, #291f43);
+  --line-violet-text: light-dark(#5f48b8, #baa7ff);
+  --line-brown: light-dark(#996b45, #ad7f58);
+  --line-brown-subtle: light-dark(#f6eee7, #262220);
+  --line-brown-text: light-dark(#8a5530, #dbb594);
+
   /* What components use. */
   --bg: var(--gray-1);
   --bg-subtle: var(--gray-2);

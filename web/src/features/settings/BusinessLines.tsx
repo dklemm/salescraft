@@ -5,7 +5,7 @@ import { lineChanges, useCommand, useCurrencies, type LineColour } from '../../a
 import type { Schemas } from '../../api/client';
 import { useAllBusinessLines } from '../../api/queries';
 import { useLocale } from '../../i18n/useLocale';
-import { Badge, Button, FormField, RadioGroup, Select, TextInput } from '../../ui/base';
+import { Badge, Button, FormField, LineBadge, RadioGroup, Select, TextInput } from '../../ui/base';
 import { EmptyState, Table, type Column } from '../../ui/data';
 import { useToast } from '../../ui/overlay';
 import { ErrorMessage } from '../../ui/messages';
@@ -40,7 +40,15 @@ export function BusinessLines() {
         </>
       ),
     },
-    { key: 'colour', header: t('settings.lines.colour'), cell: (l) => labels.colour(l.colour) },
+    {
+      key: 'colour',
+      header: t('settings.lines.colour'),
+      cell: (l) => (
+        <LineBadge colour={l.colour} variant="inline">
+          {labels.colour(l.colour)}
+        </LineBadge>
+      ),
+    },
     { key: 'currency', header: t('settings.lines.currency'), cell: (l) => l.defaultCurrency },
   ];
   return (
@@ -259,10 +267,14 @@ function LineDialog({
           placeholder={t('settings.lines.colourAuto')}
           options={LINE_COLOURS.map((c) => ({
             value: c,
-            label:
-              taken.includes(c) && c !== line?.colour
-                ? t('settings.lines.colourTaken', { colour: labels.colour(c) })
-                : labels.colour(c),
+            // The swatch beside the colour's name (R-5.1.12), the colours in use marked (R-5.1.8).
+            label: (
+              <LineBadge colour={c} variant="inline">
+                {taken.includes(c) && c !== line?.colour
+                  ? t('settings.lines.colourTaken', { colour: labels.colour(c) })
+                  : labels.colour(c)}
+              </LineBadge>
+            ),
           }))}
           onValueChange={(c) => {
             setColour(c as LineColour);
