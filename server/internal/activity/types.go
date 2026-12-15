@@ -67,8 +67,8 @@ func (in CreateActivityTypeInput) Validate() error {
 
 func checkTypeFields(label, icon *string) error {
 	if label != nil {
-		if err := checkLine("the label", *label, MaxTypeLabel); err != nil {
-			return err
+		if err := command.CheckLine("the label", *label, MaxTypeLabel); err != nil {
+			return fmt.Errorf("check the label: %w", err)
 		}
 	}
 	if icon != nil && !iconPattern.MatchString(*icon) {

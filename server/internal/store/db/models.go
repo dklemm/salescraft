@@ -34,6 +34,7 @@ type Activity struct {
 	CreatedByKind   string
 	CreatedByID     *uuid.UUID
 	DeletedAt       *time.Time
+	Direction       *string
 }
 
 type ActivityType struct {
@@ -350,6 +351,36 @@ type Product struct {
 	Version        int64
 	CreatedAt      time.Time
 	ArchivedAt     *time.Time
+}
+
+type ProspectList struct {
+	WorkspaceID    uuid.UUID
+	ID             uuid.UUID
+	BusinessLineID uuid.UUID
+	Name           string
+	Description    string
+	Channel        string
+	OwnerID        *uuid.UUID
+	Version        int64
+	CreatedByKind  string
+	CreatedByID    *uuid.UUID
+	CreatedAt      time.Time
+	ArchivedAt     *time.Time
+}
+
+type ProspectListMember struct {
+	WorkspaceID     uuid.UUID
+	ID              uuid.UUID
+	ListID          uuid.UUID
+	PersonID        *uuid.UUID
+	OrganisationID  *uuid.UUID
+	Status          string
+	ExcludedReason  *string
+	AddedByKind     string
+	AddedByID       *uuid.UUID
+	AddedAt         time.Time
+	StatusChangedAt time.Time
+	Version         int64
 }
 
 type Relationship struct {

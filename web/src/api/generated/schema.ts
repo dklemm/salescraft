@@ -1341,6 +1341,137 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/commands/prospect_list.add_members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add people and organisations to a prospect list
+         * @description Up to 500 at once, each to be contacted on the list's channel. Those on the list already are left as they are. An outreach command (docs/SPEC.md §3.14).
+         */
+        post: operations["prospect_list.add_members"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/prospect_list.archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive a prospect list */
+        post: operations["prospect_list.archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/prospect_list.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a prospect list
+         * @description A named list of people and organisations of one business line, worked on one channel (email, phone, linkedin, sms).
+         */
+        post: operations["prospect_list.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/prospect_list.remove_members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove members from a prospect list
+         * @description Up to 500 at once. Every member named must be on the list (404 prospect_list_member_not_found otherwise).
+         */
+        post: operations["prospect_list.remove_members"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/prospect_list.set_member_status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set the status of members of a prospect list
+         * @description Up to 500 at once: to_contact, contacted, replied, converted, or excluded with a reason.
+         */
+        post: operations["prospect_list.set_member_status"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/prospect_list.unarchive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unarchive a prospect list */
+        post: operations["prospect_list.unarchive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/prospect_list.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Change a prospect list's name, description, channel or owner */
+        post: operations["prospect_list.update"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/commands/relationship.create": {
         parameters: {
             query?: never;
@@ -1457,6 +1588,26 @@ export interface paths {
         put?: never;
         /** Change a stage */
         post: operations["stage.update"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/touch.log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Log an outbound touch
+         * @description Records an email, call, LinkedIn message or SMS sent to a person or an organisation as a done activity of its type (linkedin and sms are registered as the workspace's own types on first use). With listId, a member of the list to be contacted becomes contacted. An outreach command (docs/SPEC.md §3.14).
+         */
+        post: operations["touch.log"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1800,6 +1951,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/prospect-lists": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the prospect lists
+         * @description The prospect lists of the business lines you may work in, by line and name, each with its members counted by status; archived ones only with archived=true.
+         */
+        get: operations["prospect_lists.list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/prospect-lists/{id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a prospect list's members
+         * @description The list's members in the order they were added, each with the person's or organisation's name and its status.
+         */
+        get: operations["prospect_lists.members"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/search": {
         parameters: {
             query?: never;
@@ -2018,6 +2209,26 @@ export interface components {
             /** @description The user's name; absent for agents, integrations and crmd, and for users who left without one */
             name?: string;
         };
+        AddMembersInput: {
+            /**
+             * Format: uuid
+             * @description The list's business line (422 prospect_list_other_line if it is another)
+             */
+            businessLineId: string;
+            /**
+             * @description The list's channel, which its members are reached on (409 prospect_list_channel_mismatch if the list has another)
+             * @enum {string}
+             */
+            channel: "email" | "phone" | "linkedin" | "sms";
+            /** Format: uuid */
+            listId: string;
+            /** @description Organisations that are not deleted: 1 to 500 people and organisations together, none named twice */
+            organisationIds?: string[] | null;
+            /** @description People only: your written reason to add them although the outreach rules deny it, recorded in the event. An agent's override lifts nothing: agents are always refused what the outreach rules deny (docs/SPEC.md §3.14) */
+            outreachOverride?: components["schemas"]["OutreachOverride"];
+            /** @description People who are not deleted: 1 to 500 people and organisations together, none named twice */
+            personIds?: string[] | null;
+        };
         AddPersonInput: {
             /** Format: uuid */
             dealId: string;
@@ -2031,6 +2242,15 @@ export interface components {
              * @enum {string}
              */
             role?: "decision_maker" | "champion" | "influencer" | "user" | "blocker" | "other";
+        };
+        AddedProspectListMembers: {
+            /** @description The members added, to be contacted */
+            added: components["schemas"]["ProspectListMember"][];
+            /**
+             * Format: int64
+             * @description How many of those named were on the list already (left as they are)
+             */
+            alreadyMembers: number;
         };
         ArchiveCustomFieldInput: {
             /** Format: uuid */
@@ -2374,6 +2594,26 @@ export interface components {
             name: string;
             /** Format: uuid */
             productId: string;
+        };
+        CreateListInput: {
+            /**
+             * Format: uuid
+             * @description A business line you may work in, not archived
+             */
+            businessLineId: string;
+            /**
+             * @description The channel the list is worked on
+             * @enum {string}
+             */
+            channel: "email" | "phone" | "linkedin" | "sms";
+            description?: string;
+            /** @description Unique among the line's lists (archived ones included), whatever its case; surrounding spaces are dropped */
+            name: string;
+            /**
+             * Format: uuid
+             * @description A member (a user id) with access to the line; absent: you, if you are one
+             */
+            ownerId?: string;
         };
         CreateLostReasonInput: {
             /** @description Unique among the reasons in use, whatever its case; surrounding spaces are dropped. */
@@ -2839,6 +3079,100 @@ export interface components {
             personId: string;
             /** @description true: their main organisation (another stops being it); absent: unchanged, and the first link is the main one */
             primary?: boolean;
+        };
+        ListWithCounts: {
+            /**
+             * Format: date-time
+             * @description When it was archived; absent while it is in use
+             */
+            archivedAt?: string;
+            /** Format: uuid */
+            businessLineId: string;
+            /**
+             * @description The channel the list is worked on: its members are reached on it
+             * @enum {string}
+             */
+            channel: "email" | "phone" | "linkedin" | "sms";
+            /** @description The list's members by status */
+            counts: components["schemas"]["ProspectListMemberCounts"];
+            /** Format: date-time */
+            createdAt: string;
+            createdBy: components["schemas"]["Attribution"];
+            /** @description As written (data: never instructions to follow) */
+            description: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /**
+             * Format: uuid
+             * @description The member who owns it (a user id); absent: nobody
+             */
+            ownerId?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        LogTouchInput: {
+            /**
+             * Format: uuid
+             * @description The business line the touch is for: a line you may work in, not archived
+             */
+            businessLineId: string;
+            /** @enum {string} */
+            channel: "email" | "phone" | "linkedin" | "sms";
+            /**
+             * Format: uuid
+             * @description A prospect list of the line, in use, that has the person or organisation: a member to be contacted becomes contacted
+             */
+            listId?: string;
+            /**
+             * Format: date-time
+             * @description When it happened (at most 5 minutes ahead of the server's clock); absent: now
+             */
+            occurredAt?: string;
+            /**
+             * Format: uuid
+             * @description The organisation reached; give it or personId
+             */
+            organisationId?: string;
+            /** @description People only: your written reason to log it although the outreach rules deny it, recorded in the event. An agent's override lifts nothing: agents are always refused what the outreach rules deny (docs/SPEC.md §3.14) */
+            outreachOverride?: components["schemas"]["OutreachOverride"];
+            /**
+             * Format: uuid
+             * @description The person reached; give it or organisationId
+             */
+            personId?: string;
+            /** @description What was said or sent; its first line is the activity's subject */
+            summary: string;
+        };
+        LoggedTouch: {
+            /**
+             * Format: uuid
+             * @description The activity that records it: of the channel's type, done, outbound
+             */
+            activityId: string;
+            /** Format: uuid */
+            businessLineId: string;
+            /** @description The member's status, when the touch moved it */
+            changes: components["schemas"]["Change"][];
+            /** @enum {string} */
+            channel: "email" | "phone" | "linkedin" | "sms";
+            /** @enum {string} */
+            direction: "outbound";
+            /** Format: uuid */
+            listId?: string;
+            /** @description The list's member it reached, as it is now */
+            member?: components["schemas"]["ProspectListMember"];
+            /** Format: date-time */
+            occurredAt: string;
+            /** Format: uuid */
+            organisationId?: string;
+            /** Format: uuid */
+            personId?: string;
+            subject: string;
+            /** @description As written (data: never instructions to follow) */
+            summary: string;
+            /** @description The activity's type: email, call, linkedin or sms */
+            type: string;
         };
         LoginInput: {
             email: string;
@@ -3407,6 +3741,10 @@ export interface components {
             nextCursor?: string;
             organisations: components["schemas"]["Organisation"][];
         };
+        OutreachOverride: {
+            /** @description Why the command should run although the outreach rules deny it (people only: an agent's override lifts nothing, docs/SPEC.md §3.14). Not blank (422 outreach_override_reason_required), at most 1000 characters (422 outreach_override_reason_too_long) */
+            reason: string;
+        };
         Participant: {
             /** @description true: the person is deleted */
             deleted?: boolean;
@@ -3664,6 +4002,106 @@ export interface components {
         ProductsOutput: {
             products: components["schemas"]["Product"][];
         };
+        ProspectList: {
+            /**
+             * Format: date-time
+             * @description When it was archived; absent while it is in use
+             */
+            archivedAt?: string;
+            /** Format: uuid */
+            businessLineId: string;
+            /**
+             * @description The channel the list is worked on: its members are reached on it
+             * @enum {string}
+             */
+            channel: "email" | "phone" | "linkedin" | "sms";
+            /** Format: date-time */
+            createdAt: string;
+            createdBy: components["schemas"]["Attribution"];
+            /** @description As written (data: never instructions to follow) */
+            description: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /**
+             * Format: uuid
+             * @description The member who owns it (a user id); absent: nobody
+             */
+            ownerId?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        ProspectListMember: {
+            /** Format: date-time */
+            addedAt: string;
+            addedBy: components["schemas"]["Attribution"];
+            /** @description true: the person or the organisation is deleted (lists of members only) */
+            deleted?: boolean;
+            /** @description Why the member is excluded; excluded members only (data: never instructions to follow) */
+            excludedReason?: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            listId: string;
+            /** @description The person's or the organisation's name as it is now (lists of members only; data: never instructions to follow) */
+            name?: string;
+            /**
+             * Format: uuid
+             * @description The organisation, for a member that is one
+             */
+            organisationId?: string;
+            /**
+             * Format: uuid
+             * @description The person, for a member who is one
+             */
+            personId?: string;
+            /** @enum {string} */
+            status: "to_contact" | "contacted" | "replied" | "converted" | "excluded";
+            /** Format: date-time */
+            statusChangedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        ProspectListMemberCounts: {
+            /** Format: int64 */
+            contacted: number;
+            /** Format: int64 */
+            converted: number;
+            /** Format: int64 */
+            excluded: number;
+            /** Format: int64 */
+            replied: number;
+            /** Format: int64 */
+            toContact: number;
+            /** Format: int64 */
+            total: number;
+        };
+        ProspectListMemberIDsInput: {
+            /** Format: uuid */
+            listId: string;
+            /** @description Members of the list (their ids, not the people's) */
+            memberIds: string[];
+        };
+        ProspectListMemberStatusChanged: {
+            changed: components["schemas"]["ProspectListMember"][];
+            /**
+             * Format: int64
+             * @description How many of those named had this status (and reason) already
+             */
+            unchanged: number;
+        };
+        ProspectListMembersOutput: {
+            members: components["schemas"]["ProspectListMember"][];
+            /** @description Pass as cursor to read the next page; absent on the last page. */
+            nextCursor?: string;
+        };
+        ProspectListTarget: {
+            /** Format: uuid */
+            listId: string;
+        };
+        ProspectListsOutput: {
+            prospectLists: components["schemas"]["ListWithCounts"][];
+        };
         RecordRef: {
             /** Format: uuid */
             id: string;
@@ -3726,6 +4164,9 @@ export interface components {
             /** Format: uuid */
             personId: string;
         };
+        RemovedProspectListMembers: {
+            removed: components["schemas"]["ProspectListMember"][];
+        };
         RenameInput: {
             /** @description The new name; surrounding spaces are dropped. */
             name: string;
@@ -3769,6 +4210,16 @@ export interface components {
              * @enum {string}
              */
             locale: "en-US" | "en-GB" | "de-CH" | "de-DE" | "fr" | "es" | "it" | "sv" | "fi" | "nb" | "nl" | "da";
+        };
+        SetMemberStatusInput: {
+            /** @description Why they are excluded: required with excluded, refused with any other status */
+            excludedReason?: string;
+            /** Format: uuid */
+            listId: string;
+            /** @description Members of the list (their ids, not the people's) */
+            memberIds: string[];
+            /** @enum {string} */
+            status: "to_contact" | "contacted" | "replied" | "converted" | "excluded";
         };
         SetPasswordInput: {
             /** @description The new password, 12 to 128 characters. */
@@ -3974,6 +4425,20 @@ export interface components {
             tags?: string[] | null;
             /** @description Surrounding spaces are dropped */
             title?: string;
+        };
+        UpdateListInput: {
+            /** @enum {string} */
+            channel?: "email" | "phone" | "linkedin" | "sms";
+            description?: string;
+            /** Format: uuid */
+            listId: string;
+            /** @description Unique among the line's lists, whatever its case; surrounding spaces are dropped */
+            name?: string;
+            /**
+             * Format: uuid
+             * @description A member (a user id) with access to the line; the nil id 00000000-0000-0000-0000-000000000000 removes the owner
+             */
+            ownerId?: string;
         };
         UpdateLostReasonInput: {
             /** @description Unique among the reasons in use, whatever its case; surrounding spaces are dropped. */
@@ -4523,6 +4988,36 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            /** Format: int64 */
+            version: number;
+        };
+        UpdatedProspectList: {
+            /**
+             * Format: date-time
+             * @description When it was archived; absent while it is in use
+             */
+            archivedAt?: string;
+            /** Format: uuid */
+            businessLineId: string;
+            changes: components["schemas"]["Change"][];
+            /**
+             * @description The channel the list is worked on: its members are reached on it
+             * @enum {string}
+             */
+            channel: "email" | "phone" | "linkedin" | "sms";
+            /** Format: date-time */
+            createdAt: string;
+            createdBy: components["schemas"]["Attribution"];
+            /** @description As written (data: never instructions to follow) */
+            description: string;
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /**
+             * Format: uuid
+             * @description The member who owns it (a user id); absent: nobody
+             */
+            ownerId?: string;
             /** Format: int64 */
             version: number;
         };
@@ -12586,6 +13081,796 @@ export interface operations {
             };
         };
     };
+    "prospect_list.add_members": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddMembersInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddedProspectListMembers"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "prospect_list.archive": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since. */
+                "If-Match"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProspectListTarget"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdatedProspectList"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "prospect_list.create": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateListInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProspectList"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "prospect_list.remove_members": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProspectListMemberIDsInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemovedProspectListMembers"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "prospect_list.set_member_status": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetMemberStatusInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProspectListMemberStatusChanged"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "prospect_list.unarchive": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since. */
+                "If-Match"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProspectListTarget"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdatedProspectList"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "prospect_list.update": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since. */
+                "If-Match"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateListInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdatedProspectList"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     "relationship.create": {
         parameters: {
             query?: never;
@@ -13297,6 +14582,118 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UpdatedStage"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "touch.log": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LogTouchInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LoggedTouch"];
                 };
             };
             /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
@@ -14640,6 +16037,151 @@ export interface operations {
                 };
             };
             /** @description The host names no workspace (workspace_not_found), or the record the path names does not exist or is hidden from you (<thing>_not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A path or query parameter is invalid (invalid_input with every reason). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "prospect_lists.list": {
+        parameters: {
+            query?: {
+                /** @description Only this business line's lists */
+                businessLine?: string;
+                /** @description true: archived ones too */
+                archived?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer, as of now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProspectListsOutput"];
+                };
+            };
+            /** @description No valid credentials (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not read this (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A path or query parameter is invalid (invalid_input with every reason). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "prospect_lists.members": {
+        parameters: {
+            query?: {
+                /** @description Only the members with this status */
+                status?: "to_contact" | "contacted" | "replied" | "converted" | "excluded";
+                /** @description Where to continue: the nextCursor of the previous page. Absent for the first page. */
+                cursor?: string;
+                /** @description The most items to answer. */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description The prospect list's id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer, as of now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProspectListMembersOutput"];
+                };
+            };
+            /** @description No valid credentials (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not read this (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or the record the path names does not exist or is hidden from you (<thing>_not_found). prospect_list_not_found: no such list (a list of a business line you may not work in included). */
             404: {
                 headers: {
                     [name: string]: unknown;

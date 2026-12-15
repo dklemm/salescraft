@@ -18,6 +18,7 @@ import (
 	"github.com/chaordic-io/crm/server/internal/ingest"
 	"github.com/chaordic-io/crm/server/internal/money"
 	"github.com/chaordic-io/crm/server/internal/pipeline"
+	"github.com/chaordic-io/crm/server/internal/prospect"
 	"github.com/chaordic-io/crm/server/internal/search"
 	"github.com/chaordic-io/crm/server/internal/store"
 	"github.com/chaordic-io/crm/server/internal/workspace"
@@ -62,6 +63,7 @@ func Commands(authSvc *auth.Service, opts ...Option) *command.Registry {
 	cmds = append(cmds, deal.Commands()...)
 	cmds = append(cmds, activity.Commands()...)
 	cmds = append(cmds, ingest.Commands(o.ingestSecrets)...)
+	cmds = append(cmds, prospect.Commands()...)
 	return command.MustRegistry(cmds...)
 }
 
@@ -247,6 +249,30 @@ type TimelineOutput struct {
 	httpapi.NextPage
 }
 
+// ProspectListsInput is the input of the list of prospect lists.
+type ProspectListsInput struct {
+	BusinessLine uuid.UUID `query:"businessLine" doc:"Only this business line's lists"`
+	ArchivedInput
+}
+
+// ProspectListsOutput is the answer of GET /v1/prospect-lists.
+type ProspectListsOutput struct {
+	ProspectLists []prospect.ListWithCounts `json:"prospectLists" nullable:"false"`
+}
+
+// ProspectListMembersInput is the input of the list of a prospect list's members.
+type ProspectListMembersInput struct {
+	ID     uuid.UUID       `path:"id" doc:"The prospect list's id"`
+	Status prospect.Status `query:"status" enum:"to_contact,contacted,replied,converted,excluded" doc:"Only the members with this status"`
+	httpapi.Page
+}
+
+// ProspectListMembersOutput is the answer of GET /v1/prospect-lists/{id}/members.
+type ProspectListMembersOutput struct {
+	Members []prospect.ProspectListMember `json:"members" nullable:"false"`
+	httpapi.NextPage
+}
+
 // InvitesOutput is the answer of GET /v1/invites.
 type InvitesOutput struct {
 	Invites []auth.Invite `json:"invites" nullable:"false"`
@@ -294,6 +320,7 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 	activities := activity.NewReader(st)
 	finder := search.NewReader(st)
 	keys := ingest.NewReader(st)
+	lists := prospect.NewReader(st)
 	return []httpapi.Query{
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "members.list", Path: "members", Tag: "membership", Summary: "List the members",
@@ -463,6 +490,20 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 			Description: "Up to 5 of each kind, the best match first: people by name, email address or phone number, organisations by name or domain, deals of the business lines you may work in by title. Near spellings match too; deleted records are left out. Every member may read it.",
 		}, searchQuery(finder)),
 		httpapi.DefineQuery(&httpapi.QueryInfo{
+			ID: "prospect_lists.list", Path: "prospect-lists", Tag: "prospect_list", Summary: "List the prospect lists",
+			Description: "The prospect lists of the business lines you may work in, by line and name, each with its members counted by status; archived ones only with archived=true.",
+		}, func(ctx context.Context, actor *command.Actor, in ProspectListsInput) (ProspectListsOutput, error) {
+			l, err := lists.Lists(ctx, actor, prospect.ListFilter{BusinessLine: in.BusinessLine, Archived: in.Archived})
+			return ProspectListsOutput{ProspectLists: command.NonNil(l)}, err //nolint:wrapcheck // wrapped by the reader
+		}),
+		httpapi.DefineQuery(&httpapi.QueryInfo{
+			ID: "prospect_lists.members", Path: "prospect-lists/{id}/members", Tag: "prospect_list", Summary: "List a prospect list's members",
+			Description: "The list's members in the order they were added, each with the person's or organisation's name and its status.",
+			Errors: map[string]string{
+				"404": "prospect_list_not_found: no such list (a list of a business line you may not work in included).",
+			},
+		}, prospectListMembers(lists)),
+		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "invites.list", Path: "invites", Tag: "invite", Permission: command.PermMembers, Summary: "List the open invites",
 			Description: "The invites that were neither accepted nor revoked, expired ones included, newest first. Owners and admins only.",
 		}, func(ctx context.Context, actor *command.Actor, _ httpapi.NoInput) (InvitesOutput, error) {
@@ -538,6 +579,22 @@ func listActivities(activities *activity.Reader) func(ctx context.Context, actor
 			return activity.CursorOf(&a, in.Due == deal.DueDone)
 		})
 		return ActivitiesOutput{Activities: out, NextPage: next}, err //nolint:wrapcheck // httpapi says what failed
+	}
+}
+
+// prospectListMembers answers a page of a prospect list's members.
+func prospectListMembers(lists *prospect.Reader) func(ctx context.Context, actor *command.Actor, in ProspectListMembersInput) (ProspectListMembersOutput, error) {
+	return func(ctx context.Context, actor *command.Actor, in ProspectListMembersInput) (ProspectListMembersOutput, error) {
+		after, err := cursorOf[prospect.MemberCursor](in.Cursor)
+		if err != nil {
+			return ProspectListMembersOutput{}, err
+		}
+		rows, err := lists.Members(ctx, actor, in.ID, in.Status, after, in.Limit)
+		if err != nil {
+			return ProspectListMembersOutput{}, err //nolint:wrapcheck // wrapped by the reader
+		}
+		out, next, err := httpapi.Paginate(rows, in.Limit, func(m prospect.ProspectListMember) prospect.MemberCursor { return prospect.MemberCursorOf(&m) })
+		return ProspectListMembersOutput{Members: out, NextPage: next}, err //nolint:wrapcheck // httpapi says what failed
 	}
 }
 

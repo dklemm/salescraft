@@ -179,14 +179,22 @@ func TestOutreachCommandThroughTheLayer(t *testing.T) {
 	}
 }
 
-// The maxLength the contract publishes for an override's reason, and that huma enforces over REST, is
-// OutreachOverrideMaxLength, the limit Validate applies for every adapter.
+// The limit the contract publishes for an override's reason is OutreachOverrideMaxLength, the limit
+// Validate applies for every adapter. It is stated in the field's description, not as a maxLength:
+// docs/SPEC.md §3.14 says a blank or too long reason answers 422 outreach_override_reason_required /
+// outreach_override_reason_too_long, which a schema check would turn into invalid_input over REST
+// (review finding api-contract contracts, 2026-12-15), so the tag this test pinned before is gone.
 func TestOutreachOverrideMaxLengthTagIsTheConstant(t *testing.T) {
 	f, ok := reflect.TypeFor[command.OutreachOverride]().FieldByName("Reason")
 	if !ok {
 		t.Fatal("no field Reason")
 	}
-	if got, want := f.Tag.Get("maxLength"), strconv.Itoa(command.OutreachOverrideMaxLength); got != want {
-		t.Errorf("Reason maxLength tag %q, want %q (OutreachOverrideMaxLength)", got, want)
+	for _, tag := range []string{"maxLength", "minLength"} {
+		if got, set := f.Tag.Lookup(tag); set {
+			t.Errorf("Reason has a %s tag %q: the schema would answer invalid_input before Validate's codes", tag, got)
+		}
+	}
+	if doc, want := f.Tag.Get("doc"), "at most "+strconv.Itoa(command.OutreachOverrideMaxLength)+" characters"; !strings.Contains(doc, want) {
+		t.Errorf("Reason doc %q does not state %q (OutreachOverrideMaxLength)", doc, want)
 	}
 }

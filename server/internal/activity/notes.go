@@ -49,7 +49,10 @@ func checkNote(body string) error {
 	if strings.TrimSpace(body) == "" {
 		return command.Invalid(command.CodeInvalidInput, "the note is blank")
 	}
-	return checkText("the note", body, MaxNote)
+	if err := command.CheckText("the note", body, MaxNote); err != nil {
+		return fmt.Errorf("check the note: %w", err)
+	}
+	return nil
 }
 
 // CreateNoteInput is the input of note.create.

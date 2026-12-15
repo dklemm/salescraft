@@ -18,7 +18,6 @@ import (
 	"slices"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -150,30 +149,6 @@ func shareLineOf(ctx context.Context, tx command.Tx, actor *command.Actor, line 
 	}
 	if _, err := contact.ShareLine(ctx, tx, actor, *line, hidden); err != nil {
 		return err //nolint:wrapcheck // the line's refusal, as it is
-	}
-	return nil
-}
-
-// checkText refuses a text of several lines (a description, a note) that is longer than maxLen
-// characters or holds a control character other than a tab or a line break.
-func checkText(what, s string, maxLen int) error {
-	if utf8.RuneCountInString(s) > maxLen {
-		return command.Invalid(command.CodeInvalidInput, fmt.Sprintf("%s is longer than %d characters", what, maxLen))
-	}
-	if command.HasNonTextControl(s) || !utf8.ValidString(s) {
-		return command.Invalid(command.CodeInvalidInput, what+" holds a control character")
-	}
-	return nil
-}
-
-// checkLine refuses a one-line text (a subject, a label) that is blank, too long or holds a control
-// character.
-func checkLine(what, s string, maxLen int) error {
-	if err := command.CheckName(what, s, maxLen); err != nil {
-		return fmt.Errorf("check %s: %w", what, err)
-	}
-	if command.HasControl(s) {
-		return command.Invalid(command.CodeInvalidInput, what+" holds a control character")
 	}
 	return nil
 }

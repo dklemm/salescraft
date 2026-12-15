@@ -59,7 +59,7 @@ func TestCommandsAreMountedUnderV1(t *testing.T) {
 	}
 }
 
-// The workspace, invite, catalogue, custom field, contact, deal, activity, note and ingest key commands are exposed; the operator command that creates
+// The workspace, invite, catalogue, custom field, contact, deal, activity, note, ingest key, prospect list and touch commands are exposed; the operator command that creates
 // workspaces and the sign-in commands (run by the auth service as the person signing in) are not.
 func TestCommandsHoldTheWorkspaceCommands(t *testing.T) {
 	var names []string
@@ -82,9 +82,11 @@ func TestCommandsHoldTheWorkspaceCommands(t *testing.T) {
 		"person.create", "person.delete", "person.link_organisation", "person.merge", "person.restore", "person.unlink_organisation", "person.update",
 		"pipeline.archive", "pipeline.create", "pipeline.update",
 		"product.archive", "product.create", "product.update",
+		"prospect_list.add_members", "prospect_list.archive", "prospect_list.create", "prospect_list.remove_members",
+		"prospect_list.set_member_status", "prospect_list.unarchive", "prospect_list.update",
 		"relationship.create", "relationship.delete", "relationship.update",
 		"stage.create", "stage.delete", "stage.reorder", "stage.update",
-		"user.set_locale", "workspace.rename",
+		"touch.log", "user.set_locale", "workspace.rename",
 	}
 	if !slices.Equal(names, want) {
 		t.Errorf("commands %v, want %v", names, want)

@@ -40,4 +40,12 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "docs/SPEC.md", "lens": "contracts", "title": "R-3.7.4 does not describe the new fallback for an inherited assignee who lost line access", "unit": null} -->
 
+- [ ] **A5. The assumption that both labels taken gives 409 activity_type_label_taken was built in code but not added to R-3.11.4** — built (docs/SPEC.md:766)
+  Review (contracts): R-3.11.4 says what label touch.log gives a registered type when another type has the label, but not what happens when types in use already have both labels it could use (review question server-inbound#5). It is now recorded as docs/assumptions/inbound.md#a36.
+  - [x] Refuse the touch with 409 activity_type_label_taken and write nothing; an admin renames or archives one of the clashing types _(recommended, built)_
+  - [ ] Register the type under a further label (e.g. '<label> (<key>) 2')
+  - [ ] Log the touch without registering a type
+  - [ ] Other:
+  <!-- review: {"file": "docs/SPEC.md", "lens": "contracts", "title": "The assumption that both labels taken gives 409 activity_type_label_taken was built in code but not added to R-3.11.4", "unit": null} -->
+
 ## Settled

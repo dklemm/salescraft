@@ -33,6 +33,32 @@ func CheckName(what, name string, maxLen int) error {
 	return nil
 }
 
+// CheckLine refuses a one-line text (a name, a subject, a label, a reason) that is blank or longer
+// than maxLen characters once its surrounding spaces are dropped, holds a control character or is not
+// UTF-8; what names it in the refusal ("the subject").
+func CheckLine(what, s string, maxLen int) error {
+	if err := CheckName(what, s, maxLen); err != nil {
+		return err
+	}
+	if HasControl(s) || !utf8.ValidString(s) {
+		return Invalid(CodeInvalidInput, what+" holds a control character")
+	}
+	return nil
+}
+
+// CheckText refuses a text of several lines (a description, a note, a summary) that is longer than
+// maxLen characters, holds a control character other than a tab or a line break or is not UTF-8;
+// what names it in the refusal ("the body").
+func CheckText(what, s string, maxLen int) error {
+	if utf8.RuneCountInString(s) > maxLen {
+		return Invalid(CodeInvalidInput, fmt.Sprintf("%s is longer than %d characters", what, maxLen))
+	}
+	if HasNonTextControl(s) || !utf8.ValidString(s) {
+		return Invalid(CodeInvalidInput, what+" holds a control character")
+	}
+	return nil
+}
+
 // CheckIDList refuses a list that names an id twice; what names the list in the refusal
 // ("stageIds").
 func CheckIDList(what string, ids []uuid.UUID) error {

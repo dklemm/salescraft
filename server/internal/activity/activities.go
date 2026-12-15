@@ -85,8 +85,8 @@ type ActivityFields struct { //nolint:revive // stutters on purpose: the OpenAPI
 // check refuses fields out of their rules: a subject that is blank or holds a control character, not
 // exactly one of dueDate and dueAt, a duration or description out of range.
 func (f *ActivityFields) check() error {
-	if err := checkLine("the subject", f.Subject, MaxSubject); err != nil {
-		return err
+	if err := command.CheckLine("the subject", f.Subject, MaxSubject); err != nil {
+		return fmt.Errorf("check the subject: %w", err)
 	}
 	if !keyPattern.MatchString(f.Type) {
 		return command.Invalid(command.CodeInvalidInput, "type: not an activity type key")
@@ -102,7 +102,10 @@ func (f *ActivityFields) check() error {
 	if f.DurationMinutes < 0 || f.DurationMinutes > MaxDuration {
 		return command.Invalid(command.CodeInvalidInput, fmt.Sprintf("durationMinutes: up to %d minutes", MaxDuration))
 	}
-	return checkText("the body", f.Body, MaxBody)
+	if err := command.CheckText("the body", f.Body, MaxBody); err != nil {
+		return fmt.Errorf("check the body: %w", err)
+	}
+	return nil
 }
 
 // CreateActivityInput is the input of activity.create.

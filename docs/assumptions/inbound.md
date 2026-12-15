@@ -175,4 +175,79 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Required parameters on Commands/MountAPI (breaks main.go, outside the task)
   - [ ] Other:
 
+- [ ] **A27. How do the outreach targets of prospect_list.add_members (each member on the list's channel) get the line and channel, when the outreach hook can't read the database?** — built (task inbound/11 · server/internal/prospect/members.go (AddMembersInput); docs/SPEC.md R-3.11.2 (#a27))
+  The hook's OutreachTargets() is a pure method on the input, and the proposal says targets are on the list's channel.
+  - [x] The input carries businessLineId and channel as the caller read them; another line is 422 prospect_list_other_line, another channel 409 prospect_list_channel_mismatch _(recommended, built)_
+  - [ ] The later outreach check reads the list in the transaction
+  - [ ] channel is optional and defaults to the list's
+  - [ ] Other:
+
+- [ ] **A28. How are the activity types linkedin and sms registered, which the brief says this step registers?** — built (task inbound/11 · server/internal/prospect/touch.go (touchType); docs/SPEC.md R-3.11.4 (#a28))
+  server/internal/activity/ is outside the task's paths; activity_type.create itself needs the settings permission.
+  - [x] Added on first use by touch.log as the workspace's own types, labelled LinkedIn / SMS ('<label> (<key>)' if another type in use has that label); an existing type with the key is used as it is, even archived; this happens under the data permission _(recommended, built)_
+  - [ ] Make them built-in types (changes package activity and the web, outside this task)
+  - [ ] Add them for every workspace by migration plus a trigger
+  - [ ] Other:
+
+- [ ] **A29. Is a touch's summary required, and what is the activity's subject?** — built (task inbound/11 · server/internal/prospect/touch.go (LogTouchInput, SubjectOf); docs/SPEC.md R-3.11.4 (#a29))
+  Activities need a subject of 1–200 characters, and server-written text would need translating into 12 locales.
+  - [x] summary required (1–2,000 characters, not blank); the subject is its first non-blank line, cut to 200 characters; the description is the summary _(recommended, built)_
+  - [ ] An optional separate subject field
+  - [ ] summary optional, with a server-written subject
+  - [ ] Other:
+
+- [ ] **A30. When is the touch's activity due and done, who is it assigned to, and where is its business line?** — built (task inbound/11 · server/internal/prospect/touch.go; server/migrations/00014_prospect_lists.sql; docs/SPEC.md R-3.11.4 (#a30))
+  An activity carries a business line only when it is linked to a deal (database CHECK).
+  - [x] Due and done at occurredAt (default now, at most 5 minutes in the future); assigned to the person who logs it; linked only to the person or organisation; no line on the activity row, but the event names it in the touch's line; direction stored in activities.direction _(recommended, built)_
+  - [ ] Done at the logging time (now), due at occurredAt
+  - [ ] A separate touches table that holds the line and channel
+  - [ ] Other:
+
+- [ ] **A31. May a touch logged with a listId use a channel other than the list's?** — built (task inbound/11 · server/internal/prospect/touch.go (touchMember); docs/SPEC.md R-3.11.4 (#a31))
+  The proposal links the touch to the list's member but says nothing about the channel.
+  - [x] Yes: the member still moves from to_contact to contacted _(recommended, built)_
+  - [ ] No: refuse a channel other than the list's
+  - [ ] Other:
+
+- [ ] **A32. Is a list's name unique among archived lists too?** — built (task inbound/11 · server/migrations/00014_prospect_lists.sql (prospect_lists_name); docs/SPEC.md R-3.11.1 (#a32))
+  The proposal says 'unique per line case-insensitively'.
+  - [x] Yes, unique per line whatever its case, archived lists included, so unarchiving never clashes _(recommended, built)_
+  - [ ] Only among lists in use, with a check when unarchiving
+  - [ ] Other:
+
+- [ ] **A33. How do the member commands name members, and do they check versions?** — built (task inbound/11 · server/internal/prospect/members.go; docs/SPEC.md R-3.11.3 (#a33))
+  Bulk commands of up to 500; the proposal names neither the ids nor the version check.
+  - [x] By member ids (1–500); no If-Match; removal deletes the member row and the event keeps who it was; set_member_status allows any status from any status; excluded needs a reason (422 excluded_reason_required) and other statuses refuse one (422 excluded_reason_unwanted) _(recommended, built)_
+  - [ ] By person and organisation ids
+  - [ ] Each member's version through If-Match
+  - [ ] Other:
+
+- [ ] **A34. What shape do the two queries have?** — built (task inbound/11 · server/internal/app/commands.go; server/internal/prospect/queries.go; docs/SPEC.md R-3.11.5 (#a34))
+  The existing queries use businessLine; a line has few lists.
+  - [x] GET /v1/prospect-lists takes businessLine and archived, is not paged, and gives counts per status plus total; members come in the order they were added, with name and deleted, paged by cursor _(recommended, built)_
+  - [ ] A 'line' parameter as the proposal writes it; members newest first
+  - [ ] Other:
+
+- [ ] **A35. What does an archived list still allow?** — built (task inbound/11 · server/internal/prospect/lists.go (lockList); docs/SPEC.md R-3.11.1 (#a35))
+  The proposal only names archive and unarchive.
+  - [x] Nothing: it keeps its members, but updates, member changes and touches are 409 prospect_list_archived until it is unarchived _(recommended, built)_
+  - [ ] Member status changes and touches still run on an archived list
+  - [ ] Other:
+
+- [ ] **A36. What does touch.log do when types in use already have both labels a registered type may take (LinkedIn and 'LinkedIn (linkedin)', SMS and 'SMS (sms)')?** — built (task inbound/11 · server/internal/prospect/touch.go (touchType); docs/SPEC.md R-3.11.4)
+  R-3.11.4 gives the label '<label> (<key>)' when another type has the label, but not what happens when that label is taken too (review question server-inbound#5).
+  - [x] Refuse the touch with 409 activity_type_label_taken and write nothing; an admin renames or archives one of the clashing types _(recommended, built)_
+  - [ ] Register the type under a further label (e.g. '<label> (<key>) 2')
+  - [ ] Log the touch without registering a type
+  - [ ] Other:
+
+- [ ] **A37. Unwritten: touch.log fails with 409 activity_type_label_taken when both candidate labels are in use** — built (server/internal/prospect/touch.go:254)
+  Review (behaviour): R-3.11.4 (assumed, #a28) says the first linkedin/sms touch registers the type labelled LinkedIn/SMS, or "<label> (<key>)" when another type in use has the label. It does not say what happens when both labels are taken. The code then refuses the whole touch with 409 activity_type_label_taken. Example: a workspace with types "SMS" (key text) and "SMS (sms)" (key texting) cannot log any SMS touch until someone renames or archives a type. The user sees an error about activity types while logging an outbound message.
+  - [x] Keep the current refusal, but document it in R-3.11.4 with its error code so clients can show what to fix. The case is rare and an admin can resolve it by renaming a type. _(recommended, built)_
+  - [ ] Refuse the touch with 409 activity_type_label_taken (current), and state this in the spec
+  - [ ] Fall back to a further unique label (e.g. "SMS 2") so the touch always succeeds
+  - [ ] Register the type with its key as the label ("sms") as a last resort
+  - [ ] Other:
+  <!-- review: {"file": "server/internal/prospect/touch.go", "lens": "behaviour", "title": "Unwritten: touch.log fails with 409 activity_type_label_taken when both candidate labels are in use", "unit": "server-inbound"} -->
+
 ## Settled

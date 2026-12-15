@@ -346,6 +346,34 @@ var fixtures = map[string]fixture{
 			})
 		},
 	},
+	"prospect_lists": {
+		parents: lineParent,
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			_, err := insertProspectList(ctx, q, workspace, p["business_lines"])
+			return err
+		},
+	},
+	"prospect_list_members": {
+		parents: func(ctx context.Context, q *db.Queries, workspace uuid.UUID) (parents, error) {
+			line, err := insertBusinessLine(ctx, q, workspace)
+			if err != nil {
+				return nil, err
+			}
+			list, err := insertProspectList(ctx, q, workspace, line)
+			if err != nil {
+				return nil, err
+			}
+			person, err := insertPerson(ctx, q, workspace)
+			return parents{"prospect_lists": list, "people": person}, err
+		},
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			_, err := q.InsertProspectListPeople(ctx, db.InsertProspectListPeopleParams{
+				WorkspaceID: workspace, ListID: p["prospect_lists"], Ids: []uuid.UUID{uuid.Must(uuid.NewV7())},
+				PersonIds: []uuid.UUID{p["people"]}, AddedByKind: "system",
+			})
+			return err
+		},
+	},
 	"password_tokens": {
 		parents: func(ctx context.Context, q *db.Queries, _ uuid.UUID) (parents, error) {
 			user, err := insertUser(ctx, q)
@@ -383,6 +411,15 @@ func insertBusinessLine(ctx context.Context, q *db.Queries, workspace uuid.UUID)
 	id := uuid.Must(uuid.NewV7())
 	_, err := q.CreateBusinessLine(ctx, db.CreateBusinessLineParams{
 		WorkspaceID: workspace, ID: id, Name: "Line " + id.String(), Colour: "indigo", DefaultCurrency: "EUR",
+	})
+	return id, err
+}
+
+// insertProspectList inserts an email prospect list with a unique name in the line and returns its id.
+func insertProspectList(ctx context.Context, q *db.Queries, workspace, line uuid.UUID) (uuid.UUID, error) {
+	id := uuid.Must(uuid.NewV7())
+	_, err := q.CreateProspectList(ctx, db.CreateProspectListParams{
+		WorkspaceID: workspace, ID: id, BusinessLineID: line, Name: "List " + id.String(), Channel: "email", CreatedByKind: "system",
 	})
 	return id, err
 }

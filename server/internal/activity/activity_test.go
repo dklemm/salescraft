@@ -127,6 +127,9 @@ func TestCreateActivity(t *testing.T) {
 		{"no due", activity.CreateActivityInput{ActivityFields: activity.ActivityFields{Type: "task", Subject: "x"}, Links: activity.Links{PersonID: &anna.ID}}, c.owner, invalid},
 		{"bad day", activity.CreateActivityInput{ActivityFields: activity.ActivityFields{Type: "task", Subject: "x", DueDate: "2030-02-30"}, Links: activity.Links{PersonID: &anna.ID}}, c.owner, invalid},
 		{"subject with a line break", activity.CreateActivityInput{ActivityFields: activity.ActivityFields{Type: "task", Subject: "a\nb", DueDate: "2030-01-01"}, Links: activity.Links{PersonID: &anna.ID}}, c.owner, invalid},
+		// Not UTF-8: refused like a control character, the one rule of command.CheckLine (review finding
+		// server-inbound duplication, 2026-12-15), not left to fail in the database.
+		{"subject not UTF-8", activity.CreateActivityInput{ActivityFields: activity.ActivityFields{Type: "task", Subject: "a\xffb", DueDate: "2030-01-01"}, Links: activity.Links{PersonID: &anna.ID}}, c.owner, invalid},
 		{"long duration", activity.CreateActivityInput{ActivityFields: activity.ActivityFields{Type: "task", Subject: "x", DueDate: "2030-01-01", DurationMinutes: 1441}, Links: activity.Links{PersonID: &anna.ID}}, c.owner, invalid},
 		{"no such deal", activity.CreateActivityInput{ActivityFields: activity.ActivityFields{Type: "task", Subject: "x", DueDate: "2030-01-01"}, Links: activity.Links{DealID: ref(uuid.Must(uuid.NewV7()))}}, c.owner, deal.ErrDealNotFound},
 		{"no such person", activity.CreateActivityInput{ActivityFields: activity.ActivityFields{Type: "task", Subject: "x", DueDate: "2030-01-01"}, Links: activity.Links{PersonID: ref(uuid.Must(uuid.NewV7()))}}, c.owner, contact.ErrPersonNotFound},

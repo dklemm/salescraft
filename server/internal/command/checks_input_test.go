@@ -59,6 +59,36 @@ func TestCheckName(t *testing.T) {
 	})
 }
 
+// CheckLine accepts exactly the one-line texts CheckName accepts that hold no control character and
+// are UTF-8; CheckText exactly the texts of at most maxLen characters that hold no control character
+// but tabs and line breaks and are UTF-8. Both refuse with invalid_input (review finding
+// server-inbound duplication, 2026-12-15: one rule for activity and prospect).
+func TestCheckLineAndText(t *testing.T) {
+	invalid := command.Invalid(command.CodeInvalidInput, "")
+	rapid.Check(t, func(rt *rapid.T) {
+		maxLen := rapid.IntRange(1, 20).Draw(rt, "max")
+		s := rapid.OneOf(
+			rapid.StringOf(rapid.SampledFrom([]rune{' ', '\t', '\n', '\r', 0, 0x85, 'a', 'ü', '漢'})),
+			rapid.Just("a\xffb"), // not UTF-8
+		).Draw(rt, "s")
+		lineErr := command.CheckLine("the line", s, maxLen)
+		wantLine := command.CheckName("the line", s, maxLen) == nil && !command.HasControl(s) && utf8.ValidString(s)
+		if (lineErr == nil) != wantLine || lineErr != nil && !errors.Is(lineErr, invalid) {
+			rt.Fatalf("CheckLine(%q, %d) = %v, want ok %v", s, maxLen, lineErr, wantLine)
+		}
+		textErr := command.CheckText("the text", s, maxLen)
+		wantText := utf8.RuneCountInString(s) <= maxLen && !command.HasNonTextControl(s) && utf8.ValidString(s)
+		if (textErr == nil) != wantText || textErr != nil && !errors.Is(textErr, invalid) {
+			rt.Fatalf("CheckText(%q, %d) = %v, want ok %v", s, maxLen, textErr, wantText)
+		}
+	})
+	for _, s := range []string{"a\xffb", "\xc3"} {
+		if command.CheckLine("the line", s, 10) == nil || command.CheckText("the text", s, 10) == nil {
+			t.Errorf("%q: not UTF-8, accepted", s)
+		}
+	}
+}
+
 // CheckIDList refuses exactly the lists that name an id twice, and names that id.
 func TestCheckIDList(t *testing.T) {
 	pool := []uuid.UUID{uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7())}

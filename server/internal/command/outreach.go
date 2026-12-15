@@ -86,10 +86,13 @@ func checkOutreach(c Command) error {
 const OutreachOverrideMaxLength = 1000
 
 // OutreachOverride is a person's written reason to run an outreach command the outreach rules deny
-// (docs/SPEC.md §3.14). Outreach inputs hold it as an optional field (a pointer); the event records
+// (docs/SPEC.md §3.14), for people only: agents are always refused what the rules deny, whatever their
+// override. Outreach inputs hold it as an optional field (a pointer); the event records
 // it with the input's arguments. Until the outreach-rule check exists it changes nothing.
 type OutreachOverride struct {
-	Reason string `json:"reason" minLength:"1" maxLength:"1000" doc:"Why the command should run although the outreach rules deny it"`
+	// No minLength or maxLength: the schema check would answer invalid_input before Validate gives the
+	// codes docs/SPEC.md §3.14 promises.
+	Reason string `json:"reason" doc:"Why the command should run although the outreach rules deny it (people only: an agent's override lifts nothing, docs/SPEC.md §3.14). Not blank (422 outreach_override_reason_required), at most 1000 characters (422 outreach_override_reason_too_long)"`
 }
 
 // Validate refuses a reason that is blank or longer than OutreachOverrideMaxLength characters.

@@ -492,7 +492,7 @@ The motion type decides a deal's fields, how its value is computed, and how it i
 
 | Entity | Rules |
 |---|---|
-| **Activity** | `call`, `meeting`, `email`, `task`, `deadline`, or a custom type. Due date/time, assignee, done flag, linked deal/lead/person/organisation. Outbound touches are logged as activities. |
+| **Activity** | `call`, `meeting`, `email`, `task`, `deadline`, or a custom type. Due date/time, assignee, done flag, linked deal/lead/person/organisation. Outbound touches are logged as activities (`touch.log`, R-3.11.4: direction `outbound`; the types `linkedin` and `sms` are registered by the first touch on those channels). |
 | **Note** | Markdown, linked to any record. Records whether a person or an agent wrote it. |
 
 Package `server/internal/activity` holds the commands of activity types (permission `settings`),
@@ -718,6 +718,71 @@ through. Every update answers the field and `changes`, which its event keeps, as
 - Sending sequences from the CRM waits for email sync (§7).
 - Every outreach command is subject to the outreach rules (§3.14).
 
+**Rules** (package `server/internal/prospect`; tests in `server/internal/prospect/*_test.go`). Every
+command needs the `data` permission. A list of a line the actor may not work in is `404
+prospect_list_not_found` through every command and query (R-2.6); one of an archived line is not
+changed (`409 business_line_archived`).
+
+- **R-3.11.1 Lists.** `prospect_list.create` takes a `businessLineId` (a line the actor works in, not
+  archived), a `name` (1–100 characters, one line, unique among the line's lists whatever its case,
+  archived ones included: `409 prospect_list_name_taken`) (assumed 2026-12-15, not confirmed;
+  docs/assumptions/inbound.md#a32), an optional `description` (up to 2,000 characters), the `channel` it
+  is worked on (`email`, `phone`, `linkedin`, `sms`) and an `ownerId` (a member with access to the line;
+  by default the person creating it). `prospect_list.update` (If-Match) changes the fields given (the
+  nil UUID removes the owner) and lists them in the event. `prospect_list.archive` and
+  `prospect_list.unarchive` (If-Match) archive a list and bring it back; one already so is left as it
+  is. An archived list keeps its members and takes no member change, no update and no touch
+  (`409 prospect_list_archived`) (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a35).
+  Lists are never deleted.
+- **R-3.11.2 Adding members** (an outreach command, §3.14). `prospect_list.add_members` takes the
+  `listId`, the list's `businessLineId` and `channel` as the caller read them, so its outreach targets
+  (each person and organisation added, on the list's channel, for its line) are known before the list
+  is read: another line is `422 prospect_list_other_line`, another channel `409
+  prospect_list_channel_mismatch` (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a27).
+  It adds `personIds` and `organisationIds` (1–500 together, none twice, each existing and not deleted:
+  `404 person_not_found` / `organisation_not_found`, `409 person_deleted` / `organisation_deleted`) as
+  members `to_contact`; those on the list already are left as they are and counted (`alreadyMembers`).
+  It takes an optional `outreachOverride` (§3.14). A person or an organisation is on a list at most
+  once.
+- **R-3.11.3 Member status, removal.** `prospect_list.set_member_status` takes `memberIds` (1–500, of the
+  list: `404 prospect_list_member_not_found` otherwise), a `status` (any of the five, from any, by
+  hand) and, for `excluded` only, an `excludedReason` (1–500 characters, one line: `422
+  excluded_reason_required` without it, `422 excluded_reason_unwanted` with another status); members
+  that have the status (and reason) already are left as they are and counted (`unchanged`).
+  `prospect_list.remove_members` (`memberIds`, 1–500, of the list) takes members off the list; the
+  event keeps who they were. Neither checks a version (assumed 2026-12-15, not confirmed;
+  docs/assumptions/inbound.md#a33).
+- **R-3.11.4 Logged touches** (an outreach command, §3.14). `touch.log` takes a `businessLineId`, a
+  `channel`, exactly one of `personId` and `organisationId` (existing, not deleted), an optional
+  `occurredAt` (default now; at most 5 minutes ahead of the server's clock, else `422 invalid_input`), a
+  `summary` (1–2,000 characters, not blank, no control characters but tabs and line breaks) (assumed
+  2026-12-15, not confirmed; docs/assumptions/inbound.md#a29), an optional `listId` and an optional
+  `outreachOverride`. It records a done activity (R-3.7.2) of the channel's type (`email` → `email`,
+  `phone` → `call`, `linkedin` → `linkedin`, `sms` → `sms`), with the direction `outbound`, due and
+  done at `occurredAt`, linked to the person or the organisation, assigned to the person logging it,
+  its subject the summary's first line that is not blank (cut to 200 characters) and its description
+  the summary. The activity has no line (activities have one only with a deal); the event names it in
+  the touch's line (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a30). The first
+  touch on `linkedin` or `sms` registers the workspace's own activity type of that key (labels
+  `LinkedIn`, `SMS`; `<label> (<key>)` when another type in use has the label); a type the workspace has
+  with the key is taken as it is, archived or not (assumed 2026-12-15, not confirmed;
+  docs/assumptions/inbound.md#a28). When types in use already have both labels, the touch is refused
+  with `409 activity_type_label_taken` and nothing is written; an admin renames or archives one of them
+  (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a36). With `listId` (a list of the touch's line, else `422
+  prospect_list_other_line`, in use, that has the person or organisation, else `404
+  prospect_list_member_not_found`), a member `to_contact` becomes `contacted`; other statuses change
+  only by hand (assumed 2026-12-14, not confirmed; docs/assumptions/inbound.md#a14). The touch's channel
+  may differ from the list's (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a31). The
+  answer holds the activity's id, type, subject and summary, the member as it is now and the status
+  change, if any.
+- **R-3.11.5 Queries.** `GET /v1/prospect-lists` (`{prospectLists}`; `businessLine`, `archived`) answers
+  the lists of the lines the reader may see, by line and name whatever its case, archived ones only with
+  `archived=true`, each with its members counted by status (`counts`: `toContact`, `contacted`,
+  `replied`, `converted`, `excluded`, `total`). `GET /v1/prospect-lists/{id}/members` (`{members,
+  nextCursor}`; `status`, `cursor`, `limit`) answers the list's members in the order they were added,
+  each with the person's or organisation's `name` as it is now and `deleted` when it is (assumed
+  2026-12-15, not confirmed; docs/assumptions/inbound.md#a34).
+
 ### 3.12 Commands and events
 
 - Every change is a typed command, run by the server's command layer in one transaction that also writes
@@ -851,7 +916,9 @@ every outreach command (D17).
   a person or an organisation (exactly one) and a channel (`email`, `phone`, `linkedin`, `sms`). The
   layer refuses a target that is incomplete as a bug in the input. A command registry refuses an
   outreach command (`touch.log`, `prospect_list.add_members`, `command.OutreachCommands`) whose input
-  does not implement it, so the server cannot start with the hook forgotten. An outreach input may
+  does not implement it, so the server cannot start with the hook forgotten. Both are built (R-3.11.2,
+  R-3.11.4); `prospect_list.add_members` names the list's line and channel in its input, so its targets
+  need no read of the list. An outreach input may
   carry a person's override, `outreachOverride: {reason}` (`command.OutreachOverride`: the reason not
   blank, at most 1,000 characters, else `422 outreach_override_reason_required` /
   `outreach_override_reason_too_long`), recorded with the input in the event. No check reads the
@@ -1131,6 +1198,13 @@ so open source, open core or closed all remain possible.
   phones and domains (only those columns), which a merge moves to the survivor; indexes on the person
   and the organisation of relationships, deleted ones included, serve a merge's reads of them
   (docs/decisions/2026-12-15-merges-move-rows-in-place-under-column-level-grants-referenc.md).
+- **ProspectLists** (migration 14): `activities.direction` (`outbound`, `inbound` or none; a logged
+  touch is `outbound`). `prospect_lists` (`business_line_id`, `name` unique per line whatever its case,
+  `description`, `channel`, `owner_id` (as for contacts), `version`, `created_*`, `archived_at`).
+  `prospect_list_members` (`list_id`, exactly one of `person_id` and `organisation_id`, each once per
+  list; `status`; `excluded_reason`, set exactly when excluded, by a CHECK; `added_*`;
+  `status_changed_at`; `version`). The app role may read, insert and update both, and delete members
+  (a removal), never a list.
 - **Countries** are the 249 officially assigned ISO 3166-1 alpha-2 codes, kept as data in the server
   (`server/internal/contact`, as of 2026-12-14); names are the web app's (`Intl.DisplayNames`).
 - **Memberships:** `workspace_id`, `id`, `user_id` (one per user and workspace), `role`
