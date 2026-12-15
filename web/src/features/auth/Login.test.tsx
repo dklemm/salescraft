@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { keys } from '../../api/queries';
@@ -63,6 +63,51 @@ describe('Login', () => {
     await user.type(screen.getByLabelText('Passwort'), 'falsches Passwort');
     await user.click(screen.getByRole('button', { name: 'Anmelden' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('E-Mail-Adresse oder Passwort ist falsch.');
+  });
+
+  // design-system step 09: the page is built on the design system's components.
+  it('shows the wordmark above a card titled by the page', () => {
+    renderWith(<Login />, fakeServer().api, { path: '/login' });
+    const main = screen.getByRole('main');
+    expect(within(main).getByText('CRM')).toBeInTheDocument();
+    expect(within(main).getByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
+  });
+
+  it('shows the password on request and hides it again', async () => {
+    renderWith(<Login />, fakeServer().api, { path: '/login' });
+    const user = userEvent.setup();
+    const password = screen.getByLabelText('Password');
+    const reveal = screen.getByRole('button', { name: 'Show password' });
+    expect(password).toHaveAttribute('type', 'password');
+    expect(password).toHaveAttribute('autoComplete', 'current-password');
+    expect(reveal).toHaveAttribute('aria-pressed', 'false');
+    await user.click(reveal);
+    expect(password).toHaveAttribute('type', 'text');
+    expect(reveal).toHaveAttribute('aria-pressed', 'true');
+    await user.click(reveal);
+    expect(password).toHaveAttribute('type', 'password');
+  });
+
+  it('keeps the button busy while signing in, and sends once', async () => {
+    let answer: (r: Response) => void = () => undefined;
+    const server = fakeServer({
+      'POST /v1/auth/login': () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve;
+        }),
+    });
+    renderWith(<Login />, server.api, { path: '/login' });
+    await signIn();
+    const button = screen.getByRole('button', { name: 'Sign in' });
+    await waitFor(() => {
+      expect(button).toHaveAttribute('aria-busy', 'true');
+    });
+    expect(button).toHaveFocus();
+    await userEvent.setup().click(button);
+    expect(server.to('POST /v1/auth/login')).toHaveLength(1);
+    answer(problem(401, 'invalid_credentials'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('The email or password is incorrect.');
+    expect(button).not.toHaveAttribute('aria-busy');
   });
 
   it('links to the password reset', () => {

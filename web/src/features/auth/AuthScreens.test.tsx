@@ -21,6 +21,27 @@ describe('ForgotPassword', () => {
     expect(s.to('POST /v1/auth/password-reset/request')[0]?.body).toEqual({ email: 'olive@example.com' });
   });
 
+  it('keeps the button busy while the link is asked for', async () => {
+    let answer: (r: Response) => void = () => undefined;
+    const s = fakeServer({
+      'POST /v1/auth/password-reset/request': () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve;
+        }),
+    });
+    renderWith(<ForgotPassword />, s.api, { path: '/forgot-password' });
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Email'), 'olive@example.com');
+    await user.click(screen.getByRole('button', { name: 'Send link' }));
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Send link' })).toHaveAttribute('aria-busy', 'true');
+    });
+    answer(json(202));
+    expect(await screen.findByRole('status')).toHaveTextContent('If olive@example.com has an account here');
+    expect(screen.queryByRole('button', { name: 'Send link' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Back to sign in' })).toHaveAttribute('href', '/login');
+  });
+
   it('says when the server cannot be reached', async () => {
     const s = fakeServer({
       'POST /v1/auth/password-reset/request': () => Promise.reject(new TypeError('offline')),
@@ -65,6 +86,16 @@ describe('SetPassword', () => {
     await user.type(screen.getByLabelText('New password'), 'short');
     await user.click(screen.getByRole('button', { name: 'Save password' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(text);
+  });
+
+  it('describes the new password by its rule and lets it be shown', async () => {
+    renderWith(<SetPassword mode="reset" />, fakeServer().api, { path: `/reset-password#token=${TOKEN}` });
+    expect(screen.getByRole('heading', { level: 1, name: 'Choose a new password' })).toBeInTheDocument();
+    const password = screen.getByLabelText('New password');
+    expect(password).toHaveAccessibleDescription('12 to 128 characters.');
+    expect(password).toHaveAttribute('autoComplete', 'new-password');
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Show password' }));
+    expect(password).toHaveAttribute('type', 'text');
   });
 
   it('says when the link has no token', () => {
@@ -147,6 +178,32 @@ describe('AcceptInvite', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(text);
   });
 
+  it('describes the password field and keeps the button busy while accepting', async () => {
+    let answer: (r: Response) => void = () => undefined;
+    const s = fakeServer({
+      'POST /v1/auth/invites/accept': () =>
+        new Promise<Response>((resolve) => {
+          answer = resolve;
+        }),
+    });
+    renderWith(<AcceptInvite />, s.api, { path: `/accept-invite#token=${TOKEN}` });
+    expect(screen.getByLabelText('Password')).toHaveAccessibleDescription(
+      '12 to 128 characters. Already have an account? Enter its password.',
+    );
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('Password'), 'a long enough password');
+    const button = screen.getByRole('button', { name: 'Accept invitation' });
+    await user.click(button);
+    await waitFor(() => {
+      expect(button).toHaveAttribute('aria-busy', 'true');
+    });
+    await user.click(button);
+    expect(s.to('POST /v1/auth/invites/accept')).toHaveLength(1);
+    answer(problem(409, 'invite_expired'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('This invitation has expired.');
+    expect(button).not.toHaveAttribute('aria-busy');
+  });
+
   it('keeps the name within what the server takes', () => {
     renderWith(<AcceptInvite />, fakeServer().api, { path: `/accept-invite#token=${TOKEN}` });
     expect(screen.getByLabelText('Your name')).toHaveAttribute('maxLength', '200');
@@ -168,5 +225,6 @@ describe('AcceptInvite', () => {
   it('says when the link has no token', () => {
     renderWith(<AcceptInvite />, fakeServer().api, { path: '/accept-invite' });
     expect(screen.getByRole('alert')).toHaveTextContent('This link is incomplete.');
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 });

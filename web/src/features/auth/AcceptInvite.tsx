@@ -3,9 +3,9 @@ import { useTranslation } from 'react-i18next';
 
 import { useAcceptInvite } from '../../api/queries';
 import { Link, useLinkToken, useRouter } from '../../app/router';
-import { Field } from '../../ui/Field';
-import { ErrorMessage, useInvalidInputText } from '../../ui/messages';
-import { AuthLayout } from './AuthLayout';
+import { FormField, PasswordInput, TextInput } from '../../ui/base';
+import { useInvalidInputText } from '../../ui/messages';
+import { AuthAlert, AuthError, AuthForm, AuthIntro, AuthLayout } from './AuthLayout';
 
 /**
  * Accept an invitation with the link's token (R-4.5.10 to R-4.5.13): a new person gives their name
@@ -22,17 +22,16 @@ export function AcceptInvite() {
   if (token === '') {
     return (
       <AuthLayout title={t('invite.title')}>
-        <p role="alert" className="error">
-          {t('missingToken')}
-        </p>
+        <AuthAlert>{t('missingToken')}</AuthAlert>
       </AuthLayout>
     );
   }
   return (
-    <AuthLayout title={t('invite.title')}>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
+    <AuthLayout title={t('invite.title')} links={<Link to="/login">{t('forgot.back')}</Link>}>
+      <AuthForm
+        submit={t('invite.submit')}
+        pending={accept.isPending}
+        onSubmit={() => {
           accept.mutate(
             { token, password, ...(name.trim() === '' ? {} : { name: name.trim() }) },
             {
@@ -42,53 +41,49 @@ export function AcceptInvite() {
             },
           );
         }}
+        error={
+          accept.isError ? (
+            <AuthError
+              error={accept.error}
+              messages={{
+                invite_not_found: t('invite.notFound'),
+                invite_accepted: t('invite.accepted'),
+                invite_revoked: t('invite.revoked'),
+                invite_expired: t('invite.expired'),
+                already_member: t('invite.alreadyMember'),
+                version_conflict: t('invite.versionConflict'),
+                invalid_credentials: t('invite.wrongPassword'),
+                invalid_input: invalidInput(accept.error),
+                too_many_attempts: t('login.tooManyAttempts'),
+              }}
+            />
+          ) : null
+        }
       >
-        <p>{t('invite.intro')}</p>
-        <Field
-          label={t('invite.name')}
-          name="name"
-          autoComplete="name"
-          maxLength={200}
-          value={name}
-          onChange={(e) => {
-            setName(e.target.value);
-          }}
-        />
-        <Field
-          label={t('invite.password')}
-          type="password"
-          name="password"
-          autoComplete="new-password"
-          required
-          hint={t('invite.passwordHint')}
-          value={password}
-          onChange={(e) => {
-            setPassword(e.target.value);
-          }}
-        />
-        {accept.isError ? (
-          <ErrorMessage
-            error={accept.error}
-            messages={{
-              invite_not_found: t('invite.notFound'),
-              invite_accepted: t('invite.accepted'),
-              invite_revoked: t('invite.revoked'),
-              invite_expired: t('invite.expired'),
-              already_member: t('invite.alreadyMember'),
-              version_conflict: t('invite.versionConflict'),
-              invalid_credentials: t('invite.wrongPassword'),
-              invalid_input: invalidInput(accept.error),
-              too_many_attempts: t('login.tooManyAttempts'),
+        <AuthIntro>{t('invite.intro')}</AuthIntro>
+        <FormField label={t('invite.name')}>
+          <TextInput
+            name="name"
+            autoComplete="name"
+            maxLength={200}
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
             }}
           />
-        ) : null}
-        <button type="submit" className="primary" disabled={accept.isPending}>
-          {t('invite.submit')}
-        </button>
-      </form>
-      <p>
-        <Link to="/login">{t('forgot.back')}</Link>
-      </p>
+        </FormField>
+        <FormField label={t('invite.password')} hint={t('invite.passwordHint')}>
+          <PasswordInput
+            name="password"
+            autoComplete="new-password"
+            required
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+            }}
+          />
+        </FormField>
+      </AuthForm>
     </AuthLayout>
   );
 }

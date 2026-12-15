@@ -350,4 +350,22 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "web/src/features/shell/Home.tsx", "lens": "behaviour", "title": "An expired, never-accepted invitation marks 'Invite your team' done", "unit": "web"} -->
 
+- [ ] **A53. What does the sign-in button say while the request runs, now that it is a loading Button?** — built (task design-system/09 · web/src/features/auth/Login.tsx, web/src/features/auth/AuthLayout.tsx (AuthForm), web/src/i18n/locales/*/auth.json)
+  §3.3 says only 'a full-width primary button with a loading state'. The old page swapped the label to 'Signing in…'.
+  - [x] It keeps its label "Sign in", hidden under the spinner, with aria-busy (as A20's loading Button does). The now unused auth:login.submitting key is removed from all 12 catalogues. _(recommended, built)_
+  - [ ] It switches its label to "Signing in…" as before. The width then changes, which is what the loading Button is meant to avoid.
+  - [ ] Other:
+
+- [ ] **A54. Where do the links to the other pages before sign-in go, and does a link without a token offer one?** — built (task design-system/09 · web/src/features/auth/AuthLayout.tsx (links prop), AcceptInvite.tsx)
+  The design names the card, the wordmark, the fields and the button, but not where the secondary links go.
+  - [x] At the foot of the card, centred and small. The accept-invite page with no token still has no link, as before. _(recommended, built)_
+  - [ ] Below the card, outside it.
+  - [ ] Other:
+
+- [ ] **A55. How are inline errors and the 'link sent' confirmation shown in the card?** — built (task design-system/09 · web/src/features/auth/AuthLayout.tsx (AuthError, AuthAlert, AuthNotice), AuthLayout.module.css)
+  §3.3 says only 'errors announced inline as now'.
+  - [x] The existing ErrorMessage (role=alert) and Notice (role=status) go inside a tinted box: --danger on --danger-subtle, --success on --success-subtle. Both pairs are already in the contrast test. _(recommended, built)_
+  - [ ] Plain coloured text, as before.
+  - [ ] Other:
+
 ## Settled

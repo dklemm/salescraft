@@ -36,3 +36,4 @@
 {"agents": 9, "finished": 1797302253941, "flakes": [], "loop": "review", "repairs": 0, "run": "review-2026-12-15T02:33:43.165Z", "started": 1797302023165, "units": ["web", "web-i18n"]}
 {"agents": 17, "finished": 1797305320291, "flakes": [], "loop": "review", "repairs": 1, "run": "review-2026-12-15T03:08:11.115Z", "started": 1797304091115, "units": ["server-store", "server-core", "server-crm", "web", "api-contract"]}
 {"agents": 50, "finished": 1797305331893, "flakes": [], "loop": "build", "repairs": 0, "run": "build-2026-12-15T00:29:36.074Z", "started": 1797294576074, "tasks": ["design-system/03", "design-system/04", "design-system/05", "design-system/06", "design-system/07", "design-system/08", "crm-core/06"]}
+{"agents": 8, "finished": 1797306074575, "flakes": [], "loop": "review", "repairs": 0, "run": "review-2026-12-15T03:39:11.706Z", "started": 1797305951706, "units": ["web", "web-i18n"]}

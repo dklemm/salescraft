@@ -1219,7 +1219,12 @@ Modelled on Pipedrive:
   R-4.5.17), `/accept-invite#token=…` (a name and a password, or an existing account's password,
   R-4.5.10 to R-4.5.13). The token is read from the fragment and dropped from the address bar.
   Signing in, setting a password and accepting sign the person in and open the workspace; anyone
-  not signed in is sent to `/login`.
+  not signed in is sent to `/login`. Each page is a centred card under the product's name, built on
+  the design system's components: labelled fields with their hints, passwords that can be shown while
+  typed (assumed 2026-12-15, not confirmed; docs/assumptions/design-system.md#a21), one full-width
+  primary button that shows it is busy while the request runs and does not send it twice (assumed
+  2026-12-15, not confirmed; docs/assumptions/design-system.md#a20), and errors said inline in the
+  card, announced as they appear.
 - **R-5.1.2** The workspace shell: a 240 px left sidebar (assumed 2026-12-14, not confirmed;
   docs/assumptions/design-system.md#a1) with the workspace's name, the business-line switcher
   ("All lines" and the lines the reader may see, R-2.6; the choice lasts while the page is open,

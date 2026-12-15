@@ -3,9 +3,9 @@ import { useTranslation } from 'react-i18next';
 
 import { useSetPassword } from '../../api/queries';
 import { Link, useLinkToken, useRouter } from '../../app/router';
-import { Field } from '../../ui/Field';
-import { ErrorMessage, useInvalidInputText } from '../../ui/messages';
-import { AuthLayout } from './AuthLayout';
+import { FormField, PasswordInput } from '../../ui/base';
+import { useInvalidInputText } from '../../ui/messages';
+import { AuthAlert, AuthError, AuthForm, AuthLayout } from './AuthLayout';
 
 /**
  * A new password with the link from an email: a reset link (/reset-password) or the first owner's
@@ -19,23 +19,20 @@ export function SetPassword({ mode }: { mode: 'reset' | 'set' }) {
   const invalidInput = useInvalidInputText(t('passwordInvalid'));
   const [password, setValue] = useState('');
   const title = mode === 'reset' ? t('setPassword.titleReset') : t('setPassword.titleSet');
+  const links = <Link to="/forgot-password">{t('setPassword.requestNew')}</Link>;
   if (token === '') {
     return (
-      <AuthLayout title={title}>
-        <p role="alert" className="error">
-          {t('missingToken')}
-        </p>
-        <p>
-          <Link to="/forgot-password">{t('setPassword.requestNew')}</Link>
-        </p>
+      <AuthLayout title={title} links={links}>
+        <AuthAlert>{t('missingToken')}</AuthAlert>
       </AuthLayout>
     );
   }
   return (
-    <AuthLayout title={title}>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
+    <AuthLayout title={title} links={links}>
+      <AuthForm
+        submit={t('setPassword.submit')}
+        pending={setPassword.isPending}
+        onSubmit={() => {
           setPassword.mutate(
             { token, password },
             {
@@ -45,36 +42,31 @@ export function SetPassword({ mode }: { mode: 'reset' | 'set' }) {
             },
           );
         }}
+        error={
+          setPassword.isError ? (
+            <AuthError
+              error={setPassword.error}
+              messages={{
+                password_link_invalid: t('setPassword.linkInvalid'),
+                invalid_input: invalidInput(setPassword.error),
+                too_many_attempts: t('busy'),
+              }}
+            />
+          ) : null
+        }
       >
-        <Field
-          label={t('setPassword.password')}
-          type="password"
-          name="new-password"
-          autoComplete="new-password"
-          required
-          hint={t('passwordHint')}
-          value={password}
-          onChange={(e) => {
-            setValue(e.target.value);
-          }}
-        />
-        {setPassword.isError ? (
-          <ErrorMessage
-            error={setPassword.error}
-            messages={{
-              password_link_invalid: t('setPassword.linkInvalid'),
-              invalid_input: invalidInput(setPassword.error),
-              too_many_attempts: t('busy'),
+        <FormField label={t('setPassword.password')} hint={t('passwordHint')}>
+          <PasswordInput
+            name="new-password"
+            autoComplete="new-password"
+            required
+            value={password}
+            onChange={(e) => {
+              setValue(e.target.value);
             }}
           />
-        ) : null}
-        <button type="submit" className="primary" disabled={setPassword.isPending}>
-          {t('setPassword.submit')}
-        </button>
-      </form>
-      <p>
-        <Link to="/forgot-password">{t('setPassword.requestNew')}</Link>
-      </p>
+        </FormField>
+      </AuthForm>
     </AuthLayout>
   );
 }
