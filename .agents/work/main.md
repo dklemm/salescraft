@@ -26,13 +26,15 @@ At the end: `make check`, `make smoke`, `make e2e`, local preview on 8081 with `
 
 ## In progress
 
-- The build loop stopped with nothing ready: inbound/02 waited on A21 (marked blocking, but only a choice
-  of paths) and inbound/06, 11, reports/01 were review-pending on the web unit. A21 settled by the agent
-  as (a), owns widened, decision recorded, committed. The web review found the unit clean (no row after
-  those builds), so its 8 lenses were requeued; full review wf_9b89af0c-d2d fixed 3 (line switcher vs archived line, no retry on report_timeout,
-  PeopleGlyph -> Icon.User; uncommitted) but marked nothing (partial); rerun wf_73a88c1c-a8c on `web` (clears the
-  pending reviews); then `make check`, commit any fixes, relaunch `/discipline:build-loop`.
-  Committed: crm-core/*, design-system/* (built), inbound/01, 06, 11, reports/01, 05. Preview on 8081.
+- Build loop over the v0.1.0 tasks (done: crm-core/*, design-system/*, inbound/01, 06, 11, reports/01, 05;
+  42 done in all). Preview on 8081 (crm-local). If the session died: `discipline tasks list`, inspect
+  uncommitted changes, relaunch `/discipline:build-loop`. Recurring stops and fixes: commit refused for an
+  unreviewed unit -> retry, else rerun the review on it; a task stuck 'built (review pending)' while its
+  unit is clean -> `discipline review requeue --unit U --lens L` for its lenses, rerun the review; files
+  outside the task -> widen its owns (or repoint an acceptance entry of another task); `tasks built
+  --strict` sees other commits' files -> base to HEAD, delete .claude/review/snapshot.index; a question
+  marked blocking that is only technical -> settle it as the agent with a decision. Commit only after
+  `make check` exits 0 (check rc, never chain).
 
 ## Goal of this branch
 
