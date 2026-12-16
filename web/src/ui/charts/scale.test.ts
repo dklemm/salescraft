@@ -101,6 +101,12 @@ describe('linearScale', () => {
     );
   });
 
+  it('maps a value far above a tiny domain into a range of 0 as 0, not NaN', () => {
+    // Found by the property above: 1e300 / 1e-300 overflows to Infinity, and Infinity * 0 is NaN.
+    expect(linearScale(1e-300, 0)(1e300)).toBe(0);
+    expect(linearScale(1e-300, 300)(1e300)).toBe(300);
+  });
+
   it('keeps the order of values', () => {
     fc.assert(
       fc.property(anyNumber, anyNumber, fc.double({ min: 1, max: 1e15, noNaN: true }), (a, b, domain) => {

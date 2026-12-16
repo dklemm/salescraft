@@ -63,7 +63,9 @@ export function niceTicks(max: number, { maxTicks = 6, integer = false }: TickOp
 export function linearScale(domainMax: number, range: number): (value: number) => number {
   const top = plottable(domainMax);
   const size = Math.max(0, Number.isFinite(range) ? range : 0);
-  return (value) => (top === 0 ? 0 : Math.min(size, (plottable(value) / top) * size));
+  // The ratio is capped before it is scaled: a value far above a tiny domain overflows to Infinity,
+  // and Infinity times a range of 0 is NaN.
+  return (value) => (top === 0 ? 0 : Math.min(1, plottable(value) / top) * size);
 }
 
 export interface Bands {
