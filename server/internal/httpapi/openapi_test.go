@@ -58,6 +58,7 @@ type document struct {
 				Type   any    `yaml:"type"`
 				Format string `yaml:"format"`
 			} `yaml:"properties"`
+			Required []string `yaml:"required"`
 		} `yaml:"schemas"`
 	} `yaml:"components"`
 }

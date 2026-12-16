@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/chaordic-io/crm/server/internal/command"
+	"github.com/chaordic-io/crm/server/internal/contact"
 	"github.com/chaordic-io/crm/server/internal/pipeline"
 	"github.com/chaordic-io/crm/server/internal/store"
 	"github.com/chaordic-io/crm/server/internal/store/db"
@@ -137,7 +139,7 @@ func (r *Reader) Eligibility(ctx context.Context, actor *command.Actor, in Eligi
 	if actor != nil && !actor.CanAccessLine(in.BusinessLine) {
 		return Eligibility{}, command.ErrLineForbidden.WithDetail("you have no access to business line " + in.BusinessLine.String())
 	}
-	out := Eligibility{BusinessLineID: in.BusinessLine, PersonID: in.Subject.Person, OrganisationID: in.Subject.Organisation}
+	var out Eligibility
 	err := r.read(ctx, actor, func(q *db.Queries) error {
 		exists, err := q.OutreachBusinessLineExists(ctx, db.OutreachBusinessLineExistsParams{WorkspaceID: actor.Workspace, ID: in.BusinessLine})
 		if err != nil {
@@ -146,24 +148,119 @@ func (r *Reader) Eligibility(ctx context.Context, actor *command.Actor, in Eligi
 		if !exists {
 			return pipeline.ErrBusinessLineNotFound
 		}
-		facts, err := Collect(ctx, q, actor.Workspace, in.BusinessLine, in.Subject)
+		out, err = eligibility(ctx, q, actor.Workspace, in.BusinessLine, in.Subject)
+		return err
+	})
+	return out, err
+}
+
+// eligibility is what the rules say about the line reaching the subject on every channel.
+func eligibility(ctx context.Context, q *db.Queries, workspace, line uuid.UUID, s Subject) (Eligibility, error) {
+	out := Eligibility{BusinessLineID: line, PersonID: s.Person, OrganisationID: s.Organisation}
+	facts, err := Collect(ctx, q, workspace, line, s)
+	if err != nil {
+		return Eligibility{}, err
+	}
+	out.Countries, out.CountrySource, out.Standings = facts.Countries, facts.Source, facts.Standings
+	out.Channels = make([]ChannelEligibility, 0, len(command.Channels))
+	for _, ch := range command.Channels {
+		d, err := Decide(ctx, q, &facts, ch)
 		if err != nil {
-			return err
+			return Eligibility{}, err
 		}
-		out.Countries, out.CountrySource, out.Standings = facts.Countries, facts.Source, facts.Standings
-		out.Channels = make([]ChannelEligibility, 0, len(command.Channels))
-		for _, ch := range command.Channels {
-			d, err := Decide(ctx, q, &facts, ch)
+		out.Channels = append(out.Channels, channelOf(&d))
+	}
+	return out, nil
+}
+
+// channelOf is the decision as the API shows it for its channel.
+func channelOf(d *Decision) ChannelEligibility {
+	e := ChannelEligibility{Channel: d.Channel, Outcome: string(OutcomeAllowed), Overridable: d.Overridable(), Denials: d.Denials}
+	if !d.Allowed() {
+		e.Outcome = string(OutcomeDenied)
+	}
+	return e
+}
+
+// gone reports whether err says the subject is unknown or deleted: it has no eligibility.
+func gone(err error) bool {
+	return errors.Is(err, contact.ErrPersonNotFound) || errors.Is(err, contact.ErrOrganisationNotFound)
+}
+
+// InLines is what the rules say about each business line the actor may work in, in use (not
+// archived), by name, reaching the subject (R-3.14.5): what a person's or an organisation's page shows
+// before anyone acts. A deleted or unknown subject has none (nil).
+func (r *Reader) InLines(ctx context.Context, actor *command.Actor, s Subject) ([]Eligibility, error) {
+	if (s.Person == nil) == (s.Organisation == nil) {
+		return nil, errSubject
+	}
+	var out []Eligibility
+	err := r.read(ctx, actor, func(q *db.Queries) error {
+		lines, err := q.ListBusinessLines(ctx, db.ListBusinessLinesParams{WorkspaceID: actor.Workspace, AllLines: actor.HasAllLines(), Lines: actor.LineList()})
+		if err != nil {
+			return fmt.Errorf("the business lines: %w", err)
+		}
+		out = make([]Eligibility, 0, len(lines))
+		for i := range lines {
+			e, err := eligibility(ctx, q, actor.Workspace, lines[i].ID, s)
+			if gone(err) {
+				out = nil
+				return nil
+			}
 			if err != nil {
 				return err
 			}
-			e := ChannelEligibility{Channel: ch, Outcome: string(OutcomeAllowed), Overridable: d.Overridable(), Denials: d.Denials}
-			if !d.Allowed() {
-				e.Outcome = string(OutcomeDenied)
-			}
-			out.Channels = append(out.Channels, e)
+			out = append(out, e)
 		}
 		return nil
 	})
 	return out, err
+}
+
+// OnChannel is what the rules say about the line reaching each subject on the channel, in the order
+// of the subjects (R-3.14.5): what a prospect list's members show. A deleted or unknown subject has
+// none (nil). A line the actor may not work in is command.ErrLineForbidden.
+func (r *Reader) OnChannel(ctx context.Context, actor *command.Actor, line uuid.UUID, channel command.Channel, subjects []Subject) ([]*ChannelEligibility, error) {
+	if actor != nil && !actor.CanAccessLine(line) {
+		return nil, command.ErrLineForbidden.WithDetail("you have no access to business line " + line.String())
+	}
+	out := make([]*ChannelEligibility, len(subjects))
+	err := r.read(ctx, actor, func(q *db.Queries) error {
+		// The facts of every subject at once; members with the same facts (one organisation's people,
+		// often) are decided once.
+		all, err := CollectAll(ctx, q, actor.Workspace, line, subjects)
+		if err != nil {
+			return err
+		}
+		decided := map[string]*ChannelEligibility{}
+		for i, facts := range all {
+			if facts == nil {
+				continue
+			}
+			key := factsKey(facts)
+			if e, ok := decided[key]; ok {
+				out[i] = e
+				continue
+			}
+			d, err := Decide(ctx, q, facts, channel)
+			if err != nil {
+				return err
+			}
+			e := channelOf(&d)
+			decided[key], out[i] = &e, &e
+		}
+		return nil
+	})
+	return out, err
+}
+
+// factsKey identifies the facts a decision is made on: the candidates and the standings' bases and
+// statuses (whose relationship they are changes no decision).
+func factsKey(f *Facts) string {
+	var b strings.Builder
+	b.WriteString(strings.Join(f.Countries, ","))
+	for _, s := range f.Standings {
+		b.WriteString("|" + string(s.Basis) + "/" + string(s.Status))
+	}
+	return b.String()
 }

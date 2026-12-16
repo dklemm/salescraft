@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.yaml.in/yaml/v3"
 
 	"github.com/chaordic-io/crm/server/internal/agent"
@@ -34,6 +35,8 @@ type agentServer struct {
 	st               *store.Store
 	owner            uuid.UUID
 	f                fixture
+	// metrics reads what crmd's telemetry counted (crm_outreach_decisions_total, …).
+	metrics *sdkmetric.ManualReader
 
 	mu    sync.Mutex
 	clock time.Time
@@ -55,6 +58,8 @@ func newAgentServer(t *testing.T) *agentServer {
 	s := &agentServer{host: a.Workspace.Slug + ".crm.test", other: b.Workspace.Slug + ".crm.test", ws: a.Workspace.ID, clock: time.Now(), st: st, owner: a.Owner.ID}
 	// The server crmd serves (MountCRM): its layer applies the agents' policy, which these tests check.
 	s.f = newFixture(t)
+	s.metrics = sdkmetric.NewManualReader()
+	s.f.app.tel.MeterProvider = sdkmetric.NewMeterProvider(sdkmetric.WithReader(s.metrics))
 	s.layer = s.f.app.MountCRM(st, svc, WithStore(st), WithClock(s.now))
 	s.system = &command.Actor{Kind: command.ActorSystem, Workspace: a.Workspace.ID}
 	ag := runAs[agent.Agent](t, s, "agent.create", agent.CreateAgentInput{Name: "Triage", AllLines: true})
@@ -241,7 +246,8 @@ func TestAgentRateLimits(t *testing.T) {
 
 // Every command's and query's 401 and 403 name what an agent's token gets: the deactivated agent's
 // 401, and the 403s agent_policy_denied and (commands) insufficient_scope, as the server returns them;
-// every data command answers a proposal with 202 (docs/SPEC.md §5.3, R-3.12.4).
+// every data command an agent may propose answers a proposal with 202 (docs/SPEC.md §5.3, R-3.12.4;
+// not outreach_draft.mark_sent, people only, R-3.11.6).
 func TestOpenAPINamesTheAgentRefusals(t *testing.T) {
 	raw, err := OpenAPI()
 	if err != nil {
@@ -263,6 +269,7 @@ func TestOpenAPINamesTheAgentRefusals(t *testing.T) {
 		return slices.ContainsFunc(sec, func(s map[string][]string) bool { _, ok := s[httpapi.SecurityBearer]; return ok })
 	}
 	commandCodes := []string{command.ErrAgentPolicyDenied.Code, agent.ErrInsufficientScope.Code}
+	registry := Commands(nil)
 	commands, queries := 0, 0
 	for path, ops := range doc.Paths {
 		var codes []string
@@ -284,8 +291,14 @@ func TestOpenAPINamesTheAgentRefusals(t *testing.T) {
 		} else {
 			queries++
 		}
-		if _, accepted := res.Responses["202"]; op == "post" && accepted != (res.Permission == string(command.PermData)) {
-			t.Errorf("%s %s (permission %s): a 202 %v, want one for the data commands only", op, path, res.Permission, accepted)
+		// A command only people run is no Proposal: docs/SPEC.md R-3.11.6 says an agent's
+		// outreach_draft.mark_sent is 403 forbidden, so it offers no 202 (command.Proposable).
+		proposable := res.Permission == string(command.PermData)
+		if c, found := registry.Lookup(strings.TrimPrefix(path, httpapi.CommandPathPrefix)); op == "post" && found {
+			proposable = command.Proposable(c)
+		}
+		if _, accepted := res.Responses["202"]; op == "post" && accepted != proposable {
+			t.Errorf("%s %s (permission %s): a 202 %v, want one for the data commands an agent may propose only", op, path, res.Permission, accepted)
 		}
 		if d := res.Responses["401"].Description; !strings.Contains(d, "deactivated agent") {
 			t.Errorf("%s %s: 401 %q does not name the deactivated agent", op, path, d)

@@ -144,6 +144,14 @@ func (t Tx) ExpectedVersion() (int64, bool) {
 	return *t.expectedVersion, true
 }
 
+// WithoutExpectedVersion is t without the caller's expected version: for a handler that, once it
+// checked the version of its own record, does work on records whose versions the caller never read
+// (marking a draft sent logs its touch on a prospect list, whose lock checks the expected version).
+func (t Tx) WithoutExpectedVersion() Tx {
+	t.expectedVersion = nil
+	return t
+}
+
 // CheckVersion turns the outcome of an update guarded by `WHERE version = $expected` into ErrConflict
 // when it changed no row: someone changed the record since the caller read it. rows and err are what
 // an sqlc `:execrows` query (or pgconn.CommandTag.RowsAffected) returns.
@@ -203,6 +211,20 @@ type Info struct {
 	// a command that takes a file (import.upload) needs more.
 	MaxBody int64
 }
+
+// PeopleOnly is implemented by the input of a command only a person runs (outreach_draft.mark_sent:
+// the CRM and agents send nothing). The layer refuses any other actor with 403 forbidden before the
+// agent's policy, the outreach rules and the propose path, so an agent never gets a Proposal of it.
+type PeopleOnly interface {
+	PeopleOnly()
+}
+
+// IsPeopleOnly reports whether only a person runs the command (its input implements PeopleOnly).
+func IsPeopleOnly(c Command) bool { return c.InputType().Implements(reflect.TypeFor[PeopleOnly]()) }
+
+// Proposable reports whether an agent's run of the command can become a Proposal (a data command a
+// person need not run themselves): the commands that take the CRM-Rationale header and may answer 202.
+func Proposable(c Command) bool { return c.Info().Permission == PermData && !IsPeopleOnly(c) }
 
 // DefaultMaxBody is the largest input of a command whose Info sets no MaxBody: 1 MiB (docs/SPEC.md §5.3).
 const DefaultMaxBody = 1 << 20

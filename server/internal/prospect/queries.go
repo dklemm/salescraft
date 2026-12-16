@@ -107,12 +107,16 @@ func MemberCursorOf(m *ProspectListMember) MemberCursor {
 	return MemberCursor{AddedAt: m.AddedAt, ID: m.ID}
 }
 
-// Members lists up to limit+1 members of a list (of one status, unless status is ""), in the order
-// they were added, after the cursor (nil: from the first), each with the name of the person or the
-// organisation. A list the actor may not see is ErrListNotFound (docs/SPEC.md R-3.11.5). The caller
-// cuts the page and makes the next cursor from the last member shown.
-func (r *Reader) Members(ctx context.Context, actor *command.Actor, list uuid.UUID, status Status, after *MemberCursor, limit int) ([]ProspectListMember, error) {
-	var out []ProspectListMember
+// Members is the list, archived or not, and up to limit+1 of its members (of one status, unless status
+// is ""), in the order they were added, after the cursor (nil: from the first), each with the name of
+// the person or the organisation, read together. A list the actor may not see is ErrListNotFound
+// (docs/SPEC.md R-3.11.5). The caller cuts the page and makes the next cursor from the last member
+// shown.
+func (r *Reader) Members(ctx context.Context, actor *command.Actor, list uuid.UUID, status Status, after *MemberCursor, limit int) (ProspectList, []ProspectListMember, error) {
+	var (
+		the ProspectList
+		out []ProspectListMember
+	)
 	err := r.read(ctx, actor, func(q *db.Queries) error {
 		l, err := q.GetProspectList(ctx, db.GetProspectListParams{WorkspaceID: actor.Workspace, ID: list})
 		if errors.Is(err, pgx.ErrNoRows) || (err == nil && !actor.CanAccessLine(l.BusinessLineID)) {
@@ -121,6 +125,7 @@ func (r *Reader) Members(ctx context.Context, actor *command.Actor, list uuid.UU
 		if err != nil {
 			return fmt.Errorf("read the prospect list: %w", err)
 		}
+		the = listFrom(&l)
 		// The first page reads after a cursor before every member: the zero time and the nil UUID.
 		p := db.ListProspectListMembersParams{WorkspaceID: actor.Workspace, ListID: list, RowLimit: store.RowLimit(limit)}
 		if after != nil {
@@ -148,7 +153,7 @@ func (r *Reader) Members(ctx context.Context, actor *command.Actor, list uuid.UU
 		}
 		return nil
 	})
-	return out, err
+	return the, out, err
 }
 
 // membersOfStatus reads the page of p's members of one status, through the query that binds the

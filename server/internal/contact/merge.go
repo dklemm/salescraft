@@ -395,6 +395,11 @@ func moveLinked(ctx context.Context, tx command.Tx, actor *command.Actor, s subj
 		return fmt.Errorf("move the notes: %w", err)
 	}
 	moved.Activities, moved.Notes = command.NonNil(moved.Activities), command.NonNil(moved.Notes)
+	// The outreach drafts to the merged record are to the survivor, whatever their line (R-3.3.8).
+	err = tx.Q.MoveOutreachDrafts(ctx, db.MoveOutreachDraftsParams{WorkspaceID: actor.Workspace, Person: s.person, FromID: s.merge, ToID: s.survivor})
+	if err != nil {
+		return fmt.Errorf("move the outreach drafts: %w", err)
+	}
 	scope := "organisation"
 	if s.person {
 		scope = "person"

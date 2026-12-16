@@ -11,6 +11,57 @@ import (
 	"github.com/google/uuid"
 )
 
+const decideOutreachDraft = `-- name: DecideOutreachDraft :one
+UPDATE outreach_drafts
+SET status = $1, decided_by_kind = $2, decided_by_id = $3, decided_at = now(),
+    activity_id = $4, version = version + 1
+WHERE workspace_id = $5 AND id = $6 AND status = 'draft'
+RETURNING workspace_id, id, business_line_id, person_id, organisation_id, list_id, channel, subject, body, status, created_by_kind, created_by_id, created_at, decided_by_kind, decided_by_id, decided_at, activity_id, version
+`
+
+type DecideOutreachDraftParams struct {
+	Status        string
+	DecidedByKind *string
+	DecidedByID   *uuid.UUID
+	ActivityID    *uuid.UUID
+	WorkspaceID   uuid.UUID
+	ID            uuid.UUID
+}
+
+// A draft sent (with the touch it logged) or discarded: a new version.
+func (q *Queries) DecideOutreachDraft(ctx context.Context, arg DecideOutreachDraftParams) (OutreachDraft, error) {
+	row := q.db.QueryRow(ctx, decideOutreachDraft,
+		arg.Status,
+		arg.DecidedByKind,
+		arg.DecidedByID,
+		arg.ActivityID,
+		arg.WorkspaceID,
+		arg.ID,
+	)
+	var i OutreachDraft
+	err := row.Scan(
+		&i.WorkspaceID,
+		&i.ID,
+		&i.BusinessLineID,
+		&i.PersonID,
+		&i.OrganisationID,
+		&i.ListID,
+		&i.Channel,
+		&i.Subject,
+		&i.Body,
+		&i.Status,
+		&i.CreatedByKind,
+		&i.CreatedByID,
+		&i.CreatedAt,
+		&i.DecidedByKind,
+		&i.DecidedByID,
+		&i.DecidedAt,
+		&i.ActivityID,
+		&i.Version,
+	)
+	return i, err
+}
+
 const deleteOutreachVerifiedCountry = `-- name: DeleteOutreachVerifiedCountry :one
 DELETE FROM outreach_verified_countries
 WHERE workspace_id = $1 AND country = $2
@@ -62,6 +113,66 @@ func (q *Queries) DeleteOutreachWorkspaceRule(ctx context.Context, arg DeleteOut
 		&i.CreatedByKind,
 		&i.CreatedByID,
 		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const insertOutreachDraft = `-- name: InsertOutreachDraft :one
+INSERT INTO outreach_drafts (workspace_id, id, business_line_id, person_id, organisation_id, list_id, channel, subject, body,
+                             created_by_kind, created_by_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7,
+        $8, $9, $10, $11)
+RETURNING workspace_id, id, business_line_id, person_id, organisation_id, list_id, channel, subject, body, status, created_by_kind, created_by_id, created_at, decided_by_kind, decided_by_id, decided_at, activity_id, version
+`
+
+type InsertOutreachDraftParams struct {
+	WorkspaceID    uuid.UUID
+	ID             uuid.UUID
+	BusinessLineID uuid.UUID
+	PersonID       *uuid.UUID
+	OrganisationID *uuid.UUID
+	ListID         *uuid.UUID
+	Channel        string
+	Subject        string
+	Body           string
+	CreatedByKind  string
+	CreatedByID    *uuid.UUID
+}
+
+func (q *Queries) InsertOutreachDraft(ctx context.Context, arg InsertOutreachDraftParams) (OutreachDraft, error) {
+	row := q.db.QueryRow(ctx, insertOutreachDraft,
+		arg.WorkspaceID,
+		arg.ID,
+		arg.BusinessLineID,
+		arg.PersonID,
+		arg.OrganisationID,
+		arg.ListID,
+		arg.Channel,
+		arg.Subject,
+		arg.Body,
+		arg.CreatedByKind,
+		arg.CreatedByID,
+	)
+	var i OutreachDraft
+	err := row.Scan(
+		&i.WorkspaceID,
+		&i.ID,
+		&i.BusinessLineID,
+		&i.PersonID,
+		&i.OrganisationID,
+		&i.ListID,
+		&i.Channel,
+		&i.Subject,
+		&i.Body,
+		&i.Status,
+		&i.CreatedByKind,
+		&i.CreatedByID,
+		&i.CreatedAt,
+		&i.DecidedByKind,
+		&i.DecidedByID,
+		&i.DecidedAt,
+		&i.ActivityID,
+		&i.Version,
 	)
 	return i, err
 }
@@ -149,6 +260,85 @@ func (q *Queries) InsertOutreachWorkspaceRule(ctx context.Context, arg InsertOut
 		&i.CreatedAt,
 	)
 	return i, err
+}
+
+const listOutreachDrafts = `-- name: ListOutreachDrafts :many
+SELECT workspace_id, id, business_line_id, person_id, organisation_id, list_id, channel, subject, body, status, created_by_kind, created_by_id, created_at, decided_by_kind, decided_by_id, decided_at, activity_id, version FROM outreach_drafts d
+WHERE d.workspace_id = $1
+  AND ($2::boolean OR d.business_line_id = ANY ($3::uuid[]))
+  AND ($4::uuid IS NULL OR d.business_line_id = $4)
+  AND ($5::uuid IS NULL OR d.person_id = $5)
+  AND ($6::uuid IS NULL OR d.organisation_id = $6)
+  AND ($7::uuid IS NULL OR d.list_id = $7)
+  AND ($8::text IS NULL OR d.status = $8)
+  AND ($9::uuid IS NULL OR d.id < $9)
+ORDER BY d.id DESC
+LIMIT $10
+`
+
+type ListOutreachDraftsParams struct {
+	WorkspaceID    uuid.UUID
+	AllLines       bool
+	Lines          []uuid.UUID
+	BusinessLineID *uuid.UUID
+	PersonID       *uuid.UUID
+	OrganisationID *uuid.UUID
+	ListID         *uuid.UUID
+	Status         *string
+	AfterID        *uuid.UUID
+	RowLimit       int32
+}
+
+// One page of the drafts of the lines the reader may see, newest first, after the cursor (an id; the
+// first page passes none), filtered by line, person, organisation, list and status when given.
+func (q *Queries) ListOutreachDrafts(ctx context.Context, arg ListOutreachDraftsParams) ([]OutreachDraft, error) {
+	rows, err := q.db.Query(ctx, listOutreachDrafts,
+		arg.WorkspaceID,
+		arg.AllLines,
+		arg.Lines,
+		arg.BusinessLineID,
+		arg.PersonID,
+		arg.OrganisationID,
+		arg.ListID,
+		arg.Status,
+		arg.AfterID,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []OutreachDraft
+	for rows.Next() {
+		var i OutreachDraft
+		if err := rows.Scan(
+			&i.WorkspaceID,
+			&i.ID,
+			&i.BusinessLineID,
+			&i.PersonID,
+			&i.OrganisationID,
+			&i.ListID,
+			&i.Channel,
+			&i.Subject,
+			&i.Body,
+			&i.Status,
+			&i.CreatedByKind,
+			&i.CreatedByID,
+			&i.CreatedAt,
+			&i.DecidedByKind,
+			&i.DecidedByID,
+			&i.DecidedAt,
+			&i.ActivityID,
+			&i.Version,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listOutreachRules = `-- name: ListOutreachRules :many
@@ -267,6 +457,43 @@ func (q *Queries) ListOutreachWorkspaceRules(ctx context.Context, workspaceID uu
 	return items, nil
 }
 
+const lockOutreachDraft = `-- name: LockOutreachDraft :one
+SELECT workspace_id, id, business_line_id, person_id, organisation_id, list_id, channel, subject, body, status, created_by_kind, created_by_id, created_at, decided_by_kind, decided_by_id, decided_at, activity_id, version FROM outreach_drafts
+WHERE workspace_id = $1 AND id = $2
+FOR UPDATE
+`
+
+type LockOutreachDraftParams struct {
+	WorkspaceID uuid.UUID
+	ID          uuid.UUID
+}
+
+func (q *Queries) LockOutreachDraft(ctx context.Context, arg LockOutreachDraftParams) (OutreachDraft, error) {
+	row := q.db.QueryRow(ctx, lockOutreachDraft, arg.WorkspaceID, arg.ID)
+	var i OutreachDraft
+	err := row.Scan(
+		&i.WorkspaceID,
+		&i.ID,
+		&i.BusinessLineID,
+		&i.PersonID,
+		&i.OrganisationID,
+		&i.ListID,
+		&i.Channel,
+		&i.Subject,
+		&i.Body,
+		&i.Status,
+		&i.CreatedByKind,
+		&i.CreatedByID,
+		&i.CreatedAt,
+		&i.DecidedByKind,
+		&i.DecidedByID,
+		&i.DecidedAt,
+		&i.ActivityID,
+		&i.Version,
+	)
+	return i, err
+}
+
 const outreachBusinessLineExists = `-- name: OutreachBusinessLineExists :one
 SELECT EXISTS (SELECT FROM business_lines WHERE workspace_id = $1 AND id = $2)
 `
@@ -347,30 +574,32 @@ func (q *Queries) OutreachDecide(ctx context.Context, arg OutreachDecideParams) 
 }
 
 const outreachLinkedOrganisationStandings = `-- name: OutreachLinkedOrganisationStandings :many
-SELECT r.contact_basis, r.status, r.organisation_id::uuid AS organisation_id
+SELECT po.person_id, r.contact_basis, r.status, r.organisation_id::uuid AS organisation_id
 FROM person_organisations po
 JOIN organisations o ON o.workspace_id = po.workspace_id AND o.id = po.organisation_id AND o.deleted_at IS NULL
 JOIN relationships r ON r.workspace_id = po.workspace_id AND r.organisation_id = po.organisation_id
-WHERE po.workspace_id = $1 AND po.person_id = $2 AND r.business_line_id = $3
+WHERE po.workspace_id = $1 AND po.person_id = ANY($2::uuid[]) AND r.business_line_id = $3
   AND r.deleted_at IS NULL
-ORDER BY r.organisation_id
+ORDER BY po.person_id, r.organisation_id
 `
 
 type OutreachLinkedOrganisationStandingsParams struct {
 	WorkspaceID    uuid.UUID
-	PersonID       uuid.UUID
+	Ids            []uuid.UUID
 	BusinessLineID uuid.UUID
 }
 
 type OutreachLinkedOrganisationStandingsRow struct {
+	PersonID       uuid.UUID
 	ContactBasis   string
 	Status         string
 	OrganisationID uuid.UUID
 }
 
-// The relationships in use with the line of the organisations in use a person is linked to.
+// The relationships in use with the line of the organisations in use each person is linked to, by
+// person, then organisation.
 func (q *Queries) OutreachLinkedOrganisationStandings(ctx context.Context, arg OutreachLinkedOrganisationStandingsParams) ([]OutreachLinkedOrganisationStandingsRow, error) {
-	rows, err := q.db.Query(ctx, outreachLinkedOrganisationStandings, arg.WorkspaceID, arg.PersonID, arg.BusinessLineID)
+	rows, err := q.db.Query(ctx, outreachLinkedOrganisationStandings, arg.WorkspaceID, arg.Ids, arg.BusinessLineID)
 	if err != nil {
 		return nil, err
 	}
@@ -378,7 +607,12 @@ func (q *Queries) OutreachLinkedOrganisationStandings(ctx context.Context, arg O
 	var items []OutreachLinkedOrganisationStandingsRow
 	for rows.Next() {
 		var i OutreachLinkedOrganisationStandingsRow
-		if err := rows.Scan(&i.ContactBasis, &i.Status, &i.OrganisationID); err != nil {
+		if err := rows.Scan(
+			&i.PersonID,
+			&i.ContactBasis,
+			&i.Status,
+			&i.OrganisationID,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -389,51 +623,35 @@ func (q *Queries) OutreachLinkedOrganisationStandings(ctx context.Context, arg O
 	return items, nil
 }
 
-const outreachOrganisationCountry = `-- name: OutreachOrganisationCountry :one
-SELECT o.country FROM organisations o
-WHERE o.workspace_id = $1 AND o.id = $2 AND o.deleted_at IS NULL
+const outreachOrganisationsCountries = `-- name: OutreachOrganisationsCountries :many
+SELECT o.id, o.country FROM organisations o
+WHERE o.workspace_id = $1 AND o.id = ANY($2::uuid[]) AND o.deleted_at IS NULL
 `
 
-type OutreachOrganisationCountryParams struct {
+type OutreachOrganisationsCountriesParams struct {
 	WorkspaceID uuid.UUID
-	ID          uuid.UUID
+	Ids         []uuid.UUID
 }
 
-// An organisation in use: its country (” when not known).
-func (q *Queries) OutreachOrganisationCountry(ctx context.Context, arg OutreachOrganisationCountryParams) (string, error) {
-	row := q.db.QueryRow(ctx, outreachOrganisationCountry, arg.WorkspaceID, arg.ID)
-	var country string
-	err := row.Scan(&country)
-	return country, err
+type OutreachOrganisationsCountriesRow struct {
+	ID      uuid.UUID
+	Country string
 }
 
-const outreachOrganisationDomainHints = `-- name: OutreachOrganisationDomainHints :many
-SELECT DISTINCT t.country::text AS country
-FROM organisation_domains d
-JOIN country_tlds t ON t.tld = substring(d.domain FROM '\.([a-z0-9-]+)$')
-WHERE d.workspace_id = $1 AND d.organisation_id = $2 AND t.country IS NOT NULL
-ORDER BY 1
-`
-
-type OutreachOrganisationDomainHintsParams struct {
-	WorkspaceID    uuid.UUID
-	OrganisationID uuid.UUID
-}
-
-// The countries the TLDs of an organisation's web domains hint at, each once, in order.
-func (q *Queries) OutreachOrganisationDomainHints(ctx context.Context, arg OutreachOrganisationDomainHintsParams) ([]string, error) {
-	rows, err := q.db.Query(ctx, outreachOrganisationDomainHints, arg.WorkspaceID, arg.OrganisationID)
+// The organisations in use among the ids: each one's country (” when not known).
+func (q *Queries) OutreachOrganisationsCountries(ctx context.Context, arg OutreachOrganisationsCountriesParams) ([]OutreachOrganisationsCountriesRow, error) {
+	rows, err := q.db.Query(ctx, outreachOrganisationsCountries, arg.WorkspaceID, arg.Ids)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []string
+	var items []OutreachOrganisationsCountriesRow
 	for rows.Next() {
-		var country string
-		if err := rows.Scan(&country); err != nil {
+		var i OutreachOrganisationsCountriesRow
+		if err := rows.Scan(&i.ID, &i.Country); err != nil {
 			return nil, err
 		}
-		items = append(items, country)
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -441,34 +659,74 @@ func (q *Queries) OutreachOrganisationDomainHints(ctx context.Context, arg Outre
 	return items, nil
 }
 
-const outreachOrganisationStanding = `-- name: OutreachOrganisationStanding :many
-SELECT r.contact_basis, r.status FROM relationships r
-WHERE r.workspace_id = $1 AND r.organisation_id = $2 AND r.business_line_id = $3
+const outreachOrganisationsDomainHints = `-- name: OutreachOrganisationsDomainHints :many
+SELECT DISTINCT d.organisation_id, t.country::text AS country
+FROM organisation_domains d
+JOIN country_tlds t ON t.tld = substring(d.domain FROM '\.([a-z0-9-]+)$')
+WHERE d.workspace_id = $1 AND d.organisation_id = ANY($2::uuid[]) AND t.country IS NOT NULL
+ORDER BY 1, 2
+`
+
+type OutreachOrganisationsDomainHintsParams struct {
+	WorkspaceID uuid.UUID
+	Ids         []uuid.UUID
+}
+
+type OutreachOrganisationsDomainHintsRow struct {
+	OrganisationID uuid.UUID
+	Country        string
+}
+
+// The countries the TLDs of each organisation's web domains hint at, each once per organisation, in order.
+func (q *Queries) OutreachOrganisationsDomainHints(ctx context.Context, arg OutreachOrganisationsDomainHintsParams) ([]OutreachOrganisationsDomainHintsRow, error) {
+	rows, err := q.db.Query(ctx, outreachOrganisationsDomainHints, arg.WorkspaceID, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []OutreachOrganisationsDomainHintsRow
+	for rows.Next() {
+		var i OutreachOrganisationsDomainHintsRow
+		if err := rows.Scan(&i.OrganisationID, &i.Country); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const outreachOrganisationsStandings = `-- name: OutreachOrganisationsStandings :many
+SELECT r.organisation_id::uuid AS organisation_id, r.contact_basis, r.status FROM relationships r
+WHERE r.workspace_id = $1 AND r.organisation_id = ANY($2::uuid[]) AND r.business_line_id = $3
   AND r.deleted_at IS NULL
 `
 
-type OutreachOrganisationStandingParams struct {
+type OutreachOrganisationsStandingsParams struct {
 	WorkspaceID    uuid.UUID
-	OrganisationID *uuid.UUID
+	Ids            []uuid.UUID
 	BusinessLineID uuid.UUID
 }
 
-type OutreachOrganisationStandingRow struct {
-	ContactBasis string
-	Status       string
+type OutreachOrganisationsStandingsRow struct {
+	OrganisationID uuid.UUID
+	ContactBasis   string
+	Status         string
 }
 
-// The organisation's relationship in use with the line (at most one).
-func (q *Queries) OutreachOrganisationStanding(ctx context.Context, arg OutreachOrganisationStandingParams) ([]OutreachOrganisationStandingRow, error) {
-	rows, err := q.db.Query(ctx, outreachOrganisationStanding, arg.WorkspaceID, arg.OrganisationID, arg.BusinessLineID)
+// Each organisation's relationship in use with the line (at most one each).
+func (q *Queries) OutreachOrganisationsStandings(ctx context.Context, arg OutreachOrganisationsStandingsParams) ([]OutreachOrganisationsStandingsRow, error) {
+	rows, err := q.db.Query(ctx, outreachOrganisationsStandings, arg.WorkspaceID, arg.Ids, arg.BusinessLineID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []OutreachOrganisationStandingRow
+	var items []OutreachOrganisationsStandingsRow
 	for rows.Next() {
-		var i OutreachOrganisationStandingRow
-		if err := rows.Scan(&i.ContactBasis, &i.Status); err != nil {
+		var i OutreachOrganisationsStandingsRow
+		if err := rows.Scan(&i.OrganisationID, &i.ContactBasis, &i.Status); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -479,8 +737,9 @@ func (q *Queries) OutreachOrganisationStanding(ctx context.Context, arg Outreach
 	return items, nil
 }
 
-const outreachPersonCountries = `-- name: OutreachPersonCountries :one
-SELECT p.country,
+const outreachPeopleCountries = `-- name: OutreachPeopleCountries :many
+
+SELECT p.id, p.country,
        coalesce(
            (SELECT array_agg(DISTINCT o.country ORDER BY o.country)
             FROM person_organisations po
@@ -489,55 +748,37 @@ SELECT p.country,
               AND o.deleted_at IS NULL AND o.country <> ''),
            '{}')::text[] AS organisation_countries
 FROM people p
-WHERE p.workspace_id = $1 AND p.id = $2 AND p.deleted_at IS NULL
+WHERE p.workspace_id = $1 AND p.id = ANY($2::uuid[]) AND p.deleted_at IS NULL
 `
 
-type OutreachPersonCountriesParams struct {
+type OutreachPeopleCountriesParams struct {
 	WorkspaceID uuid.UUID
-	ID          uuid.UUID
+	Ids         []uuid.UUID
 }
 
-type OutreachPersonCountriesRow struct {
+type OutreachPeopleCountriesRow struct {
+	ID                    uuid.UUID
 	Country               string
 	OrganisationCountries []string
 }
 
-// A person in use: their own country (” when not known) and the known countries of the organisations
-// in use they are linked to, each once, in order.
-func (q *Queries) OutreachPersonCountries(ctx context.Context, arg OutreachPersonCountriesParams) (OutreachPersonCountriesRow, error) {
-	row := q.db.QueryRow(ctx, outreachPersonCountries, arg.WorkspaceID, arg.ID)
-	var i OutreachPersonCountriesRow
-	err := row.Scan(&i.Country, &i.OrganisationCountries)
-	return i, err
-}
-
-const outreachPersonEmailHints = `-- name: OutreachPersonEmailHints :many
-SELECT DISTINCT t.country::text AS country
-FROM person_emails e
-JOIN country_tlds t ON t.tld = substring(e.email FROM '\.([a-z0-9-]+)$')
-WHERE e.workspace_id = $1 AND e.person_id = $2 AND t.country IS NOT NULL
-ORDER BY 1
-`
-
-type OutreachPersonEmailHintsParams struct {
-	WorkspaceID uuid.UUID
-	PersonID    uuid.UUID
-}
-
-// The countries the TLDs of a person's email addresses hint at, each once, in order.
-func (q *Queries) OutreachPersonEmailHints(ctx context.Context, arg OutreachPersonEmailHintsParams) ([]string, error) {
-	rows, err := q.db.Query(ctx, outreachPersonEmailHints, arg.WorkspaceID, arg.PersonID)
+// The facts the outreach rules decide on (outreach.Collect), read for a set of people or
+// organisations at once, so a prospect list's page of members costs a few queries, not a few per member.
+// The people in use among the ids: each one's own country (” when not known) and the known countries
+// of the organisations in use they are linked to, each once, in order.
+func (q *Queries) OutreachPeopleCountries(ctx context.Context, arg OutreachPeopleCountriesParams) ([]OutreachPeopleCountriesRow, error) {
+	rows, err := q.db.Query(ctx, outreachPeopleCountries, arg.WorkspaceID, arg.Ids)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []string
+	var items []OutreachPeopleCountriesRow
 	for rows.Next() {
-		var country string
-		if err := rows.Scan(&country); err != nil {
+		var i OutreachPeopleCountriesRow
+		if err := rows.Scan(&i.ID, &i.Country, &i.OrganisationCountries); err != nil {
 			return nil, err
 		}
-		items = append(items, country)
+		items = append(items, i)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -545,34 +786,74 @@ func (q *Queries) OutreachPersonEmailHints(ctx context.Context, arg OutreachPers
 	return items, nil
 }
 
-const outreachPersonStanding = `-- name: OutreachPersonStanding :many
-SELECT r.contact_basis, r.status FROM relationships r
-WHERE r.workspace_id = $1 AND r.person_id = $2 AND r.business_line_id = $3
-  AND r.deleted_at IS NULL
+const outreachPeopleEmailHints = `-- name: OutreachPeopleEmailHints :many
+SELECT DISTINCT e.person_id, t.country::text AS country
+FROM person_emails e
+JOIN country_tlds t ON t.tld = substring(e.email FROM '\.([a-z0-9-]+)$')
+WHERE e.workspace_id = $1 AND e.person_id = ANY($2::uuid[]) AND t.country IS NOT NULL
+ORDER BY 1, 2
 `
 
-type OutreachPersonStandingParams struct {
-	WorkspaceID    uuid.UUID
-	PersonID       *uuid.UUID
-	BusinessLineID uuid.UUID
+type OutreachPeopleEmailHintsParams struct {
+	WorkspaceID uuid.UUID
+	Ids         []uuid.UUID
 }
 
-type OutreachPersonStandingRow struct {
-	ContactBasis string
-	Status       string
+type OutreachPeopleEmailHintsRow struct {
+	PersonID uuid.UUID
+	Country  string
 }
 
-// The person's relationship in use with the line (at most one).
-func (q *Queries) OutreachPersonStanding(ctx context.Context, arg OutreachPersonStandingParams) ([]OutreachPersonStandingRow, error) {
-	rows, err := q.db.Query(ctx, outreachPersonStanding, arg.WorkspaceID, arg.PersonID, arg.BusinessLineID)
+// The countries the TLDs of each person's email addresses hint at, each once per person, in order.
+func (q *Queries) OutreachPeopleEmailHints(ctx context.Context, arg OutreachPeopleEmailHintsParams) ([]OutreachPeopleEmailHintsRow, error) {
+	rows, err := q.db.Query(ctx, outreachPeopleEmailHints, arg.WorkspaceID, arg.Ids)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []OutreachPersonStandingRow
+	var items []OutreachPeopleEmailHintsRow
 	for rows.Next() {
-		var i OutreachPersonStandingRow
-		if err := rows.Scan(&i.ContactBasis, &i.Status); err != nil {
+		var i OutreachPeopleEmailHintsRow
+		if err := rows.Scan(&i.PersonID, &i.Country); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const outreachPeopleStandings = `-- name: OutreachPeopleStandings :many
+SELECT r.person_id::uuid AS person_id, r.contact_basis, r.status FROM relationships r
+WHERE r.workspace_id = $1 AND r.person_id = ANY($2::uuid[]) AND r.business_line_id = $3
+  AND r.deleted_at IS NULL
+`
+
+type OutreachPeopleStandingsParams struct {
+	WorkspaceID    uuid.UUID
+	Ids            []uuid.UUID
+	BusinessLineID uuid.UUID
+}
+
+type OutreachPeopleStandingsRow struct {
+	PersonID     uuid.UUID
+	ContactBasis string
+	Status       string
+}
+
+// Each person's relationship in use with the line (at most one each).
+func (q *Queries) OutreachPeopleStandings(ctx context.Context, arg OutreachPeopleStandingsParams) ([]OutreachPeopleStandingsRow, error) {
+	rows, err := q.db.Query(ctx, outreachPeopleStandings, arg.WorkspaceID, arg.Ids, arg.BusinessLineID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []OutreachPeopleStandingsRow
+	for rows.Next() {
+		var i OutreachPeopleStandingsRow
+		if err := rows.Scan(&i.PersonID, &i.ContactBasis, &i.Status); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

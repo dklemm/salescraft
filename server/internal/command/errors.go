@@ -24,6 +24,9 @@ type Error struct {
 	Code string
 	// Detail explains this occurrence to a person; it never carries secrets or another workspace's data.
 	Detail string
+	// Outreach is set on an outreach_denied refusal only (OutreachRefusal): the outreach the rules
+	// denied, which adapters answer as fields of their error (the REST problem body, the MCP error).
+	Outreach *OutreachDenied
 }
 
 func (e *Error) Error() string {

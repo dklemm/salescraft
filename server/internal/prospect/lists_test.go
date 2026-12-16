@@ -194,7 +194,7 @@ func TestMembers(t *testing.T) {
 		t.Errorf("event arguments %s: want the override's reason", args)
 	}
 
-	members, err := e.reader.Members(context.Background(), c.member, l.ID, "", nil, 100)
+	_, members, err := e.reader.Members(context.Background(), c.member, l.ID, "", nil, 100)
 	if err != nil || len(members) != 4 {
 		t.Fatalf("members %v %v", members, err)
 	}
@@ -325,27 +325,35 @@ func TestListQueries(t *testing.T) {
 		t.Errorf("counts %+v", got)
 	}
 
-	page, err := e.reader.Members(ctx, c.member, b.ID, "", nil, 2)
+	list, page, err := e.reader.Members(ctx, c.member, b.ID, "", nil, 2)
 	if err != nil || len(page) != 3 || page[0].Name != "P0" || page[1].Name != "P1" {
 		t.Fatalf("first page %+v %v", page, err)
 	}
+	// The list comes with its members, read together: its line and channel are the members' outreach's.
+	if list.ID != b.ID || list.BusinessLineID != c.line || list.Channel != command.ChannelEmail || list.ArchivedAt != nil {
+		t.Errorf("the members' list %+v", list)
+	}
 	next := prospect.MemberCursorOf(&page[1])
-	rest, err := e.reader.Members(ctx, c.member, b.ID, "", &next, 10)
+	_, rest, err := e.reader.Members(ctx, c.member, b.ID, "", &next, 10)
 	if err != nil || len(rest) != 3 || rest[0].Name != "P2" {
 		t.Errorf("next page %+v %v", rest, err)
 	}
-	contacted, err := e.reader.Members(ctx, c.member, b.ID, prospect.StatusContacted, nil, 10)
+	_, contacted, err := e.reader.Members(ctx, c.member, b.ID, prospect.StatusContacted, nil, 10)
 	if err != nil || len(contacted) != 2 {
 		t.Errorf("contacted %+v %v", contacted, err)
 	}
-	if _, herr := e.reader.Members(ctx, c.member, hidden.ID, "", nil, 10); !errors.Is(herr, prospect.ErrListNotFound) {
+	if _, _, herr := e.reader.Members(ctx, c.member, hidden.ID, "", nil, 10); !errors.Is(herr, prospect.ErrListNotFound) {
 		t.Errorf("a hidden list's members: %v", herr)
 	}
-	if _, uerr := e.reader.Members(ctx, c.owner, uuid.Must(uuid.NewV7()), "", nil, 10); !errors.Is(uerr, prospect.ErrListNotFound) {
+	if _, _, uerr := e.reader.Members(ctx, c.owner, uuid.Must(uuid.NewV7()), "", nil, 10); !errors.Is(uerr, prospect.ErrListNotFound) {
 		t.Errorf("an unknown list's members: %v", uerr)
 	}
+	// An archived list is still answered, with its members.
+	if archived, none, aerr := e.reader.Members(ctx, c.member, a.ID, "", nil, 10); aerr != nil || archived.ID != a.ID || archived.ArchivedAt == nil || len(none) != 0 {
+		t.Errorf("an archived list: %+v, %+v, %v", archived, none, aerr)
+	}
 	mustRun[contact.UpdatedPerson](t, e, c.owner, "person.delete", contact.PersonInput{PersonID: people[0]})
-	page, err = e.reader.Members(ctx, c.member, b.ID, "", nil, 1)
+	_, page, err = e.reader.Members(ctx, c.member, b.ID, "", nil, 1)
 	if err != nil || !page[0].Deleted || page[1].Deleted {
 		t.Errorf("a deleted person's member %+v %v", page, err)
 	}
@@ -364,17 +372,19 @@ func sameSet(a, b []string) bool {
 	return slices.Equal(x, y)
 }
 
-// The outreach hook (docs/SPEC.md §3.14): prospect_list.add_members and touch.log are registered in a
-// registry, which refuses an outreach command without it; add_members' targets are each person and
+// The outreach hook (docs/SPEC.md §3.14): prospect_list.add_members and touch.log are outreach commands
+// registered in a registry, which refuses an outreach command without it; add_members' targets are each person and
 // organisation added, on the channel, for the line, all complete.
 func TestOutreachCommandsAreScoped(t *testing.T) {
 	names := map[string]bool{}
 	for _, c := range prospect.Commands() {
 		names[c.Info().Name] = true
 	}
-	for _, name := range command.OutreachCommands {
-		if !names[name] {
-			t.Errorf("outreach command %s is not one of the package's commands", name)
+	// Drafting outreach is an outreach command too (docs/SPEC.md §3.14), of package outreach, whose
+	// tests check every name of command.OutreachCommands is one of the two packages' commands.
+	for _, name := range []string{"touch.log", "prospect_list.add_members"} {
+		if !names[name] || !slices.Contains(command.OutreachCommands, name) {
+			t.Errorf("outreach command %s is not one of the package's commands, or not in command.OutreachCommands", name)
 		}
 	}
 	if _, err := command.NewRegistry(prospect.Commands()...); err != nil {
@@ -436,7 +446,7 @@ func TestLineScopeProperty(t *testing.T) {
 			if sees != shown {
 				rt.Fatalf("list of line %s: shown %v, sees the line %v", l.BusinessLineID, shown, sees)
 			}
-			_, merr := e.reader.Members(ctx, m, l.ID, "", nil, 10)
+			_, _, merr := e.reader.Members(ctx, m, l.ID, "", nil, 10)
 			_, uerr := e.run(m, "prospect_list.update", prospect.UpdateListInput{ListID: l.ID, Description: ref("x")})
 			_, aerr := e.run(m, "prospect_list.add_members", prospect.AddMembersInput{ListID: l.ID, BusinessLineID: l.BusinessLineID, Channel: l.Channel, PersonIDs: []uuid.UUID{anna}})
 			members := prospect.ProspectListMemberIDsInput{ListID: l.ID, MemberIDs: []uuid.UUID{memberOf[l.ID]}}

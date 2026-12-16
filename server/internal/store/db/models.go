@@ -425,6 +425,27 @@ type OrganisationDomain struct {
 	Position       int32
 }
 
+type OutreachDraft struct {
+	WorkspaceID    uuid.UUID
+	ID             uuid.UUID
+	BusinessLineID uuid.UUID
+	PersonID       *uuid.UUID
+	OrganisationID *uuid.UUID
+	ListID         *uuid.UUID
+	Channel        string
+	Subject        string
+	Body           string
+	Status         string
+	CreatedByKind  string
+	CreatedByID    *uuid.UUID
+	CreatedAt      time.Time
+	DecidedByKind  *string
+	DecidedByID    *uuid.UUID
+	DecidedAt      *time.Time
+	ActivityID     *uuid.UUID
+	Version        int64
+}
+
 type OutreachRule struct {
 	RuleSet      string
 	Version      int32

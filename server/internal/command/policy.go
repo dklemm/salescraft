@@ -98,6 +98,8 @@ var policyCategories = map[string]Category{
 	"activity.create": CategoryActivity, "activity.update": CategoryActivity, "activity.complete": CategoryActivity,
 	"activity.reopen": CategoryActivity, "activity.restore": CategoryActivity,
 	"touch.log": CategoryActivity,
+	// Marking a draft sent logs its touch (people only: the handler refuses agents, who send nothing).
+	"outreach_draft.mark_sent": CategoryActivity,
 
 	// Lead creation and enrichment: auto.
 	"lead.create": CategoryLeadCreate, "capture.submit": CategoryLeadCreate,
@@ -111,6 +113,8 @@ var policyCategories = map[string]Category{
 	"prospect_list.add_members": CategoryEnrich, "prospect_list.remove_members": CategoryEnrich,
 	"prospect_list.set_member_status": CategoryEnrich,
 	"insight.create":                  CategoryEnrich,
+	// A draft reaches no one until a person sends it and marks it sent.
+	"outreach_draft.create": CategoryEnrich, "outreach_draft.discard": CategoryEnrich,
 
 	// Stage moves, value changes, won and lost, conversions, merges: propose.
 	"deal.move": CategoryMove, "lead.qualify": CategoryMove, "lead.disqualify": CategoryMove, "lead.reopen": CategoryMove,
@@ -147,7 +151,7 @@ var policyCategories = map[string]Category{
 	"imports.preview": CategoryRead, "agents.list": CategoryRead, "agents.get": CategoryRead,
 	"agent_tokens.list": CategoryRead, "proposals.list": CategoryRead, "proposals.get": CategoryRead,
 	"outreach.rules": CategoryRead, "outreach.verified_countries": CategoryRead, "outreach.eligibility": CategoryRead,
-	"insights.list": CategoryRead, "insights.get": CategoryRead,
+	"insights.list": CategoryRead, "insights.get": CategoryRead, "outreach_drafts.list": CategoryRead,
 }
 
 // PolicyTable is a copy of the table of categories, by command or query name: for the registry test

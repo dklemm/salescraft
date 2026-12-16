@@ -356,3 +356,13 @@ RETURNING id;
 -- confirmed).
 UPDATE insights SET scope_id = @to_id::uuid, version = version + 1
 WHERE workspace_id = @workspace_id AND scope_type = @scope_type::text AND scope_id = @from_id::uuid;
+
+-- name: MoveOutreachDrafts :exec
+-- The outreach drafts to the merged person (person) or organisation (not person) are to the survivor
+-- instead, whatever their status: a new version each (R-3.3.8).
+UPDATE outreach_drafts
+SET person_id       = CASE WHEN @person::boolean THEN @to_id::uuid ELSE person_id END,
+    organisation_id = CASE WHEN @person::boolean THEN organisation_id ELSE @to_id::uuid END,
+    version         = version + 1
+WHERE workspace_id = @workspace_id
+  AND CASE WHEN @person::boolean THEN person_id = @from_id::uuid ELSE organisation_id = @from_id::uuid END;

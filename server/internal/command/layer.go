@@ -215,6 +215,9 @@ func (l *Layer) prepare(ctx context.Context, actor *Actor, name string, input an
 // run, and propose tells the caller to make it a Proposal (R-3.12.4).
 func (l *Layer) authorise(ctx context.Context, actor *Actor, cmd Command, in any) (propose bool, _ error) {
 	info := cmd.Info()
+	if _, ok := in.(PeopleOnly); ok && actor.Kind != ActorUser {
+		return false, ErrForbidden.WithDetail(info.Name + " is for people only: a person runs it themselves; agents and integrations may not")
+	}
 	for _, check := range l.checks {
 		err := check(ctx, actor.clone(), info, in)
 		if errors.Is(err, ErrProposeInstead) && actor.Kind == ActorAgent && actor.ApprovedBy == nil {

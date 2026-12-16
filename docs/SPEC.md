@@ -349,7 +349,8 @@ created them (`createdBy`: `user`, `agent` or `system`, with the id).
   removed (`combinedListMembers`, never also in `listMembers`) (assumed 2026-12-16, not confirmed;
   docs/assumptions/inbound.md#a144). The agents' insights about the merged person or organisation, and
   about a merged person's lead folded into the survivor's, are about the survivor then, a new version
-  each (R-3.13.8; assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a42). The answer and the event list what moved (`moved`: `leads`,
+  each (R-3.13.8; assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a42), as are the outreach
+  drafts to the merged one, a new version each (R-3.11.6). The answer and the event list what moved (`moved`: `leads`,
   `listMembers`, `combinedListMembers`, and for people `combinedLeads`, beside the rest). Every
   `person_ref` or `org_ref` custom value (R-3.8.6) naming the merged record names the survivor. Where
   both had a relationship in use with a line, the survivor's stays with its status, contact basis and
@@ -1153,6 +1154,30 @@ changed (`409 business_line_archived`).
   answer holds the activity's id, type, subject and summary, the member as it is now and the status
   change, if any. Timelines show the touch once, as its activity, with its `direction` (R-3.7.9,
   R-3.7.10).
+- **R-3.11.6 Outreach drafts** (package `server/internal/outreach`, table `outreach_drafts`;
+  docs/assumptions/agents.md#a9). A draft is a message for a person or an organisation, on a channel,
+  for a business line; the CRM sends nothing. `outreach_draft.create` (an outreach command, §3.14;
+  agents too, `auto` by default) takes the `businessLineId` (a line the actor works in, not archived),
+  the `channel`, exactly one of `personId` and `organisationId` (existing, not deleted), an optional
+  `listId` (a list of the line, in use, that has them, as for a touch: `422 prospect_list_other_line`,
+  `409 prospect_list_archived`, `404 prospect_list_member_not_found`), an optional `subject` (one line,
+  at most 200 characters, surrounding spaces dropped), a `body` (1–10,000 characters, not blank, no
+  control characters but tabs and line breaks) and an optional `outreachOverride` (§3.14) (assumed
+  2026-12-16, not confirmed; docs/assumptions/agents.md#a45). It answers the draft (`status` `draft`).
+  `outreach_draft.discard` (`draftId`, If-Match the draft's version; agents too, `auto`) discards it;
+  `outreach_draft.mark_sent` (people only: an agent is `403 forbidden`, it sends nothing) records that
+  the person sent it from their own mail: it takes the `draftId` (If-Match the draft's version) and the
+  draft's `businessLineId`, `channel` and `personId` or `organisationId` as read, so its outreach
+  targets are known before the draft is read (another is `409 outreach_draft_mismatch`), an optional
+  `occurredAt` and `outreachOverride`; it is an outreach command, checked again, and logs the touch in
+  the same transaction as `touch.log` does (R-3.11.4; its summary the subject, a blank line and the body;
+  with the draft's list, its member to be contacted becomes contacted), answering `{draft, touch}` and
+  writing one event (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a44). A draft marked sent
+  or discarded takes neither again (`409 outreach_draft_sent` / `outreach_draft_discarded`); one of a
+  line the actor may not work in is `404 outreach_draft_not_found` (R-2.6). `GET /v1/outreach/drafts`
+  (`outreach_drafts.list`: `{drafts, nextCursor}`; `businessLine`, `person`, `organisation`, `list`,
+  `status`, paged) answers the drafts of the lines the reader may see, newest first. A merge moves the
+  merged person's or organisation's drafts to the survivor (R-3.3.8).
 - **R-3.11.5 Queries.** `GET /v1/prospect-lists` (`{prospectLists}`; `businessLine`, `archived`) answers
   the lists of the lines the reader may see, by line and name whatever its case, archived ones only with
   `archived=true`, each with its members counted by status (`counts`: `toContact`, `contacted`,
@@ -1206,7 +1231,8 @@ changed (`409 business_line_archived`).
   passed and the input validated; the first refusal wins and the transaction rolls back, writing
   nothing; a replay under the idempotency key runs none. Checks that need no data stay before the
   transaction (cheap refusals first). A check may record the outreach rules a person's override lifted
-  (R-3.12.2); it writes no records.
+  (R-3.12.2); it writes no records. The layer crmd serves people and agents through (`app.NewLayer`,
+  REST and MCP alike) runs one: the outreach rules' check (`outreach.Enforcer`, R-3.14.7).
 - **R-3.12.2 Outreach overrides in the event log:** when a person runs an outreach command on their
   override (§3.14), the layer writes, beside the command's event and in its transaction, the override's
   reason (from the input's `outreachOverride`) and the keys of the rules it lifted
@@ -1497,17 +1523,17 @@ every outreach command (D17).
   implements `command.OutreachScoped`: `OutreachTargets()` lists whom it reaches, each a business line,
   a person or an organisation (exactly one) and a channel (`email`, `phone`, `linkedin`, `sms`). The
   layer refuses a target that is incomplete as a bug in the input. A command registry refuses an
-  outreach command (`touch.log`, `prospect_list.add_members`, `command.OutreachCommands`) whose input
-  does not implement it, so the server cannot start with the hook forgotten. Both are built (R-3.11.2,
-  R-3.11.4); `prospect_list.add_members` names the list's line and channel in its input, so its targets
-  need no read of the list. An outreach input may
+  outreach command (`touch.log`, `prospect_list.add_members`, `outreach_draft.create`,
+  `outreach_draft.mark_sent`: `command.OutreachCommands`) whose input does not implement it, so the
+  server cannot start with the hook forgotten (R-3.11.2, R-3.11.4, R-3.11.6). Each names its targets in
+  its input, so they need no read: `prospect_list.add_members` the list's line and channel,
+  `outreach_draft.mark_sent` the draft's line, channel and contact. `activity.create` is no outreach
+  command: it records no direction, and logging an outbound touch is `touch.log` (assumed 2026-12-16,
+  not confirmed; docs/assumptions/agents.md#a43). An outreach input may
   carry a person's override, `outreachOverride: {reason}` (`command.OutreachOverride`: the reason not
   blank, at most 1,000 characters, else `422 outreach_override_reason_required` /
-  `outreach_override_reason_too_long`), recorded with the input in the event. The rules, their facts
-  and the decision are built (R-3.14.1 to R-3.14.6), but no check reads the targets or the override
-  yet: the outreach-rule check joins the chain as an in-transaction check (R-3.12.1) with agents/05,
-  calling `outreach.Check` and `Decision.Outcome` (R-3.14.4), and makes the override do something,
-  recording the rules it lifted beside the event (R-3.12.2); until then outreach commands run unchecked.
+  `outreach_override_reason_too_long`), recorded with the input in the event and, when it lifted rules,
+  beside it (R-3.12.2). The rules decide on every target in the command's transaction (R-3.14.7).
 - **R-3.14.1 Rules as data** (migration 25; package `server/internal/outreach`). The rule sets the CRM
   ships are global reference data, the same for every workspace and read-only to the app role:
   `outreach_rule_sets` (`key`, `version`, `description`), `outreach_rules` (per set and version: `key`,
@@ -1568,7 +1594,13 @@ every outreach command (D17).
   A line the reader may not work in is `403 business_line_forbidden`, one of no workspace `404
   business_line_not_found`, an unknown or deleted subject `404 person_not_found` /
   `organisation_not_found`, none or both `422 invalid_input` (assumed 2026-12-16, not confirmed;
-  docs/assumptions/agents.md#a33).
+  docs/assumptions/agents.md#a33). The same is embedded where people and agents act (§3.14 "Visible
+  before acting"; assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a48): `GET /v1/people/{id}`
+  and `GET /v1/organisations/{id}` answer `outreach`, the eligibility of each business line the reader
+  may work in, in use, by name, on every channel; the members of `GET
+  /v1/prospect-lists/{id}/members` each answer `outreach`, the list's line on the list's channel
+  (`channel`, `outcome`, `overridable`, `denials`). A deleted person or organisation has none (the field
+  is absent).
 - **R-3.14.6 Commands** (permission `outreach_rules`: owners and admins, never an agent, whatever its
   policy): `outreach.verify_country` (`country`, any case; `note` 1–1,000 characters, not blank: what
   the admin checked; a country verified already is `409 outreach_country_verified`, assumed 2026-12-16,
@@ -1579,6 +1611,24 @@ every outreach command (D17).
   `countries` up to 250, `channels`, `bases`, `explanation` up to 500); `outreach.remove_rule`
   (`ruleId`; a rule of the CRM's set or of no rule is `404 outreach_rule_not_found`). Each writes its
   event with the verified country (`outreach_verified_country`) or the rule (`outreach_rule`).
+- **R-3.14.7 Enforcement** (`outreach.Enforcer`, the in-transaction check of R-3.12.1 on the layer crmd
+  serves through, so REST and MCP alike, people and agents alike). For each target of an outreach
+  command, in order, it share-locks the person or organisation reached (a deleted or unknown one is
+  refused as the command would refuse it, `409 person_deleted`, `404 person_not_found`, …, before the
+  rules decide), collects the facts (R-3.14.2) and decides (R-3.14.3, R-3.14.4): allowed, the next
+  target; overridden, the rules it lifted are recorded beside the event (R-3.12.2); denied, the whole
+  command is refused with `403 outreach_denied`, its `detail` the first denying rule's reason (e.g.
+  `denied: cold email to DE (rule DACH-cold-email)`) and, in the problem body and the MCP error, the
+  outreach it denied: `rule`, `rules` (every denying rule, each once), `reason`, `channel`, `country`
+  (absent for a rule of every or an unknown jurisdiction), `overridable` (whether a person may
+  override every denying rule; false for `do-not-contact`; never for an agent), `businessLineId` and
+  `personId` or `organisationId` (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a47). A
+  command reaching several targets (`prospect_list.add_members`) is refused as a whole, naming the first
+  target denied; one override covers every target. An agent is refused whatever its policy and its
+  override, on the propose path too (no Proposal is made) and when a person approves its Proposal (the
+  approval is refused and the Proposal stays pending; R-3.12.5). Denials are expected outcomes, never
+  logged as errors; the metric `crm_outreach_decisions_total{rule, outcome, actor_kind}` counts each
+  decision per denying rule (`none` when allowed; outcome `allowed`, `overridden`, `denied`).
 
 ### 3.15 Privacy
 
@@ -2012,6 +2062,12 @@ so open source, open core or closed all remain possible.
   most), `outreach_verified_countries` (a country once per workspace) and `outreach_workspace_rules`
   (a key once per workspace, whatever its case) are tenant tables; the app role inserts and deletes
   verified countries and workspace rules, never updates them. `outreach_decide` is the decision.
+- **Outreach drafts** (migration 27; R-3.11.6): `outreach_drafts` (`business_line_id`, exactly one of
+  `person_id` and `organisation_id`, `list_id`, all composite foreign keys; `channel`; `subject` (≤ 200,
+  trimmed); `body` (not blank, ≤ 10,000); `status` `draft|sent|discarded`; `created_by_*`;
+  `decided_by_*` and `decided_at` (set exactly when decided); `activity_id` (the touch, set exactly
+  when sent); `version`), a tenant table; the app role inserts rows and updates only the decision's
+  columns, the version and the person or organisation (a merge moves them, R-3.3.8), never deletes.
 - **Proposals** (migration 24; R-3.12.4, R-3.13.7): `proposals` (`agent_id` (composite foreign key to
   `agents`), `command`, `input jsonb`, `expected_version`, `rationale` (≤ 2,000), `business_lines
   uuid[]`, `preview jsonb`, `status` `pending|approved|rejected` (`expired` is read, never stored),
@@ -2913,7 +2969,7 @@ Modelled on Pipedrive:
   with its input as the JSON body and its output as the `200` body (or, for an agent whose policy proposes
   it, `202 {proposal}`, R-3.12.4; an agent's rationale travels in the `CRM-Rationale` header, UTF-8
   percent-encoded, R-3.12.3); queries are resource-style
-  `GET` routes under `/v1` (`/v1/members`, `/v1/business-lines`, `/v1/invites`, §2, `/v1/currencies`, §4.4, `/v1/people`, `/v1/organisations`, R-3.3.6, `/v1/deals`, `/v1/pipelines/{id}/board`, R-3.6.8, `/v1/activity-types`, R-3.7.1, `/v1/today`, R-3.7.8, `/v1/timeline`, R-3.7.9, `/v1/activities`, R-3.7.10, `/v1/search`, R-3.3.9, `/v1/leads`, `/v1/leads/counts`, `/v1/leads/{id}`, R-3.5.6, `/v1/leads/{id}/signals`, R-3.10.7, `/v1/products/{id}/ingest-keys`, R-3.10.1, `/v1/products/{id}/pql-rules`, `/v1/products/{id}/pql-rules/preview`, R-3.10.10, `/v1/capture-tokens`, R-3.9.1, `/v1/imports`, `/v1/imports/{id}`, `/v1/imports/{id}/preview`, R-3.9.11, `/v1/agents`, `/v1/agents/{id}`, `/v1/agents/{id}/tokens`, R-3.13.3, `/v1/proposals`, `/v1/proposals/{id}`, R-3.13.7, `/v1/outreach/rules`, `/v1/outreach/verified-countries`, `/v1/outreach/eligibility`, R-3.14.5). Commands
+  `GET` routes under `/v1` (`/v1/members`, `/v1/business-lines`, `/v1/invites`, §2, `/v1/currencies`, §4.4, `/v1/people`, `/v1/organisations`, R-3.3.6, `/v1/deals`, `/v1/pipelines/{id}/board`, R-3.6.8, `/v1/activity-types`, R-3.7.1, `/v1/today`, R-3.7.8, `/v1/timeline`, R-3.7.9, `/v1/activities`, R-3.7.10, `/v1/search`, R-3.3.9, `/v1/leads`, `/v1/leads/counts`, `/v1/leads/{id}`, R-3.5.6, `/v1/leads/{id}/signals`, R-3.10.7, `/v1/products/{id}/ingest-keys`, R-3.10.1, `/v1/products/{id}/pql-rules`, `/v1/products/{id}/pql-rules/preview`, R-3.10.10, `/v1/capture-tokens`, R-3.9.1, `/v1/imports`, `/v1/imports/{id}`, `/v1/imports/{id}/preview`, R-3.9.11, `/v1/agents`, `/v1/agents/{id}`, `/v1/agents/{id}/tokens`, R-3.13.3, `/v1/proposals`, `/v1/proposals/{id}`, R-3.13.7, `/v1/outreach/rules`, `/v1/outreach/verified-countries`, `/v1/outreach/eligibility`, R-3.14.5, `/v1/outreach/drafts`, R-3.11.6). Commands
   needing the permission `operator` or `ingest` have no REST route and are not in the contract; product
   events come in through `POST /ingest/v1/events` (R-3.10.3), outside `/v1`, versioned on its own.
   A query's input is its path parameters (a record's id: `/v1/<things>/{id}`) and query parameters, each
@@ -2929,7 +2985,7 @@ Modelled on Pipedrive:
   command registry and the queries; an operation that needs a permission names it in `x-permission`,
   and one every member may call (the members and business-line lists) has none. Each operation is
   tagged with its resource as the command names give it (`membership`, `business_line`, `invite`,
-  `product`, `pipeline`, `stage`, `lost_reason`, `custom_field`, `person`, `organisation`, `relationship`, `deal`, `ingest_key`, `capture_token`, `capture`, `pql_rule`, `import`, `agent`, `agent_token`, `proposal`, `outreach`; the ingest endpoint `ingest`); a
+  `product`, `pipeline`, `stage`, `lost_reason`, `custom_field`, `person`, `organisation`, `relationship`, `deal`, `ingest_key`, `capture_token`, `capture`, `pql_rule`, `import`, `agent`, `agent_token`, `proposal`, `outreach`, `outreach_draft`; the ingest endpoint `ingest`); a
   resource no command changes is tagged with its own name in the singular (`currency`).
 - **Problem body:** `type` (`about:blank`), `title` (the status text), `status`, `code`, `detail` (for
   a person; omitted when there is nothing to say), `traceId`. Statuses and codes:
@@ -2938,9 +2994,9 @@ Modelled on Pipedrive:
   |---|---|---|
   | 400 | malformed request | `malformed_json`, `invalid_if_match`, `unreadable_body` |
   | 401 | no valid credentials | `unauthenticated` (also a bearer token that is malformed, unknown, revoked or expired, or of a deactivated agent, R-3.9.2, R-3.13.5), `invalid_credentials` (sign-in), `ingest_signature_invalid`, `ingest_timestamp_out_of_window` (ingest, R-3.10.3) |
-  | 403 | refused by authorisation | `forbidden` (role or agent denylist), `business_line_forbidden`, `csrf_token_invalid`, `agent_policy_denied` (R-3.13.2), `insufficient_scope` (a command with an agent's read-only token, R-3.13.5) |
-  | 404 | a record the input names does not exist | per command (`<thing>_not_found`: `membership_not_found`, `business_line_not_found`, `workspace_not_found`, `invite_not_found`, `product_not_found`, `pipeline_not_found`, `stage_not_found`, `lost_reason_not_found`, `custom_field_not_found`, `person_not_found`, `organisation_not_found`, `relationship_not_found`, `deal_not_found`, `activity_type_not_found`, `activity_not_found`, `note_not_found`, `ingest_key_not_found`, `capture_token_not_found`, `pql_rule_not_found`, `import_not_found`, `agent_not_found`, `agent_token_not_found`, `proposal_not_found`, `outreach_country_not_verified`, `outreach_rule_not_found` (R-3.14.6)), `password_link_invalid` |
-  | 409 | conflict | `version_conflict`, `idempotency_key_reused`, `last_owner`, `business_line_name_taken`, `workspace_slug_taken`, `already_member`, `invite_accepted`, `invite_revoked`, `invite_expired`, `business_line_archived`, `product_name_taken`, `product_archived`, `pipeline_name_taken`, `pipeline_archived`, `stage_name_taken`, `stage_has_deals`, `lost_reason_label_taken`, `lost_reason_archived`, `custom_field_key_taken`, `custom_field_label_taken`, `custom_field_archived`, `person_deleted`, `person_email_taken`, `person_merged`, `organisation_deleted`, `organisation_domain_taken`, `organisation_merged`, `relationship_exists`, `deal_deleted`, `deal_closed`, `activity_type_key_taken`, `activity_type_label_taken`, `activity_type_archived`, `activity_deleted`, `note_deleted`, `ingest_key_limit`, `ingest_not_configured`, `pql_rule_deleted`, `import_done`, `import_discarded`, `import_expired`, `agent_name_taken`, `agent_deactivated` (also a Proposal of a deactivated agent, R-3.12.5), `proposal_not_pending`, `proposal_expired` (R-3.12.5), `outreach_country_verified`, `outreach_rule_key_taken` (R-3.14.6) |
+  | 403 | refused by authorisation | `forbidden` (role or agent denylist), `business_line_forbidden`, `csrf_token_invalid`, `agent_policy_denied` (R-3.13.2), `insufficient_scope` (a command with an agent's read-only token, R-3.13.5), `outreach_denied` (an outreach command the outreach rules deny, also when a person approves an agent's Proposal of one; its body adds `rule`, `rules`, `reason`, `channel`, `country`, `overridable`, `businessLineId` and `personId` or `organisationId`, R-3.14.7) |
+  | 404 | a record the input names does not exist | per command (`<thing>_not_found`: `membership_not_found`, `business_line_not_found`, `workspace_not_found`, `invite_not_found`, `product_not_found`, `pipeline_not_found`, `stage_not_found`, `lost_reason_not_found`, `custom_field_not_found`, `person_not_found`, `organisation_not_found`, `relationship_not_found`, `deal_not_found`, `activity_type_not_found`, `activity_not_found`, `note_not_found`, `ingest_key_not_found`, `capture_token_not_found`, `pql_rule_not_found`, `import_not_found`, `agent_not_found`, `agent_token_not_found`, `proposal_not_found`, `outreach_country_not_verified`, `outreach_rule_not_found` (R-3.14.6), `outreach_draft_not_found` (R-3.11.6)), `password_link_invalid` |
+  | 409 | conflict | `version_conflict`, `idempotency_key_reused`, `last_owner`, `business_line_name_taken`, `workspace_slug_taken`, `already_member`, `invite_accepted`, `invite_revoked`, `invite_expired`, `business_line_archived`, `product_name_taken`, `product_archived`, `pipeline_name_taken`, `pipeline_archived`, `stage_name_taken`, `stage_has_deals`, `lost_reason_label_taken`, `lost_reason_archived`, `custom_field_key_taken`, `custom_field_label_taken`, `custom_field_archived`, `person_deleted`, `person_email_taken`, `person_merged`, `organisation_deleted`, `organisation_domain_taken`, `organisation_merged`, `relationship_exists`, `deal_deleted`, `deal_closed`, `activity_type_key_taken`, `activity_type_label_taken`, `activity_type_archived`, `activity_deleted`, `note_deleted`, `ingest_key_limit`, `ingest_not_configured`, `pql_rule_deleted`, `import_done`, `import_discarded`, `import_expired`, `agent_name_taken`, `agent_deactivated` (also a Proposal of a deactivated agent, R-3.12.5), `proposal_not_pending`, `proposal_expired` (R-3.12.5), `outreach_country_verified`, `outreach_rule_key_taken` (R-3.14.6), `outreach_draft_sent`, `outreach_draft_discarded`, `outreach_draft_mismatch` (R-3.11.6) |
   | 413 | input over the command's body limit: 1 MiB, `import.upload` 7 MiB (R-3.9.8) | `body_too_large` |
   | 415 | the body is not sent as JSON (`application/json` or `application/*+json`) | `unsupported_media_type` |
   | 422 | invalid input | `invalid_input` (with `errors: [{location, message}]`, every reason), `invalid_idempotency_key`, `invalid_rationale` (R-3.12.3; also a `CRM-Rationale` header that is not percent-encoding), per command (`access_fixed_for_role`, `unknown_currency`, `owner_not_member`, `owner_no_line_access`, `pipeline_motion_mismatch`, `amount_out_of_range`, `capture_pipeline_other_line`, `import_file_invalid`, `import_mapping_invalid`) |

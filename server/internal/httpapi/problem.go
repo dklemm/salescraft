@@ -7,10 +7,13 @@ import (
 	"encoding/json"
 	"net/http"
 	"reflect"
+	"slices"
 
 	"github.com/danielgtaylor/huma/v2"
 
 	"go.opentelemetry.io/otel/trace"
+
+	"github.com/chaordic-io/crm/server/internal/command"
 )
 
 // ProblemContentType is the media type of error bodies (RFC 9457).
@@ -40,6 +43,13 @@ type ValidationProblem struct {
 	Errors []FieldError `json:"errors,omitempty" nullable:"false" doc:"Every validation failure"`
 }
 
+// OutreachProblem is the problem body of a command the outreach rules refused (403 outreach_denied,
+// docs/SPEC.md R-3.14.4, §5.3): the Problem fields and what the refusal says of the outreach.
+type OutreachProblem struct {
+	Problem
+	command.OutreachDenied
+}
+
 // WriteProblem writes a problem+json response carrying the trace id of the request's span.
 func WriteProblem(w http.ResponseWriter, r *http.Request, status int, code, detail string) {
 	writeProblem(w, status, newProblem(r, status, code, detail))
@@ -59,11 +69,11 @@ func newProblem(r *http.Request, status int, code, detail string) Problem {
 	return p
 }
 
-// writeProblem writes body, a Problem or a ValidationProblem, with its status.
+// writeProblem writes body, a Problem, a ValidationProblem or an OutreachProblem, with its status.
 func writeProblem(w http.ResponseWriter, status int, body any) {
 	w.Header().Set("Content-Type", ProblemContentType)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	data, _ := json.Marshal(body) //nolint:errchkjson // a Problem or ValidationProblem: strings, ints and a slice of strings cannot fail
+	data, _ := json.Marshal(body) //nolint:errchkjson // a Problem, ValidationProblem or OutreachProblem: strings, ints, bools, UUIDs and slices of strings cannot fail
 	w.WriteHeader(status)
 	// A failed write means the client has gone; there is no one left to tell.
 	_, _ = w.Write(append(data, '\n'))
@@ -81,6 +91,22 @@ func problemResponse(reg huma.Registry) func(desc string) *huma.Response {
 // ProblemResponse makes the OpenAPI responses whose body is a Problem, for an endpoint described
 // outside this package (the ingest endpoint).
 func ProblemResponse(reg huma.Registry) func(desc string) *huma.Response { return problemResponse(reg) }
+
+// outreachResponse is the OpenAPI 403 of a command the outreach rules may refuse, with its
+// description. Its body is an OutreachProblem whose outreach fields are present only when the outreach
+// rules refused it (code outreach_denied): every other 403 of the command (forbidden,
+// business_line_forbidden, …) is a plain Problem, so the schema requires only the Problem's fields.
+func outreachResponse(reg huma.Registry, desc string) *huma.Response {
+	ref := reg.Schema(reflect.TypeFor[OutreachProblem](), true, "")
+	if s := reg.SchemaFromRef(ref.Ref); s != nil {
+		s.Required = slices.Clone(reg.SchemaFromRef(reg.Schema(reflect.TypeFor[Problem](), true, "").Ref).Required)
+		s.Description = "A Problem; when its code is outreach_denied, also what the outreach rules' refusal says of the outreach (docs/SPEC.md R-3.14.4)."
+		s.PrecomputeMessages()
+	}
+	return &huma.Response{Description: desc, Content: map[string]*huma.MediaType{
+		ProblemContentType: {Schema: ref},
+	}}
+}
 
 // ValidationResponse is the OpenAPI response whose body is a ValidationProblem, with its description.
 func ValidationResponse(reg huma.Registry, desc string) *huma.Response {

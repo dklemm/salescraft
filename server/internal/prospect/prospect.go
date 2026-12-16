@@ -5,8 +5,8 @@
 // not exist (R-2.6).
 //
 // prospect_list.add_members and touch.log are outreach commands (§3.14): their inputs implement
-// command.OutreachScoped, so the outreach-rule check, when it joins the chain, applies to them as
-// they are.
+// command.OutreachScoped, so the outreach rules' in-transaction check (package outreach, on the layer
+// crmd serves through) decides on each person and organisation they reach.
 package prospect
 
 import (

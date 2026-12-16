@@ -27,9 +27,9 @@ type env struct {
 	reader *outreach.Reader
 }
 
-func newEnv(t *testing.T) *env {
-	t.Helper()
-	d := testutil.NewDB(t)
+func newEnv(tb testing.TB) *env {
+	tb.Helper()
+	d := testutil.NewDB(tb)
 	st := store.New(d.App)
 	cmds := workspace.Commands()
 	cmds = append(cmds, pipeline.Commands(deal.MoveStageDeals)...)
@@ -48,14 +48,14 @@ type cast struct {
 	other  uuid.UUID
 }
 
-func (e *env) newCast(t *testing.T) *cast {
-	t.Helper()
-	ws := testutil.NewWorkspace(t, e.store)
-	c := &cast{ws: ws, owner: e.newUser(t, ws, command.RoleOwner)}
-	c.admin = e.newUser(t, ws, command.RoleAdmin)
-	c.line = mustRun[workspace.BusinessLine](t, e, c.owner, "business_line.create", workspace.CreateBusinessLineInput{Name: "Consulting"}).ID
-	c.other = mustRun[workspace.BusinessLine](t, e, c.owner, "business_line.create", workspace.CreateBusinessLineInput{Name: "SaaS"}).ID
-	c.member = e.newUser(t, ws, command.RoleMember, c.line)
+func (e *env) newCast(tb testing.TB) *cast {
+	tb.Helper()
+	ws := testutil.NewWorkspace(tb, e.store)
+	c := &cast{ws: ws, owner: e.newUser(tb, ws, command.RoleOwner)}
+	c.admin = e.newUser(tb, ws, command.RoleAdmin)
+	c.line = mustRun[workspace.BusinessLine](tb, e, c.owner, "business_line.create", workspace.CreateBusinessLineInput{Name: "Consulting"}).ID
+	c.other = mustRun[workspace.BusinessLine](tb, e, c.owner, "business_line.create", workspace.CreateBusinessLineInput{Name: "SaaS"}).ID
+	c.member = e.newUser(tb, ws, command.RoleMember, c.line)
 	return c
 }
 
@@ -65,8 +65,8 @@ func (c *cast) agentOf(policy *command.AgentPolicy) *command.Actor {
 }
 
 // newUser is a new user with a membership of the workspace: the role, all lines unless lines are given.
-func (e *env) newUser(t *testing.T, ws uuid.UUID, role command.Role, lines ...uuid.UUID) *command.Actor {
-	t.Helper()
+func (e *env) newUser(tb testing.TB, ws uuid.UUID, role command.Role, lines ...uuid.UUID) *command.Actor {
+	tb.Helper()
 	ctx := context.Background()
 	a := &command.Actor{Kind: command.ActorUser, ID: uuid.Must(uuid.NewV7()), Workspace: ws, Role: role, Lines: command.AllLines()}
 	if len(lines) > 0 {
@@ -77,7 +77,7 @@ func (e *env) newUser(t *testing.T, ws uuid.UUID, role command.Role, lines ...uu
 		return err
 	})
 	if err != nil {
-		t.Fatalf("insert user: %v", err)
+		tb.Fatalf("insert user: %v", err)
 	}
 	err = e.store.WithTenant(ctx, ws, func(q *db.Queries, _ pgx.Tx) error {
 		m, cerr := q.CreateMembership(ctx, db.CreateMembershipParams{WorkspaceID: ws, ID: uuid.Must(uuid.NewV7()), UserID: a.ID, Role: string(role), AllLines: len(lines) == 0})
@@ -87,7 +87,7 @@ func (e *env) newUser(t *testing.T, ws uuid.UUID, role command.Role, lines ...uu
 		return q.InsertMembershipLines(ctx, db.InsertMembershipLinesParams{WorkspaceID: ws, MembershipID: m.ID, Lines: lines})
 	})
 	if err != nil {
-		t.Fatalf("insert membership: %v", err)
+		tb.Fatalf("insert membership: %v", err)
 	}
 	return a
 }

@@ -18,7 +18,6 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 
 	"github.com/chaordic-io/crm/server/internal/command"
 	"github.com/chaordic-io/crm/server/internal/contact"
@@ -196,111 +195,206 @@ var errSubject = errors.New("outreach: want exactly one of a person and an organ
 // Deleted records count as absent; a deleted or unknown subject is contact.ErrPersonNotFound or
 // contact.ErrOrganisationNotFound.
 func Collect(ctx context.Context, q *db.Queries, workspace, line uuid.UUID, s Subject) (Facts, error) {
+	all, err := CollectAll(ctx, q, workspace, line, []Subject{s})
+	if err != nil {
+		return Facts{}, err
+	}
 	switch {
-	case (s.Person == nil) == (s.Organisation == nil):
-		return Facts{}, errSubject
+	case all[0] != nil:
+		return *all[0], nil
 	case s.Person != nil:
-		return personFacts(ctx, q, workspace, line, *s.Person)
+		return Facts{}, contact.ErrPersonNotFound
 	default:
-		return organisationFacts(ctx, q, workspace, line, *s.Organisation)
+		return Facts{}, contact.ErrOrganisationNotFound
 	}
 }
 
-func personFacts(ctx context.Context, q *db.Queries, workspace, line, person uuid.UUID) (Facts, error) {
-	row, err := q.OutreachPersonCountries(ctx, db.OutreachPersonCountriesParams{WorkspaceID: workspace, ID: person})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return Facts{}, contact.ErrPersonNotFound
+// CollectAll reads the facts (as Collect does) about every subject at once, in a few set-based
+// queries whatever their number, in the order of the subjects: nil for a deleted or unknown one. A
+// subject without exactly one of a person and an organisation is a bug of the caller (an error).
+func CollectAll(ctx context.Context, q *db.Queries, workspace, line uuid.UUID, subjects []Subject) ([]*Facts, error) {
+	var people, orgs []uuid.UUID
+	for _, s := range subjects {
+		switch {
+		case (s.Person == nil) == (s.Organisation == nil):
+			return nil, errSubject
+		case s.Person != nil:
+			people = append(people, *s.Person)
+		default:
+			orgs = append(orgs, *s.Organisation)
+		}
 	}
+	byPerson, err := peopleFacts(ctx, q, workspace, line, people)
 	if err != nil {
-		return Facts{}, fmt.Errorf("outreach: the person's countries: %w", err)
+		return nil, err
 	}
-	known := row.OrganisationCountries
-	if row.Country != "" {
-		known = append(known, row.Country)
-	}
-	f := Facts{}
-	if f.Countries, f.Source, err = candidates(known, func() ([]string, error) {
-		return q.OutreachPersonEmailHints(ctx, db.OutreachPersonEmailHintsParams{WorkspaceID: workspace, PersonID: person})
-	}); err != nil {
-		return Facts{}, err
-	}
-	own, err := q.OutreachPersonStanding(ctx, db.OutreachPersonStandingParams{WorkspaceID: workspace, PersonID: &person, BusinessLineID: line})
+	byOrg, err := organisationsFacts(ctx, q, workspace, line, orgs)
 	if err != nil {
-		return Facts{}, fmt.Errorf("outreach: the person's relationship: %w", err)
+		return nil, err
+	}
+	out := make([]*Facts, len(subjects))
+	for i, s := range subjects {
+		if s.Person != nil {
+			out[i] = byPerson[*s.Person]
+		} else {
+			out[i] = byOrg[*s.Organisation]
+		}
+	}
+	return out, nil
+}
+
+// peopleFacts are the facts about each person in use among the ids, by id.
+func peopleFacts(ctx context.Context, q *db.Queries, workspace, line uuid.UUID, ids []uuid.UUID) (map[uuid.UUID]*Facts, error) {
+	out := map[uuid.UUID]*Facts{}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	rows, err := q.OutreachPeopleCountries(ctx, db.OutreachPeopleCountriesParams{WorkspaceID: workspace, Ids: ids})
+	if err != nil {
+		return nil, fmt.Errorf("outreach: the people's countries: %w", err)
+	}
+	known := map[uuid.UUID][]string{}
+	for _, r := range rows {
+		k := r.OrganisationCountries
+		if r.Country != "" {
+			k = append(k, r.Country)
+		}
+		known[r.ID] = k
+		out[r.ID] = &Facts{}
+	}
+	if cerr := setCandidates(out, known, func(unknown []uuid.UUID) (map[uuid.UUID][]string, error) {
+		hints, herr := q.OutreachPeopleEmailHints(ctx, db.OutreachPeopleEmailHintsParams{WorkspaceID: workspace, Ids: unknown})
+		m := map[uuid.UUID][]string{}
+		for _, h := range hints {
+			m[h.PersonID] = append(m[h.PersonID], h.Country)
+		}
+		return m, herr //nolint:wrapcheck // setCandidates wraps it
+	}); cerr != nil {
+		return nil, cerr
+	}
+	own, err := q.OutreachPeopleStandings(ctx, db.OutreachPeopleStandingsParams{WorkspaceID: workspace, Ids: keys(out), BusinessLineID: line})
+	if err != nil {
+		return nil, fmt.Errorf("outreach: the people's relationships: %w", err)
 	}
 	for _, r := range own {
-		f.Standings = append(f.Standings, Standing{Basis: contact.Basis(r.ContactBasis), Status: contact.Status(r.Status), From: FromPerson})
+		if f := out[r.PersonID]; f != nil {
+			f.Standings = append(f.Standings, Standing{Basis: contact.Basis(r.ContactBasis), Status: contact.Status(r.Status), From: FromPerson})
+		}
 	}
-	if len(f.Standings) == 0 {
-		orgs, err := q.OutreachLinkedOrganisationStandings(ctx, db.OutreachLinkedOrganisationStandingsParams{
-			WorkspaceID: workspace, PersonID: person, BusinessLineID: line,
+	var without []uuid.UUID
+	for id, f := range out {
+		if len(f.Standings) == 0 {
+			without = append(without, id)
+		}
+	}
+	if len(without) > 0 {
+		linked, err := q.OutreachLinkedOrganisationStandings(ctx, db.OutreachLinkedOrganisationStandingsParams{
+			WorkspaceID: workspace, Ids: without, BusinessLineID: line,
 		})
 		if err != nil {
-			return Facts{}, fmt.Errorf("outreach: the relationships of the person's organisations: %w", err)
+			return nil, fmt.Errorf("outreach: the relationships of the people's organisations: %w", err)
 		}
-		for _, r := range orgs {
+		for _, r := range linked {
+			org := r.OrganisationID
+			f := out[r.PersonID]
+			f.Standings = append(f.Standings, Standing{
+				Basis: contact.Basis(r.ContactBasis), Status: contact.Status(r.Status), From: FromOrganisation, OrganisationID: &org,
+			})
+		}
+	}
+	noneStanding(out)
+	return out, nil
+}
+
+// organisationsFacts are the facts about each organisation in use among the ids, by id.
+func organisationsFacts(ctx context.Context, q *db.Queries, workspace, line uuid.UUID, ids []uuid.UUID) (map[uuid.UUID]*Facts, error) {
+	out := map[uuid.UUID]*Facts{}
+	if len(ids) == 0 {
+		return out, nil
+	}
+	rows, err := q.OutreachOrganisationsCountries(ctx, db.OutreachOrganisationsCountriesParams{WorkspaceID: workspace, Ids: ids})
+	if err != nil {
+		return nil, fmt.Errorf("outreach: the organisations' countries: %w", err)
+	}
+	known := map[uuid.UUID][]string{}
+	for _, r := range rows {
+		if r.Country != "" {
+			known[r.ID] = []string{r.Country}
+		}
+		out[r.ID] = &Facts{}
+	}
+	if cerr := setCandidates(out, known, func(unknown []uuid.UUID) (map[uuid.UUID][]string, error) {
+		hints, herr := q.OutreachOrganisationsDomainHints(ctx, db.OutreachOrganisationsDomainHintsParams{WorkspaceID: workspace, Ids: unknown})
+		m := map[uuid.UUID][]string{}
+		for _, h := range hints {
+			m[h.OrganisationID] = append(m[h.OrganisationID], h.Country)
+		}
+		return m, herr //nolint:wrapcheck // setCandidates wraps it
+	}); cerr != nil {
+		return nil, cerr
+	}
+	own, err := q.OutreachOrganisationsStandings(ctx, db.OutreachOrganisationsStandingsParams{WorkspaceID: workspace, Ids: keys(out), BusinessLineID: line})
+	if err != nil {
+		return nil, fmt.Errorf("outreach: the organisations' relationships: %w", err)
+	}
+	for _, r := range own {
+		if f := out[r.OrganisationID]; f != nil {
 			org := r.OrganisationID
 			f.Standings = append(f.Standings, Standing{
 				Basis: contact.Basis(r.ContactBasis), Status: contact.Status(r.Status), From: FromOrganisation, OrganisationID: &org,
 			})
 		}
 	}
-	if len(f.Standings) == 0 {
-		f.Standings = []Standing{noStanding}
-	}
-	return f, nil
+	noneStanding(out)
+	return out, nil
 }
 
-func organisationFacts(ctx context.Context, q *db.Queries, workspace, line, org uuid.UUID) (Facts, error) {
-	country, err := q.OutreachOrganisationCountry(ctx, db.OutreachOrganisationCountryParams{WorkspaceID: workspace, ID: org})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return Facts{}, contact.ErrOrganisationNotFound
+// keys are the map's keys.
+func keys(m map[uuid.UUID]*Facts) []uuid.UUID {
+	out := make([]uuid.UUID, 0, len(m))
+	for id := range m {
+		out = append(out, id)
 	}
-	if err != nil {
-		return Facts{}, fmt.Errorf("outreach: the organisation's country: %w", err)
-	}
-	var known []string
-	if country != "" {
-		known = []string{country}
-	}
-	f := Facts{}
-	if f.Countries, f.Source, err = candidates(known, func() ([]string, error) {
-		return q.OutreachOrganisationDomainHints(ctx, db.OutreachOrganisationDomainHintsParams{WorkspaceID: workspace, OrganisationID: org})
-	}); err != nil {
-		return Facts{}, err
-	}
-	own, err := q.OutreachOrganisationStanding(ctx, db.OutreachOrganisationStandingParams{
-		WorkspaceID: workspace, OrganisationID: &org, BusinessLineID: line,
-	})
-	if err != nil {
-		return Facts{}, fmt.Errorf("outreach: the organisation's relationship: %w", err)
-	}
-	for _, r := range own {
-		f.Standings = append(f.Standings, Standing{
-			Basis: contact.Basis(r.ContactBasis), Status: contact.Status(r.Status), From: FromOrganisation, OrganisationID: &org,
-		})
-	}
-	if len(f.Standings) == 0 {
-		f.Standings = []Standing{noStanding}
-	}
-	return f, nil
+	return out
 }
 
-// candidates are the known countries, each once and in order; when none is known, the countries hints
-// reads; when still none, none.
-func candidates(known []string, hints func() ([]string, error)) ([]string, CountrySource, error) {
-	if len(known) > 0 {
-		slices.Sort(known)
-		return slices.Compact(known), SourceRecord, nil
+// noneStanding gives facts without a standing cold and prospect.
+func noneStanding(m map[uuid.UUID]*Facts) {
+	for _, f := range m {
+		if len(f.Standings) == 0 {
+			f.Standings = []Standing{noStanding}
+		}
 	}
-	hinted, err := hints()
+}
+
+// setCandidates sets each subject's jurisdiction candidates: its known countries, each once and in
+// order; when none is known, the countries hints reads (once, for every such subject); when still
+// none, none.
+func setCandidates(facts map[uuid.UUID]*Facts, known map[uuid.UUID][]string, hints func([]uuid.UUID) (map[uuid.UUID][]string, error)) error {
+	var unknown []uuid.UUID
+	for id, f := range facts {
+		if k := known[id]; len(k) > 0 {
+			slices.Sort(k)
+			f.Countries, f.Source = slices.Compact(k), SourceRecord
+		} else {
+			unknown = append(unknown, id)
+		}
+	}
+	if len(unknown) == 0 {
+		return nil
+	}
+	hinted, err := hints(unknown)
 	if err != nil {
-		return nil, "", fmt.Errorf("outreach: the TLD hints: %w", err)
+		return fmt.Errorf("outreach: the TLD hints: %w", err)
 	}
-	if len(hinted) > 0 {
-		return hinted, SourceDomain, nil
+	for _, id := range unknown {
+		if h := hinted[id]; len(h) > 0 {
+			facts[id].Countries, facts[id].Source = h, SourceDomain
+		} else {
+			facts[id].Countries, facts[id].Source = []string{}, SourceUnknown
+		}
 	}
-	return []string{}, SourceUnknown, nil
+	return nil
 }
 
 // Decide asks outreach_decide, through q (scoped to the workspace), which rules deny an outreach on the

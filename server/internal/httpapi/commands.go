@@ -206,7 +206,7 @@ func commandParams(c command.Command) []*huma.Param {
 			Schema:      &huma.Schema{Type: huma.TypeString},
 		})
 	}
-	if c.Info().Permission == command.PermData {
+	if command.Proposable(c) {
 		params = append(params, &huma.Param{
 			Name: HeaderRationale, In: "header",
 			Description: "An agent's reason for the command, UTF-8 percent-encoded, at most 2000 characters, no control character but tabs and line breaks " +
@@ -252,14 +252,28 @@ func describe(api huma.API, c command.Command) *huma.Operation {
 			"409": problem("A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken)."),
 			"413": problem("The input is larger than " + sizeText(info.BodyLimit()) + " (body_too_large)."),
 			"415": problem("The body is not sent as application/json."),
-			"422": {Description: invalidDescription(info), Content: map[string]*huma.MediaType{
+			"422": {Description: invalidDescription(c), Content: map[string]*huma.MediaType{
 				ProblemContentType: {Schema: reg.Schema(reflect.TypeFor[ValidationProblem](), true, "")},
 			}},
 			"429": tooManyRequests(problem),
 			"500": problem("The server failed."),
 		},
 	}
-	if info.Permission == command.PermData {
+	switch {
+	case c.InputType().Implements(reflect.TypeFor[command.OutreachScoped]()):
+		op.Responses["403"] = outreachResponse(reg, op.Responses["403"].Description+
+			" An outreach command the outreach rules deny is 403 outreach_denied, its detail the rule's reason (e.g. denied: cold email to DE (rule DACH-cold-email)) "+
+			"and its body naming the rule, every denying rule, the channel, the country and the person or organisation, "+
+			"and whether a person may override it with outreachOverride (overridable); an agent never may (docs/SPEC.md R-3.14.4). "+
+			"Those fields are present only when the code is outreach_denied.")
+	case command.Delegates(c):
+		op.Responses["403"] = outreachResponse(reg, op.Responses["403"].Description+
+			" When the command it runs in its place is an outreach command the outreach rules now deny, it is 403 outreach_denied, "+
+			"its body naming the rule, every denying rule, the channel, the country and the person or organisation (docs/SPEC.md R-3.14.7): "+
+			"nothing runs and the Proposal stays pending. An approval carries no override; overridable says whether a person may "+
+			"run the command themselves with outreachOverride. Those fields are present only when the code is outreach_denied.")
+	}
+	if command.Proposable(c) {
 		op.Responses["202"] = &huma.Response{
 			Description: "For an agent whose autonomy policy needs a person's approval for this command: the command has not run; " +
 				"it is now a pending Proposal (with " + HeaderReplayed + ": true, one made already under this idempotency key).",
@@ -281,8 +295,8 @@ func replayedHeader() map[string]*huma.Param {
 
 // invalidDescription is the 422 of a command: invalid_rationale only for a data command, the only
 // kind that takes the CRM-Rationale header (a Proposal is made only of one, R-3.12.3).
-func invalidDescription(info command.Info) string {
-	if info.Permission == command.PermData {
+func invalidDescription(c command.Command) string {
+	if command.Proposable(c) {
 		return "The input, the Idempotency-Key or the CRM-Rationale is invalid (invalid_input with every reason, invalid_idempotency_key, invalid_rationale, or a command's own code)."
 	}
 	return "The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code)."
@@ -315,7 +329,7 @@ func (h *commandHandler) serve(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, err)
 		return
 	}
-	opts, err := options(r, h.cmd.Info())
+	opts, err := options(r, h.cmd)
 	if err != nil {
 		h.fail(w, r, err)
 		return
@@ -388,8 +402,8 @@ func (e *invalidInputError) Error() string {
 
 // options reads the command options from the request headers. An Idempotency-Key header sent empty or
 // more than once is an invalid key, not a missing one: the client meant to send a key. Only a data
-// command reads CRM-Rationale (commandParams): another ignores it, as its contract names no such header.
-func options(r *http.Request, info command.Info) (command.Options, error) {
+// command an agent may propose reads CRM-Rationale (commandParams): another ignores it, as its contract names no such header.
+func options(r *http.Request, c command.Command) (command.Options, error) {
 	var opts command.Options
 	if keys, sent := r.Header[http.CanonicalHeaderKey(HeaderIdempotencyKey)]; sent {
 		if len(keys) != 1 || keys[0] == "" {
@@ -404,7 +418,7 @@ func options(r *http.Request, info command.Info) (command.Options, error) {
 		}
 		opts.ExpectedVersion = &version
 	}
-	if v := r.Header.Get(HeaderRationale); v != "" && info.Permission == command.PermData {
+	if v := r.Header.Get(HeaderRationale); v != "" && command.Proposable(c) {
 		rationale, err := url.PathUnescape(v)
 		if err != nil {
 			return opts, command.ErrInvalidRationale.WithDetail(HeaderRationale + " is UTF-8 text, percent-encoded, of at most 2000 characters")
@@ -552,6 +566,10 @@ func writeErrorFor(w http.ResponseWriter, r *http.Request, at inputRefusal, logg
 			// schema refusal, with the reason as the one error.
 			p := newProblem(r, status, e.Code, at.detail)
 			writeProblem(w, status, ValidationProblem{Problem: p, Errors: []FieldError{{Location: at.location, Message: e.Detail}}})
+			return
+		}
+		if e.Outreach != nil {
+			writeProblem(w, status, OutreachProblem{Problem: newProblem(r, status, e.Code, e.Detail), OutreachDenied: *e.Outreach})
 			return
 		}
 		if status != http.StatusInternalServerError {

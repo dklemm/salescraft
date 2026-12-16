@@ -906,6 +906,34 @@ func (q *Queries) MoveOrganisationLinks(ctx context.Context, arg MoveOrganisatio
 	return items, nil
 }
 
+const moveOutreachDrafts = `-- name: MoveOutreachDrafts :exec
+UPDATE outreach_drafts
+SET person_id       = CASE WHEN $1::boolean THEN $2::uuid ELSE person_id END,
+    organisation_id = CASE WHEN $1::boolean THEN organisation_id ELSE $2::uuid END,
+    version         = version + 1
+WHERE workspace_id = $3
+  AND CASE WHEN $1::boolean THEN person_id = $4::uuid ELSE organisation_id = $4::uuid END
+`
+
+type MoveOutreachDraftsParams struct {
+	Person      bool
+	ToID        uuid.UUID
+	WorkspaceID uuid.UUID
+	FromID      uuid.UUID
+}
+
+// The outreach drafts to the merged person (person) or organisation (not person) are to the survivor
+// instead, whatever their status: a new version each (R-3.3.8).
+func (q *Queries) MoveOutreachDrafts(ctx context.Context, arg MoveOutreachDraftsParams) error {
+	_, err := q.db.Exec(ctx, moveOutreachDrafts,
+		arg.Person,
+		arg.ToID,
+		arg.WorkspaceID,
+		arg.FromID,
+	)
+	return err
+}
+
 const movePersonEmails = `-- name: MovePersonEmails :many
 UPDATE person_emails SET person_id = $1::uuid,
                          position = position + (SELECT coalesce(max(s.position), 0) FROM person_emails s

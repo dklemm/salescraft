@@ -28,6 +28,17 @@ test('a list is built, a touch logged from it, and a member excluded @cross', as
   const personName = person.name;
   const orgName = newName('Globex');
   const organisation = await api.command<{ id: string }>('organisation.create', { name: orgName });
+  // Both came in on their own (contact basis inbound) in the line: an email touch to a cold contact of
+  // an unverified country is refused by the outreach rules (docs/SPEC.md R-3.14), which this journey
+  // is not about.
+  for (const contact of [{ personId: person.id }, { organisationId: organisation.id }]) {
+    await api.command('relationship.create', {
+      businessLineId: line.id,
+      contactBasis: 'inbound',
+      status: 'prospect',
+      ...contact,
+    });
+  }
 
   // No lists yet in the line; "New list" opens the list's page.
   await owner.goto(`/lists?line=${line.id}`);

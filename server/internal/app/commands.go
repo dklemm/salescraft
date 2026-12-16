@@ -9,6 +9,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
+	"go.opentelemetry.io/otel/metric"
 
 	"github.com/chaordic-io/crm/server/internal/activity"
 	"github.com/chaordic-io/crm/server/internal/agent"
@@ -98,6 +99,7 @@ func Commands(authSvc *auth.Service, opts ...Option) *command.Registry {
 	cmds = append(cmds, agent.Commands()...)
 	cmds = append(cmds, proposal.Commands(o.now)...)
 	cmds = append(cmds, outreach.Commands()...)
+	cmds = append(cmds, outreach.DraftCommands()...)
 	// insight.accept checks and previews the suggestions against the registry that holds it.
 	var reg *command.Registry
 	cmds = append(cmds, insight.Commands(func() *command.Registry { return reg }, o.now)...)
@@ -107,10 +109,19 @@ func Commands(authSvc *auth.Service, opts ...Option) *command.Registry {
 
 // NewLayer is the command layer crmd serves people and agents through: the check chain with the
 // agents' autonomy policy (command.PolicyChecks), so every adapter on it (REST, MCP) applies the policy
-// and turns a proposed command into a Proposal (docs/SPEC.md R-3.13.2, R-3.12.4). opts come after the
-// chain, so a later WithChecks replaces it.
+// and turns a proposed command into a Proposal (docs/SPEC.md R-3.13.2, R-3.12.4), and the outreach
+// rules' in-transaction check (R-3.14.4). opts come after them, so a later WithChecks or WithTxChecks
+// replaces them.
 func NewLayer(st *store.Store, reg *command.Registry, opts ...command.LayerOption) *command.Layer {
-	return command.NewLayer(st, reg, append([]command.LayerOption{command.WithChecks(command.PolicyChecks()...)}, opts...)...)
+	chain := []command.LayerOption{command.WithChecks(command.PolicyChecks()...), withOutreach(nil)}
+	return command.NewLayer(st, reg, append(chain, opts...)...)
+}
+
+// withOutreach is the layer's in-transaction checks: the outreach rules (docs/SPEC.md R-3.14.4), which
+// decide on every outreach command's targets in its transaction, for people and agents alike, on the
+// propose path and at approval too; their decisions are counted through mp (nil: not counted).
+func withOutreach(mp metric.MeterProvider) command.LayerOption {
+	return command.WithTxChecks(outreach.NewEnforcer(mp).Check)
 }
 
 // MountCRM mounts crmd's API (MountAPI): every command of Commands on the layer that applies the
@@ -118,7 +129,7 @@ func NewLayer(st *store.Store, reg *command.Registry, opts ...command.LayerOptio
 // sign-in. It answers the layer, so the caller runs commands through the same one. crmd serves through
 // it: an agent's token is never served by a layer without the policy (docs/SPEC.md R-3.13.2, R-3.12.4).
 func (a *App) MountCRM(st *store.Store, svc *auth.Service, opts ...Option) *command.Layer {
-	layer := NewLayer(st, Commands(svc, opts...), command.WithTracerProvider(a.tel.TracerProvider))
+	layer := NewLayer(st, Commands(svc, opts...), command.WithTracerProvider(a.tel.TracerProvider), withOutreach(a.tel.MeterProvider))
 	a.MountAPI(layer, svc, Queries(st, svc), opts...)
 	return layer
 }
@@ -391,8 +402,29 @@ type ProspectListMembersInput struct {
 
 // ProspectListMembersOutput is the answer of GET /v1/prospect-lists/{id}/members.
 type ProspectListMembersOutput struct {
-	Members []prospect.ProspectListMember `json:"members" nullable:"false"`
+	Members []ListedMember `json:"members" nullable:"false"`
 	httpapi.NextPage
+}
+
+// ListedMember is a prospect list's member as its list shows it: with what the outreach rules say
+// about the list's line reaching it on the list's channel (R-3.14.5).
+type ListedMember struct {
+	prospect.ProspectListMember
+	Outreach *outreach.ChannelEligibility `json:"outreach,omitempty" doc:"Whether the outreach rules let the list's line reach the member on the list's channel; absent for a deleted person or organisation"`
+}
+
+// PersonDetail is the answer of GET /v1/people/{id}: the person, and what the outreach rules say about
+// reaching them (R-3.14.5), so agents and people see it before acting.
+type PersonDetail struct {
+	contact.Person
+	Outreach []outreach.Eligibility `json:"outreach,omitempty" nullable:"false" doc:"Per business line you may work in (in use), by name: whether the outreach rules let it reach the person, per channel; absent for a deleted person, or when you may work in no business line in use"`
+}
+
+// OrganisationDetail is the answer of GET /v1/organisations/{id}: the organisation, and what the
+// outreach rules say about reaching it (R-3.14.5).
+type OrganisationDetail struct {
+	contact.OrganisationDetail
+	Outreach []outreach.Eligibility `json:"outreach,omitempty" nullable:"false" doc:"Per business line you may work in (in use), by name: whether the outreach rules let it reach the organisation, per channel; absent for a deleted organisation, or when you may work in no business line in use"`
 }
 
 // InvitesOutput is the answer of GET /v1/invites.
@@ -445,6 +477,7 @@ func Queries(st *store.Store, svc *auth.Service, reports ...report.Option) []htt
 	keys := ingest.NewReader(st)
 	tokens := capture.NewReader(st)
 	lists := prospect.NewReader(st)
+	eligibility := outreach.NewReader(st)
 	leads := lead.NewReader(st)
 	return append([]httpapi.Query{
 		httpapi.DefineQuery(&httpapi.QueryInfo{
@@ -523,9 +556,15 @@ func Queries(st *store.Store, svc *auth.Service, reports ...report.Option) []htt
 		}),
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "people.get", Path: "people/{id}", Tag: "person", Summary: "Show a person",
-			Description: "A person, deleted or not, with their emails, phones, organisations and relationships with the business lines you may work in.",
-		}, func(ctx context.Context, actor *command.Actor, in IDInput) (contact.Person, error) {
-			return contacts.Person(ctx, actor, in.ID)
+			Description: "A person, deleted or not, with their emails, phones, organisations and relationships with the business lines you may work in, " +
+				"and, unless deleted, whether the outreach rules let each of those lines (in use) reach them, per channel (outreach).",
+		}, func(ctx context.Context, actor *command.Actor, in IDInput) (PersonDetail, error) {
+			p, err := contacts.Person(ctx, actor, in.ID)
+			if err != nil {
+				return PersonDetail{}, err //nolint:wrapcheck // wrapped by the reader
+			}
+			e, err := eligibility.InLines(ctx, actor, outreach.Subject{Person: &p.ID})
+			return PersonDetail{Person: p, Outreach: e}, err //nolint:wrapcheck // wrapped by the reader
 		}),
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "organisations.list", Path: "organisations", Tag: "organisation", Summary: "List the organisations",
@@ -545,9 +584,15 @@ func Queries(st *store.Store, svc *auth.Service, reports ...report.Option) []htt
 		}),
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "organisations.get", Path: "organisations/{id}", Tag: "organisation", Summary: "Show an organisation",
-			Description: "An organisation, deleted or not, with its domains, its relationships with the business lines you may work in, and the people who work for it.",
-		}, func(ctx context.Context, actor *command.Actor, in IDInput) (contact.OrganisationDetail, error) {
-			return contacts.Organisation(ctx, actor, in.ID)
+			Description: "An organisation, deleted or not, with its domains, its relationships with the business lines you may work in, and the people who work for it, " +
+				"and, unless deleted, whether the outreach rules let each of those lines (in use) reach it, per channel (outreach).",
+		}, func(ctx context.Context, actor *command.Actor, in IDInput) (OrganisationDetail, error) {
+			o, err := contacts.Organisation(ctx, actor, in.ID)
+			if err != nil {
+				return OrganisationDetail{}, err //nolint:wrapcheck // wrapped by the reader
+			}
+			e, err := eligibility.InLines(ctx, actor, outreach.Subject{Organisation: &o.ID})
+			return OrganisationDetail{OrganisationDetail: o, Outreach: e}, err //nolint:wrapcheck // wrapped by the reader
 		}),
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "deals.list", Path: "deals", Tag: "deal", Summary: "List the deals",
@@ -631,11 +676,12 @@ func Queries(st *store.Store, svc *auth.Service, reports ...report.Option) []htt
 		}),
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "prospect_lists.members", Path: "prospect-lists/{id}/members", Tag: "prospect_list", Summary: "List a prospect list's members",
-			Description: "The list's members in the order they were added, each with the person's or organisation's name and its status.",
+			Description: "The list's members in the order they were added, each with the person's or organisation's name, its status " +
+				"and, unless deleted, whether the outreach rules let the list's line reach it on the list's channel (outreach).",
 			Errors: map[string]string{
 				"404": "prospect_list_not_found: no such list (a list of a business line you may not work in included).",
 			},
-		}, prospectListMembers(lists)),
+		}, prospectListMembers(lists, eligibility)),
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "leads.list", Path: "leads", Tag: "lead", Summary: "List the leads",
 			Description: "The leads of the business lines you may work in: the new leads a PQL rule matched first, then newest first, each with its person and organisation; deleted ones only with deleted=true.",
@@ -764,18 +810,33 @@ func listLeads(leads *lead.Reader) func(ctx context.Context, actor *command.Acto
 }
 
 // prospectListMembers answers a page of a prospect list's members.
-func prospectListMembers(lists *prospect.Reader) func(ctx context.Context, actor *command.Actor, in ProspectListMembersInput) (ProspectListMembersOutput, error) {
+func prospectListMembers(lists *prospect.Reader, eligibility *outreach.Reader) func(ctx context.Context, actor *command.Actor, in ProspectListMembersInput) (ProspectListMembersOutput, error) {
 	return func(ctx context.Context, actor *command.Actor, in ProspectListMembersInput) (ProspectListMembersOutput, error) {
 		after, err := cursorOf[prospect.MemberCursor](in.Cursor)
 		if err != nil {
 			return ProspectListMembersOutput{}, err
 		}
-		rows, err := lists.Members(ctx, actor, in.ID, in.Status, after, in.Limit)
+		l, rows, err := lists.Members(ctx, actor, in.ID, in.Status, after, in.Limit)
 		if err != nil {
 			return ProspectListMembersOutput{}, err //nolint:wrapcheck // wrapped by the reader
 		}
-		out, next, err := httpapi.Paginate(rows, in.Limit, func(m prospect.ProspectListMember) prospect.MemberCursor { return prospect.MemberCursorOf(&m) })
-		return ProspectListMembersOutput{Members: out, NextPage: next}, err //nolint:wrapcheck // httpapi says what failed
+		page, next, err := httpapi.Paginate(rows, in.Limit, func(m prospect.ProspectListMember) prospect.MemberCursor { return prospect.MemberCursorOf(&m) })
+		if err != nil {
+			return ProspectListMembersOutput{}, err //nolint:wrapcheck // httpapi says what failed
+		}
+		subjects := make([]outreach.Subject, len(page))
+		for i := range page {
+			subjects[i] = outreach.Subject{Person: page[i].PersonID, Organisation: page[i].OrganisationID}
+		}
+		reach, err := eligibility.OnChannel(ctx, actor, l.BusinessLineID, l.Channel, subjects)
+		if err != nil {
+			return ProspectListMembersOutput{}, err //nolint:wrapcheck // wrapped by the reader
+		}
+		out := make([]ListedMember, len(page))
+		for i := range page {
+			out[i] = ListedMember{ProspectListMember: page[i], Outreach: reach[i]}
+		}
+		return ProspectListMembersOutput{Members: out, NextPage: next}, nil
 	}
 }
 

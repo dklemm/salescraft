@@ -475,6 +475,24 @@ var fixtures = map[string]fixture{
 			return err
 		},
 	},
+	"outreach_drafts": {
+		parents: func(ctx context.Context, q *db.Queries, workspace uuid.UUID) (parents, error) {
+			line, err := insertBusinessLine(ctx, q, workspace)
+			if err != nil {
+				return nil, err
+			}
+			person, err := insertPerson(ctx, q, workspace)
+			return parents{"business_lines": line, "people": person}, err
+		},
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			person := p["people"]
+			_, err := q.InsertOutreachDraft(ctx, db.InsertOutreachDraftParams{
+				WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), BusinessLineID: p["business_lines"], PersonID: &person,
+				Channel: "email", Subject: "Hello", Body: "A draft", CreatedByKind: "system",
+			})
+			return err
+		},
+	},
 	"leads": {
 		parents: func(ctx context.Context, q *db.Queries, workspace uuid.UUID) (parents, error) {
 			line, err := insertBusinessLine(ctx, q, workspace)

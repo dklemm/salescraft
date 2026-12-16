@@ -285,4 +285,59 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "server/migrations/00026_insights.sql", "lens": "behaviour", "title": "An insight about a merged person or organisation (or a folded lead) keeps pointing at the deleted record. R-3.3.8 says every reference moves", "unit": "server-store"} -->
 
+- [ ] **A43. Is activity.create an outreach command (the proposal says 'activity.create with an outbound email, call or LinkedIn type')?** — built (task agents/05 · docs/SPEC.md §3.14 'The outreach hook'; server/internal/command/outreach.go (OutreachCommands))
+  activity.create has no direction field and its input names no business line unless a deal or lead is linked, so its targets cannot come from the input alone. A done 'email' activity logged on a person stays unchecked.
+  - [x] No: activity.create records no direction, and logging an outbound touch is touch.log (R-3.11.4), as §3.14 lists it _(recommended, built)_
+  - [ ] Yes for a done activity of a channel type linked to a person or organisation, checked in the line of its deal or lead (none without one)
+  - [ ] Add an optional direction to activity.create and check the outbound ones
+  - [ ] Other:
+
+- [ ] **A44. How does outreach_draft.mark_sent know its outreach targets?** — built (task agents/05 · server/internal/outreach/drafts.go (MarkSentInput, DraftTarget); docs/SPEC.md R-3.11.6)
+  The OutreachScoped hook reads targets from the input alone, before anything is read.
+  - [x] The input names the draft's businessLineId, channel and personId or organisationId as read; another is 409 outreach_draft_mismatch, as prospect_list.add_members names its list's line and channel _(recommended, built)_
+  - [ ] A new layer hook resolves an input's targets from stored records inside the transaction
+  - [ ] Other:
+
+- [ ] **A45. What is an outreach draft's shape, and what does marking it sent log?** — built (task agents/05 · migration 00027_outreach_drafts.sql; server/internal/outreach/drafts.go; docs/SPEC.md R-3.11.6)
+  Q9 says drafts live 'on the person and the prospect list' but gives no fields or limits. touch.log reaches organisations too.
+  - [x] Exactly one of a person and an organisation; an optional prospect list that has them; a subject of one line up to 200 characters (optional); a body of 1–10,000 characters; the touch's summary is the subject, a blank line and the body, and the draft's list member moves to contacted as with touch.log _(recommended, built)_
+  - [ ] Person only, no list; body up to 2,000 characters like a touch summary
+  - [ ] Other:
+
+- [ ] **A46. Who may discard a draft or mark it sent, and with which agent policy?** — built (task agents/05 · server/internal/outreach/drafts.go (mark_sent PeopleOnly); server/internal/command/layer.go (authorise); server/internal/command/policy.go)
+  The proposal lists discard and mark_sent after '(people; …)' without saying whether it covers both.
+  - [x] Marking sent is people only (403 forbidden for an agent, which sends nothing; policy category activity). Discarding is open to anyone with data access, agents too (category enrich, auto), as is creating (enrich, auto) _(recommended, built)_
+  - [ ] Both people only
+  - [ ] Discarding is 'other' (propose) for agents
+  - [ ] Other:
+
+- [ ] **A47. How is a command that reaches several targets refused, and what does the outreach_denied body carry?** — built (task agents/05 · server/internal/outreach/enforce.go; server/internal/command/outreach.go (OutreachDenied); docs/SPEC.md R-3.14.7)
+  The proposal names rule, reason, channel and country only. prospect_list.add_members takes up to 500 people and organisations.
+  - [x] Refused as a whole at the first denied target. The body adds rule, rules (every denying rule), reason (= detail), channel, country, overridable, businessLineId and personId or organisationId. One override covers every target _(recommended, built)_
+  - [ ] Refuse listing every denied target
+  - [ ] Add the allowed targets and report the denied ones
+  - [ ] Other:
+
+- [ ] **A48. Where is eligibility embedded, and how?** — built (task agents/05 · server/internal/app/commands.go (PersonDetail, OrganisationDetail, ListedMember); docs/SPEC.md R-3.14.5)
+  The proposal asks for a field outreach in those outputs without saying which lines or channels. The field is optional so the web app's existing fixtures still typecheck.
+  - [x] people.get and organisations.get answer outreach: per business line the reader may work in (not archived), by name, every channel. Each prospect_lists.members member answers outreach for the list's line on the list's channel. The field is optional and absent for a deleted record _(recommended, built)_
+  - [ ] Only the lines the record has a relationship with
+  - [ ] Every channel for list members too
+  - [ ] Other:
+
+- [ ] **A49. What does an outreach command get for a deleted or unknown target?** — built (task agents/05 · server/internal/outreach/enforce.go (liveTarget); docs/SPEC.md R-3.14.7)
+  Skipping a target the check cannot find would leave a short window where a person restored meanwhile is reached unchecked.
+  - [x] The check locks the target first and answers as the command would (409 person_deleted, 404 person_not_found, …) before the rules decide; other refusals of the handler (list not found, line archived) come after an outreach denial _(recommended, built)_
+  - [ ] Skip such a target in the check and let the handler refuse it
+  - [ ] Other:
+
+- [ ] **A50. A draft whose list was archived, or whose member was removed, can never be marked sent, though the person already sent it** — built (server/internal/outreach/drafts.go:339)
+  Review (behaviour): markSent passes the draft's ListID to prospect.LogTouchIn. That calls memberOf, which uses lockList(..., true) and LockProspectListMemberOf. Suppose that between drafting and sending, someone archives the list, removes the member, or merges the person into a survivor that is not on the list. mark_sent then always fails with the list's refusal, and the draft can never become sent. The person has already sent the message from their own mail, so the CRM has no record of an outreach that happened unless they find the workaround. R-3.11.6 says mark_sent logs the touch with the draft's list and moves its member. It does not say what happens when the list or the member is no longer there.
+  - [x] Build option 2: the touch is what matters once the message has gone out, so log it without the list and record the decision as an assumption in docs/assumptions/agents.md. Add a test that archives the list between create and mark_sent. _(recommended, built)_
+  - [ ] Current: mark_sent fails with the list's refusal (409 prospect_list_archived, 404 prospect_list_member_not_found, 422 prospect_list_other_line). The draft stays open, and the person must discard it and log the touch by hand with touch.log.
+  - [ ] Log the touch without the list when the list is no longer in use or no longer has the member. Mark the draft sent and leave the member unchanged; the answer's touch has no member.
+  - [ ] Refuse as now, but let the input set a flag (e.g. withoutList) so the person can mark it sent anyway.
+  - [ ] Other:
+  <!-- review: {"file": "server/internal/outreach/drafts.go", "lens": "behaviour", "title": "A draft whose list was archived, or whose member was removed, can never be marked sent, though the person already sent it", "unit": "server-agents"} -->
+
 ## Settled

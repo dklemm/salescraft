@@ -48,6 +48,9 @@ func TestEnumTagsAreTheGoSets(t *testing.T) {
 		"Eligibility.CountrySource":  {enumTag[outreach.Eligibility]("CountrySource"), join(outreach.CountrySources)},
 		"AddRuleInput.Channels":      {enumTag[outreach.AddRuleInput]("Channels"), channels},
 		"AddRuleInput.Bases":         {enumTag[outreach.AddRuleInput]("Bases"), bases},
+		"OutreachDraft.Status":       {enumTag[outreach.OutreachDraft]("Status"), join(outreach.DraftStatuses)},
+		"OutreachDraft.Channel":      {enumTag[outreach.OutreachDraft]("Channel"), channels},
+		"DraftTarget.Channel":        {enumTag[outreach.DraftTarget]("Channel"), channels},
 	} {
 		if tag[0] != tag[1] {
 			t.Errorf("%s enum %q, want %q", field, tag[0], tag[1])
@@ -58,20 +61,31 @@ func TestEnumTagsAreTheGoSets(t *testing.T) {
 // Each command's description names its own error codes with their statuses, as the commands return
 // them, so the API contract publishes them.
 func TestCommandsPublishTheirOwnCodes(t *testing.T) {
+	decided := []string{"409 " + outreach.ErrDraftSent.Code + " / " + outreach.ErrDraftDiscarded.Code, "404 " + outreach.ErrDraftNotFound.Code}
 	want := map[string][]string{
 		"outreach.verify_country":   {"409 " + outreach.ErrCountryVerified.Code},
 		"outreach.unverify_country": {"404 " + outreach.ErrCountryNotVerified.Code},
 		"outreach.add_rule":         {"409 " + outreach.ErrRuleKeyTaken.Code},
 		"outreach.remove_rule":      {"404 " + outreach.ErrRuleNotFound.Code},
+		"outreach_draft.create":     {"403 " + command.CodeOutreachDenied},
+		"outreach_draft.discard":    decided,
+		"outreach_draft.mark_sent":  append([]string{"409 " + outreach.ErrDraftMismatch.Code, "403 " + command.ErrForbidden.Code}, decided...),
 	}
+	permission := map[string]command.Permission{}
 	for _, c := range outreach.Commands() {
+		permission[c.Info().Name] = command.PermOutreachRules
+	}
+	for _, c := range outreach.DraftCommands() {
+		permission[c.Info().Name] = command.PermData
+	}
+	for _, c := range append(outreach.Commands(), outreach.DraftCommands()...) {
 		info := c.Info()
 		codes, ok := want[info.Name]
 		if !ok {
 			t.Errorf("%s: no codes to check", info.Name)
 		}
-		if info.Permission != command.PermOutreachRules {
-			t.Errorf("%s needs %s, want outreach_rules", info.Name, info.Permission)
+		if info.Permission != permission[info.Name] {
+			t.Errorf("%s needs %s, want %s", info.Name, info.Permission, permission[info.Name])
 		}
 		for _, code := range codes {
 			if !strings.Contains(info.Description, code) {

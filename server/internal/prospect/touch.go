@@ -196,21 +196,9 @@ func touchMember(ctx context.Context, tx command.Tx, actor *command.Actor, in *L
 	if in.ListID == nil {
 		return nil, changes, nil
 	}
-	l, err := lockList(ctx, tx, actor, *in.ListID, true)
+	m, err := memberOf(ctx, tx, actor, in.BusinessLineID, *in.ListID, in.PersonID, in.OrganisationID)
 	if err != nil {
 		return nil, nil, err
-	}
-	if l.BusinessLineID != in.BusinessLineID {
-		return nil, nil, ErrOtherLine
-	}
-	m, err := tx.Q.LockProspectListMemberOf(ctx, db.LockProspectListMemberOfParams{
-		WorkspaceID: actor.Workspace, ListID: l.ID, PersonID: in.PersonID, OrganisationID: in.OrganisationID,
-	})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return nil, nil, ErrMemberNotFound.WithDetail("the person or organisation is not on the prospect list")
-	}
-	if err != nil {
-		return nil, nil, fmt.Errorf("lock the member: %w", err)
 	}
 	if AfterTouch(Status(m.Status)) == Status(m.Status) {
 		return &m, changes, nil
@@ -261,4 +249,62 @@ func touchType(ctx context.Context, tx command.Tx, actor *command.Actor, c comma
 		return "", nil, activity.ErrActivityTypeLabelTaken.WithDetail("the activity type " + reg.Key + " cannot be registered: its labels are taken")
 	}
 	return "", nil, fmt.Errorf("read the activity type %s: %w", reg.Key, err)
+}
+
+// MaxLoggedSummary is the longest summary, in characters, of a touch a command logs as part of its own
+// work (LogTouchIn): an outreach draft's subject, a blank line and its body are longer than a summary
+// touch.log takes (MaxSummary), and fit an activity's body.
+const MaxLoggedSummary = activity.MaxBody
+
+// LogTouchIn logs the outbound touch in as touch.log does, in tx, for a command that logs one as part
+// of its own work (marking an outreach draft sent, package outreach): in is valid as Validate says,
+// except that its summary may be text of up to MaxLoggedSummary characters, not MaxSummary; and the
+// outreach rules were checked on the calling command's own targets. Its refusals are touch.log's.
+func LogTouchIn(ctx context.Context, tx command.Tx, actor *command.Actor, in *LogTouchInput) (LoggedTouch, []command.EntityRef, error) {
+	return logTouch(ctx, tx, actor, *in)
+}
+
+// OnList reports whether the list is of the line, in use, and has the person or the organisation as a
+// member, as a touch naming it needs (R-3.11.4), locking it when it is: false where a touch naming the
+// list would be refused for being archived, of another line, unknown or without the member. Other
+// failures are errors.
+func OnList(ctx context.Context, tx command.Tx, actor *command.Actor, line, list uuid.UUID, person, org *uuid.UUID) (bool, error) {
+	_, err := memberOf(ctx, tx, actor, line, list, person, org)
+	switch {
+	case err == nil:
+		return true, nil
+	case errors.Is(err, ErrListArchived), errors.Is(err, ErrOtherLine), errors.Is(err, ErrListNotFound), errors.Is(err, ErrMemberNotFound):
+		return false, nil
+	default:
+		return false, err
+	}
+}
+
+// CheckMember refuses a list that is not of the line, not in use, or does not have the person or the
+// organisation as a member, as a touch naming the list would (R-3.11.4): for a command that names a
+// list it will log a touch on (an outreach draft). The list stays locked until the transaction ends.
+func CheckMember(ctx context.Context, tx command.Tx, actor *command.Actor, line, list uuid.UUID, person, org *uuid.UUID) error {
+	_, err := memberOf(ctx, tx, actor, line, list, person, org)
+	return err
+}
+
+// memberOf locks the list (of the line, in use) and its member that is the person or the organisation.
+func memberOf(ctx context.Context, tx command.Tx, actor *command.Actor, line, list uuid.UUID, person, org *uuid.UUID) (db.ProspectListMember, error) {
+	l, err := lockList(ctx, tx, actor, list, true)
+	if err != nil {
+		return db.ProspectListMember{}, err
+	}
+	if l.BusinessLineID != line {
+		return db.ProspectListMember{}, ErrOtherLine
+	}
+	m, err := tx.Q.LockProspectListMemberOf(ctx, db.LockProspectListMemberOfParams{
+		WorkspaceID: actor.Workspace, ListID: l.ID, PersonID: person, OrganisationID: org,
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return db.ProspectListMember{}, ErrMemberNotFound.WithDetail("the person or organisation is not on the prospect list")
+	}
+	if err != nil {
+		return db.ProspectListMember{}, fmt.Errorf("lock the member: %w", err)
+	}
+	return m, nil
 }
