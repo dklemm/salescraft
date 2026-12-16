@@ -4,6 +4,7 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"reflect"
@@ -56,6 +57,12 @@ func WriteProblem(w http.ResponseWriter, r *http.Request, status int, code, deta
 }
 
 func newProblem(r *http.Request, status int, code, detail string) Problem {
+	return NewProblem(r.Context(), status, code, detail)
+}
+
+// NewProblem is the problem of a status, code and detail, carrying the trace id of the context's span:
+// the body every adapter's refusals and failures share (MCP's error results hold the same).
+func NewProblem(ctx context.Context, status int, code, detail string) Problem {
 	p := Problem{
 		Type:   "about:blank",
 		Title:  http.StatusText(status),
@@ -63,7 +70,7 @@ func newProblem(r *http.Request, status int, code, detail string) Problem {
 		Code:   code,
 		Detail: detail,
 	}
-	if sc := trace.SpanContextFromContext(r.Context()); sc.IsValid() {
+	if sc := trace.SpanContextFromContext(ctx); sc.IsValid() {
 		p.TraceID = sc.TraceID().String()
 	}
 	return p

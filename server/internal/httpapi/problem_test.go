@@ -54,6 +54,31 @@ func TestWriteProblemCarriesTraceID(t *testing.T) {
 	}
 }
 
+// NewProblem, the body MCP's own refusals share with REST's (R-3.13.11), takes the trace id from the
+// context's span, and is what WriteProblem writes for the same request.
+func TestNewProblemFromContext(t *testing.T) {
+	tp := sdktrace.NewTracerProvider()
+	t.Cleanup(func() { _ = tp.Shutdown(t.Context()) })
+	ctx, span := tp.Tracer("test").Start(t.Context(), "call")
+	defer span.End()
+	got := httpapi.NewProblem(ctx, http.StatusUnprocessableEntity, "invalid_input", "bad")
+	want := httpapi.Problem{
+		Type: "about:blank", Title: "Unprocessable Entity", Status: 422, Code: "invalid_input", Detail: "bad",
+		TraceID: span.SpanContext().TraceID().String(),
+	}
+	if got != want {
+		t.Errorf("problem = %+v, want %+v", got, want)
+	}
+	rec := httptest.NewRecorder()
+	httpapi.WriteProblem(rec, httptest.NewRequestWithContext(ctx, http.MethodPost, "/x", http.NoBody), 422, "invalid_input", "bad")
+	if written := decode(t, rec); written != got {
+		t.Errorf("written %+v, built %+v", written, got)
+	}
+	if p := httpapi.NewProblem(t.Context(), 500, "internal", ""); p.TraceID != "" {
+		t.Errorf("without a span: %+v", p)
+	}
+}
+
 func TestWriteProblemWithoutSpan(t *testing.T) {
 	rec := httptest.NewRecorder()
 	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/x", http.NoBody)

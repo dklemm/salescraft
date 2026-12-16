@@ -452,4 +452,28 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "server/internal/app/analysis.go", "lens": "contracts", "title": "The query tool advertises parameter limits that a GET request line cannot carry: valid requests within them get a bare 431, not problem+json", "unit": "server-core"} -->
 
+- [ ] **A67. What arguments does a command tool take?** — built (task agents/09 · server/internal/mcp/catalogue.go (commandTool), server/internal/mcp/call.go (commandRequest); docs/SPEC.md R-3.13.11 (marker #a67))
+  The proposal names the extra arguments but not where the input goes. Top level is simpler for agents. Startup fails if an input ever has a field with one of these three names.
+  - [x] The input's fields at the top level, plus idempotencyKey, ifMatch (a whole number, only where the command takes If-Match) and rationale (only where an agent's run may become a Proposal) _(recommended, built)_
+  - [ ] The input nested under an `input` argument, with idempotencyKey, ifMatch and rationale beside it
+  - [ ] Other:
+
+- [ ] **A68. Do MCP requests themselves count against a rate limit?** — built (task agents/09 · server/internal/app/mcp.go (Authenticate's Bearer Rate); docs/SPEC.md R-3.13.11 (marker #a68))
+  Without a limit of its own, an agent could send unlimited tools/list requests, each of which looks up its token in the database. Commands stay at 120 a minute either way.
+  - [x] Yes: each MCP request (tools/list, tools/call, ...) counts against a per-agent bucket of its own at the reads' rate (600 a minute, up to 100 at once), besides the REST buckets of R-3.13.6 that its tool calls count against _(recommended, built)_
+  - [ ] No: only the REST buckets the tool calls count against
+  - [ ] Other:
+
+- [ ] **A69. What does a tool's error result carry?** — built (task agents/09 · server/internal/mcp/call.go (problem, refused, errorResult); docs/SPEC.md R-3.13.11 (marker #a69))
+  The tools' output schemas describe successful answers, and clients may check structured content against them, so errors are text only.
+  - [x] isError with no structuredContent; the text holds the REST problem body (code, detail, traceId, outreach fields, validation errors with locations rewritten to arguments.<name>) plus retryAfter in seconds when REST sent Retry-After _(recommended, built)_
+  - [ ] The same, plus the problem as structuredContent
+  - [ ] Other:
+
+- [ ] **A70. Does a read-only token's tools/list leave out the command tools?** — built (task agents/09 · server/internal/mcp/mcp.go (ToolsFor); docs/SPEC.md R-3.13.11 (marker #a70))
+  The authenticated agent does not carry its token's scopes, and the agent package is outside this task's paths. Hiding them would need the scopes added there.
+  - [x] No: the list follows the §2 denylist and the agent's policy only; a read-only token lists command tools and gets 403 insufficient_scope when it calls one _(recommended, built)_
+  - [ ] Yes: hide command tools from a token without crm:write
+  - [ ] Other:
+
 ## Settled

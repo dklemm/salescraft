@@ -125,3 +125,4 @@
 {"agents": 5, "finished": 1797432273221, "flakes": [], "loop": "review", "repairs": 0, "run": "review-2026-12-16T14:43:35.587Z", "started": 1797432215587, "units": ["api-contract"]}
 {"agents": 2, "finished": 1797432965359, "flakes": [], "loop": "build", "repairs": 0, "run": "build-2026-12-16T14:55:56.482Z", "started": 1797432956482, "tasks": []}
 {"agents": 4, "finished": 1797433061339, "flakes": [], "loop": "review", "repairs": 0, "run": "review-2026-12-16T14:56:22.187Z", "started": 1797432982187, "units": ["web"]}
+{"agents": 13, "finished": 1797435659409, "flakes": [], "loop": "review", "repairs": 1, "run": "review-2026-12-16T15:26:48.584Z", "started": 1797434808584, "units": ["server-agents", "server-core", "dependencies", "infra"]}

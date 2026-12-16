@@ -7,7 +7,8 @@
 #
 # Steps: build the image; validate the Caddy site block; start Compose; create workspace A with
 # `crmd admin create-workspace`; set the owner's password through the printed link and sign in; create
-# two business lines; create a capture token and capture a lead with it as a form's backend would, create
+# two business lines; create an agent and its API token, and list its tools and call one over MCP with it
+# (docs/proposals/agents.md §5 "Smoke"); create a capture token and capture a lead with it as a form's backend would, create
 # a product and an ingest key and send a signed product event, and find both leads in GET /v1/leads
 # (docs/proposals/inbound.md §5 "Smoke"); invite a member restricted to one of them and accept through the link in
 # Mailpit; check the member sees only that line; create workspace B, fill it with the demo data
@@ -223,6 +224,30 @@ expect 200
 req GET "$host_a" /v1/business-lines
 expect 200
 [[ $(line_names) == "Consulting,SaaS" ]] || fail "the owner sees lines $(line_names), not Consulting,SaaS"
+
+step "the owner creates an agent and its API token; the agent lists its tools and calls one over MCP"
+req POST "$host_a" /v1/commands/agent.create '{"name":"Smoke agent","allLines":true}'
+expect 200
+agent=$(jq -er .id "$work/body") || fail "agent.create answered no id"
+req POST "$host_a" /v1/commands/agent_token.create "$(jq -nc --arg a "$agent" '{agentId: $a, name: "Smoke", scopes: ["crm:read", "crm:write"]}')"
+expect 200
+agent_token=$(jq -er .token "$work/body") || fail "agent_token.create answered no token"
+cookie="" csrf=""
+# docs/SPEC.md R-3.13.11: stateless Streamable HTTP, each request standing alone with its bearer token.
+headers=("Authorization: Bearer $agent_token" "Accept: application/json, text/event-stream" "MCP-Protocol-Version: 2025-06-18")
+req POST "$host_a" /mcp '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
+expect 200
+jq -e '.result.tools | map(.name) | index("business_lines_list") != null' "$work/body" >/dev/null ||
+	fail "tools/list has no business_lines_list: $(head -c 600 "$work/body")"
+jq -e '.result.tools | map(.name) | index("business_line_create") == null' "$work/body" >/dev/null ||
+	fail "tools/list offers an agent business_line_create, which §2 denies agents"
+req POST "$host_a" /mcp '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"business_lines_list","arguments":{}}}'
+expect 200
+[[ $(jq -r '.result.isError // false' "$work/body") == false && $(jq '.result.structuredContent.businessLines | length' "$work/body") == 2 ]] ||
+	fail "business_lines_list over MCP: $(head -c 600 "$work/body")"
+[[ $(jq -r '.result.content[0].text' "$work/body") == "CRM data follows."* ]] || fail "the tool's text is not marked as data: $(head -c 600 "$work/body")"
+headers=()
+cookie=$owner_cookie csrf=$owner_csrf
 
 step "the owner creates a capture token; a form's backend captures a lead with it"
 req POST "$host_a" /v1/commands/capture_token.create "$(jq -nc --arg l "$line_consulting" '{name: "Smoke signup form", businessLineId: $l}')"

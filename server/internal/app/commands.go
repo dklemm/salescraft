@@ -76,9 +76,9 @@ func optionsOf(opts []Option) options {
 	return o
 }
 
-// Commands is every command the server offers. REST (and later MCP) expose them (all but those of
-// the ingest endpoint, httpapi.Exposed), and api/openapi.yaml is generated from them (`make gen`).
-// Each feature adds its commands here. The invite commands run with authSvc, which may be nil where
+// Commands is every command the server offers. REST and MCP expose them (all but those of the ingest
+// endpoint, httpapi.Exposed; MCP all but people's own, mcp.Excluded), and api/openapi.yaml is
+// generated from them (`make gen`). Each feature adds its commands here. The invite commands run with authSvc, which may be nil where
 // only the definitions are needed.
 func Commands(authSvc *auth.Service, opts ...Option) *command.Registry {
 	o := optionsOf(opts)
@@ -900,7 +900,8 @@ func cursorOf[K any](cursor string) (*K, error) {
 // and queries run for the session cookie's user (with the CSRF token for writes), and sign-in is
 // under /v1/auth. When the server was given the store (WithStore, WithIngest), commands also take a
 // capture token as `Authorization: Bearer crmc_…` (docs/SPEC.md R-3.9.2), and commands and queries an
-// agent's API token, `crm_at_…`, run as its agent under its autonomy policy (R-3.13.5). The ingest endpoint,
+// agent's API token, `crm_at_…`, run as its agent under its autonomy policy (R-3.13.5); the MCP endpoint,
+// /mcp, serves the same commands and queries to agents as tools (R-3.13.11). The ingest endpoint,
 // POST /ingest/v1/events, is on the workspace's host too: it records events when the server was
 // given WithIngest, and answers 503 otherwise.
 func (a *App) MountAPI(run httpapi.Runner, svc *auth.Service, queries []httpapi.Query, opts ...Option) {
@@ -922,8 +923,13 @@ func (a *App) MountAPI(run httpapi.Runner, svc *auth.Service, queries []httpapi.
 		agentCommands, agentReads := agentBearers(&o)
 		bearers = append(bearers, agentCommands...)
 		run = meterImports(meterCaptures(run, a.tel.MeterProvider), a.tel.MeterProvider)
-		httpapi.Mount(r, run, httpapi.WithBearers(authn, o.now, bearers...), a.log)
-		httpapi.MountQueries(r, queries, httpapi.WithBearers(authn, o.now, agentReads...), a.log)
+		commandsAuth := httpapi.WithBearers(authn, o.now, bearers...)
+		queriesAuth := httpapi.WithBearers(authn, o.now, agentReads...)
+		httpapi.Mount(r, run, commandsAuth, a.log)
+		httpapi.MountQueries(r, queries, queriesAuth, a.log)
+		if o.store != nil {
+			a.mountMCP(r, run, queries, commandsAuth, queriesAuth, agentReads, &o)
+		}
 		httpapi.MountAuth(r, svc, a.log)
 		httpapi.MountClientErrors(r, auth.NewLimiter(auth.ClientErrorsPerIP, time.Now), a.log)
 		endpoint.Mount(r)
