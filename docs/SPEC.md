@@ -1451,10 +1451,82 @@ every outreach command (D17).
   need no read of the list. An outreach input may
   carry a person's override, `outreachOverride: {reason}` (`command.OutreachOverride`: the reason not
   blank, at most 1,000 characters, else `422 outreach_override_reason_required` /
-  `outreach_override_reason_too_long`), recorded with the input in the event. No check reads the
-  targets or the override yet: the outreach-rule check joins the chain as an in-transaction check
-  (R-3.12.1) with agents/05 and makes the override do something, recording the rules it lifted beside
-  the event (R-3.12.2); until then outreach commands run unchecked.
+  `outreach_override_reason_too_long`), recorded with the input in the event. The rules, their facts
+  and the decision are built (R-3.14.1 to R-3.14.6), but no check reads the targets or the override
+  yet: the outreach-rule check joins the chain as an in-transaction check (R-3.12.1) with agents/05,
+  calling `outreach.Check` and `Decision.Outcome` (R-3.14.4), and makes the override do something,
+  recording the rules it lifted beside the event (R-3.12.2); until then outreach commands run unchecked.
+- **R-3.14.1 Rules as data** (migration 25; package `server/internal/outreach`). The rule sets the CRM
+  ships are global reference data, the same for every workspace and read-only to the app role:
+  `outreach_rule_sets` (`key`, `version`, `description`), `outreach_rules` (per set and version: `key`,
+  `position`, `jurisdiction` `any`, `countries` (with the list) or `unverified`, `channels`, `bases`
+  and `statuses` (each absent: every one), `permanent` (every rule but an `unverified` one: verifying a
+  country does not lift it), `overridable`, `explanation`) and `country_tlds` (R-3.14.2). Every rule
+  denies; an outreach no rule denies is allowed. A workspace uses the newest version of `default`
+  unless its `outreach_settings` row names another (no command sets one in v0.1); one SQL function,
+  `outreach_rule_set()`, makes that choice for the decision and for `outreach.rules` alike. The seeded set
+  `default` v1, in its order:
+  - `do-not-contact`: every jurisdiction and channel, status `do_not_contact`; not overridable, not even
+    by a person: the relationship's status changes first (docs/assumptions/agents.md#a5);
+  - `DACH-cold-email`: DE, AT and CH, email, basis `cold`; permanent, overridable by a person;
+  - `unverified-cold-email`: a country the workspace has not verified, or an unknown jurisdiction
+    (docs/assumptions/agents.md#a3), email, basis `cold`; lifted for a country once an admin verifies it.
+
+  The set covers email only, besides `do-not-contact` (docs/assumptions/agents.md#a4). What a workspace
+  decides is tenant data: `outreach_verified_countries` (`country`, `note`, who verified it and when) and
+  `outreach_workspace_rules`, which only deny (docs/assumptions/agents.md#a6): a `key`, `countries`
+  (absent: every jurisdiction, an unknown one too), `channels` and `bases` (absent: every one) and an
+  `explanation`; permanent, and overridable by a person with a reason (assumed 2026-12-16, not
+  confirmed; docs/assumptions/agents.md#a31).
+- **R-3.14.2 Facts** (`outreach.Collect`, read in the caller's transaction). The **jurisdiction
+  candidates** of a person are their country and the countries of the organisations in use they are
+  linked to; of an organisation, its country. When none is known, the countries the TLDs of the
+  person's email addresses (an organisation's web domains, assumed 2026-12-16, not confirmed;
+  docs/assumptions/agents.md#a30) hint at, by `country_tlds`: every ISO 3166-1 country with a delegated ccTLD by
+  its lower-case code, `uk` for GB too; `io`, `co`, `ai`, `tv` and `me` are used generically and hint at
+  nothing, nor do generic TLDs (`com`, `eu`). When still none, the jurisdiction is unknown. The
+  **standings** (contact basis and status) are the target's relationship with the command's line; a
+  person without one takes those of the organisations in use they are linked to, each counted
+  (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a29); without any, `cold` and
+  `prospect`.
+  Deleted records count as absent.
+- **R-3.14.3 The decision** is one SQL function, `outreach_decide(countries, channel, basis, status)`
+  (stable; row-level security scopes the verified countries, the workspace's rules and its setting), so
+  the command check, the eligibility query and the analysis views agree: it answers the rules that deny,
+  one row per rule and candidate (`rule`, `jurisdiction`, `country`, `overridable`, `permanent`,
+  `explanation`, and `source` and `position`, the order's keys), in a stable order (the set's rules by
+  position, then the workspace's by key, each by country), whatever the order of the candidates or of the rules' rows. The stricter rule wins: a rule
+  that denies any candidate denies, and adding a candidate never lifts a denial. `outreach.Decide` asks
+  it once per standing and keeps each rule and country once, merged in that same order whatever the
+  order of the standings (so do-not-contact, when it denies, is always the first denial). Each denial has a **reason**: `denied:
+  [cold ]<email|call|LinkedIn message|SMS>[ to <country>| to a contact whose country is unknown| to a
+  contact marked do-not-contact] (rule <key>)`, e.g. `denied: cold email to DE (rule DACH-cold-email)`;
+  a denied outreach is refused with its first denial's reason.
+- **R-3.14.4 Outcomes** (`Decision.Outcome`): no denial, allowed; denied, refused, unless the actor is
+  a person (not an agent, crmd itself or an integration) holding `outreach_override` who gave a reason
+  and every denying rule is overridable: then it runs, overridden. An agent is refused whatever its
+  policy or override.
+- **R-3.14.5 Queries** (permission `data`: members and agents too, so agents see the rules before
+  acting): `GET /v1/outreach/rules` (`outreach.rules`: `{ruleSet, rules}`, the set's rules then the
+  workspace's by key, each with its explanation); `GET /v1/outreach/verified-countries`
+  (`outreach.verified_countries`: `{countries}` by code); `GET /v1/outreach/eligibility?businessLine=`
+  with exactly one of `person` and `organisation` (`outreach.eligibility`: the candidates and their
+  `countrySource` `record|email_domain|unknown`, the `standings`, and per channel in order its
+  `outcome` `allowed|denied`, whether a person may override it, and the `denials` with their reasons).
+  A line the reader may not work in is `403 business_line_forbidden`, one of no workspace `404
+  business_line_not_found`, an unknown or deleted subject `404 person_not_found` /
+  `organisation_not_found`, none or both `422 invalid_input` (assumed 2026-12-16, not confirmed;
+  docs/assumptions/agents.md#a33).
+- **R-3.14.6 Commands** (permission `outreach_rules`: owners and admins, never an agent, whatever its
+  policy): `outreach.verify_country` (`country`, any case; `note` 1–1,000 characters, not blank: what
+  the admin checked; a country verified already is `409 outreach_country_verified`, assumed 2026-12-16,
+  not confirmed, docs/assumptions/agents.md#a32; verifying DE, AT or CH is accepted and lifts nothing
+  permanent, assumed 2026-12-16, not confirmed, docs/assumptions/agents.md#a34); `outreach.unverify_country` (`country`; one not verified is `404
+  outreach_country_not_verified`); `outreach.add_rule` (`key` 1–64 letters, digits and hyphens, unique
+  among the workspace's rules and the CRM's whatever its case, else `409 outreach_rule_key_taken`;
+  `countries` up to 250, `channels`, `bases`, `explanation` up to 500); `outreach.remove_rule`
+  (`ruleId`; a rule of the CRM's set or of no rule is `404 outreach_rule_not_found`). Each writes its
+  event with the verified country (`outreach_verified_country`) or the rule (`outreach_rule`).
 
 ### 3.15 Privacy
 
@@ -1882,6 +1954,12 @@ so open source, open core or closed all remain possible.
   tables; the app role may change a token's `revoked_at` and `last_used_at` only, and deletes agents
   and tokens never. Agents' tokens are a table of their own beside `capture_tokens`, on the one bearer
   authenticator (docs/decisions/2026-12-16-agent-api-tokens-in-a-table-of-their-own-on-the-one-bearer-a.md).
+- **Outreach rules** (migration 25; R-3.14.1 to R-3.14.3): `outreach_rule_sets`, `outreach_rules` and
+  `country_tlds` are global reference data the app role only reads (the isolation test declares them,
+  and `TestGlobalReferenceDataIsReadOnly` pins the grants); `outreach_settings` (one row per workspace at
+  most), `outreach_verified_countries` (a country once per workspace) and `outreach_workspace_rules`
+  (a key once per workspace, whatever its case) are tenant tables; the app role inserts and deletes
+  verified countries and workspace rules, never updates them. `outreach_decide` is the decision.
 - **Proposals** (migration 24; R-3.12.4, R-3.13.7): `proposals` (`agent_id` (composite foreign key to
   `agents`), `command`, `input jsonb`, `expected_version`, `rationale` (≤ 2,000), `business_lines
   uuid[]`, `preview jsonb`, `status` `pending|approved|rejected` (`expired` is read, never stored),
@@ -2775,7 +2853,7 @@ Modelled on Pipedrive:
   with its input as the JSON body and its output as the `200` body (or, for an agent whose policy proposes
   it, `202 {proposal}`, R-3.12.4; an agent's rationale travels in the `CRM-Rationale` header, UTF-8
   percent-encoded, R-3.12.3); queries are resource-style
-  `GET` routes under `/v1` (`/v1/members`, `/v1/business-lines`, `/v1/invites`, §2, `/v1/currencies`, §4.4, `/v1/people`, `/v1/organisations`, R-3.3.6, `/v1/deals`, `/v1/pipelines/{id}/board`, R-3.6.8, `/v1/activity-types`, R-3.7.1, `/v1/today`, R-3.7.8, `/v1/timeline`, R-3.7.9, `/v1/activities`, R-3.7.10, `/v1/search`, R-3.3.9, `/v1/leads`, `/v1/leads/counts`, `/v1/leads/{id}`, R-3.5.6, `/v1/leads/{id}/signals`, R-3.10.7, `/v1/products/{id}/ingest-keys`, R-3.10.1, `/v1/products/{id}/pql-rules`, `/v1/products/{id}/pql-rules/preview`, R-3.10.10, `/v1/capture-tokens`, R-3.9.1, `/v1/imports`, `/v1/imports/{id}`, `/v1/imports/{id}/preview`, R-3.9.11, `/v1/agents`, `/v1/agents/{id}`, `/v1/agents/{id}/tokens`, R-3.13.3, `/v1/proposals`, `/v1/proposals/{id}`, R-3.13.7). Commands
+  `GET` routes under `/v1` (`/v1/members`, `/v1/business-lines`, `/v1/invites`, §2, `/v1/currencies`, §4.4, `/v1/people`, `/v1/organisations`, R-3.3.6, `/v1/deals`, `/v1/pipelines/{id}/board`, R-3.6.8, `/v1/activity-types`, R-3.7.1, `/v1/today`, R-3.7.8, `/v1/timeline`, R-3.7.9, `/v1/activities`, R-3.7.10, `/v1/search`, R-3.3.9, `/v1/leads`, `/v1/leads/counts`, `/v1/leads/{id}`, R-3.5.6, `/v1/leads/{id}/signals`, R-3.10.7, `/v1/products/{id}/ingest-keys`, R-3.10.1, `/v1/products/{id}/pql-rules`, `/v1/products/{id}/pql-rules/preview`, R-3.10.10, `/v1/capture-tokens`, R-3.9.1, `/v1/imports`, `/v1/imports/{id}`, `/v1/imports/{id}/preview`, R-3.9.11, `/v1/agents`, `/v1/agents/{id}`, `/v1/agents/{id}/tokens`, R-3.13.3, `/v1/proposals`, `/v1/proposals/{id}`, R-3.13.7, `/v1/outreach/rules`, `/v1/outreach/verified-countries`, `/v1/outreach/eligibility`, R-3.14.5). Commands
   needing the permission `operator` or `ingest` have no REST route and are not in the contract; product
   events come in through `POST /ingest/v1/events` (R-3.10.3), outside `/v1`, versioned on its own.
   A query's input is its path parameters (a record's id: `/v1/<things>/{id}`) and query parameters, each
@@ -2791,7 +2869,7 @@ Modelled on Pipedrive:
   command registry and the queries; an operation that needs a permission names it in `x-permission`,
   and one every member may call (the members and business-line lists) has none. Each operation is
   tagged with its resource as the command names give it (`membership`, `business_line`, `invite`,
-  `product`, `pipeline`, `stage`, `lost_reason`, `custom_field`, `person`, `organisation`, `relationship`, `deal`, `ingest_key`, `capture_token`, `capture`, `pql_rule`, `import`, `agent`, `agent_token`, `proposal`; the ingest endpoint `ingest`); a
+  `product`, `pipeline`, `stage`, `lost_reason`, `custom_field`, `person`, `organisation`, `relationship`, `deal`, `ingest_key`, `capture_token`, `capture`, `pql_rule`, `import`, `agent`, `agent_token`, `proposal`, `outreach`; the ingest endpoint `ingest`); a
   resource no command changes is tagged with its own name in the singular (`currency`).
 - **Problem body:** `type` (`about:blank`), `title` (the status text), `status`, `code`, `detail` (for
   a person; omitted when there is nothing to say), `traceId`. Statuses and codes:
@@ -2801,8 +2879,8 @@ Modelled on Pipedrive:
   | 400 | malformed request | `malformed_json`, `invalid_if_match`, `unreadable_body` |
   | 401 | no valid credentials | `unauthenticated` (also a bearer token that is malformed, unknown, revoked or expired, or of a deactivated agent, R-3.9.2, R-3.13.5), `invalid_credentials` (sign-in), `ingest_signature_invalid`, `ingest_timestamp_out_of_window` (ingest, R-3.10.3) |
   | 403 | refused by authorisation | `forbidden` (role or agent denylist), `business_line_forbidden`, `csrf_token_invalid`, `agent_policy_denied` (R-3.13.2), `insufficient_scope` (a command with an agent's read-only token, R-3.13.5) |
-  | 404 | a record the input names does not exist | per command (`<thing>_not_found`: `membership_not_found`, `business_line_not_found`, `workspace_not_found`, `invite_not_found`, `product_not_found`, `pipeline_not_found`, `stage_not_found`, `lost_reason_not_found`, `custom_field_not_found`, `person_not_found`, `organisation_not_found`, `relationship_not_found`, `deal_not_found`, `activity_type_not_found`, `activity_not_found`, `note_not_found`, `ingest_key_not_found`, `capture_token_not_found`, `pql_rule_not_found`, `import_not_found`, `agent_not_found`, `agent_token_not_found`, `proposal_not_found`), `password_link_invalid` |
-  | 409 | conflict | `version_conflict`, `idempotency_key_reused`, `last_owner`, `business_line_name_taken`, `workspace_slug_taken`, `already_member`, `invite_accepted`, `invite_revoked`, `invite_expired`, `business_line_archived`, `product_name_taken`, `product_archived`, `pipeline_name_taken`, `pipeline_archived`, `stage_name_taken`, `stage_has_deals`, `lost_reason_label_taken`, `lost_reason_archived`, `custom_field_key_taken`, `custom_field_label_taken`, `custom_field_archived`, `person_deleted`, `person_email_taken`, `person_merged`, `organisation_deleted`, `organisation_domain_taken`, `organisation_merged`, `relationship_exists`, `deal_deleted`, `deal_closed`, `activity_type_key_taken`, `activity_type_label_taken`, `activity_type_archived`, `activity_deleted`, `note_deleted`, `ingest_key_limit`, `ingest_not_configured`, `pql_rule_deleted`, `import_done`, `import_discarded`, `import_expired`, `agent_name_taken`, `agent_deactivated` (also a Proposal of a deactivated agent, R-3.12.5), `proposal_not_pending`, `proposal_expired` (R-3.12.5) |
+  | 404 | a record the input names does not exist | per command (`<thing>_not_found`: `membership_not_found`, `business_line_not_found`, `workspace_not_found`, `invite_not_found`, `product_not_found`, `pipeline_not_found`, `stage_not_found`, `lost_reason_not_found`, `custom_field_not_found`, `person_not_found`, `organisation_not_found`, `relationship_not_found`, `deal_not_found`, `activity_type_not_found`, `activity_not_found`, `note_not_found`, `ingest_key_not_found`, `capture_token_not_found`, `pql_rule_not_found`, `import_not_found`, `agent_not_found`, `agent_token_not_found`, `proposal_not_found`, `outreach_country_not_verified`, `outreach_rule_not_found` (R-3.14.6)), `password_link_invalid` |
+  | 409 | conflict | `version_conflict`, `idempotency_key_reused`, `last_owner`, `business_line_name_taken`, `workspace_slug_taken`, `already_member`, `invite_accepted`, `invite_revoked`, `invite_expired`, `business_line_archived`, `product_name_taken`, `product_archived`, `pipeline_name_taken`, `pipeline_archived`, `stage_name_taken`, `stage_has_deals`, `lost_reason_label_taken`, `lost_reason_archived`, `custom_field_key_taken`, `custom_field_label_taken`, `custom_field_archived`, `person_deleted`, `person_email_taken`, `person_merged`, `organisation_deleted`, `organisation_domain_taken`, `organisation_merged`, `relationship_exists`, `deal_deleted`, `deal_closed`, `activity_type_key_taken`, `activity_type_label_taken`, `activity_type_archived`, `activity_deleted`, `note_deleted`, `ingest_key_limit`, `ingest_not_configured`, `pql_rule_deleted`, `import_done`, `import_discarded`, `import_expired`, `agent_name_taken`, `agent_deactivated` (also a Proposal of a deactivated agent, R-3.12.5), `proposal_not_pending`, `proposal_expired` (R-3.12.5), `outreach_country_verified`, `outreach_rule_key_taken` (R-3.14.6) |
   | 413 | input over the command's body limit: 1 MiB, `import.upload` 7 MiB (R-3.9.8) | `body_too_large` |
   | 415 | the body is not sent as JSON (`application/json` or `application/*+json`) | `unsupported_media_type` |
   | 422 | invalid input | `invalid_input` (with `errors: [{location, message}]`, every reason), `invalid_idempotency_key`, `invalid_rationale` (R-3.12.3; also a `CRM-Rationale` header that is not percent-encoding), per command (`access_fixed_for_role`, `unknown_currency`, `owner_not_member`, `owner_no_line_access`, `pipeline_motion_mismatch`, `amount_out_of_range`, `capture_pipeline_other_line`, `import_file_invalid`, `import_mapping_invalid`) |

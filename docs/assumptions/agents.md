@@ -193,4 +193,50 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "server/internal/command/propose.go", "lens": "security", "title": "A proposed import.upload keeps the CSV content in proposals.input forever and serves it to everyone with data access, up to 200 files per page", "unit": "server-core"} -->
 
+- [ ] **A29. A person with no relationship of their own with the business line: which contact basis and status do the outreach rules use?** — built (task agents/04 · server/internal/outreach/outreach.go (personFacts); docs/SPEC.md R-3.14.2 (marker #a29))
+  The proposal says 'from the Relationship of the person (else the organisation)' but does not say which organisation when a person has several.
+  - [x] The relationships of all organisations they are linked to, each counted; the stricter outcome wins. With none, cold and prospect _(recommended, built)_
+  - [ ] Only their main organisation's relationship
+  - [ ] None: cold and prospect
+  - [ ] Other:
+
+- [ ] **A30. An organisation with no known country: do its web domains' TLDs give the country hint, as a person's email domains do?** — built (task agents/04 · server/internal/outreach/outreach.go (organisationFacts); server/internal/store/queries/outreach.sql (OutreachOrganisationDomainHints); docs/SPEC.md R-3.14.2 (marker #a30))
+  §3.14 and the proposal name only email-address TLDs as the hint; organisations have web domains, not email addresses.
+  - [x] Yes: its web domains' TLDs are the hint _(recommended, built)_
+  - [ ] No: its jurisdiction is unknown, so it counts as unverified
+  - [ ] Other:
+
+- [ ] **A31. What is a workspace's own outreach rule?** — built (task agents/04 · server/internal/outreach/commands.go (AddRuleInput, addRule); migration 25 (outreach_workspace_rules, outreach_decide); docs/SPEC.md R-3.14.1 (marker #a31), R-3.14.6)
+  A6 allows rules that only deny but does not say how they are named in refusals, what they cover, or whether a person may override them.
+  - [x] An admin-chosen key (1–64 letters, digits and hyphens, unique among the workspace's and the CRM's rules whatever its case), countries (absent: every jurisdiction, an unknown one too), channels and bases (absent: every one), an optional explanation. Verifying a country never lifts it, and a person may override it with a reason _(recommended, built)_
+  - [ ] The same, but no one may override it, like do-not-contact
+  - [ ] A single channel per rule, as the proposal's table sketch has
+  - [ ] Other:
+
+- [ ] **A32. What happens when an admin verifies a country that is already verified?** — built (task agents/04 · server/internal/outreach/commands.go (verifyCountry, ErrCountryVerified); docs/SPEC.md R-3.14.6 (marker #a32))
+  The proposal does not say.
+  - [x] 409 outreach_country_verified: unverify it first to change its note _(recommended, built)_
+  - [ ] The new note and verifier replace the old ones
+  - [ ] Other:
+
+- [ ] **A33. Who may read the outreach rules, the verified countries and a contact's eligibility, and how is a line the reader cannot access refused?** — built (task agents/04 · server/internal/outreach/reader.go; server/internal/app/outreach.go; docs/SPEC.md R-3.14.5 (marker #a33))
+  §3.14 'Visible before acting' asks that agents see eligibility; the proposal names no permission for the queries.
+  - [x] Everyone with permission data, agents too. Eligibility of a line the reader may not work in is 403 business_line_forbidden; a line not in the workspace is 404 business_line_not_found; none or both of person and organisation is 422 invalid_input _(recommended, built)_
+  - [ ] The rules and verified countries for owners and admins only
+  - [ ] 404 for a line the reader may not work in, so they cannot tell it exists
+  - [ ] Other:
+
+- [ ] **A34. May an admin verify DE, AT or CH, whose cold-email rule is permanent?** — built (task agents/04 · server/internal/outreach/commands.go (verifyCountry); docs/SPEC.md R-3.14.6 (marker #a34))
+  The proposal's property 'verifying a country only lifts the unverified rule, never a permanent one' implies it is accepted; the UI (agents/12) could warn.
+  - [x] Yes: it is accepted and lifts nothing permanent (only unverified-cold-email for that country) _(recommended, built)_
+  - [ ] No: 422, so the admin is not misled into thinking cold email is now allowed
+  - [ ] Other:
+
+- [ ] **A35. AddRuleInput says only an absent list means 'every', but an empty list does too, so a client that clears its selection adds a rule that denies outreach everywhere** — built (api/openapi.yaml:323)
+  Review (contracts): Neither the spec (R-3.14.1 says only 'absent: every ...') nor any decision says what an empty countries, channels or bases list on outreach.add_rule should do. Before this fix the server treated an empty list as 'every', which the contract did not say.
+  - [x] Refuse an empty list with 422 invalid_input (minItems 1 plus a matching Validate check), so only leaving the list out means 'every' _(recommended, built)_
+  - [ ] Accept an empty list as 'every' and document it as 'absent or empty: every ...'
+  - [ ] Other:
+  <!-- review: {"file": "api/openapi.yaml", "lens": "contracts", "title": "AddRuleInput says only an absent list means 'every', but an empty list does too, so a client that clears its selection adds a rule that denies outreach everywhere", "unit": "web"} -->
+
 ## Settled

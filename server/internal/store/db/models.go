@@ -118,6 +118,11 @@ type CaptureToken struct {
 	LastUsedAt     *time.Time
 }
 
+type CountryTld struct {
+	Tld     string
+	Country *string
+}
+
 type CustomFieldDef struct {
 	WorkspaceID    uuid.UUID
 	ID             uuid.UUID
@@ -400,6 +405,57 @@ type OrganisationDomain struct {
 	OrganisationID uuid.UUID
 	Domain         string
 	Position       int32
+}
+
+type OutreachRule struct {
+	RuleSet      string
+	Version      int32
+	Key          string
+	Position     int16
+	Jurisdiction string
+	Countries    []string
+	Channels     []string
+	Bases        []string
+	Statuses     []string
+	Permanent    bool
+	Overridable  bool
+	Explanation  string
+}
+
+type OutreachRuleSet struct {
+	Key         string
+	Version     int32
+	Description string
+}
+
+type OutreachSetting struct {
+	WorkspaceID uuid.UUID
+	RuleSet     string
+	Version     int32
+	UpdatedAt   time.Time
+}
+
+type OutreachVerifiedCountry struct {
+	WorkspaceID    uuid.UUID
+	ID             uuid.UUID
+	Country        string
+	Note           string
+	VerifiedByKind string
+	VerifiedByID   *uuid.UUID
+	VerifiedAt     time.Time
+}
+
+type OutreachWorkspaceRule struct {
+	WorkspaceID   uuid.UUID
+	ID            uuid.UUID
+	Key           string
+	Countries     []string
+	Channels      []string
+	Bases         []string
+	Explanation   string
+	CreatedByKind string
+	CreatedByID   *uuid.UUID
+	CreatedAt     time.Time
 }
 
 type PasswordToken struct {

@@ -23,6 +23,7 @@ import (
 	"github.com/chaordic-io/crm/server/internal/ingest"
 	"github.com/chaordic-io/crm/server/internal/lead"
 	"github.com/chaordic-io/crm/server/internal/money"
+	"github.com/chaordic-io/crm/server/internal/outreach"
 	"github.com/chaordic-io/crm/server/internal/pipeline"
 	"github.com/chaordic-io/crm/server/internal/pql"
 	"github.com/chaordic-io/crm/server/internal/proposal"
@@ -95,6 +96,7 @@ func Commands(authSvc *auth.Service, opts ...Option) *command.Registry {
 	cmds = append(cmds, csvimport.Commands()...)
 	cmds = append(cmds, agent.Commands()...)
 	cmds = append(cmds, proposal.Commands(o.now)...)
+	cmds = append(cmds, outreach.Commands()...)
 	return command.MustRegistry(cmds...)
 }
 
@@ -673,7 +675,7 @@ func Queries(st *store.Store, svc *auth.Service, reports ...report.Option) []htt
 		}, func(context.Context, *command.Actor, httpapi.NoInput) (CurrenciesOutput, error) {
 			return CurrenciesOutput{Currencies: money.Currencies()}, nil
 		}),
-	}, slices.Concat(pqlQueries(st), importQueries(st), reportQueries(report.NewReader(st, reports...)), agentQueries(st), proposalQueries(st))...)
+	}, slices.Concat(pqlQueries(st), importQueries(st), reportQueries(report.NewReader(st, reports...)), agentQueries(st), proposalQueries(st), outreachQueries(st))...)
 }
 
 // board answers a pipeline's board, each column cut to the limit with the cursor of its next cards. A

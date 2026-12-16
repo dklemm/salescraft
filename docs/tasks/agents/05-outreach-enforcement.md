@@ -29,6 +29,9 @@ features). Every write is a command; every tenant table has RLS and an isolation
 units + currency; national rules are data; 12 locales written for their market. Check every new
 dependency (maintained, licence allowed, pinned). Keep `make check` green; never weaken lint or lower
 coverage thresholds.
+- Note from agents/04: package outreach imports contact (bases, statuses, attribution, not-found
+  errors), so eligibility in the person and organisation outputs is added outside contact (in app), or
+  those types move; contact must not import outreach.
 
 ## Tests
 

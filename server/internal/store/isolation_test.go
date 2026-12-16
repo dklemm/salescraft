@@ -174,6 +174,22 @@ var fixtures = map[string]fixture{
 			return q.InsertAgentLines(ctx, db.InsertAgentLinesParams{WorkspaceID: workspace, AgentID: p["agents"], Lines: []uuid.UUID{p["business_lines"]}})
 		},
 	},
+	"outreach_settings": {parents: noParents, insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, _ parents) error {
+		return q.SetOutreachRuleSet(ctx, db.SetOutreachRuleSetParams{WorkspaceID: workspace, RuleSet: "default", Version: 1})
+	}},
+	"outreach_verified_countries": {parents: noParents, insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, _ parents) error {
+		_, err := q.InsertOutreachVerifiedCountry(ctx, db.InsertOutreachVerifiedCountryParams{
+			WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), Country: "FR", Note: "Checked", VerifiedByKind: "system",
+		})
+		return err
+	}},
+	"outreach_workspace_rules": {parents: noParents, insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, _ parents) error {
+		id := uuid.Must(uuid.NewV7())
+		_, err := q.InsertOutreachWorkspaceRule(ctx, db.InsertOutreachWorkspaceRuleParams{
+			WorkspaceID: workspace, ID: id, Key: "rule-" + id.String(), Channels: []string{"sms"}, CreatedByKind: "system",
+		})
+		return err
+	}},
 	"agent_policies": {
 		parents: agentParent,
 		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
@@ -714,8 +730,8 @@ func fixtureFor(t *testing.T, name string) fixture {
 	return f
 }
 
-// globalTables are the tables without row-level security (users, the session lookup); only WithGlobal
-// uses them. Each needs a reason. A global table may name a workspace (workspace_id) when it is read
+// globalTables are the tables without row-level security: users and the session lookup, which only
+// WithGlobal uses, and the reference data the CRM ships, which the app role only reads. Each needs a reason. A global table may name a workspace (workspace_id) when it is read
 // before the request's workspace is known; its queries then match the workspace themselves, and a test
 // of its own shows that.
 var globalTables = map[string]string{
@@ -724,6 +740,34 @@ var globalTables = map[string]string{
 		"so a session of A is never valid on B (auth TestSessionOfAnotherWorkspaceIsRejected), and a password reset ends a user's sessions in every workspace",
 	"workspace_slugs": "the directory that resolves a request's host to its workspace, read before the workspace is known: slug and id only, " +
 		"written only by the trigger on workspaces (auth TestWorkspaceDirectory)",
+	// Reference data the CRM ships, the same for every workspace: seeded by migration 25, read-only to
+	// the app role (TestGlobalReferenceDataIsReadOnly), read by outreach_decide in tenant transactions.
+	"outreach_rule_sets": "the outreach rule sets the CRM ships (docs/SPEC.md §3.14), the same for every workspace; read-only to the app",
+	"outreach_rules":     "the rules of the rule sets the CRM ships (docs/SPEC.md §3.14), the same for every workspace; read-only to the app",
+	"country_tlds":       "the country-code TLDs and the countries they hint at (docs/SPEC.md §3.14), the same for every workspace; read-only to the app",
+}
+
+// referenceTables are the global tables the app role may only read.
+var referenceTables = []string{"outreach_rule_sets", "outreach_rules", "country_tlds"}
+
+// The CRM's reference data is the same for every workspace, so no workspace may change it: the app
+// role may read it and nothing else.
+func TestGlobalReferenceDataIsReadOnly(t *testing.T) {
+	_, d := newStore(t)
+	for _, name := range referenceTables {
+		tbl := table{name: name}
+		if !privileged(t, d, tbl, "SELECT") {
+			t.Errorf("%s: the app role cannot read it", name)
+		}
+		for _, p := range []string{"INSERT", "UPDATE", "DELETE", "TRUNCATE"} {
+			if privileged(t, d, tbl, p) {
+				t.Errorf("%s: the app role holds %s", name, p)
+			}
+		}
+		if col := updatableColumn(t, d, tbl); col != "" {
+			t.Errorf("%s: the app role may update %s", name, col)
+		}
+	}
 }
 
 // notAppTables are the tables of the migration tooling, which the app role has no access to.
