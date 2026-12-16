@@ -45,12 +45,12 @@ ORDER BY lower(label), label, id;
 -- name: CreateActivity :one
 INSERT INTO activities (
     workspace_id, id, type, subject, due_date, due_at, duration_minutes, assignee_id, done_at, done_by_kind, done_by_id,
-    deal_id, person_id, organisation_id, business_line_id, body, created_by_kind, created_by_id)
+    deal_id, lead_id, person_id, organisation_id, business_line_id, body, created_by_kind, created_by_id)
 VALUES (
     @workspace_id, @id, @type, @subject, sqlc.narg(due_date), sqlc.narg(due_at), sqlc.narg(duration_minutes), sqlc.narg(assignee_id),
     CASE WHEN @done::boolean THEN now() END, CASE WHEN @done::boolean THEN @created_by_kind::text END,
     CASE WHEN @done::boolean THEN sqlc.narg(created_by_id)::uuid END,
-    sqlc.narg(deal_id), sqlc.narg(person_id), sqlc.narg(organisation_id), sqlc.narg(business_line_id), @body,
+    sqlc.narg(deal_id), sqlc.narg(lead_id), sqlc.narg(person_id), sqlc.narg(organisation_id), sqlc.narg(business_line_id), @body,
     @created_by_kind, sqlc.narg(created_by_id))
 RETURNING *;
 
@@ -101,6 +101,7 @@ WHERE a.workspace_id = @workspace_id AND a.deleted_at IS NULL
   AND (sqlc.narg(business_line_id)::uuid IS NULL OR a.business_line_id IS NULL OR a.business_line_id = sqlc.narg(business_line_id))
   AND (sqlc.narg(assignee_id)::uuid IS NULL OR a.assignee_id = sqlc.narg(assignee_id))
   AND (sqlc.narg(deal_id)::uuid IS NULL OR a.deal_id = sqlc.narg(deal_id))
+  AND (sqlc.narg(lead_id)::uuid IS NULL OR a.lead_id = sqlc.narg(lead_id))
   AND (sqlc.narg(person_id)::uuid IS NULL OR a.person_id = sqlc.narg(person_id))
   AND (sqlc.narg(organisation_id)::uuid IS NULL OR a.organisation_id = sqlc.narg(organisation_id))
   AND (sqlc.narg(after_key)::timestamptz IS NULL OR (a.due_key, a.id) > (sqlc.narg(after_key)::timestamptz, sqlc.narg(after_id)::uuid))
@@ -122,6 +123,7 @@ WHERE a.workspace_id = @workspace_id AND a.deleted_at IS NULL AND a.done_at IS N
   AND (sqlc.narg(business_line_id)::uuid IS NULL OR a.business_line_id IS NULL OR a.business_line_id = sqlc.narg(business_line_id))
   AND (sqlc.narg(assignee_id)::uuid IS NULL OR a.assignee_id = sqlc.narg(assignee_id))
   AND (sqlc.narg(deal_id)::uuid IS NULL OR a.deal_id = sqlc.narg(deal_id))
+  AND (sqlc.narg(lead_id)::uuid IS NULL OR a.lead_id = sqlc.narg(lead_id))
   AND (sqlc.narg(person_id)::uuid IS NULL OR a.person_id = sqlc.narg(person_id))
   AND (sqlc.narg(organisation_id)::uuid IS NULL OR a.organisation_id = sqlc.narg(organisation_id))
   AND CASE @due::text
@@ -143,6 +145,7 @@ WHERE a.workspace_id = @workspace_id AND a.deleted_at IS NULL AND a.done_at IS N
   AND (sqlc.narg(business_line_id)::uuid IS NULL OR a.business_line_id IS NULL OR a.business_line_id = sqlc.narg(business_line_id))
   AND (sqlc.narg(assignee_id)::uuid IS NULL OR a.assignee_id = sqlc.narg(assignee_id))
   AND (sqlc.narg(deal_id)::uuid IS NULL OR a.deal_id = sqlc.narg(deal_id))
+  AND (sqlc.narg(lead_id)::uuid IS NULL OR a.lead_id = sqlc.narg(lead_id))
   AND (sqlc.narg(person_id)::uuid IS NULL OR a.person_id = sqlc.narg(person_id))
   AND (sqlc.narg(organisation_id)::uuid IS NULL OR a.organisation_id = sqlc.narg(organisation_id))
   AND (sqlc.narg(after_key)::timestamptz IS NULL OR (a.done_at, a.id) < (sqlc.narg(after_key)::timestamptz, sqlc.narg(after_id)::uuid))
@@ -162,8 +165,8 @@ ORDER BY a.deal_id, a.due_key, a.id;
 -- Notes
 
 -- name: CreateNote :one
-INSERT INTO notes (workspace_id, id, body, pinned, deal_id, person_id, organisation_id, business_line_id, author_kind, author_id)
-VALUES (@workspace_id, @id, @body, @pinned, sqlc.narg(deal_id), sqlc.narg(person_id), sqlc.narg(organisation_id),
+INSERT INTO notes (workspace_id, id, body, pinned, deal_id, lead_id, person_id, organisation_id, business_line_id, author_kind, author_id)
+VALUES (@workspace_id, @id, @body, @pinned, sqlc.narg(deal_id), sqlc.narg(lead_id), sqlc.narg(person_id), sqlc.narg(organisation_id),
         sqlc.narg(business_line_id), @author_kind, sqlc.narg(author_id))
 RETURNING *;
 
@@ -202,24 +205,24 @@ WHERE workspace_id = @workspace_id AND id = ANY (@ids::uuid[]);
 -- name: TimelinePage :many
 -- One page of a record's history, newest first, after the cursor (at, id) when given: its notes (not
 -- deleted), its done activities (not deleted) and the events that name it, but for the activity and
--- note commands (the activities and notes show as themselves). A note, an activity or an event of a
--- line the reader may not see is left out. entity_type is deal, person, organisation or lead (a lead
--- has no notes or activities of its own: only the events that name it).
+-- note commands and touch.log (the activities and notes, and the activity a touch logged, show as
+-- themselves). A note, an activity or an event of a line the reader may not see is left out.
+-- entity_type is deal, lead, person or organisation.
 SELECT t.kind, t.id, t.at FROM (
     SELECT 'note'::text AS kind, n.id, n.created_at AS at FROM notes n
     WHERE n.workspace_id = @workspace_id AND n.deleted_at IS NULL
-      AND CASE @entity_type::text WHEN 'deal' THEN n.deal_id WHEN 'person' THEN n.person_id WHEN 'organisation' THEN n.organisation_id END = @entity_id::uuid
+      AND CASE @entity_type::text WHEN 'deal' THEN n.deal_id WHEN 'lead' THEN n.lead_id WHEN 'person' THEN n.person_id WHEN 'organisation' THEN n.organisation_id END = @entity_id::uuid
       AND (n.business_line_id IS NULL OR @all_lines::boolean OR n.business_line_id = ANY (@lines::uuid[]))
     UNION ALL
     SELECT 'activity'::text, a.id, a.done_at FROM activities a
     WHERE a.workspace_id = @workspace_id AND a.deleted_at IS NULL AND a.done_at IS NOT NULL
-      AND CASE @entity_type::text WHEN 'deal' THEN a.deal_id WHEN 'person' THEN a.person_id WHEN 'organisation' THEN a.organisation_id END = @entity_id::uuid
+      AND CASE @entity_type::text WHEN 'deal' THEN a.deal_id WHEN 'lead' THEN a.lead_id WHEN 'person' THEN a.person_id WHEN 'organisation' THEN a.organisation_id END = @entity_id::uuid
       AND (a.business_line_id IS NULL OR @all_lines::boolean OR a.business_line_id = ANY (@lines::uuid[]))
     UNION ALL
     SELECT 'event'::text, e.id, e.occurred_at FROM events e
     WHERE e.workspace_id = @workspace_id
       AND e.entities @> jsonb_build_array(jsonb_build_object('type', @entity_type::text, 'id', @entity_id::uuid))
-      AND e.command NOT LIKE 'activity.%' AND e.command NOT LIKE 'note.%'
+      AND e.command NOT LIKE 'activity.%' AND e.command NOT LIKE 'note.%' AND e.command <> 'touch.log'
       AND (@all_lines::boolean OR NOT EXISTS (
             SELECT FROM event_lines el
             WHERE el.workspace_id = e.workspace_id AND el.event_id = e.id AND NOT (el.business_line_id = ANY (@lines::uuid[]))))
@@ -232,7 +235,7 @@ LIMIT @row_limit;
 -- A record's pinned notes (not deleted) that the reader may see, newest first.
 SELECT n.* FROM notes n
 WHERE n.workspace_id = @workspace_id AND n.deleted_at IS NULL AND n.pinned
-  AND CASE @entity_type::text WHEN 'deal' THEN n.deal_id WHEN 'person' THEN n.person_id WHEN 'organisation' THEN n.organisation_id END = @entity_id::uuid
+  AND CASE @entity_type::text WHEN 'deal' THEN n.deal_id WHEN 'lead' THEN n.lead_id WHEN 'person' THEN n.person_id WHEN 'organisation' THEN n.organisation_id END = @entity_id::uuid
   AND (n.business_line_id IS NULL OR @all_lines::boolean OR n.business_line_id = ANY (@lines::uuid[]))
 ORDER BY n.created_at DESC, n.id DESC
 LIMIT @row_limit;

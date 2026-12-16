@@ -33,7 +33,7 @@ export interface paths {
         };
         /**
          * List the activities
-         * @description The activities (not deleted) of the business lines you may work in and those linked to no deal: by when due, or, with due=done, the latest done first.
+         * @description The activities (not deleted) of the business lines you may work in and those of no line (linked to neither a deal nor a lead): by when due, or, with due=done, the latest done first.
          */
         get: operations["activities.list"];
         put?: never;
@@ -275,7 +275,7 @@ export interface paths {
         put?: never;
         /**
          * Plan an activity (or log one done)
-         * @description Linked to a deal, a person or an organisation (at least one); one linked to a deal belongs to the deal's business line. A done one touches its deal.
+         * @description Linked to a deal, a lead, a person or an organisation (at least one); one linked to a deal or a lead belongs to its business line. A done one touches its deal.
          */
         post: operations["activity.create"];
         delete?: never;
@@ -1271,7 +1271,7 @@ export interface paths {
         put?: never;
         /**
          * Write a note
-         * @description Markdown about a deal, a person or an organisation (at least one); one about a deal belongs to the deal's business line. Its author is you.
+         * @description Markdown about a deal, a lead, a person or an organisation (at least one); one about a deal or a lead belongs to its business line. Its author is you.
          */
         post: operations["note.create"];
         delete?: never;
@@ -1396,7 +1396,7 @@ export interface paths {
         put?: never;
         /**
          * Merge one organisation into another
-         * @description Moves everything of the merged organisation (domains, people's links, deals, activities, notes, relationships, org_ref custom values naming it) to the survivor and deletes the merged organisation, with mergedInto naming the survivor. Where both had a relationship in use with a line, the survivor's stays, with the tags of both, and becomes do_not_contact when either was. A merge that changes a record of a business line you may not work in is 403 business_line_forbidden.
+         * @description Moves everything of the merged organisation (domains, people's links, deals, activities, notes, relationships, leads, places on prospect lists, org_ref custom values naming it) to the survivor and deletes the merged organisation, with mergedInto naming the survivor. Where both had a relationship in use with a line, the survivor's stays, with the tags of both, and becomes do_not_contact when either was. Where both are on a prospect list, the survivor's place stays, excluded when either was. A merge that changes a record of a business line you may not work in is 403 business_line_forbidden.
          */
         post: operations["organisation.merge"];
         delete?: never;
@@ -1504,7 +1504,7 @@ export interface paths {
         put?: never;
         /**
          * Merge one person into another
-         * @description Moves everything of the merged person (emails, phones, product signals, organisation links, deal places, activities, notes, relationships, person_ref custom values naming them) to the survivor and deletes the merged person, with mergedInto naming the survivor. Where both had a relationship in use with a line, the survivor's stays, with the tags of both, and becomes do_not_contact when either was. A merge that changes a record of a business line you may not work in is 403 business_line_forbidden.
+         * @description Moves everything of the merged person (emails, phones, product users and signals, organisation links, deal places, activities, notes, relationships, leads, places on prospect lists, person_ref custom values naming them) to the survivor and deletes the merged person, with mergedInto naming the survivor. Where both had a relationship in use with a line, the survivor's stays, with the tags of both, and becomes do_not_contact when either was. Where both have a lead in use of a product, the survivor's stays, with the merged one's signals, activities and notes, and the merged one is deleted. Where both are on a prospect list, the survivor's place stays, excluded when either was. A merge that changes a record of a business line you may not work in is 403 business_line_forbidden.
          */
         post: operations["person.merge"];
         delete?: never;
@@ -2670,7 +2670,7 @@ export interface components {
             body: string;
             /**
              * Format: uuid
-             * @description Its deal's business line; absent when it is linked to no deal
+             * @description Its deal's or lead's business line; absent when it is linked to neither
              */
             businessLineId?: string;
             /** Format: date-time */
@@ -2683,6 +2683,11 @@ export interface components {
              * @description When it was deleted; absent while it is in use
              */
             deletedAt?: string;
+            /**
+             * @description outbound: a touch the team logged (touch.log); inbound: one from the person or organisation; absent for the others (a task, a meeting planned)
+             * @enum {string}
+             */
+            direction?: "outbound" | "inbound";
             done: boolean;
             /** Format: date-time */
             doneAt?: string;
@@ -2710,6 +2715,8 @@ export interface components {
             durationMinutes?: number;
             /** Format: uuid */
             id: string;
+            /** Format: uuid */
+            leadId?: string;
             /** Format: uuid */
             organisationId?: string;
             /** Format: uuid */
@@ -3058,7 +3065,7 @@ export interface components {
             body: string;
             /**
              * Format: uuid
-             * @description Its deal's business line; absent when it is linked to no deal
+             * @description Its deal's or lead's business line; absent when it is linked to neither
              */
             businessLineId?: string;
             changes: components["schemas"]["Change"][];
@@ -3072,6 +3079,11 @@ export interface components {
              * @description When it was deleted; absent while it is in use
              */
             deletedAt?: string;
+            /**
+             * @description outbound: a touch the team logged (touch.log); inbound: one from the person or organisation; absent for the others (a task, a meeting planned)
+             * @enum {string}
+             */
+            direction?: "outbound" | "inbound";
             done: boolean;
             /** Format: date-time */
             doneAt?: string;
@@ -3099,6 +3111,8 @@ export interface components {
             durationMinutes?: number;
             /** Format: uuid */
             id: string;
+            /** Format: uuid */
+            leadId?: string;
             /** @description The activity scheduled next */
             next?: components["schemas"]["Activity"];
             /** Format: uuid */
@@ -3250,6 +3264,11 @@ export interface components {
              * @description How long it takes, in minutes; absent: not said
              */
             durationMinutes?: number;
+            /**
+             * Format: uuid
+             * @description A lead (not deleted) of a business line you may work in, of the deal's line when both are given; the activity or note then belongs to its line
+             */
+            leadId?: string;
             /**
              * Format: uuid
              * @description An organisation that is not deleted
@@ -3442,6 +3461,11 @@ export interface components {
              * @description A deal (not deleted) of a business line you may work in; the activity or note then belongs to its line
              */
             dealId?: string;
+            /**
+             * Format: uuid
+             * @description A lead (not deleted) of a business line you may work in, of the deal's line when both are given; the activity or note then belongs to its line
+             */
+            leadId?: string;
             /**
              * Format: uuid
              * @description An organisation that is not deleted
@@ -4839,7 +4863,7 @@ export interface components {
             body: string;
             /**
              * Format: uuid
-             * @description Its deal's business line; absent when it is linked to no deal
+             * @description Its deal's or lead's business line; absent when it is linked to neither
              */
             businessLineId?: string;
             /** Format: date-time */
@@ -4858,6 +4882,8 @@ export interface components {
             editedAt?: string;
             /** Format: uuid */
             id: string;
+            /** Format: uuid */
+            leadId?: string;
             /** Format: uuid */
             organisationId?: string;
             /** Format: uuid */
@@ -5037,12 +5063,18 @@ export interface components {
         OrganisationMoved: {
             /** @description The activities linked to the merged record, now linked to the survivor */
             activities: string[];
+            /** @description The merged record's places on prospect lists the survivor is on too: removed, the survivor's place staying (excluded, with the merged one's reason, when only the merged one's was); never also in listMembers */
+            combinedListMembers: string[];
             /** @description The merged record's relationships in use with a line the survivor also had one in use with: combined into the survivor's and deleted; never also in relationships */
             combinedRelationships: string[];
             /** @description The deals the merged record was on (a person) or of (an organisation), now the survivor's */
             deals: string[];
             /** @description The merged organisation's domains, now the survivor's (after its own) */
             domains: string[];
+            /** @description The merged record's leads (deleted ones too), now the survivor's */
+            leads: string[];
+            /** @description The merged record's places on prospect lists (member ids), now the survivor's */
+            listMembers: string[];
             /** @description The notes linked to the merged record, now linked to the survivor */
             notes: string[];
             /** @description The people who worked for the merged organisation and not for the survivor, now linked to the survivor */
@@ -5271,12 +5303,20 @@ export interface components {
         PersonMoved: {
             /** @description The activities linked to the merged record, now linked to the survivor */
             activities: string[];
+            /** @description The merged person's leads in use of a product the survivor had a lead in use of too: their signals, activities and notes now the survivor's lead's, deleted and the survivor's; never also in leads */
+            combinedLeads: string[];
+            /** @description The merged record's places on prospect lists the survivor is on too: removed, the survivor's place staying (excluded, with the merged one's reason, when only the merged one's was); never also in listMembers */
+            combinedListMembers: string[];
             /** @description The merged record's relationships in use with a line the survivor also had one in use with: combined into the survivor's and deleted; never also in relationships */
             combinedRelationships: string[];
             /** @description The deals the merged record was on (a person) or of (an organisation), now the survivor's */
             deals: string[];
             /** @description The merged person's email addresses, now the survivor's (after theirs) */
             emails: string[];
+            /** @description The merged record's leads (deleted ones too), now the survivor's */
+            leads: string[];
+            /** @description The merged record's places on prospect lists (member ids), now the survivor's */
+            listMembers: string[];
             /** @description The notes linked to the merged record, now linked to the survivor */
             notes: string[];
             /** @description The organisations the merged person was linked to and the survivor was not, now linked to the survivor */
@@ -6287,7 +6327,7 @@ export interface components {
             body: string;
             /**
              * Format: uuid
-             * @description Its deal's business line; absent when it is linked to no deal
+             * @description Its deal's or lead's business line; absent when it is linked to neither
              */
             businessLineId?: string;
             changes: components["schemas"]["Change"][];
@@ -6301,6 +6341,11 @@ export interface components {
              * @description When it was deleted; absent while it is in use
              */
             deletedAt?: string;
+            /**
+             * @description outbound: a touch the team logged (touch.log); inbound: one from the person or organisation; absent for the others (a task, a meeting planned)
+             * @enum {string}
+             */
+            direction?: "outbound" | "inbound";
             done: boolean;
             /** Format: date-time */
             doneAt?: string;
@@ -6328,6 +6373,8 @@ export interface components {
             durationMinutes?: number;
             /** Format: uuid */
             id: string;
+            /** Format: uuid */
+            leadId?: string;
             /** Format: uuid */
             organisationId?: string;
             /** Format: uuid */
@@ -6630,7 +6677,7 @@ export interface components {
             body: string;
             /**
              * Format: uuid
-             * @description Its deal's business line; absent when it is linked to no deal
+             * @description Its deal's or lead's business line; absent when it is linked to neither
              */
             businessLineId?: string;
             changes: components["schemas"]["Change"][];
@@ -6650,6 +6697,8 @@ export interface components {
             editedAt?: string;
             /** Format: uuid */
             id: string;
+            /** Format: uuid */
+            leadId?: string;
             /** Format: uuid */
             organisationId?: string;
             /** Format: uuid */
@@ -7170,7 +7219,7 @@ export interface operations {
                 person?: string;
                 /** @description Only those linked to this organisation */
                 organisation?: string;
-                /** @description Only those of this business line, and those linked to no deal */
+                /** @description Only those of this business line, and those of no line (linked to neither a deal nor a lead) */
                 businessLine?: string;
                 /** @description Your IANA time zone (e.g. Europe/Zurich): today, overdue and the days of rotting are yours; absent: UTC */
                 tz?: string;
@@ -22264,7 +22313,7 @@ export interface operations {
     "today.get": {
         parameters: {
             query?: {
-                /** @description Only this business line's (and the activities linked to no deal) */
+                /** @description Only this business line's (and the activities of no line, linked to neither a deal nor a lead) */
                 businessLine?: string;
                 /** @description Your IANA time zone (e.g. Europe/Zurich): today, overdue and the days of rotting are yours; absent: UTC */
                 tz?: string;

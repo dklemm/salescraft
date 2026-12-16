@@ -856,7 +856,7 @@ func TestTenantIsolation(t *testing.T) {
 	// (has_table_privilege does not see a column grant): workspace A cannot revoke B's ingest keys.
 	for name, cols := range map[string][]string{
 		"ingest_keys": {"revoked_at", "last_used_at"}, "capture_tokens": {"name", "revoked_at", "last_used_at"}, "product_users": {"person_id"},
-		"signals": {"person_id"}, "pql_rules": {"name", "score", "conditions", "active", "version", "updated_at", "deleted_at"},
+		"signals": {"person_id", "lead_id"}, "pql_rules": {"name", "score", "conditions", "active", "version", "updated_at", "deleted_at"},
 		"imports": {"content", "status", "result", "updated_at", "version"},
 	} {
 		if col := updatableColumn(t, d, table{name: name, key: "workspace_id"}); !slices.Contains(cols, col) {

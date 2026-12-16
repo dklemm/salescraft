@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/chaordic-io/crm/server/internal/command"
+	"github.com/chaordic-io/crm/server/internal/customfield"
 	"github.com/chaordic-io/crm/server/internal/store/db"
 )
 
@@ -18,17 +19,36 @@ import (
 // truth (docs/decisions/2026-12-15-leads-reach-crm-core-through-exported-in-transaction-entry-p.md).
 // The calling command writes the one event; these write none.
 
+// EntryOption changes how an entry point applies a command's rules.
+type EntryOption func(*entryOptions)
+
+type entryOptions struct{ mode customfield.Mode }
+
+// FromMachine is for a machine source (product ingest, capture.submit), which cannot fill the
+// workspace's required custom fields: a person or an organisation it creates is created without them,
+// the values it gives still checked; they stay required of people and agents editing the record
+// (assumed 2026-12-16, not confirmed; docs/assumptions/inbound.md#a146).
+func FromMachine() EntryOption { return func(o *entryOptions) { o.mode = customfield.ModeUpdate } }
+
+func entryMode(opts []EntryOption) customfield.Mode {
+	o := entryOptions{mode: customfield.ModeCreate}
+	for _, opt := range opts {
+		opt(&o)
+	}
+	return o.mode
+}
+
 // MatchOrCreatePerson is person.create inside the caller's transaction: the person who has one of the
 // addresses (created false, unchanged), or a new one (R-3.3.2). The input is validated here.
-func MatchOrCreatePerson(ctx context.Context, tx command.Tx, actor *command.Actor, in CreatePersonInput) (PersonCreated, []command.EntityRef, error) { //nolint:gocritic // hugeParam: the command's input, by value as the command takes it
-	return createPerson(ctx, tx, actor, in)
+func MatchOrCreatePerson(ctx context.Context, tx command.Tx, actor *command.Actor, in CreatePersonInput, opts ...EntryOption) (PersonCreated, []command.EntityRef, error) { //nolint:gocritic // hugeParam: the command's input, by value as the command takes it
+	return newPerson(ctx, tx, actor, &in, entryMode(opts))
 }
 
 // MatchOrCreateOrganisation is organisation.create inside the caller's transaction: the organisation
 // that has one of the domains (created false, unchanged), or a new one (R-3.3.3). The input is
 // validated here.
-func MatchOrCreateOrganisation(ctx context.Context, tx command.Tx, actor *command.Actor, in CreateOrganisationInput) (OrganisationCreated, []command.EntityRef, error) { //nolint:gocritic // hugeParam: the command's input, by value as the command takes it
-	return createOrganisation(ctx, tx, actor, in)
+func MatchOrCreateOrganisation(ctx context.Context, tx command.Tx, actor *command.Actor, in CreateOrganisationInput, opts ...EntryOption) (OrganisationCreated, []command.EntityRef, error) { //nolint:gocritic // hugeParam: the command's input, by value as the command takes it
+	return newOrganisation(ctx, tx, actor, &in, entryMode(opts))
 }
 
 // EnsureRelationship gives the person or the organisation (exactly one of in's) a relationship with
@@ -158,14 +178,12 @@ func linkIfNew(ctx context.Context, tx command.Tx, actor *command.Actor, person,
 	case slices.ContainsFunc(before, func(o PersonOrganisation) bool { return o.OrganisationID == org }):
 		return false, nil
 	}
-	if werr := writeLink(ctx, tx, actor, &in); werr != nil {
-		return false, werr
-	}
-	after, err := personOrganisations(ctx, tx, actor, person)
-	if err != nil {
+	// Either way the write changes their organisations: a first link becomes the main one, or a new
+	// link is added beside the main one.
+	if err := writeLink(ctx, tx, actor, &in); err != nil {
 		return false, err
 	}
-	return !slices.Equal(before, after), nil
+	return true, nil
 }
 
 // ChangeOrganisation is organisation.update inside the caller's transaction: the fields in gives

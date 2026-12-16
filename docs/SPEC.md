@@ -333,10 +333,21 @@ created them (`createdBy`: `user`, `agent` or `system`, with the id).
   the survivor's), the phone numbers the survivor does not have (the same number as entered), the
   organisation links (to an organisation both work for, the survivor's link stays; the merged one's
   main organisation stays main only while the survivor has none), the places on deals (on a deal both
-  are on, the survivor's role stays), activities, notes, relationships and product signals (R-3.10.7;
-  assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a95). For organisations: the
-  domains (after the survivor's), the people's links (a person linked to both keeps the survivor,
-  as their main one when the merged one was), deals, activities, notes and relationships. Every
+  are on, the survivor's role stays), activities, notes, relationships, product signals (R-3.10.7;
+  assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a95), product users, leads (deleted
+  ones too) and places on prospect lists. Where both have a lead in use of a product (one per person
+  and product, docs/assumptions/inbound.md#a7), the survivor's stays and the merged one's signals name
+  it; the merged one moves to the survivor deleted (`combinedLeads`, never also in `leads`). The activities and notes linked to the merged one are then linked to the survivor's lead (both are of the product's line) and listed in `activities` and `notes` (assumed 2026-12-16, not confirmed; docs/assumptions/inbound.md, the person-merge question on a folded lead's activities and notes). The
+  survivor's lead keeps its status, score and PQL result until the product's next event evaluates it
+  again (R-3.10.9) (assumed 2026-12-16, not confirmed; docs/assumptions/inbound.md#a145). For
+  organisations: the domains (after the survivor's), the people's links (a person linked to both keeps
+  the survivor, as their main one when the merged one was), deals, activities, notes, relationships,
+  leads (deleted ones too) and places on prospect lists. A person or an organisation is on a list at
+  most once (R-3.11.2): where both are on a list, the survivor's place stays, with its status, but is
+  `excluded`, with the merged one's reason, when only the merged one's was; the merged one's place is
+  removed (`combinedListMembers`, never also in `listMembers`) (assumed 2026-12-16, not confirmed;
+  docs/assumptions/inbound.md#a144). The answer and the event list what moved (`moved`: `leads`,
+  `listMembers`, `combinedListMembers`, and for people `combinedLeads`, beside the rest). Every
   `person_ref` or `org_ref` custom value (R-3.8.6) naming the merged record names the survivor. Where
   both had a relationship in use with a line, the survivor's stays with its status, contact basis and
   owner, the tags of both (the survivor's first, at most 50) and is `do_not_contact` when either was
@@ -354,6 +365,7 @@ created them (`createdBy`: `user`, `agent` or `system`, with the id).
   organisation_merged`; assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a95), and its
   addresses or domains now find the survivor on create. Every record a merge changes gets a new
   version. A merge that would change a record of a line the actor may not work in (a relationship, a
+  lead, a place on a prospect list, a
   deal, an activity or note of a deal, a line record's reference value) is `403
   business_line_forbidden` and changes nothing (R-2.6; assumed 2026-12-15, not confirmed;
   docs/assumptions/crm-core.md#a91); archived lines do not stop it. A survivor or merged record that is
@@ -471,10 +483,9 @@ The motion type decides a deal's fields, how its value is computed, and how it i
   reader may see the leads in use by status and the new PQLs (`newPql`), for the inbox's badges.
   `GET /v1/leads/{id}` answers one lead, deleted or not, with its person and organisation (name, main
   email or domain, whether deleted), score and who set it, PQL flag, rules and score, disqualification,
-  converted deal, attribution, consent, tags and custom values. A lead's timeline is the events naming
-  it (R-3.7.9); notes and activities are not linked to leads yet (assumed 2026-12-15, not confirmed;
-  docs/assumptions/inbound.md#a43). Merging people or organisations does not move their leads yet
-  (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a44).
+  converted deal, attribution, consent, tags and custom values. A lead's timeline is its notes and
+  activities (linked to it, R-3.7.2, R-3.7.5) and the events naming it (R-3.7.9). Merging people or
+  organisations moves their leads to the survivor (R-3.3.8).
 
 ### 3.6 Deals
 
@@ -563,7 +574,8 @@ The motion type decides a deal's fields, how its value is computed, and how it i
 | **Note** | Markdown, linked to any record. Records whether a person or an agent wrote it. |
 
 Package `server/internal/activity` holds the commands of activity types (permission `settings`),
-activities and notes (permission `data`) and their queries. Leads are linked once `inbound` builds them.
+activities and notes (permission `data`) and their queries. Activities and notes are linked to leads
+too (`leadId`; migration 22).
 
 - **R-3.7.1 Activity types.** The five built-in types are code, not rows: `GET /v1/activity-types`
   (`{activityTypes}`) answers them first (`builtIn`, with only their `key`: the web app names them),
@@ -578,11 +590,12 @@ activities and notes (permission `data`) and their queries. Leads are linked onc
 - **R-3.7.2 Create.** `activity.create` takes a `type`, a `subject` (1–200 characters, no control
   characters), exactly one of `dueDate` (a day) or `dueAt` (a time), an optional `durationMinutes`
   (1–1,440), `assigneeId`, `body` (up to 20,000 characters, no control characters but tabs and line
-  breaks) and `done` (logs one done), and its links: `dealId`, `personId`, `organisationId`, at least one
-  (`422 invalid_input`) (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a77). Linked to a deal, it takes the deal's line; else it has
-  none. The records linked must exist, be visible to the actor and not be deleted (`404
-  deal_not_found`, `person_not_found`, `organisation_not_found`, `409 deal_deleted`, `person_deleted`,
-  `organisation_deleted`), and a deal's line must not be archived (`409 business_line_archived`). The
+  breaks) and `done` (logs one done), and its links: `dealId`, `leadId`, `personId`, `organisationId`, at
+  least one (`422 invalid_input`) (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a77). Linked to a deal or a lead, it takes their line (a
+  deal and a lead of different lines: `422 invalid_input`); else it has none. The records linked must
+  exist, be visible to the actor and not be deleted (`404 deal_not_found`, `lead_not_found`,
+  `person_not_found`, `organisation_not_found`, `409 deal_deleted`, `lead_deleted`, `person_deleted`,
+  `organisation_deleted`; a lead of any status), and a deal's or a lead's line must not be archived (`409 business_line_archived`). The
   assignee is a member with access to the line (`422 owner_not_member`, `owner_no_line_access`); a
   person creating it is its assignee unless they name another; an agent's has none unless it names one.
   One done on creation touches its deal (R-3.6.11).
@@ -611,29 +624,32 @@ activities and notes (permission `data`) and their queries. Leads are linked onc
   has passed (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a82); `today` when it is due later on the reader's today; `upcoming`
   after; a done one is `done`. Every activity answered carries its `due`, in the reader's zone (`tz`,
   R-3.6.11).
-- **R-3.7.7 Line scope, delete, restore.** An activity or a note of a deal of a line the actor may not
-  see answers `404 activity_not_found` or `404 note_not_found` through every query and command; one
-  linked to no deal is seen by every member. `activity.delete` and `activity.restore` (If-Match) delete
+- **R-3.7.7 Line scope, delete, restore.** An activity or a note of a deal or a lead of a line the actor
+  may not see answers `404 activity_not_found` or `404 note_not_found` through every query and command;
+  one linked to neither is seen by every member. `activity.delete` and `activity.restore` (If-Match) delete
   softly and bring back; one already so is left as it is; a deleted one is not changed
   (`409 activity_deleted`). An activity or a note whose deal's line is archived is not changed
   (`409 business_line_archived`) (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a88).
 - **R-3.7.8 Today.** `GET /v1/today` (`tz`, `businessLine`) answers the reader's open activities
   `overdue` (oldest first) and due `today`; their open deals without a next activity (the longest
   untouched first); and their `rottingDeals` (the longest idle first): each list at most 100
-  (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a85). `businessLine` keeps the activities linked to no deal (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a85).
+  (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a85). `businessLine` keeps the activities of no line, linked to neither a deal nor a lead (R-3.7.10) (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a85).
 - **R-3.7.9 Timeline.** `GET /v1/timeline` (`entityType` `deal|person|organisation|lead`, `entityId`,
   `tz`, cursor, `limit`) answers, on its first page, the record's open activities by when due
   (`planned`) and its pinned notes; then, newest first a page at a time, its notes, done activities and
   the events naming it (`items`), each with its actor (`kind`, `id`, and for a person their `name`
   (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a87)) and, for events, the command, its `changes`, the records it named and who
   approved it. The events of activity and note commands are left out, their records being shown
-  (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a86). An event naming a line the reader may not see is left out; an unknown or hidden
-  record is `404 <entity>_not_found`. A lead's timeline holds only the events naming it, having no
-  activities or notes of its own (R-3.5.6).
+  (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a86), and so are those of `touch.log`: a logged touch shows once, as the
+  activity it recorded (R-3.11.4). An event naming a line the reader may not see is left out; an unknown
+  or hidden record is `404 <entity>_not_found`. A lead's timeline holds the activities and notes linked
+  to it and the events naming it (R-3.5.6).
 - **R-3.7.10 Activities.** `GET /v1/activities` (`{activities, nextCursor}`) lists the activities, not
   deleted, by when due, a page at a time, narrowed by `assignee`, `deal`, `person`, `organisation`,
-  `businessLine` (keeping those linked to no deal) and `due` (`overdue`, `today` and `upcoming`: open
-  ones; `done`: done ones, the latest done first).
+  `businessLine` (keeping those of no line) and `due` (`overdue`, `today` and `upcoming`: open
+  ones; `done`: done ones, the latest done first). Every activity answered (here, on a timeline, in
+  Today and by the commands) carries its `leadId` when linked to a lead and its `direction` when it has
+  one: `outbound` for a touch `touch.log` recorded (R-3.11.4).
 
 ### 3.8 Custom fields
 
@@ -750,7 +766,10 @@ through. Every update answers the field and `changes`, which its event keeps, as
   `organisation` is given; `name`, else `firstName` and `lastName`, else the email; `phone`, `title`,
   `country`) matched by email or created as `person.create` does; `organisation` (`name`, else the
   domain; `domain`, `country`) matched by domain or created as `organisation.create` does, a new person
-  linked to it; then `lead` (`targetPipelineId`, a pipeline of the line, `title`, else the person's
+  linked to it. A person or an organisation it creates is created without the workspace's required
+  person or organisation custom fields, which a form cannot fill; they stay required of people and
+  agents creating or editing the record (assumed 2026-12-16, not confirmed;
+  docs/assumptions/inbound.md#a146). Then `lead` (`targetPipelineId`, a pipeline of the line, `title`, else the person's
   name, else the organisation's) or `deal` (`pipelineId`, `stageId`, `title`, `currency`,
   `expectedCloseDate`, `motion`, as `deal.create` takes them; the person a participant), not both
   (`422 invalid_input`); a lead when neither is given. A deal needs a token created with `allowDeals`
@@ -985,8 +1004,10 @@ through. Every update answers the field and `changes`, which its event keeps, as
     organisation, no owner, titled `<person's name> · <product's name>` (the person's name cut to fit
     200 characters) (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a92). Its custom
     values are empty: required lead fields do not hold up an event, which has no way to give them
-    (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a93); required person fields do, as
-    `person.create` requires them.
+    (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a93). Neither do required person
+    and organisation fields: a person or an organisation the event creates is created without them,
+    which stay required of people and agents creating or editing the record (assumed 2026-12-16, not
+    confirmed; docs/assumptions/inbound.md#a146).
   - **Signal:** the event's type, id, properties and `occurredAt`, the time the CRM received it, the
     key, the product, the person and the lead.
   - **PQL evaluation:** the lead is evaluated with the product's rules (R-3.10.9), in the same
@@ -996,9 +1017,10 @@ through. Every update answers the field and `changes`, which its event keeps, as
   `external_user_id` 1–200, unique per product, `person_id`): the app role may change only its person.
   `signals` (`product_id`, `person_id`, `lead_id`, `type`, `external_event_id` 1–200, unique per
   product, `properties` a JSON object, `occurred_at`, `received_at`, `ingest_key_id`) are append-only:
-  the app role may read and insert them, never change or delete one, apart from its person:
+  the app role may read and insert them, never change or delete one, apart from its person and lead:
   `person.merge` moves the merged person's signals to the survivor (assumed 2026-12-15, not confirmed;
-  docs/assumptions/inbound.md#a95). `GET /v1/leads/{id}/signals`
+  docs/assumptions/inbound.md#a95), and those of a lead it folds into the survivor's to that lead
+  (R-3.3.8; migration 22). `person.merge` moves the product users too. `GET /v1/leads/{id}/signals`
   (`{signals}`) answers a lead's signals, the 50 newest by `occurredAt`, deleted lead or not, as the
   lead is read (`404 lead_not_found` for another line's; assumed 2026-12-15, not confirmed;
   docs/assumptions/inbound.md#a94). Their types, ids and properties are what the product sent (the properties as `jsonb` normalises
@@ -1124,7 +1146,8 @@ changed (`409 business_line_archived`).
   only by hand (assumed 2026-12-14, not confirmed; docs/assumptions/inbound.md#a14). The touch's channel
   may differ from the list's (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a31). The
   answer holds the activity's id, type, subject and summary, the member as it is now and the status
-  change, if any.
+  change, if any. Timelines show the touch once, as its activity, with its `direction` (R-3.7.9,
+  R-3.7.10).
 - **R-3.11.5 Queries.** `GET /v1/prospect-lists` (`{prospectLists}`; `businessLine`, `archived`) answers
   the lists of the lines the reader may see, by line and name whatever its case, archived ones only with
   `archived=true`, each with its members counted by status (`counts`: `toContact`, `contacted`,
@@ -1679,9 +1702,14 @@ so open source, open core or closed all remain possible.
   `status_changed_at`; `version`). The app role may read, insert and update both, and delete members
   (a removal), never a list.
 - **Product users and signals** (migration 18; R-3.10.7): `product_users` (a product's own id of a
-  user, the person it is) and `signals` (append-only but for their person, which `person.merge` moves; the event id unique per
-  product), indexed for a
-  lead's signals and for PQL evaluation by person, product, type and time.
+  user, the person it is) and `signals` (append-only but for their person, which `person.merge` moves,
+  and their lead (migration 22), which it moves when it folds a product lead into the survivor's; the
+  event id unique per product), indexed for a lead's signals and for PQL evaluation by person,
+  product, type and time.
+- **Lead links** (migration 22; R-3.7.2, R-3.7.5): `activities.lead_id` and `notes.lead_id`, with
+  `business_line_id` the lead's line (a composite foreign key to `leads (workspace_id,
+  business_line_id, id)`, as for deals): a record linked to a deal or a lead has a line, one linked to
+  neither none, by a CHECK; indexed by lead for its timeline.
 - **Imports** (migration 20; R-3.9.8 to R-3.9.11): `imports` (`kind`; `business_line_id`, required for
   leads; `file_name`; `content`, the file, present exactly while the status is `uploaded`;
   `content_sha256`, `size_bytes`, `encoding`, `delimiter`, `header`, `row_count`; `status` `uploaded`,

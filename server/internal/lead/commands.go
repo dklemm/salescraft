@@ -527,20 +527,10 @@ func setDeleted(ctx context.Context, tx command.Tx, actor *command.Actor, id uui
 // (which stays so until the transaction ends), at the version the caller read; a deleted lead is
 // lead_deleted unless deleted is true.
 func lockLead(ctx context.Context, tx command.Tx, actor *command.Actor, id uuid.UUID, deleted bool) (db.Lead, error) {
-	g, err := tx.Q.GetLead(ctx, db.GetLeadParams{WorkspaceID: actor.Workspace, ID: id})
-	switch {
-	case errors.Is(err, pgx.ErrNoRows) || (err == nil && !actor.CanAccessLine(g.BusinessLineID)):
-		return db.Lead{}, ErrLeadNotFound
-	case err != nil:
-		return db.Lead{}, fmt.Errorf("read the lead: %w", err)
-	}
-	if _, err = contact.ShareLine(ctx, tx, actor, g.BusinessLineID, ErrLeadNotFound); err != nil {
-		return db.Lead{}, fmt.Errorf("lead %s: %w", id, err)
-	}
-	l, err := tx.Q.LockLead(ctx, db.LockLeadParams{WorkspaceID: actor.Workspace, ID: id})
+	l, err := lockRow(ctx, tx, actor, id)
 	switch {
 	case err != nil:
-		return db.Lead{}, fmt.Errorf("lock the lead: %w", err)
+		return db.Lead{}, err
 	case !deleted && l.DeletedAt != nil:
 		return db.Lead{}, ErrLeadDeleted
 	}

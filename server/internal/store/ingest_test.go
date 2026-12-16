@@ -51,7 +51,7 @@ func TestIngestKeyConstraints(t *testing.T) {
 // The constraints of migration 18 that only the database enforces (docs/SPEC.md R-3.10.7): one product
 // user per product and external id, and one signal per product and event id; a signal's type, ids and
 // properties as ingest.record checks them; a product user's person is all the app role may change;
-// signals are append-only but for their person.
+// signals are append-only but for their person and lead.
 func TestProductUserAndSignalConstraints(t *testing.T) {
 	s, _ := newStore(t)
 	ws := newWorkspace(t, s)
@@ -107,11 +107,15 @@ func TestProductUserAndSignalConstraints(t *testing.T) {
 			t.Errorf("%s: %v, want a value Postgres refuses", what, err)
 		}
 	}
-	// Its person is all the app role may change: a merge moves it (assumed 2026-12-15, not confirmed;
-	// docs/assumptions/inbound.md#a95).
+	// Its person and lead are all the app role may change: a merge moves them (assumed 2026-12-15, not
+	// confirmed; docs/assumptions/inbound.md#a95; migration 22: a person merge folds a product lead into
+	// the survivor's).
 	mustExec("UPDATE signals SET person_id = person_id WHERE id = $1", sig)
+	mustExec("UPDATE signals SET lead_id = lead_id WHERE id = $1", sig)
 	for _, sql := range []string{
 		"UPDATE signals SET type = 'usage' WHERE id = $1",
+		"UPDATE signals SET product_id = product_id WHERE id = $1",
+		"UPDATE signals SET properties = '{}' WHERE id = $1",
 		"DELETE FROM signals WHERE id = $1",
 	} {
 		wantCode(t, execIn(t, s, ws, sql, sig), insufficientPrivilege, sql)

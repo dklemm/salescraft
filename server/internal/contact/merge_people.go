@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 
 	"github.com/google/uuid"
 
@@ -32,6 +33,7 @@ type PersonMoved struct {
 	Emails        []string    `json:"emails" nullable:"false" doc:"The merged person's email addresses, now the survivor's (after theirs)"`
 	Phones        []Phone     `json:"phones" nullable:"false" doc:"The merged person's phone numbers the survivor did not have, now theirs (after theirs)"`
 	Organisations []uuid.UUID `json:"organisations" nullable:"false" doc:"The organisations the merged person was linked to and the survivor was not, now linked to the survivor"`
+	CombinedLeads []uuid.UUID `json:"combinedLeads" nullable:"false" doc:"The merged person's leads in use of a product the survivor had a lead in use of too: their signals, activities and notes now the survivor's lead's, deleted and the survivor's; never also in leads"`
 	MergeMoved
 }
 
@@ -55,9 +57,11 @@ func (o MergedPeople) EventResult() any {
 var MergePeople = command.Define(command.Info{
 	Name: "person.merge", Permission: command.PermData,
 	Summary: "Merge one person into another",
-	Description: "Moves everything of the merged person (emails, phones, product signals, organisation links, deal places, activities, notes, relationships, " +
-		"person_ref custom values naming them) to the survivor and deletes the merged person, with mergedInto naming the survivor. " +
+	Description: "Moves everything of the merged person (emails, phones, product users and signals, organisation links, deal places, activities, notes, " +
+		"relationships, leads, places on prospect lists, person_ref custom values naming them) to the survivor and deletes the merged person, with mergedInto naming the survivor. " +
 		"Where both had a relationship in use with a line, the survivor's stays, with the tags of both, and becomes do_not_contact when either was. " +
+		"Where both have a lead in use of a product, the survivor's stays, with the merged one's signals, activities and notes, and the merged one is deleted. " +
+		"Where both are on a prospect list, the survivor's place stays, excluded when either was. " +
 		"A merge that changes a record of a business line you may not work in is 403 business_line_forbidden.",
 }, mergePeople)
 
@@ -67,7 +71,7 @@ func mergePeople(ctx context.Context, tx command.Tx, actor *command.Actor, in Me
 		return MergedPeople{}, nil, err
 	}
 	s := subject{person: true, survivor: sv.ID, merge: m.ID}
-	moved := PersonMoved{MergeMoved: newMergeMoved()}
+	moved := PersonMoved{MergeMoved: newMergeMoved(), CombinedLeads: []uuid.UUID{}}
 	ownKeys, err := prepareMerge(ctx, tx, actor, s, &moved.MergeMoved)
 	if err != nil {
 		return MergedPeople{}, nil, err
@@ -88,10 +92,17 @@ func mergePeople(ctx context.Context, tx command.Tx, actor *command.Actor, in Me
 	if err != nil {
 		return MergedPeople{}, nil, err
 	}
-	err = moveLinked(ctx, tx, actor, s, &moved.MergeMoved)
+	folded, err := combineProductLeads(ctx, tx, actor, s)
 	if err != nil {
 		return MergedPeople{}, nil, err
 	}
+	moved.CombinedLeads = folded.leads
+	err = moveLinked(ctx, tx, actor, s, &moved.MergeMoved, moved.CombinedLeads)
+	if err != nil {
+		return MergedPeople{}, nil, err
+	}
+	moved.Activities = unionIDs(moved.Activities, folded.activities)
+	moved.Notes = unionIDs(moved.Notes, folded.notes)
 	if _, err = tx.Q.MarkPersonMerged(ctx, db.MarkPersonMergedParams{WorkspaceID: actor.Workspace, ID: m.ID, MergedInto: &sv.ID, Custom: mCustom}); err != nil {
 		return MergedPeople{}, nil, fmt.Errorf("mark the merged person: %w", err)
 	}
@@ -194,7 +205,7 @@ func mergedPersonFields(sv, m *db.Person, fields, refKeys []string) (next db.Upd
 }
 
 // movePersonDetails gives the survivor the merged person's addresses, phones they do not have,
-// product signals, organisation links and deal places.
+// product signals and users, organisation links and deal places.
 func movePersonDetails(ctx context.Context, tx command.Tx, actor *command.Actor, s subject, moved *PersonMoved) error {
 	ws := actor.Workspace
 	var err error
@@ -217,6 +228,10 @@ func movePersonDetails(ctx context.Context, tx command.Tx, actor *command.Actor,
 	if err = tx.Q.MovePersonSignals(ctx, db.MovePersonSignalsParams{WorkspaceID: ws, FromID: s.merge, ToID: s.survivor}); err != nil {
 		return fmt.Errorf("move the signals: %w", err)
 	}
+	// Their product users follow them too, so the product's later events find the survivor.
+	if err = tx.Q.MovePersonProductUsers(ctx, db.MovePersonProductUsersParams{WorkspaceID: ws, FromID: s.merge, ToID: s.survivor}); err != nil {
+		return fmt.Errorf("move the product users: %w", err)
+	}
 	if moved.Organisations, err = movePersonLinks(ctx, tx, actor, s); err != nil {
 		return err
 	}
@@ -230,6 +245,55 @@ func movePersonDetails(ctx context.Context, tx command.Tx, actor *command.Actor,
 	}
 	moved.Emails, moved.Organisations, moved.Deals = command.NonNil(moved.Emails), command.NonNil(moved.Organisations), command.NonNil(moved.Deals)
 	return nil
+}
+
+// foldedLeads is what combineProductLeads changed: the merged person's leads folded, and the activities
+// and notes linked to them, now linked to the survivor's leads.
+type foldedLeads struct {
+	leads, activities, notes []uuid.UUID
+}
+
+// combineProductLeads folds each lead in use the merged person has of a product the survivor has a lead
+// in use of too into the survivor's: its signals, activities and notes name the survivor's lead (both
+// are of the product's line; activities and notes assumed 2026-12-16, not confirmed; listed in
+// docs/assumptions/inbound.md), and it is to be deleted as it moves (one lead per person and
+// product, docs/assumptions/inbound.md#a7). The survivor's lead keeps its status, score and PQL result
+// until the product's next event evaluates it again (assumed 2026-12-16, not confirmed;
+// docs/assumptions/inbound.md#a145).
+func combineProductLeads(ctx context.Context, tx command.Tx, actor *command.Actor, s subject) (foldedLeads, error) {
+	pairs, err := tx.Q.RepeatedProductLeads(ctx, db.RepeatedProductLeadsParams{WorkspaceID: actor.Workspace, FromID: s.merge, ToID: s.survivor})
+	if err != nil {
+		return foldedLeads{}, fmt.Errorf("read the product leads both have: %w", err)
+	}
+	out := foldedLeads{leads: make([]uuid.UUID, 0, len(pairs))}
+	for _, p := range pairs {
+		err = tx.Q.MoveLeadSignals(ctx, db.MoveLeadSignalsParams{WorkspaceID: actor.Workspace, FromLeadID: p.MergedLeadID, ToLeadID: p.SurvivorLeadID})
+		if err != nil {
+			return foldedLeads{}, fmt.Errorf("move the signals of lead %s: %w", p.MergedLeadID, err)
+		}
+		acts, err := tx.Q.MoveLeadActivities(ctx, db.MoveLeadActivitiesParams{WorkspaceID: actor.Workspace, FromLeadID: p.MergedLeadID, ToLeadID: p.SurvivorLeadID})
+		if err != nil {
+			return foldedLeads{}, fmt.Errorf("move the activities of lead %s: %w", p.MergedLeadID, err)
+		}
+		notes, err := tx.Q.MoveLeadNotes(ctx, db.MoveLeadNotesParams{WorkspaceID: actor.Workspace, FromLeadID: p.MergedLeadID, ToLeadID: p.SurvivorLeadID})
+		if err != nil {
+			return foldedLeads{}, fmt.Errorf("move the notes of lead %s: %w", p.MergedLeadID, err)
+		}
+		out.leads = append(out.leads, p.MergedLeadID)
+		out.activities = append(out.activities, acts...)
+		out.notes = append(out.notes, notes...)
+	}
+	return out, nil
+}
+
+// unionIDs is a with the ids of b it does not have after them, in order.
+func unionIDs(a, b []uuid.UUID) []uuid.UUID {
+	for _, id := range b {
+		if !slices.Contains(a, id) {
+			a = append(a, id)
+		}
+	}
+	return a
 }
 
 // movePersonLinks gives the survivor the merged person's links to organisations they are not linked to

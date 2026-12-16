@@ -153,6 +153,12 @@ var CreatePerson = command.Define(command.Info{
 }, createPerson)
 
 func createPerson(ctx context.Context, tx command.Tx, actor *command.Actor, in CreatePersonInput) (PersonCreated, []command.EntityRef, error) { //nolint:gocritic // hugeParam: command.Handler takes the input by value
+	return newPerson(ctx, tx, actor, &in, customfield.ModeCreate)
+}
+
+// newPerson is person.create with the custom values checked in mode: ModeCreate requires every required
+// field, ModeUpdate only checks the values given (a machine source, which cannot fill them).
+func newPerson(ctx context.Context, tx command.Tx, actor *command.Actor, in *CreatePersonInput, mode customfield.Mode) (PersonCreated, []command.EntityRef, error) {
 	f, err := in.fields()
 	if err != nil {
 		return PersonCreated{}, nil, err
@@ -182,7 +188,7 @@ func createPerson(ctx context.Context, tx command.Tx, actor *command.Actor, in C
 	if err != nil {
 		return PersonCreated{}, nil, err
 	}
-	vals, err := CustomValues(ctx, tx, actor, customfield.EntityPerson, nil, in.Custom, customfield.ModeCreate)
+	vals, err := CustomValues(ctx, tx, actor, customfield.EntityPerson, nil, in.Custom, mode)
 	if err != nil {
 		return PersonCreated{}, nil, err
 	}

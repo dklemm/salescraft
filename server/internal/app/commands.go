@@ -268,7 +268,7 @@ type ActivitiesInput struct {
 	Deal         uuid.UUID `query:"deal" doc:"Only those linked to this deal"`
 	Person       uuid.UUID `query:"person" doc:"Only those linked to this person"`
 	Organisation uuid.UUID `query:"organisation" doc:"Only those linked to this organisation"`
-	BusinessLine uuid.UUID `query:"businessLine" doc:"Only those of this business line, and those linked to no deal"`
+	BusinessLine uuid.UUID `query:"businessLine" doc:"Only those of this business line, and those of no line (linked to neither a deal nor a lead)"`
 	ZoneInput
 	httpapi.Page
 }
@@ -281,7 +281,7 @@ type ActivitiesOutput struct {
 
 // TodayInput is the input of Today.
 type TodayInput struct {
-	BusinessLine uuid.UUID `query:"businessLine" doc:"Only this business line's (and the activities linked to no deal)"`
+	BusinessLine uuid.UUID `query:"businessLine" doc:"Only this business line's (and the activities of no line, linked to neither a deal nor a lead)"`
 	ZoneInput
 }
 
@@ -574,7 +574,7 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 		}),
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "activities.list", Path: "activities", Tag: "activity", Summary: "List the activities",
-			Description: "The activities (not deleted) of the business lines you may work in and those linked to no deal: by when due, or, with due=done, the latest done first.",
+			Description: "The activities (not deleted) of the business lines you may work in and those of no line (linked to neither a deal nor a lead): by when due, or, with due=done, the latest done first.",
 		}, listActivities(activities)),
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "today.get", Path: "today", Tag: "activity", Summary: "Show your day",

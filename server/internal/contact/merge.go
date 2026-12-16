@@ -19,10 +19,12 @@ import (
 
 // A merge (docs/SPEC.md R-3.3.8) folds one person into another, or one organisation into another, in
 // one transaction: every reference to the record merged away (emails or domains, phones, organisation
-// links, deal places or deals, activities, notes, relationships, person_ref and org_ref custom values)
-// moves to the survivor, and the merged record is deleted with mergedInto naming the survivor. Where
-// both had a relationship in use with a line, the survivor's stays, with the tags of both, and becomes
-// do_not_contact when either was (docs/assumptions/crm-core.md#a5).
+// links, deal places or deals, activities, notes, relationships, leads, places on prospect lists,
+// person_ref and org_ref custom values) moves to the survivor, and the merged record is deleted with
+// mergedInto naming the survivor. Where both had a relationship in use with a line, the survivor's
+// stays, with the tags of both, and becomes do_not_contact when either was
+// (docs/assumptions/crm-core.md#a5). Where both are on a prospect list, the survivor's place stays,
+// excluded when either was.
 
 // The expected outcomes of a merge.
 var (
@@ -74,12 +76,16 @@ type MergeMoved struct {
 	Relationships         []uuid.UUID `json:"relationships" nullable:"false" doc:"The merged record's relationships that now belong to the survivor (deleted ones too), apart from those in combinedRelationships"`
 	CombinedRelationships []uuid.UUID `json:"combinedRelationships" nullable:"false" doc:"The merged record's relationships in use with a line the survivor also had one in use with: combined into the survivor's and deleted; never also in relationships"`
 	References            []RecordRef `json:"references" nullable:"false" doc:"The records whose person_ref or org_ref custom values named the merged record and now name the survivor"`
+	Leads                 []uuid.UUID `json:"leads" nullable:"false" doc:"The merged record's leads (deleted ones too), now the survivor's"`
+	ListMembers           []uuid.UUID `json:"listMembers" nullable:"false" doc:"The merged record's places on prospect lists (member ids), now the survivor's"`
+	CombinedListMembers   []uuid.UUID `json:"combinedListMembers" nullable:"false" doc:"The merged record's places on prospect lists the survivor is on too: removed, the survivor's place staying (excluded, with the merged one's reason, when only the merged one's was); never also in listMembers"`
 }
 
 func newMergeMoved() MergeMoved {
 	return MergeMoved{
 		Deals: []uuid.UUID{}, Activities: []uuid.UUID{}, Notes: []uuid.UUID{}, Relationships: []uuid.UUID{},
-		CombinedRelationships: []uuid.UUID{}, References: []RecordRef{},
+		CombinedRelationships: []uuid.UUID{}, References: []RecordRef{}, Leads: []uuid.UUID{}, ListMembers: []uuid.UUID{},
+		CombinedListMembers: []uuid.UUID{},
 	}
 }
 
@@ -369,9 +375,17 @@ func subjectRelationships(ctx context.Context, tx command.Tx, actor *command.Act
 	return rows, nil
 }
 
-// moveLinked gives the merged record's activities and notes to the survivor.
-func moveLinked(ctx context.Context, tx command.Tx, actor *command.Actor, s subject, moved *MergeMoved) error {
+// moveLinked gives the merged record's activities, notes, leads and places on prospect lists to the
+// survivor; the leads in retire are deleted as they move (see moveLeads).
+func moveLinked(ctx context.Context, tx command.Tx, actor *command.Actor, s subject, moved *MergeMoved, retire []uuid.UUID) error {
 	var err error
+	if moved.Leads, err = moveLeads(ctx, tx, actor, s, retire); err != nil {
+		return err
+	}
+	err = moveListMembers(ctx, tx, actor, s, moved)
+	if err != nil {
+		return err
+	}
 	moved.Activities, err = tx.Q.MoveActivities(ctx, db.MoveActivitiesParams{WorkspaceID: actor.Workspace, Person: s.person, FromID: s.merge, ToID: s.survivor})
 	if err != nil {
 		return fmt.Errorf("move the activities: %w", err)
@@ -381,6 +395,45 @@ func moveLinked(ctx context.Context, tx command.Tx, actor *command.Actor, s subj
 		return fmt.Errorf("move the notes: %w", err)
 	}
 	moved.Activities, moved.Notes = command.NonNil(moved.Activities), command.NonNil(moved.Notes)
+	return nil
+}
+
+// moveLeads gives the merged record's leads, deleted ones too, to the survivor; those in retire (a
+// merged person's product leads folded into the survivor's) are deleted as well and not answered.
+func moveLeads(ctx context.Context, tx command.Tx, actor *command.Actor, s subject, retire []uuid.UUID) ([]uuid.UUID, error) {
+	ids, err := tx.Q.MoveLeads(ctx, db.MoveLeadsParams{
+		WorkspaceID: actor.Workspace, Person: s.person, FromID: s.merge, ToID: s.survivor, Retire: command.NonNil(retire),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("move the leads: %w", err)
+	}
+	out := make([]uuid.UUID, 0, len(ids))
+	for _, id := range ids {
+		if !slices.Contains(retire, id) {
+			out = append(out, id)
+		}
+	}
+	return out, nil
+}
+
+// moveListMembers gives the merged record's places on prospect lists to the survivor, once per list:
+// where both are on a list, the survivor's place stays, excluded (with the merged one's reason) when
+// only the merged one's was, and the merged one's is removed (assumed 2026-12-16, not confirmed;
+// docs/assumptions/inbound.md#a144).
+func moveListMembers(ctx context.Context, tx command.Tx, actor *command.Actor, s subject, moved *MergeMoved) error {
+	ws := actor.Workspace
+	if err := tx.Q.CombineListMembers(ctx, db.CombineListMembersParams{WorkspaceID: ws, Person: s.person, FromID: s.merge, ToID: s.survivor}); err != nil {
+		return fmt.Errorf("combine the places on prospect lists: %w", err)
+	}
+	dropped, err := tx.Q.DropRepeatedListMembers(ctx, db.DropRepeatedListMembersParams{WorkspaceID: ws, Person: s.person, FromID: s.merge, ToID: s.survivor})
+	if err != nil {
+		return fmt.Errorf("drop the repeated places on prospect lists: %w", err)
+	}
+	kept, err := tx.Q.MoveListMembers(ctx, db.MoveListMembersParams{WorkspaceID: ws, Person: s.person, FromID: s.merge, ToID: s.survivor})
+	if err != nil {
+		return fmt.Errorf("move the places on prospect lists: %w", err)
+	}
+	moved.ListMembers, moved.CombinedListMembers = command.NonNil(kept), command.NonNil(dropped)
 	return nil
 }
 

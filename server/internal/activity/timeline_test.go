@@ -13,8 +13,14 @@ import (
 	"github.com/chaordic-io/crm/server/internal/activity"
 	"github.com/chaordic-io/crm/server/internal/command"
 	"github.com/chaordic-io/crm/server/internal/contact"
+	"github.com/chaordic-io/crm/server/internal/customfield"
 	"github.com/chaordic-io/crm/server/internal/deal"
 	"github.com/chaordic-io/crm/server/internal/lead"
+	"github.com/chaordic-io/crm/server/internal/pipeline"
+	"github.com/chaordic-io/crm/server/internal/prospect"
+	"github.com/chaordic-io/crm/server/internal/store"
+	"github.com/chaordic-io/crm/server/internal/testutil"
+	"github.com/chaordic-io/crm/server/internal/workspace"
 )
 
 // describe is each item of a timeline as kind:what (a note's text, an activity's subject, an event's
@@ -212,4 +218,166 @@ func TestTimelineSaysWhenPlannedAndPinnedAreCut(t *testing.T) {
 	if over.Pinned[0].Body != "One more" || over.Planned[len(over.Planned)-1].Subject == "One more" {
 		t.Errorf("the newest pinned note first and the latest due activity cut: %q, %q", over.Pinned[0].Body, over.Planned[len(over.Planned)-1].Subject)
 	}
+}
+
+// newInboundEnv is newEnv with the lead and prospect list commands (touch.log).
+func newInboundEnv(t *testing.T) env {
+	t.Helper()
+	d := testutil.NewDB(t)
+	st := store.New(d.App)
+	cmds := workspace.Commands()
+	cmds = append(cmds, pipeline.Commands(deal.MoveStageDeals)...)
+	cmds = append(cmds, customfield.Commands()...)
+	cmds = append(cmds, contact.Commands()...)
+	cmds = append(cmds, deal.Commands()...)
+	cmds = append(cmds, activity.Commands()...)
+	cmds = append(cmds, lead.Commands()...)
+	cmds = append(cmds, prospect.Commands()...)
+	return env{
+		store: st, layer: command.NewLayer(st, command.MustRegistry(cmds...)),
+		reader: activity.NewReader(st), deals: deal.NewReader(st),
+	}
+}
+
+// R-3.7.9, R-3.11.4: a logged touch shows once on the timeline, as the activity it recorded (outbound),
+// not also as its touch.log event; the activity queries show its direction, and other activities have
+// none.
+func TestTimelineFoldsTouchesIntoTheirActivity(t *testing.T) {
+	e := newInboundEnv(t)
+	c := e.newCast(t)
+	anna := e.newPerson(t, c.owner)
+	logged := mustRun[prospect.LoggedTouch](t, e, c.member, "touch.log", prospect.LogTouchInput{
+		BusinessLineID: c.line, Channel: command.ChannelEmail, PersonID: &anna.ID, Summary: "Sent the intro\nWith the deck",
+	})
+	plain := e.task(t, c.owner, "Follow up", "2030-01-01", activity.Links{PersonID: &anna.ID})
+	if n := e.eventCount(t, c.ws, "touch.log"); n != 1 {
+		t.Fatalf("%d touch.log events, want 1", n)
+	}
+
+	tl := e.timeline(t, c.member, activity.EntityPerson, anna.ID, nil, 100)
+	if got, want := describe(tl.Items), []string{"activity:Sent the intro", "event:person.create"}; !slices.Equal(got, want) {
+		t.Fatalf("items %v, want %v", got, want)
+	}
+	if a := tl.Items[0].Activity; a.ID != logged.ActivityID || a.Direction != "outbound" || a.Type != "email" {
+		t.Errorf("the touch's activity %+v, want %s, email, outbound", a, logged.ActivityID)
+	}
+	if len(tl.Planned) != 1 || tl.Planned[0].Direction != "" {
+		t.Errorf("planned %+v, want the task without a direction", tl.Planned)
+	}
+
+	done, err := e.reader.Activities(context.Background(), c.member, time.UTC, &activity.Filter{Person: anna.ID, Due: deal.DueDone}, nil, 10)
+	if err != nil || len(done) != 1 || done[0].Direction != "outbound" {
+		t.Errorf("the done activities %+v (%v), want the touch, outbound", done, err)
+	}
+	all, err := e.reader.Activities(context.Background(), c.member, time.UTC, &activity.Filter{Person: anna.ID}, nil, 10)
+	if err != nil || len(all) != 2 {
+		t.Fatalf("the activities %+v (%v), want two", all, err)
+	}
+	for _, a := range all {
+		if want := map[uuid.UUID]string{logged.ActivityID: "outbound", plain.ID: ""}[a.ID]; a.Direction != want {
+			t.Errorf("activity %s: direction %q, want %q", a.Subject, a.Direction, want)
+		}
+	}
+}
+
+// R-3.5.6, R-3.7.2, R-3.7.5, R-3.7.9: notes and activities linked to a lead belong to its line and
+// show on its timeline (planned, pinned and history) beside the events naming it; a lead hidden from
+// the actor, deleted, or of another line than the deal named with it is refused, and a member who may
+// not see the line does not see them.
+func TestLeadTimelineShowsItsNotesAndActivities(t *testing.T) {
+	e := newInboundEnv(t)
+	c := e.newCast(t)
+	hiddenLine, _ := e.newLine(t, c.owner, "Hidden")
+	anna := e.newPerson(t, c.owner)
+	l := mustRun[lead.Lead](t, e, c.member, "lead.create", lead.CreateLeadInput{BusinessLineID: c.line, PersonID: &anna.ID})
+	links := activity.Links{LeadID: &l.ID}
+
+	note := mustRun[activity.Note](t, e, c.member, "note.create", activity.CreateNoteInput{Body: "Asked for pricing", Links: links})
+	if note.LeadID == nil || *note.LeadID != l.ID || note.BusinessLineID == nil || *note.BusinessLineID != c.line {
+		t.Errorf("the note %+v, want the lead and its line", note)
+	}
+	mustRun[activity.Note](t, e, c.member, "note.create", activity.CreateNoteInput{Body: "Hot", Pinned: true, Links: links})
+	planned := e.task(t, c.member, "Send pricing", "2030-01-10", links)
+	if planned.BusinessLineID == nil || *planned.BusinessLineID != c.line {
+		t.Errorf("the activity's line %v, want the lead's", planned.BusinessLineID)
+	}
+	call := e.task(t, c.member, "Intro call", "2030-01-01", activity.Links{LeadID: &l.ID, PersonID: &anna.ID})
+	completed := mustRun[activity.CompletedActivity](t, e, c.member, "activity.complete", activity.CompleteActivityInput{
+		ActivityID: call.ID, Next: &activity.ActivityFields{Type: "call", Subject: "Second call", DueDate: "2030-01-20"},
+	}, call.Version)
+	if n := completed.Next; n == nil || n.LeadID == nil || *n.LeadID != l.ID || n.PersonID == nil || *n.PersonID != anna.ID {
+		t.Errorf("the next activity %+v, want it linked to the lead and the person", n)
+	}
+
+	tl := e.timeline(t, c.member, activity.EntityLead, l.ID, nil, 100)
+	if got, want := describe(tl.Items), []string{"activity:Intro call", "note:Hot", "note:Asked for pricing", "event:lead.create"}; !slices.Equal(got, want) {
+		t.Errorf("items %v, want %v", got, want)
+	}
+	if got := subjects(tl.Planned); !slices.Equal(got, []string{"Send pricing", "Second call"}) || len(tl.Pinned) != 1 || tl.Pinned[0].Body != "Hot" {
+		t.Errorf("planned %v, pinned %+v", got, tl.Pinned)
+	}
+	// The person's timeline shows the call linked to both, not the lead's own notes.
+	if got := describe(e.timeline(t, c.member, activity.EntityPerson, anna.ID, nil, 100).Items); !slices.Contains(got, "activity:Intro call") || slices.Contains(got, "note:Asked for pricing") {
+		t.Errorf("the person's timeline %v", got)
+	}
+
+	// Refusals: a lead of a line hidden from the actor, a deleted lead, a deal of another line.
+	other := mustRun[lead.Lead](t, e, c.owner, "lead.create", lead.CreateLeadInput{BusinessLineID: hiddenLine, PersonID: &anna.ID})
+	_, err := e.run(c.member, "note.create", activity.CreateNoteInput{Body: "x", Links: activity.Links{LeadID: &other.ID}})
+	wantError(t, err, lead.ErrLeadNotFound)
+	_, err = e.run(c.member, "activity.create", activity.CreateActivityInput{
+		ActivityFields: activity.ActivityFields{Type: "task", Subject: "x", DueDate: "2030-01-01"}, Links: activity.Links{LeadID: &other.ID},
+	})
+	wantError(t, err, lead.ErrLeadNotFound)
+	_, err = e.run(c.member, "note.create", activity.CreateNoteInput{Body: "x", Links: activity.Links{LeadID: ref(uuid.Must(uuid.NewV7()))}})
+	wantError(t, err, lead.ErrLeadNotFound)
+	d := e.newDeal(t, c.owner, &c.p, "Pilot")
+	_, err = e.run(c.owner, "note.create", activity.CreateNoteInput{Body: "x", Links: activity.Links{LeadID: &other.ID, DealID: &d.ID}})
+	wantError(t, err, invalid)
+	both := mustRun[activity.Note](t, e, c.owner, "note.create", activity.CreateNoteInput{Body: "Both", Links: activity.Links{LeadID: &l.ID, DealID: &d.ID}})
+	if both.BusinessLineID == nil || *both.BusinessLineID != c.line {
+		t.Errorf("a note of a deal and a lead of one line: line %v", both.BusinessLineID)
+	}
+	gone := mustRun[lead.UpdatedLead](t, e, c.owner, "lead.delete", lead.LeadTarget{LeadID: other.ID}, other.Version)
+	_, err = e.run(c.owner, "note.create", activity.CreateNoteInput{Body: "x", Links: activity.Links{LeadID: &gone.ID}})
+	wantError(t, err, lead.ErrLeadDeleted)
+
+	// The notes and activities of the lead are of its line: a member of another line only does not see
+	// them on the person's timeline, nor the lead's of a line hidden from them.
+	hiddenNote := mustRun[activity.Note](t, e, c.owner, "note.create", activity.CreateNoteInput{Body: "Of the lead", Links: activity.Links{LeadID: &l.ID, PersonID: &anna.ID}})
+	_, err = e.reader.Timeline(context.Background(), c.member, time.UTC, activity.EntityLead, other.ID, nil, 10)
+	wantError(t, err, lead.ErrLeadNotFound)
+	restricted := e.newMember(t, c.ws, command.RoleMember, hiddenLine)
+	if got := describe(e.timeline(t, restricted, activity.EntityPerson, anna.ID, nil, 100).Items); slices.Contains(got, "note:"+hiddenNote.Body) || slices.Contains(got, "activity:Intro call") {
+		t.Errorf("a member without the lead's line sees its notes and activities: %v", got)
+	}
+}
+
+// R-3.7.2, R-3.7.5 (lead.LockForLink): a lead's status does not matter to a link, so a disqualified
+// lead still takes notes and activities; a lead of an archived line takes neither
+// (business_line_archived).
+func TestLeadLinkIgnoresStatusAndRefusesAnArchivedLine(t *testing.T) {
+	e := newInboundEnv(t)
+	c := e.newCast(t)
+	anna := e.newPerson(t, c.owner)
+	l := mustRun[lead.Lead](t, e, c.member, "lead.create", lead.CreateLeadInput{BusinessLineID: c.line, PersonID: &anna.ID})
+	mustRun[lead.UpdatedLead](t, e, c.member, "lead.disqualify", lead.DisqualifyInput{LeadID: l.ID, Reason: lead.ReasonNoBudget}, l.Version)
+	n := mustRun[activity.Note](t, e, c.member, "note.create", activity.CreateNoteInput{Body: "Next year", Links: activity.Links{LeadID: &l.ID}})
+	if n.LeadID == nil || *n.LeadID != l.ID {
+		t.Errorf("the note on a disqualified lead %+v, want it linked to the lead", n)
+	}
+	a := e.task(t, c.member, "Check back", "2030-01-01", activity.Links{LeadID: &l.ID})
+	if a.LeadID == nil || *a.LeadID != l.ID {
+		t.Errorf("the activity on a disqualified lead %+v, want it linked to the lead", a)
+	}
+
+	archived, _ := e.newLine(t, c.owner, "Archived")
+	old := mustRun[lead.Lead](t, e, c.owner, "lead.create", lead.CreateLeadInput{BusinessLineID: archived, PersonID: &anna.ID})
+	e.must(t, c.owner, "business_line.archive", workspace.BusinessLineInput{BusinessLineID: archived})
+	_, err := e.run(c.owner, "note.create", activity.CreateNoteInput{Body: "x", Links: activity.Links{LeadID: &old.ID}})
+	wantError(t, err, pipeline.ErrBusinessLineArchived)
+	_, err = e.run(c.owner, "activity.create", activity.CreateActivityInput{
+		ActivityFields: activity.ActivityFields{Type: "task", Subject: "x", DueDate: "2030-01-01"}, Links: activity.Links{LeadID: &old.ID},
+	})
+	wantError(t, err, pipeline.ErrBusinessLineArchived)
 }

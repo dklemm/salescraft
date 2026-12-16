@@ -11,6 +11,35 @@ import (
 	"github.com/google/uuid"
 )
 
+const combineListMembers = `-- name: CombineListMembers :exec
+UPDATE prospect_list_members s
+SET status = 'excluded', excluded_reason = m.excluded_reason, status_changed_at = now(), version = s.version + 1
+FROM prospect_list_members m
+WHERE s.workspace_id = $1 AND m.workspace_id = $1 AND m.list_id = s.list_id
+  AND CASE WHEN $2::boolean THEN s.person_id = $3::uuid AND m.person_id = $4::uuid
+           ELSE s.organisation_id = $3::uuid AND m.organisation_id = $4::uuid END
+  AND m.status = 'excluded' AND s.status <> 'excluded'
+`
+
+type CombineListMembersParams struct {
+	WorkspaceID uuid.UUID
+	Person      bool
+	ToID        uuid.UUID
+	FromID      uuid.UUID
+}
+
+// The survivor's place on a list the merged record is on too becomes excluded, with the merged one's
+// reason, when the merged one's was excluded and the survivor's was not.
+func (q *Queries) CombineListMembers(ctx context.Context, arg CombineListMembersParams) error {
+	_, err := q.db.Exec(ctx, combineListMembers,
+		arg.WorkspaceID,
+		arg.Person,
+		arg.ToID,
+		arg.FromID,
+	)
+	return err
+}
+
 const customRefHolders = `-- name: CustomRefHolders :many
 SELECT 'person'::text AS entity_type, p.id, NULL::uuid AS business_line_id FROM people p
 WHERE cardinality($1::text[]) > 0 AND p.workspace_id = $2 AND p.id <> ALL ($3::uuid[])
@@ -133,6 +162,51 @@ type DropPersonLinksParams struct {
 func (q *Queries) DropPersonLinks(ctx context.Context, arg DropPersonLinksParams) error {
 	_, err := q.db.Exec(ctx, dropPersonLinks, arg.WorkspaceID, arg.PersonID)
 	return err
+}
+
+const dropRepeatedListMembers = `-- name: DropRepeatedListMembers :many
+DELETE FROM prospect_list_members m
+WHERE m.workspace_id = $1
+  AND CASE WHEN $2::boolean THEN m.person_id = $3::uuid ELSE m.organisation_id = $3::uuid END
+  AND EXISTS (
+    SELECT FROM prospect_list_members s
+    WHERE s.workspace_id = $1 AND s.list_id = m.list_id
+      AND CASE WHEN $2::boolean THEN s.person_id = $4::uuid ELSE s.organisation_id = $4::uuid END)
+RETURNING m.id
+`
+
+type DropRepeatedListMembersParams struct {
+	WorkspaceID uuid.UUID
+	Person      bool
+	FromID      uuid.UUID
+	ToID        uuid.UUID
+}
+
+// The merged record's places on the lists the survivor is on too (a person or an organisation is on a
+// list at most once).
+func (q *Queries) DropRepeatedListMembers(ctx context.Context, arg DropRepeatedListMembersParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, dropRepeatedListMembers,
+		arg.WorkspaceID,
+		arg.Person,
+		arg.FromID,
+		arg.ToID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const dropRepeatedPhones = `-- name: DropRepeatedPhones :exec
@@ -266,6 +340,12 @@ SELECT DISTINCT x.business_line_id FROM (
     UNION ALL
     SELECT n.business_line_id FROM notes n
     WHERE n.workspace_id = $1 AND n.organisation_id = $2 AND n.business_line_id IS NOT NULL
+    UNION ALL
+    SELECT l.business_line_id FROM leads l WHERE l.workspace_id = $1 AND l.organisation_id = $2
+    UNION ALL
+    SELECT pl.business_line_id FROM prospect_list_members pm
+    JOIN prospect_lists pl ON pl.workspace_id = pm.workspace_id AND pl.id = pm.list_id
+    WHERE pm.workspace_id = $1 AND pm.organisation_id = $2
 ) x
 `
 
@@ -275,7 +355,8 @@ type MergeLinesOfOrganisationParams struct {
 }
 
 // The business lines of the records a merge changes because they name the organisation: its
-// relationships (deleted ones too), its deals, and its activities and notes of a deal.
+// relationships (deleted ones too), its deals, its activities and notes of a deal or a lead, its leads
+// (deleted ones too) and the prospect lists it is on.
 func (q *Queries) MergeLinesOfOrganisation(ctx context.Context, arg MergeLinesOfOrganisationParams) ([]uuid.UUID, error) {
 	rows, err := q.db.Query(ctx, mergeLinesOfOrganisation, arg.WorkspaceID, arg.OrganisationID)
 	if err != nil {
@@ -310,6 +391,12 @@ SELECT DISTINCT x.business_line_id FROM (
     UNION ALL
     SELECT n.business_line_id FROM notes n
     WHERE n.workspace_id = $1 AND n.person_id = $2 AND n.business_line_id IS NOT NULL
+    UNION ALL
+    SELECT l.business_line_id FROM leads l WHERE l.workspace_id = $1 AND l.person_id = $2
+    UNION ALL
+    SELECT pl.business_line_id FROM prospect_list_members pm
+    JOIN prospect_lists pl ON pl.workspace_id = pm.workspace_id AND pl.id = pm.list_id
+    WHERE pm.workspace_id = $1 AND pm.person_id = $2
 ) x
 `
 
@@ -321,7 +408,8 @@ type MergeLinesOfPersonParams struct {
 // Merging two people or two organisations (docs/SPEC.md R-3.3.8): package server/internal/contact.
 // Every reference to the record merged away moves to the survivor in the merge's transaction.
 // The business lines of the records a merge changes because they name the person: their relationships
-// (deleted ones too), the deals they are on, and their activities and notes of a deal.
+// (deleted ones too), the deals they are on, their activities and notes of a deal or a lead, their
+// leads (deleted ones too) and the prospect lists they are on.
 func (q *Queries) MergeLinesOfPerson(ctx context.Context, arg MergeLinesOfPersonParams) ([]uuid.UUID, error) {
 	rows, err := q.db.Query(ctx, mergeLinesOfPerson, arg.WorkspaceID, arg.PersonID)
 	if err != nil {
@@ -462,6 +550,183 @@ func (q *Queries) MoveDealPeople(ctx context.Context, arg MoveDealPeopleParams) 
 			return nil, err
 		}
 		items = append(items, deal_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const moveLeadActivities = `-- name: MoveLeadActivities :many
+UPDATE activities SET lead_id = $1::uuid, version = version + 1
+WHERE workspace_id = $2 AND lead_id = $3::uuid
+RETURNING id
+`
+
+type MoveLeadActivitiesParams struct {
+	ToLeadID    uuid.UUID
+	WorkspaceID uuid.UUID
+	FromLeadID  uuid.UUID
+}
+
+// The lead's activities name another lead of its line (the survivor's lead of the product, on a
+// person merge). A new version each.
+func (q *Queries) MoveLeadActivities(ctx context.Context, arg MoveLeadActivitiesParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, moveLeadActivities, arg.ToLeadID, arg.WorkspaceID, arg.FromLeadID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const moveLeadNotes = `-- name: MoveLeadNotes :many
+UPDATE notes SET lead_id = $1::uuid, version = version + 1
+WHERE workspace_id = $2 AND lead_id = $3::uuid
+RETURNING id
+`
+
+type MoveLeadNotesParams struct {
+	ToLeadID    uuid.UUID
+	WorkspaceID uuid.UUID
+	FromLeadID  uuid.UUID
+}
+
+// The lead's notes name another lead of its line (the survivor's lead of the product, on a person
+// merge). A new version each.
+func (q *Queries) MoveLeadNotes(ctx context.Context, arg MoveLeadNotesParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, moveLeadNotes, arg.ToLeadID, arg.WorkspaceID, arg.FromLeadID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const moveLeadSignals = `-- name: MoveLeadSignals :exec
+UPDATE signals SET lead_id = $1::uuid
+WHERE workspace_id = $2 AND lead_id = $3::uuid
+`
+
+type MoveLeadSignalsParams struct {
+	ToLeadID    uuid.UUID
+	WorkspaceID uuid.UUID
+	FromLeadID  uuid.UUID
+}
+
+// The lead's signals name another lead (the survivor's lead of the product, on a merge).
+func (q *Queries) MoveLeadSignals(ctx context.Context, arg MoveLeadSignalsParams) error {
+	_, err := q.db.Exec(ctx, moveLeadSignals, arg.ToLeadID, arg.WorkspaceID, arg.FromLeadID)
+	return err
+}
+
+const moveLeads = `-- name: MoveLeads :many
+UPDATE leads
+SET person_id       = CASE WHEN $1::boolean THEN $2::uuid ELSE person_id END,
+    organisation_id = CASE WHEN $1::boolean THEN organisation_id ELSE $2::uuid END,
+    deleted_at      = CASE WHEN id = ANY ($3::uuid[]) THEN coalesce(deleted_at, now()) ELSE deleted_at END,
+    updated_at      = now(),
+    version         = version + 1
+WHERE workspace_id = $4
+  AND CASE WHEN $1::boolean THEN person_id = $5::uuid ELSE organisation_id = $5::uuid END
+RETURNING id
+`
+
+type MoveLeadsParams struct {
+	Person      bool
+	ToID        uuid.UUID
+	Retire      []uuid.UUID
+	WorkspaceID uuid.UUID
+	FromID      uuid.UUID
+}
+
+// The leads of the person (person) or the organisation (not person) from_id become to_id's, deleted
+// ones too; those in retire are deleted as well (a merged person's product lead folded into the
+// survivor's). A new version each.
+func (q *Queries) MoveLeads(ctx context.Context, arg MoveLeadsParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, moveLeads,
+		arg.Person,
+		arg.ToID,
+		arg.Retire,
+		arg.WorkspaceID,
+		arg.FromID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const moveListMembers = `-- name: MoveListMembers :many
+UPDATE prospect_list_members
+SET person_id       = CASE WHEN $1::boolean THEN $2::uuid ELSE person_id END,
+    organisation_id = CASE WHEN $1::boolean THEN organisation_id ELSE $2::uuid END,
+    version         = version + 1
+WHERE workspace_id = $3
+  AND CASE WHEN $1::boolean THEN person_id = $4::uuid ELSE organisation_id = $4::uuid END
+RETURNING id
+`
+
+type MoveListMembersParams struct {
+	Person      bool
+	ToID        uuid.UUID
+	WorkspaceID uuid.UUID
+	FromID      uuid.UUID
+}
+
+// The merged record's other places on lists become the survivor's (a new version each).
+func (q *Queries) MoveListMembers(ctx context.Context, arg MoveListMembersParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, moveListMembers,
+		arg.Person,
+		arg.ToID,
+		arg.WorkspaceID,
+		arg.FromID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -728,6 +993,24 @@ func (q *Queries) MovePersonPhones(ctx context.Context, arg MovePersonPhonesPara
 	return items, nil
 }
 
+const movePersonProductUsers = `-- name: MovePersonProductUsers :exec
+UPDATE product_users SET person_id = $1::uuid
+WHERE workspace_id = $2 AND person_id = $3::uuid
+`
+
+type MovePersonProductUsersParams struct {
+	ToID        uuid.UUID
+	WorkspaceID uuid.UUID
+	FromID      uuid.UUID
+}
+
+// The merged person's product users become the survivor's, so the product's later events find the
+// survivor without following merged_into.
+func (q *Queries) MovePersonProductUsers(ctx context.Context, arg MovePersonProductUsersParams) error {
+	_, err := q.db.Exec(ctx, movePersonProductUsers, arg.ToID, arg.WorkspaceID, arg.FromID)
+	return err
+}
+
 const movePersonSignals = `-- name: MovePersonSignals :exec
 UPDATE signals SET person_id = $1::uuid
 WHERE workspace_id = $2 AND person_id = $3::uuid
@@ -918,6 +1201,48 @@ func (q *Queries) RefFieldKeys(ctx context.Context, arg RefFieldKeysParams) ([]R
 	for rows.Next() {
 		var i RefFieldKeysRow
 		if err := rows.Scan(&i.EntityType, &i.Key); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const repeatedProductLeads = `-- name: RepeatedProductLeads :many
+SELECT m.id AS merged_lead_id, s.id AS survivor_lead_id FROM leads m
+JOIN leads s ON s.workspace_id = m.workspace_id AND s.product_id = m.product_id
+            AND s.person_id = $1::uuid AND s.deleted_at IS NULL
+WHERE m.workspace_id = $2 AND m.person_id = $3::uuid AND m.product_id IS NOT NULL AND m.deleted_at IS NULL
+ORDER BY m.id
+FOR NO KEY UPDATE OF m
+`
+
+type RepeatedProductLeadsParams struct {
+	ToID        uuid.UUID
+	WorkspaceID uuid.UUID
+	FromID      uuid.UUID
+}
+
+type RepeatedProductLeadsRow struct {
+	MergedLeadID   uuid.UUID
+	SurvivorLeadID uuid.UUID
+}
+
+// The merged person's leads in use of a product the survivor has a lead in use of too, each with the
+// survivor's: the merge folds the merged one into the survivor's (one lead per person and product).
+func (q *Queries) RepeatedProductLeads(ctx context.Context, arg RepeatedProductLeadsParams) ([]RepeatedProductLeadsRow, error) {
+	rows, err := q.db.Query(ctx, repeatedProductLeads, arg.ToID, arg.WorkspaceID, arg.FromID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []RepeatedProductLeadsRow
+	for rows.Next() {
+		var i RepeatedProductLeadsRow
+		if err := rows.Scan(&i.MergedLeadID, &i.SurvivorLeadID); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

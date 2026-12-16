@@ -18,7 +18,7 @@ import (
 // R-3.6.11, R-3.7.6, R-3.7.8, R-3.7.10): an activity due on Kiritimati's today is due today there and
 // upcoming in Pago Pago (a day and an hour behind), in the activities, Today, a deal, the deals and
 // the board; organisation and businessLine narrow the activities, and businessLine narrows Today,
-// keeping the activities linked to no deal.
+// keeping the activities of no line (linked to neither a deal nor a lead).
 func TestActivityZonesAndFiltersOverREST(t *testing.T) {
 	sc := newSessionClient(t)
 	owner, err := workspace.ActorFor(t.Context(), sc.st, sc.out.Workspace.ID, sc.out.Owner.ID)

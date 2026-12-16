@@ -35,6 +35,7 @@ type Activity struct {
 	CreatedByID     *uuid.UUID
 	DeletedAt       *time.Time
 	Direction       *string
+	LeadID          *uuid.UUID
 }
 
 type ActivityType struct {
@@ -327,6 +328,7 @@ type Note struct {
 	CreatedAt      time.Time
 	EditedAt       *time.Time
 	DeletedAt      *time.Time
+	LeadID         *uuid.UUID
 }
 
 type Organisation struct {

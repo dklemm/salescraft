@@ -147,7 +147,7 @@ func (r *recording) findPerson(ctx context.Context, tx command.Tx, actor *comman
 	case !errors.Is(err, pgx.ErrNoRows):
 		return fmt.Errorf("read the product user: %w", err)
 	}
-	made, refs, err := contact.MatchOrCreatePerson(ctx, tx, actor, contact.CreatePersonInput{Name: PersonName(ev.User), Emails: []string{ev.User.Email}})
+	made, refs, err := contact.MatchOrCreatePerson(ctx, tx, actor, contact.CreatePersonInput{Name: PersonName(ev.User), Emails: []string{ev.User.Email}}, contact.FromMachine())
 	if err != nil {
 		return fmt.Errorf("person: %w", err)
 	}
@@ -225,7 +225,7 @@ func (r *recording) findOrganisation(ctx context.Context, tx command.Tx, actor *
 			in.Name = o.Domain
 		}
 	}
-	org, refs, err := contact.MatchOrCreateOrganisation(ctx, tx, actor, in)
+	org, refs, err := contact.MatchOrCreateOrganisation(ctx, tx, actor, in, contact.FromMachine())
 	if err != nil {
 		return fmt.Errorf("organisation: %w", err)
 	}

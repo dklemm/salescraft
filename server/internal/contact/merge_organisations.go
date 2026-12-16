@@ -55,9 +55,10 @@ func (o MergedOrganisations) EventResult() any {
 var MergeOrganisations = command.Define(command.Info{
 	Name: "organisation.merge", Permission: command.PermData,
 	Summary: "Merge one organisation into another",
-	Description: "Moves everything of the merged organisation (domains, people's links, deals, activities, notes, relationships, " +
-		"org_ref custom values naming it) to the survivor and deletes the merged organisation, with mergedInto naming the survivor. " +
+	Description: "Moves everything of the merged organisation (domains, people's links, deals, activities, notes, relationships, leads, " +
+		"places on prospect lists, org_ref custom values naming it) to the survivor and deletes the merged organisation, with mergedInto naming the survivor. " +
 		"Where both had a relationship in use with a line, the survivor's stays, with the tags of both, and becomes do_not_contact when either was. " +
+		"Where both are on a prospect list, the survivor's place stays, excluded when either was. " +
 		"A merge that changes a record of a business line you may not work in is 403 business_line_forbidden.",
 }, mergeOrganisations)
 
@@ -88,7 +89,7 @@ func mergeOrganisations(ctx context.Context, tx command.Tx, actor *command.Actor
 	if err != nil {
 		return MergedOrganisations{}, nil, err
 	}
-	err = moveLinked(ctx, tx, actor, s, &moved.MergeMoved)
+	err = moveLinked(ctx, tx, actor, s, &moved.MergeMoved, nil)
 	if err != nil {
 		return MergedOrganisations{}, nil, err
 	}

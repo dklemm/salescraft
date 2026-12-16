@@ -3,7 +3,8 @@
 
 -- name: MergeLinesOfPerson :many
 -- The business lines of the records a merge changes because they name the person: their relationships
--- (deleted ones too), the deals they are on, and their activities and notes of a deal.
+-- (deleted ones too), the deals they are on, their activities and notes of a deal or a lead, their
+-- leads (deleted ones too) and the prospect lists they are on.
 SELECT DISTINCT x.business_line_id FROM (
     SELECT r.business_line_id FROM relationships r WHERE r.workspace_id = @workspace_id AND r.person_id = @person_id
     UNION ALL
@@ -16,11 +17,18 @@ SELECT DISTINCT x.business_line_id FROM (
     UNION ALL
     SELECT n.business_line_id FROM notes n
     WHERE n.workspace_id = @workspace_id AND n.person_id = @person_id AND n.business_line_id IS NOT NULL
+    UNION ALL
+    SELECT l.business_line_id FROM leads l WHERE l.workspace_id = @workspace_id AND l.person_id = @person_id
+    UNION ALL
+    SELECT pl.business_line_id FROM prospect_list_members pm
+    JOIN prospect_lists pl ON pl.workspace_id = pm.workspace_id AND pl.id = pm.list_id
+    WHERE pm.workspace_id = @workspace_id AND pm.person_id = @person_id
 ) x;
 
 -- name: MergeLinesOfOrganisation :many
 -- The business lines of the records a merge changes because they name the organisation: its
--- relationships (deleted ones too), its deals, and its activities and notes of a deal.
+-- relationships (deleted ones too), its deals, its activities and notes of a deal or a lead, its leads
+-- (deleted ones too) and the prospect lists it is on.
 SELECT DISTINCT x.business_line_id FROM (
     SELECT r.business_line_id FROM relationships r WHERE r.workspace_id = @workspace_id AND r.organisation_id = @organisation_id
     UNION ALL
@@ -31,6 +39,12 @@ SELECT DISTINCT x.business_line_id FROM (
     UNION ALL
     SELECT n.business_line_id FROM notes n
     WHERE n.workspace_id = @workspace_id AND n.organisation_id = @organisation_id AND n.business_line_id IS NOT NULL
+    UNION ALL
+    SELECT l.business_line_id FROM leads l WHERE l.workspace_id = @workspace_id AND l.organisation_id = @organisation_id
+    UNION ALL
+    SELECT pl.business_line_id FROM prospect_list_members pm
+    JOIN prospect_lists pl ON pl.workspace_id = pm.workspace_id AND pl.id = pm.list_id
+    WHERE pm.workspace_id = @workspace_id AND pm.organisation_id = @organisation_id
 ) x;
 
 -- name: RefFieldKeys :many
@@ -253,3 +267,85 @@ RETURNING *;
 UPDATE organisations SET deleted_at = coalesce(deleted_at, now()), merged_into = @merged_into, custom = @custom, version = version + 1
 WHERE workspace_id = @workspace_id AND id = @id
 RETURNING *;
+
+-- name: MovePersonProductUsers :exec
+-- The merged person's product users become the survivor's, so the product's later events find the
+-- survivor without following merged_into.
+UPDATE product_users SET person_id = @to_id::uuid
+WHERE workspace_id = @workspace_id AND person_id = @from_id::uuid;
+
+-- name: RepeatedProductLeads :many
+-- The merged person's leads in use of a product the survivor has a lead in use of too, each with the
+-- survivor's: the merge folds the merged one into the survivor's (one lead per person and product).
+SELECT m.id AS merged_lead_id, s.id AS survivor_lead_id FROM leads m
+JOIN leads s ON s.workspace_id = m.workspace_id AND s.product_id = m.product_id
+            AND s.person_id = @to_id::uuid AND s.deleted_at IS NULL
+WHERE m.workspace_id = @workspace_id AND m.person_id = @from_id::uuid AND m.product_id IS NOT NULL AND m.deleted_at IS NULL
+ORDER BY m.id
+FOR NO KEY UPDATE OF m;
+
+-- name: MoveLeadSignals :exec
+-- The lead's signals name another lead (the survivor's lead of the product, on a merge).
+UPDATE signals SET lead_id = @to_lead_id::uuid
+WHERE workspace_id = @workspace_id AND lead_id = @from_lead_id::uuid;
+
+-- name: MoveLeadActivities :many
+-- The lead's activities name another lead of its line (the survivor's lead of the product, on a
+-- person merge). A new version each.
+UPDATE activities SET lead_id = @to_lead_id::uuid, version = version + 1
+WHERE workspace_id = @workspace_id AND lead_id = @from_lead_id::uuid
+RETURNING id;
+
+-- name: MoveLeadNotes :many
+-- The lead's notes name another lead of its line (the survivor's lead of the product, on a person
+-- merge). A new version each.
+UPDATE notes SET lead_id = @to_lead_id::uuid, version = version + 1
+WHERE workspace_id = @workspace_id AND lead_id = @from_lead_id::uuid
+RETURNING id;
+
+-- name: MoveLeads :many
+-- The leads of the person (person) or the organisation (not person) from_id become to_id's, deleted
+-- ones too; those in retire are deleted as well (a merged person's product lead folded into the
+-- survivor's). A new version each.
+UPDATE leads
+SET person_id       = CASE WHEN @person::boolean THEN @to_id::uuid ELSE person_id END,
+    organisation_id = CASE WHEN @person::boolean THEN organisation_id ELSE @to_id::uuid END,
+    deleted_at      = CASE WHEN id = ANY (@retire::uuid[]) THEN coalesce(deleted_at, now()) ELSE deleted_at END,
+    updated_at      = now(),
+    version         = version + 1
+WHERE workspace_id = @workspace_id
+  AND CASE WHEN @person::boolean THEN person_id = @from_id::uuid ELSE organisation_id = @from_id::uuid END
+RETURNING id;
+
+-- name: CombineListMembers :exec
+-- The survivor's place on a list the merged record is on too becomes excluded, with the merged one's
+-- reason, when the merged one's was excluded and the survivor's was not.
+UPDATE prospect_list_members s
+SET status = 'excluded', excluded_reason = m.excluded_reason, status_changed_at = now(), version = s.version + 1
+FROM prospect_list_members m
+WHERE s.workspace_id = @workspace_id AND m.workspace_id = @workspace_id AND m.list_id = s.list_id
+  AND CASE WHEN @person::boolean THEN s.person_id = @to_id::uuid AND m.person_id = @from_id::uuid
+           ELSE s.organisation_id = @to_id::uuid AND m.organisation_id = @from_id::uuid END
+  AND m.status = 'excluded' AND s.status <> 'excluded';
+
+-- name: DropRepeatedListMembers :many
+-- The merged record's places on the lists the survivor is on too (a person or an organisation is on a
+-- list at most once).
+DELETE FROM prospect_list_members m
+WHERE m.workspace_id = @workspace_id
+  AND CASE WHEN @person::boolean THEN m.person_id = @from_id::uuid ELSE m.organisation_id = @from_id::uuid END
+  AND EXISTS (
+    SELECT FROM prospect_list_members s
+    WHERE s.workspace_id = @workspace_id AND s.list_id = m.list_id
+      AND CASE WHEN @person::boolean THEN s.person_id = @to_id::uuid ELSE s.organisation_id = @to_id::uuid END)
+RETURNING m.id;
+
+-- name: MoveListMembers :many
+-- The merged record's other places on lists become the survivor's (a new version each).
+UPDATE prospect_list_members
+SET person_id       = CASE WHEN @person::boolean THEN @to_id::uuid ELSE person_id END,
+    organisation_id = CASE WHEN @person::boolean THEN organisation_id ELSE @to_id::uuid END,
+    version         = version + 1
+WHERE workspace_id = @workspace_id
+  AND CASE WHEN @person::boolean THEN person_id = @from_id::uuid ELSE organisation_id = @from_id::uuid END
+RETURNING id;

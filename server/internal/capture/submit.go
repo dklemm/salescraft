@@ -430,7 +430,7 @@ func matchSubjects(ctx context.Context, tx command.Tx, actor *command.Actor, in 
 		if strings.TrimSpace(o.Domain) != "" {
 			domains = []string{o.Domain}
 		}
-		org, orgRefs, err := contact.MatchOrCreateOrganisation(ctx, tx, actor, contact.CreateOrganisationInput{Name: o.name(), Domains: domains, Country: o.Country})
+		org, orgRefs, err := contact.MatchOrCreateOrganisation(ctx, tx, actor, contact.CreateOrganisationInput{Name: o.name(), Domains: domains, Country: o.Country}, contact.FromMachine())
 		if err != nil {
 			return subjects{}, nil, fmt.Errorf("organisation: %w", err)
 		}
@@ -445,7 +445,7 @@ func matchSubjects(ctx context.Context, tx command.Tx, actor *command.Actor, in 
 		if strings.TrimSpace(p.Phone) != "" {
 			pin.Phones = []contact.Phone{{Number: strings.TrimSpace(p.Phone)}}
 		}
-		person, personRefs, err := contact.MatchOrCreatePerson(ctx, tx, actor, pin)
+		person, personRefs, err := contact.MatchOrCreatePerson(ctx, tx, actor, pin, contact.FromMachine())
 		if err != nil {
 			return subjects{}, nil, fmt.Errorf("person: %w", err)
 		}

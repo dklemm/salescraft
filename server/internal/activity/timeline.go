@@ -26,8 +26,7 @@ const (
 	EntityDeal         EntityType = "deal"
 	EntityPerson       EntityType = "person"
 	EntityOrganisation EntityType = "organisation"
-	// EntityLead's timeline is the events that name the lead: activities and notes are linked to its
-	// person or organisation, not to the lead.
+	// EntityLead's timeline is the activities and notes linked to the lead and the events that name it.
 	EntityLead EntityType = "lead"
 )
 
@@ -110,7 +109,7 @@ func (r *Reader) Timeline(ctx context.Context, actor *command.Actor, loc *time.L
 		if err := exists(ctx, q, actor, entity, id); err != nil {
 			return err
 		}
-		if after == nil && entity != EntityLead {
+		if after == nil {
 			if err := firstPage(ctx, q, actor, &m, entity, id, &out); err != nil {
 				return err
 			}
@@ -177,6 +176,8 @@ func firstPage(ctx context.Context, q *db.Queries, actor *command.Actor, m *mome
 	switch entity {
 	case EntityDeal:
 		f.Deal = id
+	case EntityLead:
+		f.Lead = id
 	case EntityPerson:
 		f.Person = id
 	default:

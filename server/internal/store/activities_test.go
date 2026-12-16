@@ -112,3 +112,41 @@ func TestActivityTypeKeyRuleIsOne(t *testing.T) {
 		t.Errorf("activity_types_key_check is %q, want it to call app_type_key_ok(key)", def)
 	}
 }
+
+// The constraints of migration 22 (docs/SPEC.md R-3.7.2, R-3.7.5): an activity or a note linked to a
+// lead holds the lead's line and no other, with the deal's when it has one too, and a lead is a link
+// of its own.
+func TestLeadLinkConstraints(t *testing.T) {
+	s, _ := newStore(t)
+	ws := newWorkspace(t, s)
+	mustExec := func(sql string, args ...any) {
+		t.Helper()
+		if err := execIn(t, s, ws, sql, args...); err != nil {
+			t.Fatalf("%s: %v", sql, err)
+		}
+	}
+	line, otherLine, pipe, stage, deal, person, lead := newID(t), newID(t), newID(t), newID(t), newID(t), newID(t), newID(t)
+	for i, l := range []any{line, otherLine} {
+		mustExec("INSERT INTO business_lines (workspace_id, id, name, colour, default_currency) VALUES ($1, $2, $3, 'teal', 'EUR')", ws, l, []string{"A", "B"}[i])
+	}
+	mustExec("INSERT INTO pipelines (workspace_id, id, business_line_id, name, motion_type, position) VALUES ($1, $2, $3, 'P', 'generic', 1)", ws, pipe, otherLine)
+	mustExec("INSERT INTO stages (workspace_id, id, pipeline_id, name, position, win_probability) VALUES ($1, $2, $3, 'S', 1, 10)", ws, stage, pipe)
+	mustExec(`INSERT INTO deals (workspace_id, id, business_line_id, pipeline_id, stage_id, motion_type, title, currency, rank, created_by_kind)
+		VALUES ($1, $2, $3, $4, $5, 'generic', 'Deal', 'EUR', 'i', 'user')`, ws, deal, otherLine, pipe, stage)
+	mustExec("INSERT INTO people (workspace_id, id, name, created_by_kind) VALUES ($1, $2, 'Anna', 'user')", ws, person)
+	mustExec("INSERT INTO leads (workspace_id, id, business_line_id, title, source, person_id, created_by_kind) VALUES ($1, $2, $3, 'Lead', 'manual', $4, 'user')",
+		ws, lead, line, person)
+
+	const insertActivity = `INSERT INTO activities (workspace_id, id, type, subject, due_date, deal_id, lead_id, business_line_id, created_by_kind)
+		VALUES ($1, $2, 'call', 'Call', '2030-01-01', $3, $4, $5, 'user')`
+	const fkViolation = "23503"
+	wantConstraint(t, execIn(t, s, ws, insertActivity, ws, newID(t), nil, lead, nil), "activities_line", "a lead without its line")
+	wantCode(t, execIn(t, s, ws, insertActivity, ws, newID(t), nil, lead, otherLine), fkViolation, "a lead with another line")
+	wantCode(t, execIn(t, s, ws, insertActivity, ws, newID(t), deal, lead, otherLine), fkViolation, "a deal and a lead of different lines")
+	mustExec(insertActivity, ws, newID(t), nil, lead, line)
+
+	const insertNote = `INSERT INTO notes (workspace_id, id, body, deal_id, lead_id, business_line_id, author_kind) VALUES ($1, $2, 'x', $3, $4, $5, 'user')`
+	wantConstraint(t, execIn(t, s, ws, insertNote, ws, newID(t), nil, lead, nil), "notes_line", "a note of a lead without its line")
+	wantCode(t, execIn(t, s, ws, insertNote, ws, newID(t), nil, lead, otherLine), fkViolation, "a note of a lead with another line")
+	mustExec(insertNote, ws, newID(t), nil, lead, line)
+}

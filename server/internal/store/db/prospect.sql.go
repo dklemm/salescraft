@@ -70,7 +70,7 @@ VALUES (
     $1, $2, $3, $4, $5::timestamptz, $6, $5::timestamptz,
     $7::text, $8::uuid, $9, $10, $11,
     $7::text, $8::uuid, 'outbound')
-RETURNING workspace_id, id, type, subject, due_date, due_at, due_key, duration_minutes, assignee_id, done_at, done_by_kind, done_by_id, deal_id, person_id, organisation_id, business_line_id, body, version, created_at, created_by_kind, created_by_id, deleted_at, direction
+RETURNING workspace_id, id, type, subject, due_date, due_at, due_key, duration_minutes, assignee_id, done_at, done_by_kind, done_by_id, deal_id, person_id, organisation_id, business_line_id, body, version, created_at, created_by_kind, created_by_id, deleted_at, direction, lead_id
 `
 
 type CreateTouchActivityParams struct {
@@ -127,6 +127,7 @@ func (q *Queries) CreateTouchActivity(ctx context.Context, arg CreateTouchActivi
 		&i.CreatedByID,
 		&i.DeletedAt,
 		&i.Direction,
+		&i.LeadID,
 	)
 	return i, err
 }

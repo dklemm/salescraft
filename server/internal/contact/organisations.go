@@ -155,6 +155,11 @@ var CreateOrganisation = command.Define(command.Info{
 }, createOrganisation)
 
 func createOrganisation(ctx context.Context, tx command.Tx, actor *command.Actor, in CreateOrganisationInput) (OrganisationCreated, []command.EntityRef, error) { //nolint:gocritic // hugeParam: command.Handler takes the input by value
+	return newOrganisation(ctx, tx, actor, &in, customfield.ModeCreate)
+}
+
+// newOrganisation is organisation.create with the custom values checked in mode, as newPerson's.
+func newOrganisation(ctx context.Context, tx command.Tx, actor *command.Actor, in *CreateOrganisationInput, mode customfield.Mode) (OrganisationCreated, []command.EntityRef, error) {
 	f, err := in.fields()
 	if err != nil {
 		return OrganisationCreated{}, nil, err
@@ -182,7 +187,7 @@ func createOrganisation(ctx context.Context, tx command.Tx, actor *command.Actor
 	if err != nil {
 		return OrganisationCreated{}, nil, err
 	}
-	vals, err := CustomValues(ctx, tx, actor, customfield.EntityOrganisation, nil, in.Custom, customfield.ModeCreate)
+	vals, err := CustomValues(ctx, tx, actor, customfield.EntityOrganisation, nil, in.Custom, mode)
 	if err != nil {
 		return OrganisationCreated{}, nil, err
 	}

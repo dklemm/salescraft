@@ -14,7 +14,7 @@ import (
 )
 
 const activitiesByIDs = `-- name: ActivitiesByIDs :many
-SELECT workspace_id, id, type, subject, due_date, due_at, due_key, duration_minutes, assignee_id, done_at, done_by_kind, done_by_id, deal_id, person_id, organisation_id, business_line_id, body, version, created_at, created_by_kind, created_by_id, deleted_at, direction FROM activities
+SELECT workspace_id, id, type, subject, due_date, due_at, due_key, duration_minutes, assignee_id, done_at, done_by_kind, done_by_id, deal_id, person_id, organisation_id, business_line_id, body, version, created_at, created_by_kind, created_by_id, deleted_at, direction, lead_id FROM activities
 WHERE workspace_id = $1 AND id = ANY ($2::uuid[])
 `
 
@@ -56,6 +56,7 @@ func (q *Queries) ActivitiesByIDs(ctx context.Context, arg ActivitiesByIDsParams
 			&i.CreatedByID,
 			&i.DeletedAt,
 			&i.Direction,
+			&i.LeadID,
 		); err != nil {
 			return nil, err
 		}
@@ -98,14 +99,14 @@ const createActivity = `-- name: CreateActivity :one
 
 INSERT INTO activities (
     workspace_id, id, type, subject, due_date, due_at, duration_minutes, assignee_id, done_at, done_by_kind, done_by_id,
-    deal_id, person_id, organisation_id, business_line_id, body, created_by_kind, created_by_id)
+    deal_id, lead_id, person_id, organisation_id, business_line_id, body, created_by_kind, created_by_id)
 VALUES (
     $1, $2, $3, $4, $5, $6, $7, $8,
     CASE WHEN $9::boolean THEN now() END, CASE WHEN $9::boolean THEN $10::text END,
     CASE WHEN $9::boolean THEN $11::uuid END,
-    $12, $13, $14, $15, $16,
+    $12, $13, $14, $15, $16, $17,
     $10, $11)
-RETURNING workspace_id, id, type, subject, due_date, due_at, due_key, duration_minutes, assignee_id, done_at, done_by_kind, done_by_id, deal_id, person_id, organisation_id, business_line_id, body, version, created_at, created_by_kind, created_by_id, deleted_at, direction
+RETURNING workspace_id, id, type, subject, due_date, due_at, due_key, duration_minutes, assignee_id, done_at, done_by_kind, done_by_id, deal_id, person_id, organisation_id, business_line_id, body, version, created_at, created_by_kind, created_by_id, deleted_at, direction, lead_id
 `
 
 type CreateActivityParams struct {
@@ -121,6 +122,7 @@ type CreateActivityParams struct {
 	CreatedByKind   string
 	CreatedByID     *uuid.UUID
 	DealID          *uuid.UUID
+	LeadID          *uuid.UUID
 	PersonID        *uuid.UUID
 	OrganisationID  *uuid.UUID
 	BusinessLineID  *uuid.UUID
@@ -142,6 +144,7 @@ func (q *Queries) CreateActivity(ctx context.Context, arg CreateActivityParams) 
 		arg.CreatedByKind,
 		arg.CreatedByID,
 		arg.DealID,
+		arg.LeadID,
 		arg.PersonID,
 		arg.OrganisationID,
 		arg.BusinessLineID,
@@ -172,6 +175,7 @@ func (q *Queries) CreateActivity(ctx context.Context, arg CreateActivityParams) 
 		&i.CreatedByID,
 		&i.DeletedAt,
 		&i.Direction,
+		&i.LeadID,
 	)
 	return i, err
 }
@@ -221,10 +225,10 @@ func (q *Queries) CreateActivityType(ctx context.Context, arg CreateActivityType
 
 const createNote = `-- name: CreateNote :one
 
-INSERT INTO notes (workspace_id, id, body, pinned, deal_id, person_id, organisation_id, business_line_id, author_kind, author_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7,
-        $8, $9, $10)
-RETURNING workspace_id, id, body, pinned, deal_id, person_id, organisation_id, business_line_id, author_kind, author_id, version, created_at, edited_at, deleted_at
+INSERT INTO notes (workspace_id, id, body, pinned, deal_id, lead_id, person_id, organisation_id, business_line_id, author_kind, author_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
+        $9, $10, $11)
+RETURNING workspace_id, id, body, pinned, deal_id, person_id, organisation_id, business_line_id, author_kind, author_id, version, created_at, edited_at, deleted_at, lead_id
 `
 
 type CreateNoteParams struct {
@@ -233,6 +237,7 @@ type CreateNoteParams struct {
 	Body           string
 	Pinned         bool
 	DealID         *uuid.UUID
+	LeadID         *uuid.UUID
 	PersonID       *uuid.UUID
 	OrganisationID *uuid.UUID
 	BusinessLineID *uuid.UUID
@@ -248,6 +253,7 @@ func (q *Queries) CreateNote(ctx context.Context, arg CreateNoteParams) (Note, e
 		arg.Body,
 		arg.Pinned,
 		arg.DealID,
+		arg.LeadID,
 		arg.PersonID,
 		arg.OrganisationID,
 		arg.BusinessLineID,
@@ -270,6 +276,7 @@ func (q *Queries) CreateNote(ctx context.Context, arg CreateNoteParams) (Note, e
 		&i.CreatedAt,
 		&i.EditedAt,
 		&i.DeletedAt,
+		&i.LeadID,
 	)
 	return i, err
 }
@@ -316,7 +323,7 @@ func (q *Queries) EventsByIDs(ctx context.Context, arg EventsByIDsParams) ([]Eve
 }
 
 const getActivity = `-- name: GetActivity :one
-SELECT workspace_id, id, type, subject, due_date, due_at, due_key, duration_minutes, assignee_id, done_at, done_by_kind, done_by_id, deal_id, person_id, organisation_id, business_line_id, body, version, created_at, created_by_kind, created_by_id, deleted_at, direction FROM activities
+SELECT workspace_id, id, type, subject, due_date, due_at, due_key, duration_minutes, assignee_id, done_at, done_by_kind, done_by_id, deal_id, person_id, organisation_id, business_line_id, body, version, created_at, created_by_kind, created_by_id, deleted_at, direction, lead_id FROM activities
 WHERE workspace_id = $1 AND id = $2
 `
 
@@ -352,12 +359,13 @@ func (q *Queries) GetActivity(ctx context.Context, arg GetActivityParams) (Activ
 		&i.CreatedByID,
 		&i.DeletedAt,
 		&i.Direction,
+		&i.LeadID,
 	)
 	return i, err
 }
 
 const getNote = `-- name: GetNote :one
-SELECT workspace_id, id, body, pinned, deal_id, person_id, organisation_id, business_line_id, author_kind, author_id, version, created_at, edited_at, deleted_at FROM notes
+SELECT workspace_id, id, body, pinned, deal_id, person_id, organisation_id, business_line_id, author_kind, author_id, version, created_at, edited_at, deleted_at, lead_id FROM notes
 WHERE workspace_id = $1 AND id = $2
 `
 
@@ -384,22 +392,24 @@ func (q *Queries) GetNote(ctx context.Context, arg GetNoteParams) (Note, error) 
 		&i.CreatedAt,
 		&i.EditedAt,
 		&i.DeletedAt,
+		&i.LeadID,
 	)
 	return i, err
 }
 
 const listActivities = `-- name: ListActivities :many
-SELECT a.workspace_id, a.id, a.type, a.subject, a.due_date, a.due_at, a.due_key, a.duration_minutes, a.assignee_id, a.done_at, a.done_by_kind, a.done_by_id, a.deal_id, a.person_id, a.organisation_id, a.business_line_id, a.body, a.version, a.created_at, a.created_by_kind, a.created_by_id, a.deleted_at, a.direction FROM activities a
+SELECT a.workspace_id, a.id, a.type, a.subject, a.due_date, a.due_at, a.due_key, a.duration_minutes, a.assignee_id, a.done_at, a.done_by_kind, a.done_by_id, a.deal_id, a.person_id, a.organisation_id, a.business_line_id, a.body, a.version, a.created_at, a.created_by_kind, a.created_by_id, a.deleted_at, a.direction, a.lead_id FROM activities a
 WHERE a.workspace_id = $1 AND a.deleted_at IS NULL
   AND (a.business_line_id IS NULL OR $2::boolean OR a.business_line_id = ANY ($3::uuid[]))
   AND ($4::uuid IS NULL OR a.business_line_id IS NULL OR a.business_line_id = $4)
   AND ($5::uuid IS NULL OR a.assignee_id = $5)
   AND ($6::uuid IS NULL OR a.deal_id = $6)
-  AND ($7::uuid IS NULL OR a.person_id = $7)
-  AND ($8::uuid IS NULL OR a.organisation_id = $8)
-  AND ($9::timestamptz IS NULL OR (a.due_key, a.id) > ($9::timestamptz, $10::uuid))
+  AND ($7::uuid IS NULL OR a.lead_id = $7)
+  AND ($8::uuid IS NULL OR a.person_id = $8)
+  AND ($9::uuid IS NULL OR a.organisation_id = $9)
+  AND ($10::timestamptz IS NULL OR (a.due_key, a.id) > ($10::timestamptz, $11::uuid))
 ORDER BY a.due_key, a.id
-LIMIT $11
+LIMIT $12
 `
 
 type ListActivitiesParams struct {
@@ -409,6 +419,7 @@ type ListActivitiesParams struct {
 	BusinessLineID *uuid.UUID
 	AssigneeID     *uuid.UUID
 	DealID         *uuid.UUID
+	LeadID         *uuid.UUID
 	PersonID       *uuid.UUID
 	OrganisationID *uuid.UUID
 	AfterKey       *time.Time
@@ -426,6 +437,7 @@ func (q *Queries) ListActivities(ctx context.Context, arg ListActivitiesParams) 
 		arg.BusinessLineID,
 		arg.AssigneeID,
 		arg.DealID,
+		arg.LeadID,
 		arg.PersonID,
 		arg.OrganisationID,
 		arg.AfterKey,
@@ -463,6 +475,7 @@ func (q *Queries) ListActivities(ctx context.Context, arg ListActivitiesParams) 
 			&i.CreatedByID,
 			&i.DeletedAt,
 			&i.Direction,
+			&i.LeadID,
 		); err != nil {
 			return nil, err
 		}
@@ -517,17 +530,18 @@ func (q *Queries) ListActivityTypes(ctx context.Context, arg ListActivityTypesPa
 }
 
 const listDoneActivities = `-- name: ListDoneActivities :many
-SELECT a.workspace_id, a.id, a.type, a.subject, a.due_date, a.due_at, a.due_key, a.duration_minutes, a.assignee_id, a.done_at, a.done_by_kind, a.done_by_id, a.deal_id, a.person_id, a.organisation_id, a.business_line_id, a.body, a.version, a.created_at, a.created_by_kind, a.created_by_id, a.deleted_at, a.direction FROM activities a
+SELECT a.workspace_id, a.id, a.type, a.subject, a.due_date, a.due_at, a.due_key, a.duration_minutes, a.assignee_id, a.done_at, a.done_by_kind, a.done_by_id, a.deal_id, a.person_id, a.organisation_id, a.business_line_id, a.body, a.version, a.created_at, a.created_by_kind, a.created_by_id, a.deleted_at, a.direction, a.lead_id FROM activities a
 WHERE a.workspace_id = $1 AND a.deleted_at IS NULL AND a.done_at IS NOT NULL
   AND (a.business_line_id IS NULL OR $2::boolean OR a.business_line_id = ANY ($3::uuid[]))
   AND ($4::uuid IS NULL OR a.business_line_id IS NULL OR a.business_line_id = $4)
   AND ($5::uuid IS NULL OR a.assignee_id = $5)
   AND ($6::uuid IS NULL OR a.deal_id = $6)
-  AND ($7::uuid IS NULL OR a.person_id = $7)
-  AND ($8::uuid IS NULL OR a.organisation_id = $8)
-  AND ($9::timestamptz IS NULL OR (a.done_at, a.id) < ($9::timestamptz, $10::uuid))
+  AND ($7::uuid IS NULL OR a.lead_id = $7)
+  AND ($8::uuid IS NULL OR a.person_id = $8)
+  AND ($9::uuid IS NULL OR a.organisation_id = $9)
+  AND ($10::timestamptz IS NULL OR (a.done_at, a.id) < ($10::timestamptz, $11::uuid))
 ORDER BY a.done_at DESC, a.id DESC
-LIMIT $11
+LIMIT $12
 `
 
 type ListDoneActivitiesParams struct {
@@ -537,6 +551,7 @@ type ListDoneActivitiesParams struct {
 	BusinessLineID *uuid.UUID
 	AssigneeID     *uuid.UUID
 	DealID         *uuid.UUID
+	LeadID         *uuid.UUID
 	PersonID       *uuid.UUID
 	OrganisationID *uuid.UUID
 	AfterKey       *time.Time
@@ -554,6 +569,7 @@ func (q *Queries) ListDoneActivities(ctx context.Context, arg ListDoneActivities
 		arg.BusinessLineID,
 		arg.AssigneeID,
 		arg.DealID,
+		arg.LeadID,
 		arg.PersonID,
 		arg.OrganisationID,
 		arg.AfterKey,
@@ -591,6 +607,7 @@ func (q *Queries) ListDoneActivities(ctx context.Context, arg ListDoneActivities
 			&i.CreatedByID,
 			&i.DeletedAt,
 			&i.Direction,
+			&i.LeadID,
 		); err != nil {
 			return nil, err
 		}
@@ -603,24 +620,25 @@ func (q *Queries) ListDoneActivities(ctx context.Context, arg ListDoneActivities
 }
 
 const listOpenActivities = `-- name: ListOpenActivities :many
-SELECT a.workspace_id, a.id, a.type, a.subject, a.due_date, a.due_at, a.due_key, a.duration_minutes, a.assignee_id, a.done_at, a.done_by_kind, a.done_by_id, a.deal_id, a.person_id, a.organisation_id, a.business_line_id, a.body, a.version, a.created_at, a.created_by_kind, a.created_by_id, a.deleted_at, a.direction FROM activities a
+SELECT a.workspace_id, a.id, a.type, a.subject, a.due_date, a.due_at, a.due_key, a.duration_minutes, a.assignee_id, a.done_at, a.done_by_kind, a.done_by_id, a.deal_id, a.person_id, a.organisation_id, a.business_line_id, a.body, a.version, a.created_at, a.created_by_kind, a.created_by_id, a.deleted_at, a.direction, a.lead_id FROM activities a
 WHERE a.workspace_id = $1 AND a.deleted_at IS NULL AND a.done_at IS NULL
   AND a.due_key >= coalesce($2::timestamptz, '-infinity') AND a.due_key < coalesce($3::timestamptz, 'infinity')
   AND (a.business_line_id IS NULL OR $4::boolean OR a.business_line_id = ANY ($5::uuid[]))
   AND ($6::uuid IS NULL OR a.business_line_id IS NULL OR a.business_line_id = $6)
   AND ($7::uuid IS NULL OR a.assignee_id = $7)
   AND ($8::uuid IS NULL OR a.deal_id = $8)
-  AND ($9::uuid IS NULL OR a.person_id = $9)
-  AND ($10::uuid IS NULL OR a.organisation_id = $10)
-  AND CASE $11::text
-        WHEN 'overdue' THEN a.due_date < $12::date OR a.due_at < $13::timestamptz
-        WHEN 'today' THEN a.due_date = $12::date OR (a.due_at >= $13::timestamptz AND a.due_at < $14::timestamptz)
-        WHEN 'upcoming' THEN a.due_date > $12::date OR a.due_at >= $14::timestamptz
+  AND ($9::uuid IS NULL OR a.lead_id = $9)
+  AND ($10::uuid IS NULL OR a.person_id = $10)
+  AND ($11::uuid IS NULL OR a.organisation_id = $11)
+  AND CASE $12::text
+        WHEN 'overdue' THEN a.due_date < $13::date OR a.due_at < $14::timestamptz
+        WHEN 'today' THEN a.due_date = $13::date OR (a.due_at >= $14::timestamptz AND a.due_at < $15::timestamptz)
+        WHEN 'upcoming' THEN a.due_date > $13::date OR a.due_at >= $15::timestamptz
         ELSE true
       END
-  AND ($15::timestamptz IS NULL OR (a.due_key, a.id) > ($15::timestamptz, $16::uuid))
+  AND ($16::timestamptz IS NULL OR (a.due_key, a.id) > ($16::timestamptz, $17::uuid))
 ORDER BY a.due_key, a.id
-LIMIT $17
+LIMIT $18
 `
 
 type ListOpenActivitiesParams struct {
@@ -632,6 +650,7 @@ type ListOpenActivitiesParams struct {
 	BusinessLineID *uuid.UUID
 	AssigneeID     *uuid.UUID
 	DealID         *uuid.UUID
+	LeadID         *uuid.UUID
 	PersonID       *uuid.UUID
 	OrganisationID *uuid.UUID
 	Due            string
@@ -660,6 +679,7 @@ func (q *Queries) ListOpenActivities(ctx context.Context, arg ListOpenActivities
 		arg.BusinessLineID,
 		arg.AssigneeID,
 		arg.DealID,
+		arg.LeadID,
 		arg.PersonID,
 		arg.OrganisationID,
 		arg.Due,
@@ -701,6 +721,7 @@ func (q *Queries) ListOpenActivities(ctx context.Context, arg ListOpenActivities
 			&i.CreatedByID,
 			&i.DeletedAt,
 			&i.Direction,
+			&i.LeadID,
 		); err != nil {
 			return nil, err
 		}
@@ -713,7 +734,7 @@ func (q *Queries) ListOpenActivities(ctx context.Context, arg ListOpenActivities
 }
 
 const lockActivity = `-- name: LockActivity :one
-SELECT workspace_id, id, type, subject, due_date, due_at, due_key, duration_minutes, assignee_id, done_at, done_by_kind, done_by_id, deal_id, person_id, organisation_id, business_line_id, body, version, created_at, created_by_kind, created_by_id, deleted_at, direction FROM activities
+SELECT workspace_id, id, type, subject, due_date, due_at, due_key, duration_minutes, assignee_id, done_at, done_by_kind, done_by_id, deal_id, person_id, organisation_id, business_line_id, body, version, created_at, created_by_kind, created_by_id, deleted_at, direction, lead_id FROM activities
 WHERE workspace_id = $1 AND id = $2
 FOR NO KEY UPDATE
 `
@@ -751,6 +772,7 @@ func (q *Queries) LockActivity(ctx context.Context, arg LockActivityParams) (Act
 		&i.CreatedByID,
 		&i.DeletedAt,
 		&i.Direction,
+		&i.LeadID,
 	)
 	return i, err
 }
@@ -784,7 +806,7 @@ func (q *Queries) LockActivityType(ctx context.Context, arg LockActivityTypePara
 }
 
 const lockNote = `-- name: LockNote :one
-SELECT workspace_id, id, body, pinned, deal_id, person_id, organisation_id, business_line_id, author_kind, author_id, version, created_at, edited_at, deleted_at FROM notes
+SELECT workspace_id, id, body, pinned, deal_id, person_id, organisation_id, business_line_id, author_kind, author_id, version, created_at, edited_at, deleted_at, lead_id FROM notes
 WHERE workspace_id = $1 AND id = $2
 FOR NO KEY UPDATE
 `
@@ -813,12 +835,13 @@ func (q *Queries) LockNote(ctx context.Context, arg LockNoteParams) (Note, error
 		&i.CreatedAt,
 		&i.EditedAt,
 		&i.DeletedAt,
+		&i.LeadID,
 	)
 	return i, err
 }
 
 const nextActivities = `-- name: NextActivities :many
-SELECT DISTINCT ON (a.deal_id) a.workspace_id, a.id, a.type, a.subject, a.due_date, a.due_at, a.due_key, a.duration_minutes, a.assignee_id, a.done_at, a.done_by_kind, a.done_by_id, a.deal_id, a.person_id, a.organisation_id, a.business_line_id, a.body, a.version, a.created_at, a.created_by_kind, a.created_by_id, a.deleted_at, a.direction FROM activities a
+SELECT DISTINCT ON (a.deal_id) a.workspace_id, a.id, a.type, a.subject, a.due_date, a.due_at, a.due_key, a.duration_minutes, a.assignee_id, a.done_at, a.done_by_kind, a.done_by_id, a.deal_id, a.person_id, a.organisation_id, a.business_line_id, a.body, a.version, a.created_at, a.created_by_kind, a.created_by_id, a.deleted_at, a.direction, a.lead_id FROM activities a
 WHERE a.workspace_id = $1 AND a.deal_id = ANY ($2::uuid[]) AND a.done_at IS NULL AND a.deleted_at IS NULL
 ORDER BY a.deal_id, a.due_key, a.id
 `
@@ -862,6 +885,7 @@ func (q *Queries) NextActivities(ctx context.Context, arg NextActivitiesParams) 
 			&i.CreatedByID,
 			&i.DeletedAt,
 			&i.Direction,
+			&i.LeadID,
 		); err != nil {
 			return nil, err
 		}
@@ -874,7 +898,7 @@ func (q *Queries) NextActivities(ctx context.Context, arg NextActivitiesParams) 
 }
 
 const notesByIDs = `-- name: NotesByIDs :many
-SELECT workspace_id, id, body, pinned, deal_id, person_id, organisation_id, business_line_id, author_kind, author_id, version, created_at, edited_at, deleted_at FROM notes
+SELECT workspace_id, id, body, pinned, deal_id, person_id, organisation_id, business_line_id, author_kind, author_id, version, created_at, edited_at, deleted_at, lead_id FROM notes
 WHERE workspace_id = $1 AND id = ANY ($2::uuid[])
 `
 
@@ -907,6 +931,7 @@ func (q *Queries) NotesByIDs(ctx context.Context, arg NotesByIDsParams) ([]Note,
 			&i.CreatedAt,
 			&i.EditedAt,
 			&i.DeletedAt,
+			&i.LeadID,
 		); err != nil {
 			return nil, err
 		}
@@ -921,7 +946,7 @@ func (q *Queries) NotesByIDs(ctx context.Context, arg NotesByIDsParams) ([]Note,
 const pinNote = `-- name: PinNote :one
 UPDATE notes SET pinned = $1, version = version + 1
 WHERE workspace_id = $2 AND id = $3
-RETURNING workspace_id, id, body, pinned, deal_id, person_id, organisation_id, business_line_id, author_kind, author_id, version, created_at, edited_at, deleted_at
+RETURNING workspace_id, id, body, pinned, deal_id, person_id, organisation_id, business_line_id, author_kind, author_id, version, created_at, edited_at, deleted_at, lead_id
 `
 
 type PinNoteParams struct {
@@ -948,14 +973,15 @@ func (q *Queries) PinNote(ctx context.Context, arg PinNoteParams) (Note, error) 
 		&i.CreatedAt,
 		&i.EditedAt,
 		&i.DeletedAt,
+		&i.LeadID,
 	)
 	return i, err
 }
 
 const pinnedNotes = `-- name: PinnedNotes :many
-SELECT n.workspace_id, n.id, n.body, n.pinned, n.deal_id, n.person_id, n.organisation_id, n.business_line_id, n.author_kind, n.author_id, n.version, n.created_at, n.edited_at, n.deleted_at FROM notes n
+SELECT n.workspace_id, n.id, n.body, n.pinned, n.deal_id, n.person_id, n.organisation_id, n.business_line_id, n.author_kind, n.author_id, n.version, n.created_at, n.edited_at, n.deleted_at, n.lead_id FROM notes n
 WHERE n.workspace_id = $1 AND n.deleted_at IS NULL AND n.pinned
-  AND CASE $2::text WHEN 'deal' THEN n.deal_id WHEN 'person' THEN n.person_id WHEN 'organisation' THEN n.organisation_id END = $3::uuid
+  AND CASE $2::text WHEN 'deal' THEN n.deal_id WHEN 'lead' THEN n.lead_id WHEN 'person' THEN n.person_id WHEN 'organisation' THEN n.organisation_id END = $3::uuid
   AND (n.business_line_id IS NULL OR $4::boolean OR n.business_line_id = ANY ($5::uuid[]))
 ORDER BY n.created_at DESC, n.id DESC
 LIMIT $6
@@ -1002,6 +1028,7 @@ func (q *Queries) PinnedNotes(ctx context.Context, arg PinnedNotesParams) ([]Not
 			&i.CreatedAt,
 			&i.EditedAt,
 			&i.DeletedAt,
+			&i.LeadID,
 		); err != nil {
 			return nil, err
 		}
@@ -1057,7 +1084,7 @@ func (q *Queries) RecordNames(ctx context.Context, arg RecordNamesParams) ([]Rec
 const setActivityDeleted = `-- name: SetActivityDeleted :one
 UPDATE activities SET deleted_at = CASE WHEN $1::boolean THEN now() END, version = version + 1
 WHERE workspace_id = $2 AND id = $3
-RETURNING workspace_id, id, type, subject, due_date, due_at, due_key, duration_minutes, assignee_id, done_at, done_by_kind, done_by_id, deal_id, person_id, organisation_id, business_line_id, body, version, created_at, created_by_kind, created_by_id, deleted_at, direction
+RETURNING workspace_id, id, type, subject, due_date, due_at, due_key, duration_minutes, assignee_id, done_at, done_by_kind, done_by_id, deal_id, person_id, organisation_id, business_line_id, body, version, created_at, created_by_kind, created_by_id, deleted_at, direction, lead_id
 `
 
 type SetActivityDeletedParams struct {
@@ -1094,6 +1121,7 @@ func (q *Queries) SetActivityDeleted(ctx context.Context, arg SetActivityDeleted
 		&i.CreatedByID,
 		&i.DeletedAt,
 		&i.Direction,
+		&i.LeadID,
 	)
 	return i, err
 }
@@ -1104,7 +1132,7 @@ UPDATE activities SET done_at = CASE WHEN $1::boolean THEN now() END,
                       done_by_id = CASE WHEN $1::boolean THEN $3::uuid END,
                       version = version + 1
 WHERE workspace_id = $4 AND id = $5
-RETURNING workspace_id, id, type, subject, due_date, due_at, due_key, duration_minutes, assignee_id, done_at, done_by_kind, done_by_id, deal_id, person_id, organisation_id, business_line_id, body, version, created_at, created_by_kind, created_by_id, deleted_at, direction
+RETURNING workspace_id, id, type, subject, due_date, due_at, due_key, duration_minutes, assignee_id, done_at, done_by_kind, done_by_id, deal_id, person_id, organisation_id, business_line_id, body, version, created_at, created_by_kind, created_by_id, deleted_at, direction, lead_id
 `
 
 type SetActivityDoneParams struct {
@@ -1149,6 +1177,7 @@ func (q *Queries) SetActivityDone(ctx context.Context, arg SetActivityDoneParams
 		&i.CreatedByID,
 		&i.DeletedAt,
 		&i.Direction,
+		&i.LeadID,
 	)
 	return i, err
 }
@@ -1156,7 +1185,7 @@ func (q *Queries) SetActivityDone(ctx context.Context, arg SetActivityDoneParams
 const setNoteDeleted = `-- name: SetNoteDeleted :one
 UPDATE notes SET deleted_at = CASE WHEN $1::boolean THEN now() END, version = version + 1
 WHERE workspace_id = $2 AND id = $3
-RETURNING workspace_id, id, body, pinned, deal_id, person_id, organisation_id, business_line_id, author_kind, author_id, version, created_at, edited_at, deleted_at
+RETURNING workspace_id, id, body, pinned, deal_id, person_id, organisation_id, business_line_id, author_kind, author_id, version, created_at, edited_at, deleted_at, lead_id
 `
 
 type SetNoteDeletedParams struct {
@@ -1184,6 +1213,7 @@ func (q *Queries) SetNoteDeleted(ctx context.Context, arg SetNoteDeletedParams) 
 		&i.CreatedAt,
 		&i.EditedAt,
 		&i.DeletedAt,
+		&i.LeadID,
 	)
 	return i, err
 }
@@ -1222,18 +1252,18 @@ const timelinePage = `-- name: TimelinePage :many
 SELECT t.kind, t.id, t.at FROM (
     SELECT 'note'::text AS kind, n.id, n.created_at AS at FROM notes n
     WHERE n.workspace_id = $1 AND n.deleted_at IS NULL
-      AND CASE $2::text WHEN 'deal' THEN n.deal_id WHEN 'person' THEN n.person_id WHEN 'organisation' THEN n.organisation_id END = $3::uuid
+      AND CASE $2::text WHEN 'deal' THEN n.deal_id WHEN 'lead' THEN n.lead_id WHEN 'person' THEN n.person_id WHEN 'organisation' THEN n.organisation_id END = $3::uuid
       AND (n.business_line_id IS NULL OR $4::boolean OR n.business_line_id = ANY ($5::uuid[]))
     UNION ALL
     SELECT 'activity'::text, a.id, a.done_at FROM activities a
     WHERE a.workspace_id = $1 AND a.deleted_at IS NULL AND a.done_at IS NOT NULL
-      AND CASE $2::text WHEN 'deal' THEN a.deal_id WHEN 'person' THEN a.person_id WHEN 'organisation' THEN a.organisation_id END = $3::uuid
+      AND CASE $2::text WHEN 'deal' THEN a.deal_id WHEN 'lead' THEN a.lead_id WHEN 'person' THEN a.person_id WHEN 'organisation' THEN a.organisation_id END = $3::uuid
       AND (a.business_line_id IS NULL OR $4::boolean OR a.business_line_id = ANY ($5::uuid[]))
     UNION ALL
     SELECT 'event'::text, e.id, e.occurred_at FROM events e
     WHERE e.workspace_id = $1
       AND e.entities @> jsonb_build_array(jsonb_build_object('type', $2::text, 'id', $3::uuid))
-      AND e.command NOT LIKE 'activity.%' AND e.command NOT LIKE 'note.%'
+      AND e.command NOT LIKE 'activity.%' AND e.command NOT LIKE 'note.%' AND e.command <> 'touch.log'
       AND ($4::boolean OR NOT EXISTS (
             SELECT FROM event_lines el
             WHERE el.workspace_id = e.workspace_id AND el.event_id = e.id AND NOT (el.business_line_id = ANY ($5::uuid[]))))
@@ -1263,9 +1293,9 @@ type TimelinePageRow struct {
 // Timeline
 // One page of a record's history, newest first, after the cursor (at, id) when given: its notes (not
 // deleted), its done activities (not deleted) and the events that name it, but for the activity and
-// note commands (the activities and notes show as themselves). A note, an activity or an event of a
-// line the reader may not see is left out. entity_type is deal, person, organisation or lead (a lead
-// has no notes or activities of its own: only the events that name it).
+// note commands and touch.log (the activities and notes, and the activity a touch logged, show as
+// themselves). A note, an activity or an event of a line the reader may not see is left out.
+// entity_type is deal, lead, person or organisation.
 func (q *Queries) TimelinePage(ctx context.Context, arg TimelinePageParams) ([]TimelinePageRow, error) {
 	rows, err := q.db.Query(ctx, timelinePage,
 		arg.WorkspaceID,
@@ -1317,7 +1347,7 @@ UPDATE activities SET type = $1, subject = $2, due_date = $3, due_at = $4,
                       duration_minutes = $5, assignee_id = $6, body = $7,
                       version = version + 1
 WHERE workspace_id = $8 AND id = $9
-RETURNING workspace_id, id, type, subject, due_date, due_at, due_key, duration_minutes, assignee_id, done_at, done_by_kind, done_by_id, deal_id, person_id, organisation_id, business_line_id, body, version, created_at, created_by_kind, created_by_id, deleted_at, direction
+RETURNING workspace_id, id, type, subject, due_date, due_at, due_key, duration_minutes, assignee_id, done_at, done_by_kind, done_by_id, deal_id, person_id, organisation_id, business_line_id, body, version, created_at, created_by_kind, created_by_id, deleted_at, direction, lead_id
 `
 
 type UpdateActivityParams struct {
@@ -1369,6 +1399,7 @@ func (q *Queries) UpdateActivity(ctx context.Context, arg UpdateActivityParams) 
 		&i.CreatedByID,
 		&i.DeletedAt,
 		&i.Direction,
+		&i.LeadID,
 	)
 	return i, err
 }
@@ -1410,7 +1441,7 @@ func (q *Queries) UpdateActivityType(ctx context.Context, arg UpdateActivityType
 const updateNoteBody = `-- name: UpdateNoteBody :one
 UPDATE notes SET body = $1, edited_at = now(), version = version + 1
 WHERE workspace_id = $2 AND id = $3
-RETURNING workspace_id, id, body, pinned, deal_id, person_id, organisation_id, business_line_id, author_kind, author_id, version, created_at, edited_at, deleted_at
+RETURNING workspace_id, id, body, pinned, deal_id, person_id, organisation_id, business_line_id, author_kind, author_id, version, created_at, edited_at, deleted_at, lead_id
 `
 
 type UpdateNoteBodyParams struct {
@@ -1437,6 +1468,7 @@ func (q *Queries) UpdateNoteBody(ctx context.Context, arg UpdateNoteBodyParams) 
 		&i.CreatedAt,
 		&i.EditedAt,
 		&i.DeletedAt,
+		&i.LeadID,
 	)
 	return i, err
 }

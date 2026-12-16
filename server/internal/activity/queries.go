@@ -79,8 +79,8 @@ func (r *Reader) ActivityTypes(ctx context.Context, actor *command.Actor, archiv
 type Filter struct {
 	// Assignee keeps the activities assigned to this member.
 	Assignee uuid.UUID
-	// Deal, Person and Organisation keep the activities linked to them.
-	Deal, Person, Organisation uuid.UUID
+	// Deal, Lead, Person and Organisation keep the activities linked to them.
+	Deal, Lead, Person, Organisation uuid.UUID
 	// BusinessLine keeps the activities of this line and those of no line.
 	BusinessLine uuid.UUID
 	// Due keeps the open activities overdue, due today or later, or the done ones (latest done first).
@@ -148,7 +148,7 @@ func listActivities(ctx context.Context, q *db.Queries, actor *command.Actor, m 
 	if f.Due == deal.DueDone {
 		rows, err := q.ListDoneActivities(ctx, db.ListDoneActivitiesParams{
 			WorkspaceID: actor.Workspace, AllLines: all, Lines: lines, BusinessLineID: store.IDFilter(f.BusinessLine),
-			AssigneeID: store.IDFilter(f.Assignee), DealID: store.IDFilter(f.Deal), PersonID: store.IDFilter(f.Person), OrganisationID: store.IDFilter(f.Organisation),
+			AssigneeID: store.IDFilter(f.Assignee), DealID: store.IDFilter(f.Deal), LeadID: store.IDFilter(f.Lead), PersonID: store.IDFilter(f.Person), OrganisationID: store.IDFilter(f.Organisation),
 			AfterKey: afterKey, AfterID: afterID, RowLimit: store.RowLimit(limit),
 		})
 		if err != nil {
@@ -159,7 +159,7 @@ func listActivities(ctx context.Context, q *db.Queries, actor *command.Actor, m 
 	if f.Due == "" {
 		rows, err := q.ListActivities(ctx, db.ListActivitiesParams{
 			WorkspaceID: actor.Workspace, AllLines: all, Lines: lines, BusinessLineID: store.IDFilter(f.BusinessLine),
-			AssigneeID: store.IDFilter(f.Assignee), DealID: store.IDFilter(f.Deal), PersonID: store.IDFilter(f.Person), OrganisationID: store.IDFilter(f.Organisation),
+			AssigneeID: store.IDFilter(f.Assignee), DealID: store.IDFilter(f.Deal), LeadID: store.IDFilter(f.Lead), PersonID: store.IDFilter(f.Person), OrganisationID: store.IDFilter(f.Organisation),
 			AfterKey: afterKey, AfterID: afterID, RowLimit: store.RowLimit(limit),
 		})
 		if err != nil {
@@ -170,7 +170,7 @@ func listActivities(ctx context.Context, q *db.Queries, actor *command.Actor, m 
 	from, until := m.dueRange(f.Due)
 	rows, err := q.ListOpenActivities(ctx, db.ListOpenActivitiesParams{
 		WorkspaceID: actor.Workspace, DueFrom: from, DueUntil: until, AllLines: all, Lines: lines, BusinessLineID: store.IDFilter(f.BusinessLine),
-		AssigneeID: store.IDFilter(f.Assignee), DealID: store.IDFilter(f.Deal), PersonID: store.IDFilter(f.Person), OrganisationID: store.IDFilter(f.Organisation),
+		AssigneeID: store.IDFilter(f.Assignee), DealID: store.IDFilter(f.Deal), LeadID: store.IDFilter(f.Lead), PersonID: store.IDFilter(f.Person), OrganisationID: store.IDFilter(f.Organisation),
 		Due: string(f.Due), Today: m.today, Now: m.now, Tomorrow: m.tomorrow, AfterKey: afterKey, AfterID: afterID, RowLimit: store.RowLimit(limit),
 	})
 	if err != nil {
