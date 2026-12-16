@@ -19,7 +19,7 @@ INSERT INTO event_lines (workspace_id, event_id, business_line_id)
 SELECT DISTINCT @workspace_id::uuid, @event_id::uuid, unnest(@lines::uuid[]);
 
 -- name: GetIdempotencyKey :one
-SELECT command, request_hash, event_id, result, entities
+SELECT command, request_hash, event_id, result, entities, proposed
 FROM idempotency_keys
 WHERE workspace_id = @workspace_id AND actor_kind = @actor_kind AND actor_id = @actor_id AND key = @key
   AND expires_at > @now;
@@ -28,8 +28,9 @@ WHERE workspace_id = @workspace_id AND actor_kind = @actor_kind AND actor_id = @
 DELETE FROM idempotency_keys WHERE workspace_id = @workspace_id AND expires_at <= @now;
 
 -- name: InsertIdempotencyKey :execrows
--- Nothing is inserted when a concurrent command with the same key committed first.
+-- Nothing is inserted when a concurrent command with the same key committed first. proposed: the
+-- command became a proposal, which result holds.
 INSERT INTO idempotency_keys
-    (workspace_id, actor_kind, actor_id, key, command, request_hash, event_id, result, entities, created_at, expires_at)
-VALUES (@workspace_id, @actor_kind, @actor_id, @key, @command, @request_hash, @event_id, @result, @entities, @created_at, @expires_at)
+    (workspace_id, actor_kind, actor_id, key, command, request_hash, event_id, result, entities, created_at, expires_at, proposed)
+VALUES (@workspace_id, @actor_kind, @actor_id, @key, @command, @request_hash, @event_id, @result, @entities, @created_at, @expires_at, @proposed)
 ON CONFLICT DO NOTHING;

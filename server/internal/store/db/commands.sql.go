@@ -27,7 +27,7 @@ func (q *Queries) DeleteExpiredIdempotencyKeys(ctx context.Context, arg DeleteEx
 }
 
 const getIdempotencyKey = `-- name: GetIdempotencyKey :one
-SELECT command, request_hash, event_id, result, entities
+SELECT command, request_hash, event_id, result, entities, proposed
 FROM idempotency_keys
 WHERE workspace_id = $1 AND actor_kind = $2 AND actor_id = $3 AND key = $4
   AND expires_at > $5
@@ -47,6 +47,7 @@ type GetIdempotencyKeyRow struct {
 	EventID     uuid.UUID
 	Result      []byte
 	Entities    []byte
+	Proposed    bool
 }
 
 func (q *Queries) GetIdempotencyKey(ctx context.Context, arg GetIdempotencyKeyParams) (GetIdempotencyKeyRow, error) {
@@ -64,6 +65,7 @@ func (q *Queries) GetIdempotencyKey(ctx context.Context, arg GetIdempotencyKeyPa
 		&i.EventID,
 		&i.Result,
 		&i.Entities,
+		&i.Proposed,
 	)
 	return i, err
 }
@@ -150,8 +152,8 @@ func (q *Queries) InsertEventOutreachOverride(ctx context.Context, arg InsertEve
 
 const insertIdempotencyKey = `-- name: InsertIdempotencyKey :execrows
 INSERT INTO idempotency_keys
-    (workspace_id, actor_kind, actor_id, key, command, request_hash, event_id, result, entities, created_at, expires_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+    (workspace_id, actor_kind, actor_id, key, command, request_hash, event_id, result, entities, created_at, expires_at, proposed)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
 ON CONFLICT DO NOTHING
 `
 
@@ -167,9 +169,11 @@ type InsertIdempotencyKeyParams struct {
 	Entities    []byte
 	CreatedAt   time.Time
 	ExpiresAt   time.Time
+	Proposed    bool
 }
 
-// Nothing is inserted when a concurrent command with the same key committed first.
+// Nothing is inserted when a concurrent command with the same key committed first. proposed: the
+// command became a proposal, which result holds.
 func (q *Queries) InsertIdempotencyKey(ctx context.Context, arg InsertIdempotencyKeyParams) (int64, error) {
 	result, err := q.db.Exec(ctx, insertIdempotencyKey,
 		arg.WorkspaceID,
@@ -183,6 +187,7 @@ func (q *Queries) InsertIdempotencyKey(ctx context.Context, arg InsertIdempotenc
 		arg.Entities,
 		arg.CreatedAt,
 		arg.ExpiresAt,
+		arg.Proposed,
 	)
 	if err != nil {
 		return 0, err

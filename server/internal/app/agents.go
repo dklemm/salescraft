@@ -2,7 +2,6 @@ package app
 
 import (
 	"context"
-	"fmt"
 
 	"github.com/chaordic-io/crm/server/internal/agent"
 	"github.com/chaordic-io/crm/server/internal/command"
@@ -48,26 +47,6 @@ func agentQueries(st *store.Store) []httpapi.Query {
 			return AgentTokensOutput{Tokens: t}, err //nolint:wrapcheck // wrapped by the reader
 		}),
 	}
-}
-
-// autonomyRunner applies an agent's autonomy policy (command.AutonomyPolicy, docs/SPEC.md R-3.13.2) to
-// every command an agent runs over the API, before the layer's own checks. The layer's default chain
-// takes the check over with the propose path (agents/03); until then this keeps an agent that
-// authenticated with a token from running what its policy denies or proposes.
-type autonomyRunner struct {
-	httpapi.Runner
-}
-
-// Run refuses an agent's command its policy does not let run, then runs it.
-func (r autonomyRunner) Run(ctx context.Context, actor *command.Actor, name string, input any, opts command.Options) (command.Result, error) {
-	if actor != nil && actor.Kind == command.ActorAgent {
-		if cmd, ok := r.Registry().Lookup(name); ok {
-			if err := command.AutonomyPolicy(ctx, actor, cmd.Info(), input); err != nil {
-				return command.Result{}, fmt.Errorf("command %s: %w", name, err)
-			}
-		}
-	}
-	return r.Runner.Run(ctx, actor, name, input, opts) //nolint:wrapcheck // the layer says what failed
 }
 
 // agentBearers are the bearer kinds of agents' API tokens: for the commands (crm:write) and the

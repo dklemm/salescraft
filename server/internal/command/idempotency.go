@@ -38,7 +38,11 @@ func lookupKey(ctx context.Context, q *db.Queries, cmd Command, k *keyParams) (R
 	case row.Command != cmd.Info().Name || !bytes.Equal(row.RequestHash, k.hash):
 		return Result{}, false, ErrIdempotencyKeyReused
 	}
-	out := reflect.New(cmd.OutputType())
+	typ := cmd.OutputType()
+	if row.Proposed {
+		typ = reflect.TypeFor[Proposal]()
+	}
+	out := reflect.New(typ)
 	if err := json.Unmarshal(row.Result, out.Interface()); err != nil {
 		return Result{}, false, fmt.Errorf("decode the stored result: %w", err)
 	}
@@ -46,13 +50,13 @@ func lookupKey(ctx context.Context, q *db.Queries, cmd Command, k *keyParams) (R
 	if err := json.Unmarshal(row.Entities, &refs); err != nil {
 		return Result{}, false, fmt.Errorf("decode the stored entities: %w", err)
 	}
-	return Result{Output: out.Elem().Interface(), Entities: refs, EventID: row.EventID, Replayed: true}, true, nil
+	return Result{Output: out.Elem().Interface(), Entities: refs, EventID: row.EventID, Replayed: true, Proposed: row.Proposed}, true, nil
 }
 
-// storeKey keeps the run's result under the key for IdempotencyTTL, first deleting the workspace's
+// storeKey keeps the run's result (proposed: a Proposal, R-3.12.4) under the key for IdempotencyTTL, first deleting the workspace's
 // expired keys. It returns errKeyRaced when a concurrent run with the same key committed first: that
 // insert waits for the other transaction, so the loser always sees the winner's row.
-func storeKey(ctx context.Context, q *db.Queries, k *keyParams, name string, eventID uuid.UUID, rec record) error {
+func storeKey(ctx context.Context, q *db.Queries, k *keyParams, name string, eventID uuid.UUID, rec record, proposed bool) error {
 	err := q.DeleteExpiredIdempotencyKeys(ctx, db.DeleteExpiredIdempotencyKeysParams{WorkspaceID: k.actor.Workspace, Now: k.now})
 	if err != nil {
 		return fmt.Errorf("delete expired idempotency keys: %w", err)
@@ -60,7 +64,7 @@ func storeKey(ctx context.Context, q *db.Queries, k *keyParams, name string, eve
 	n, err := q.InsertIdempotencyKey(ctx, db.InsertIdempotencyKeyParams{
 		WorkspaceID: k.actor.Workspace, ActorKind: string(k.actor.Kind), ActorID: k.actor.ID, Key: k.key,
 		Command: name, RequestHash: k.hash, EventID: eventID, Result: rec.output, Entities: rec.entities,
-		CreatedAt: k.now, ExpiresAt: k.now.Add(IdempotencyTTL),
+		CreatedAt: k.now, ExpiresAt: k.now.Add(IdempotencyTTL), Proposed: proposed,
 	})
 	switch {
 	case err != nil:

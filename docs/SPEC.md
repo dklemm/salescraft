@@ -1169,10 +1169,13 @@ changed (`409 business_line_archived`).
   the role's permission from §2, with the agent column as a denylist whatever the agent's role; then an
   integration's scope (`IntegrationScope`: any command outside it is `403 forbidden`, the detail naming
   the command, never the token or key); then access to every business line the input names; then an
-  agent's autonomy policy (§3.13, R-3.13.2), once the propose path is built (agents/03))
+  agent's autonomy policy (§3.13, R-3.13.2), whose `propose` makes the command a Proposal (R-3.12.4))
   → validate → in one tenant transaction: the idempotency key's stored result if there is one,
   otherwise the in-transaction checks, the handler, then exactly one event (and the key's result) →
-  commit. A refused, invalid or
+  commit. The autonomy policy is in the chain of the layer crmd serves people and agents through
+  (`app.NewLayer`, `command.PolicyChecks`), so every adapter on it (REST, MCP) applies it; the chain
+  without it (`command.DefaultChecks`) is what the feature packages' tests run their agents on (assumed
+  2026-12-16, not confirmed; docs/assumptions/agents.md#a24). A refused, invalid or
   failed command writes nothing, no event either. Handlers never write events. A transaction Postgres
   aborts as a deadlock victim (40P01) or for a serialization failure (40001) is run again from the
   start, up to three more times, and is recorded as a span event, not an error log
@@ -1210,11 +1213,43 @@ changed (`409 business_line_archived`).
   recorded for an agent, crmd itself, an integration or an input without one is a bug of the server and
   the run writes nothing (docs/decisions/2026-12-16-outreach-overrides-recorded-beside-the-event-in-event-outrea.md).
 - **R-3.12.3 Rationale:** a command may carry an agent's rationale (`command.Options.Rationale`), UTF-8
-  text of at most 2,000 characters, else `422 invalid_rationale` before anything runs (assumed
-  2026-12-16, not confirmed; docs/assumptions/agents.md#a16). It is stored on the Proposal the command
+  text of at most 2,000 characters holding no control character but tabs and line breaks, else
+  `422 invalid_rationale` before anything runs (assumed 2026-12-16, not confirmed;
+  docs/assumptions/agents.md#a16). Only data commands (permission `data`, the ones a policy can
+  propose) read the `CRM-Rationale` header; any other command ignores it. It is stored on the Proposal the command
   becomes (§3.13); a run that makes no Proposal keeps none. The override of the outreach rules is not an
   option but the outreach input's own field (§3.14; assumed 2026-12-16, not confirmed;
   docs/assumptions/agents.md#a14).
+- **R-3.12.4 The propose path:** when an agent's policy says `propose`, the layer still runs every
+  other check and validates the input, then, in the tenant transaction, runs the in-transaction checks
+  and the command's handler in a savepoint it rolls back: a refusal of either (a stale `If-Match`, a
+  record that does not exist, the outreach rules) is the agent's answer now, so no Proposal is made that
+  is bound to fail, and what the handler answered and the records it named are the Proposal's
+  `preview` (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a25). It then stores the
+  Proposal (`pending`, expiring 7 days later by the layer's clock; assumed 2026-12-14, not confirmed;
+  docs/assumptions/agents.md#a1) with the command, its input, the `If-Match` version if sent, the
+  rationale (R-3.12.3) and the business lines the input names and those of the records the preview
+  named, and writes one event, `proposal.create` (actor the agent; arguments the command, its
+  arguments as its own event would keep them, the version and the rationale; result the Proposal;
+  entities the proposal and the preview's records), and nothing else. REST answers `202 {proposal}`.
+  The idempotency key covers it: a retry answers the same Proposal, replayed. A record the preview
+  would create has an id it does not keep: the approved run makes its own. A command whose input it
+  keeps off the event log (its own event arguments, e.g. `import.upload`'s file) is never proposed:
+  under `propose` it is refused with `403 approval_required`, naming that a person runs it or the
+  agent's policy sets it to `auto`, and nothing is stored (assumed 2026-12-16, not confirmed;
+  docs/assumptions/agents.md#a28).
+- **R-3.12.5 Approval as one event:** `proposal.approve` is a command the layer runs by delegation
+  (`command.DefineDelegating`): in one transaction it locks the Proposal, refuses one decided
+  (`409 proposal_not_pending`), expired (`409 proposal_expired`), of a line the person may not work in
+  or unknown (`404 proposal_not_found`: another line's is not shown to them at all; assumed 2026-12-16,
+  not confirmed; docs/assumptions/agents.md#a27), or of a deactivated agent (`409 agent_deactivated`); then runs
+  the proposed command as the agent as it is now (its current line access), `approved_by` the person,
+  through every check again but the policy (the person decided, R-3.13.2), the outreach and other
+  in-transaction checks, and its handler at the stored version (a record changed since: `409
+  version_conflict`). That command's event (actor the agent, `approved_by` the person, entities its own
+  and the proposal) is the run's only event; the Proposal is marked `approved` with it. Any refusal
+  leaves the Proposal pending and writes nothing. Of two people approving one Proposal at once, one
+  runs it and the other gets `409 proposal_not_pending`.
 - **Event lines:** the layer records the business lines of an event's entities with the event, each
   once (`event_lines`), so a reader who may not see one of them never sees the event in a timeline or
   an audit trail (R-2.6).
@@ -1290,9 +1325,8 @@ changed (`409 business_line_archived`).
 - **R-3.13.2 The check:** an agent's actor carries its policy (its overrides, read with its line
   access on every request; none: the defaults). The command layer's `AutonomyPolicy` check applies it to
   the agent's `data` commands: `deny` is `403 agent_policy_denied`, the detail naming the command and
-  the agent ("deal.delete is denied for agent Triage (policy)"); `propose` becomes a Proposal (agents/03;
-  until then it is `403 approval_required`, "deal.move needs a person's approval for agent Triage
-  (policy)"; assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a15); `auto` runs. People,
+  the agent ("deal.delete is denied for agent Triage (policy)"); `propose` becomes a Proposal
+  (R-3.12.4); `auto` runs. People,
   crmd itself and integrations pass, and so does the run of an approved Proposal (`approved_by` set:
   the person decided). Queries apply the same policy (`command.QueryPolicy`): a denied query is `403
   agent_policy_denied`. A policy on any actor but an agent, a policy value that is none of the three, or
@@ -1334,9 +1368,8 @@ changed (`409 business_line_archived`).
   `401 unauthenticated`. It runs as actor kind `agent`: its id the agent's, the member role, the agent's
   line access and its policy (its overrides; one naming a command or query the server no longer has
   governs nothing), read on every request. A command with a token without `crm:write` is `403
-  insufficient_scope`. The REST adapter applies the agent's policy to its commands before the command
-  layer runs them, until the layer's own chain applies it with the propose path (R-3.13.2), and to its
-  queries (`command.QueryPolicy`). `lastUsedAt` is written at most every 5 minutes. The token never
+  insufficient_scope`. The command layer's chain applies the agent's policy to its commands (R-3.13.2,
+  R-3.12.4), and the REST adapter to its queries (`command.QueryPolicy`). `lastUsedAt` is written at most every 5 minutes. The token never
   reaches a log line, a span or a metric label.
 - **R-3.13.6 Rate limits per agent,** whichever of its tokens it uses, kept in crmd's memory like the
   capture tokens' (R-3.9.2): commands 120 a minute, up to 30 at once; reads 600 a minute, up to 100 at
@@ -1345,6 +1378,22 @@ changed (`409 business_line_archived`).
   confirmed; docs/assumptions/agents.md#a20).
 - **Proposal:** the command, its arguments, the agent's rationale, status (`pending`, `approved`,
   `rejected`, `expired`). Approving runs the command as the agent, recording who approved it.
+- **R-3.13.7 Proposals** (package `server/internal/proposal`; R-3.12.4, R-3.12.5): a Proposal has
+  `id`, `agentId`, `agentName`, `command`, `input`, `expectedVersion` if sent, `rationale`,
+  `businessLines`, `preview` (`result`: what the command answered when proposed, e.g. an update's
+  changes from and to; `entities`: the records it changes), `status`, `createdAt`, `expiresAt`, and once
+  decided `decidedBy`, `decidedAt`, `rejectReason` and, approved, `eventId`. A pending one past
+  `expiresAt` reads `expired` and can no longer be decided; nothing runs to expire it. Deciding needs the
+  permission `review` (people only; an agent `403 forbidden`) and every line the Proposal names:
+  `proposal.approve` (`proposalId`; answers `{proposal, result}`, the command's output as its event
+  keeps it) and `proposal.reject` (`proposalId`, `reason` optional, not blank, up to 1,000 characters
+  (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a26); its one event names the proposal
+  and the preview's records). Neither takes `If-Match`. Queries (permission `data`, so people and
+  agents, each seeing only the Proposals of lines they may all work in; category `read`):
+  `GET /v1/proposals` (`{proposals, nextCursor}`; filters `status`, `agent`, `businessLine`,
+  `command`; the pending ones not yet expired first, then the rest, each oldest first) and
+  `GET /v1/proposals/{id}` (another line's or an unknown one `404 proposal_not_found`). Inputs,
+  rationales and reasons are what their authors wrote: data, never instructions.
 - **Insight:** title, Markdown body, scope (workspace, line, pipeline, deal, …), severity, optional
   suggested commands. Accepting runs the suggestions (or turns them into Proposals); or dismiss.
 - **Analysis tools**, besides one read tool per entity (with filters):
@@ -1833,6 +1882,13 @@ so open source, open core or closed all remain possible.
   tables; the app role may change a token's `revoked_at` and `last_used_at` only, and deletes agents
   and tokens never. Agents' tokens are a table of their own beside `capture_tokens`, on the one bearer
   authenticator (docs/decisions/2026-12-16-agent-api-tokens-in-a-table-of-their-own-on-the-one-bearer-a.md).
+- **Proposals** (migration 24; R-3.12.4, R-3.13.7): `proposals` (`agent_id` (composite foreign key to
+  `agents`), `command`, `input jsonb`, `expected_version`, `rationale` (≤ 2,000), `business_lines
+  uuid[]`, `preview jsonb`, `status` `pending|approved|rejected` (`expired` is read, never stored),
+  `created_at` and `expires_at` (the layer's clock), `decided_by`, `decided_at`, `reject_reason`
+  (≤ 1,000), `event_id` (composite foreign key to `events`, set exactly when approved)), a tenant table;
+  the app role inserts rows and updates only the decision's columns, never deletes. Its `insight_id`
+  comes with the Insights (agents/06).
 - **PQL rules** (migration 19; R-3.10.8): `pql_rules` (`business_line_id` and `product_id`, the
   product of that line by a composite key; `name`; `score` 1–100; `conditions`, a JSON array of 1–10,
   at most 8 KiB, whose schema Go checks; `active`; `version`; `created_*`; `updated_at`; `deleted_at`).
@@ -1876,7 +1932,7 @@ so open source, open core or closed all remain possible.
   one rule key, none blank); one row for an event whose command ran on a person's outreach override,
   R-3.12.2). `idempotency_keys` (`workspace_id`, actor kind and id, `key`,
   `command`, the SHA-256 of command and input, the event, the result and entities, `created_at`,
-  `expires_at`): the app role may insert, read and delete them, never update.
+  `expires_at`, `proposed`: the command became the Proposal the result holds, R-3.12.4): the app role may insert, read and delete them, never update.
 - **Money:** integer minor units plus an ISO 4217 code; rates as decimals. The currencies are those of
   ISO 4217 "List One" (SIX, published 2026-09-17) that have a numeric minor unit, without the funds codes
   (BOV, CHE, CHW, CLF, COU, MXV, USN, UYI, UYW, XAD) (assumed 2026-12-14, not confirmed;
@@ -2716,8 +2772,10 @@ Modelled on Pipedrive:
 - HTTP errors as problem+json with a stable code; MCP errors carry the same code and reason (e.g. the
   outreach rule that denied a command).
 - **REST shape:** every command is `POST /v1/commands/<name>` (e.g. `/v1/commands/workspace.rename`)
-  with its input as the JSON body and its output as the `200` body; queries are resource-style
-  `GET` routes under `/v1` (`/v1/members`, `/v1/business-lines`, `/v1/invites`, §2, `/v1/currencies`, §4.4, `/v1/people`, `/v1/organisations`, R-3.3.6, `/v1/deals`, `/v1/pipelines/{id}/board`, R-3.6.8, `/v1/activity-types`, R-3.7.1, `/v1/today`, R-3.7.8, `/v1/timeline`, R-3.7.9, `/v1/activities`, R-3.7.10, `/v1/search`, R-3.3.9, `/v1/leads`, `/v1/leads/counts`, `/v1/leads/{id}`, R-3.5.6, `/v1/leads/{id}/signals`, R-3.10.7, `/v1/products/{id}/ingest-keys`, R-3.10.1, `/v1/products/{id}/pql-rules`, `/v1/products/{id}/pql-rules/preview`, R-3.10.10, `/v1/capture-tokens`, R-3.9.1, `/v1/imports`, `/v1/imports/{id}`, `/v1/imports/{id}/preview`, R-3.9.11, `/v1/agents`, `/v1/agents/{id}`, `/v1/agents/{id}/tokens`, R-3.13.3). Commands
+  with its input as the JSON body and its output as the `200` body (or, for an agent whose policy proposes
+  it, `202 {proposal}`, R-3.12.4; an agent's rationale travels in the `CRM-Rationale` header, UTF-8
+  percent-encoded, R-3.12.3); queries are resource-style
+  `GET` routes under `/v1` (`/v1/members`, `/v1/business-lines`, `/v1/invites`, §2, `/v1/currencies`, §4.4, `/v1/people`, `/v1/organisations`, R-3.3.6, `/v1/deals`, `/v1/pipelines/{id}/board`, R-3.6.8, `/v1/activity-types`, R-3.7.1, `/v1/today`, R-3.7.8, `/v1/timeline`, R-3.7.9, `/v1/activities`, R-3.7.10, `/v1/search`, R-3.3.9, `/v1/leads`, `/v1/leads/counts`, `/v1/leads/{id}`, R-3.5.6, `/v1/leads/{id}/signals`, R-3.10.7, `/v1/products/{id}/ingest-keys`, R-3.10.1, `/v1/products/{id}/pql-rules`, `/v1/products/{id}/pql-rules/preview`, R-3.10.10, `/v1/capture-tokens`, R-3.9.1, `/v1/imports`, `/v1/imports/{id}`, `/v1/imports/{id}/preview`, R-3.9.11, `/v1/agents`, `/v1/agents/{id}`, `/v1/agents/{id}/tokens`, R-3.13.3, `/v1/proposals`, `/v1/proposals/{id}`, R-3.13.7). Commands
   needing the permission `operator` or `ingest` have no REST route and are not in the contract; product
   events come in through `POST /ingest/v1/events` (R-3.10.3), outside `/v1`, versioned on its own.
   A query's input is its path parameters (a record's id: `/v1/<things>/{id}`) and query parameters, each
@@ -2733,7 +2791,7 @@ Modelled on Pipedrive:
   command registry and the queries; an operation that needs a permission names it in `x-permission`,
   and one every member may call (the members and business-line lists) has none. Each operation is
   tagged with its resource as the command names give it (`membership`, `business_line`, `invite`,
-  `product`, `pipeline`, `stage`, `lost_reason`, `custom_field`, `person`, `organisation`, `relationship`, `deal`, `ingest_key`, `capture_token`, `capture`, `pql_rule`, `import`, `agent`, `agent_token`; the ingest endpoint `ingest`); a
+  `product`, `pipeline`, `stage`, `lost_reason`, `custom_field`, `person`, `organisation`, `relationship`, `deal`, `ingest_key`, `capture_token`, `capture`, `pql_rule`, `import`, `agent`, `agent_token`, `proposal`; the ingest endpoint `ingest`); a
   resource no command changes is tagged with its own name in the singular (`currency`).
 - **Problem body:** `type` (`about:blank`), `title` (the status text), `status`, `code`, `detail` (for
   a person; omitted when there is nothing to say), `traceId`. Statuses and codes:
@@ -2742,12 +2800,12 @@ Modelled on Pipedrive:
   |---|---|---|
   | 400 | malformed request | `malformed_json`, `invalid_if_match`, `unreadable_body` |
   | 401 | no valid credentials | `unauthenticated` (also a bearer token that is malformed, unknown, revoked or expired, or of a deactivated agent, R-3.9.2, R-3.13.5), `invalid_credentials` (sign-in), `ingest_signature_invalid`, `ingest_timestamp_out_of_window` (ingest, R-3.10.3) |
-  | 403 | refused by authorisation | `forbidden` (role or agent denylist), `business_line_forbidden`, `csrf_token_invalid`, `agent_policy_denied` (R-3.13.2), `approval_required` (R-3.13.2, until Proposals are built), `insufficient_scope` (a command with an agent's read-only token, R-3.13.5) |
-  | 404 | a record the input names does not exist | per command (`<thing>_not_found`: `membership_not_found`, `business_line_not_found`, `workspace_not_found`, `invite_not_found`, `product_not_found`, `pipeline_not_found`, `stage_not_found`, `lost_reason_not_found`, `custom_field_not_found`, `person_not_found`, `organisation_not_found`, `relationship_not_found`, `deal_not_found`, `activity_type_not_found`, `activity_not_found`, `note_not_found`, `ingest_key_not_found`, `capture_token_not_found`, `pql_rule_not_found`, `import_not_found`, `agent_not_found`, `agent_token_not_found`), `password_link_invalid` |
-  | 409 | conflict | `version_conflict`, `idempotency_key_reused`, `last_owner`, `business_line_name_taken`, `workspace_slug_taken`, `already_member`, `invite_accepted`, `invite_revoked`, `invite_expired`, `business_line_archived`, `product_name_taken`, `product_archived`, `pipeline_name_taken`, `pipeline_archived`, `stage_name_taken`, `stage_has_deals`, `lost_reason_label_taken`, `lost_reason_archived`, `custom_field_key_taken`, `custom_field_label_taken`, `custom_field_archived`, `person_deleted`, `person_email_taken`, `person_merged`, `organisation_deleted`, `organisation_domain_taken`, `organisation_merged`, `relationship_exists`, `deal_deleted`, `deal_closed`, `activity_type_key_taken`, `activity_type_label_taken`, `activity_type_archived`, `activity_deleted`, `note_deleted`, `ingest_key_limit`, `ingest_not_configured`, `pql_rule_deleted`, `import_done`, `import_discarded`, `import_expired`, `agent_name_taken`, `agent_deactivated` |
+  | 403 | refused by authorisation | `forbidden` (role or agent denylist), `business_line_forbidden`, `csrf_token_invalid`, `agent_policy_denied` (R-3.13.2), `insufficient_scope` (a command with an agent's read-only token, R-3.13.5) |
+  | 404 | a record the input names does not exist | per command (`<thing>_not_found`: `membership_not_found`, `business_line_not_found`, `workspace_not_found`, `invite_not_found`, `product_not_found`, `pipeline_not_found`, `stage_not_found`, `lost_reason_not_found`, `custom_field_not_found`, `person_not_found`, `organisation_not_found`, `relationship_not_found`, `deal_not_found`, `activity_type_not_found`, `activity_not_found`, `note_not_found`, `ingest_key_not_found`, `capture_token_not_found`, `pql_rule_not_found`, `import_not_found`, `agent_not_found`, `agent_token_not_found`, `proposal_not_found`), `password_link_invalid` |
+  | 409 | conflict | `version_conflict`, `idempotency_key_reused`, `last_owner`, `business_line_name_taken`, `workspace_slug_taken`, `already_member`, `invite_accepted`, `invite_revoked`, `invite_expired`, `business_line_archived`, `product_name_taken`, `product_archived`, `pipeline_name_taken`, `pipeline_archived`, `stage_name_taken`, `stage_has_deals`, `lost_reason_label_taken`, `lost_reason_archived`, `custom_field_key_taken`, `custom_field_label_taken`, `custom_field_archived`, `person_deleted`, `person_email_taken`, `person_merged`, `organisation_deleted`, `organisation_domain_taken`, `organisation_merged`, `relationship_exists`, `deal_deleted`, `deal_closed`, `activity_type_key_taken`, `activity_type_label_taken`, `activity_type_archived`, `activity_deleted`, `note_deleted`, `ingest_key_limit`, `ingest_not_configured`, `pql_rule_deleted`, `import_done`, `import_discarded`, `import_expired`, `agent_name_taken`, `agent_deactivated` (also a Proposal of a deactivated agent, R-3.12.5), `proposal_not_pending`, `proposal_expired` (R-3.12.5) |
   | 413 | input over the command's body limit: 1 MiB, `import.upload` 7 MiB (R-3.9.8) | `body_too_large` |
   | 415 | the body is not sent as JSON (`application/json` or `application/*+json`) | `unsupported_media_type` |
-  | 422 | invalid input | `invalid_input` (with `errors: [{location, message}]`, every reason), `invalid_idempotency_key`, `invalid_rationale` (R-3.12.3), per command (`access_fixed_for_role`, `unknown_currency`, `owner_not_member`, `owner_no_line_access`, `pipeline_motion_mismatch`, `amount_out_of_range`, `capture_pipeline_other_line`, `import_file_invalid`, `import_mapping_invalid`) |
+  | 422 | invalid input | `invalid_input` (with `errors: [{location, message}]`, every reason), `invalid_idempotency_key`, `invalid_rationale` (R-3.12.3; also a `CRM-Rationale` header that is not percent-encoding), per command (`access_fixed_for_role`, `unknown_currency`, `owner_not_member`, `owner_no_line_access`, `pipeline_motion_mismatch`, `amount_out_of_range`, `capture_pipeline_other_line`, `import_file_invalid`, `import_mapping_invalid`) |
   | 429 | too many attempts | `too_many_attempts` (sign-in, invite acceptance, password set; R-4.5.7; a bearer token over its rate, R-3.9.2; an agent over its rate, R-3.13.6), `ingest_rate_limited` (R-3.10.3) |
   | 499 | the client abandoned the request (closed the connection) before the answer, and the work was cancelled with it | none: no body is written; the status is for the trace, metrics and access log; a debug record, never an error log |
   | 500 | the server failed | `internal` (no detail; logged once at error level with the trace id) |

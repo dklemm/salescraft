@@ -190,6 +190,16 @@ var fixtures = map[string]fixture{
 			return err
 		},
 	},
+	"proposals": {
+		parents: agentParent,
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			now := time.Now()
+			return q.InsertProposal(ctx, db.InsertProposalParams{
+				WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), AgentID: p["agents"], Command: "deal.move", Input: []byte("{}"),
+				BusinessLines: []uuid.UUID{}, Preview: []byte(`{"result":{},"entities":[]}`), CreatedAt: now, ExpiresAt: now.Add(time.Hour),
+			})
+		},
+	},
 	"capture_tokens": {
 		parents: lineParent,
 		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {

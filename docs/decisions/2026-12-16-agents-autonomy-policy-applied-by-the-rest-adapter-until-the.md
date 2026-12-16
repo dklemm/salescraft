@@ -7,7 +7,7 @@ people: []                   # who decided (names or roles); empty when an agent
 area: [agents, architecture] # one or two of the spec's areas, e.g. invoicing
 spec: ["3.13"]               # the docs/SPEC.md section(s)
 tests: [server/internal/app/agents_test.go, server/internal/httpapi/bearer_test.go]
-superseded-by:               # set later: the file of the decision that replaced it
+superseded-by: docs/decisions/2026-12-16-agents-autonomy-policy-in-the-chain-of-the-layer-crmd-serves.md # set later: the file of the decision that replaced it
 from: agents/02              # where it came from: docs/proposals/<name>.md, a task <proposal>/<NN>, an assumption <name>#aN; empty otherwise
 ---
 

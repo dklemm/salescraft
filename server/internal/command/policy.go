@@ -141,7 +141,7 @@ var policyCategories = map[string]Category{
 	"invites.list": CategoryRead, "currencies.list": CategoryRead, "pql_rules.list": CategoryRead,
 	"pql_rules.preview": CategoryRead, "imports.list": CategoryRead, "imports.get": CategoryRead,
 	"imports.preview": CategoryRead, "agents.list": CategoryRead, "agents.get": CategoryRead,
-	"agent_tokens.list": CategoryRead,
+	"agent_tokens.list": CategoryRead, "proposals.list": CategoryRead, "proposals.get": CategoryRead,
 }
 
 // PolicyTable is a copy of the table of categories, by command or query name: for the registry test
@@ -218,14 +218,14 @@ func (p *AgentPolicy) agentName() string {
 var (
 	// ErrAgentPolicyDenied: the agent's policy denies the command or query.
 	ErrAgentPolicyDenied = &Error{Kind: KindForbidden, Code: "agent_policy_denied", Detail: "the agent's policy denies this"}
-	// ErrProposeInstead: the agent's policy says a person approves the command first. The propose path
-	// (agents/03) turns it into a Proposal; until then the command is refused with it.
+	// ErrProposeInstead: the agent's policy says a person approves the command first. The layer turns
+	// it into a Proposal (R-3.12.4); only a chain that has no layer behind it would see it as a refusal.
 	ErrProposeInstead = &Error{Kind: KindForbidden, Code: "approval_required", Detail: "the agent's policy needs a person's approval for this"}
 )
 
 // AutonomyPolicy applies an agent's autonomy policy (docs/SPEC.md §3.13) to a data command: deny
-// refuses it (ErrAgentPolicyDenied), propose returns ErrProposeInstead, auto lets the next check
-// decide. A run of an approved Proposal (ApprovedBy set) skips the policy: the person decided. People,
+// refuses it (ErrAgentPolicyDenied), propose returns ErrProposeInstead, which the layer turns into a
+// Proposal, auto lets the next check decide. A run of an approved Proposal (ApprovedBy set) skips the policy: the person decided. People,
 // crmd itself, integrations, and commands outside PermData (an agent's own credentials, PermAgentAuth)
 // pass.
 func AutonomyPolicy(_ context.Context, actor *Actor, info Info, _ any) error {

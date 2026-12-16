@@ -25,6 +25,7 @@ import (
 	"github.com/chaordic-io/crm/server/internal/money"
 	"github.com/chaordic-io/crm/server/internal/pipeline"
 	"github.com/chaordic-io/crm/server/internal/pql"
+	"github.com/chaordic-io/crm/server/internal/proposal"
 	"github.com/chaordic-io/crm/server/internal/prospect"
 	"github.com/chaordic-io/crm/server/internal/report"
 	"github.com/chaordic-io/crm/server/internal/search"
@@ -93,7 +94,26 @@ func Commands(authSvc *auth.Service, opts ...Option) *command.Registry {
 	cmds = append(cmds, pql.Commands()...)
 	cmds = append(cmds, csvimport.Commands()...)
 	cmds = append(cmds, agent.Commands()...)
+	cmds = append(cmds, proposal.Commands(o.now)...)
 	return command.MustRegistry(cmds...)
+}
+
+// NewLayer is the command layer crmd serves people and agents through: the check chain with the
+// agents' autonomy policy (command.PolicyChecks), so every adapter on it (REST, MCP) applies the policy
+// and turns a proposed command into a Proposal (docs/SPEC.md R-3.13.2, R-3.12.4). opts come after the
+// chain, so a later WithChecks replaces it.
+func NewLayer(st *store.Store, reg *command.Registry, opts ...command.LayerOption) *command.Layer {
+	return command.NewLayer(st, reg, append([]command.LayerOption{command.WithChecks(command.PolicyChecks()...)}, opts...)...)
+}
+
+// MountCRM mounts crmd's API (MountAPI): every command of Commands on the layer that applies the
+// agents' autonomy policy (NewLayer, traced with the server's tracer provider), the queries and
+// sign-in. It answers the layer, so the caller runs commands through the same one. crmd serves through
+// it: an agent's token is never served by a layer without the policy (docs/SPEC.md R-3.13.2, R-3.12.4).
+func (a *App) MountCRM(st *store.Store, svc *auth.Service, opts ...Option) *command.Layer {
+	layer := NewLayer(st, Commands(svc, opts...), command.WithTracerProvider(a.tel.TracerProvider))
+	a.MountAPI(layer, svc, Queries(st, svc), opts...)
+	return layer
 }
 
 // MountCommands exposes every command of the runner under /v1 (POST /v1/commands/<name>), for actors
@@ -653,7 +673,7 @@ func Queries(st *store.Store, svc *auth.Service, reports ...report.Option) []htt
 		}, func(context.Context, *command.Actor, httpapi.NoInput) (CurrenciesOutput, error) {
 			return CurrenciesOutput{Currencies: money.Currencies()}, nil
 		}),
-	}, slices.Concat(pqlQueries(st), importQueries(st), reportQueries(report.NewReader(st, reports...)), agentQueries(st))...)
+	}, slices.Concat(pqlQueries(st), importQueries(st), reportQueries(report.NewReader(st, reports...)), agentQueries(st), proposalQueries(st))...)
 }
 
 // board answers a pipeline's board, each column cut to the limit with the cursor of its next cards. A
@@ -809,7 +829,7 @@ func (a *App) MountAPI(run httpapi.Runner, svc *auth.Service, queries []httpapi.
 		}
 		agentCommands, agentReads := agentBearers(&o)
 		bearers = append(bearers, agentCommands...)
-		run = autonomyRunner{Runner: meterImports(meterCaptures(run, a.tel.MeterProvider), a.tel.MeterProvider)}
+		run = meterImports(meterCaptures(run, a.tel.MeterProvider), a.tel.MeterProvider)
 		httpapi.Mount(r, run, httpapi.WithBearers(authn, o.now, bearers...), a.log)
 		httpapi.MountQueries(r, queries, httpapi.WithBearers(authn, o.now, agentReads...), a.log)
 		httpapi.MountAuth(r, svc, a.log)

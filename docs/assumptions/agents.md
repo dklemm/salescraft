@@ -109,7 +109,7 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
 
 - [ ] **A16. How is an over-long or malformed rationale refused?** — built (task agents/01 · server/internal/command/txcheck.go (ErrInvalidRationale), layer.go prepare; docs/SPEC.md R-3.12.3 (marker #a16))
   The proposal gives the 2,000-character limit but no code. Invalid UTF-8 would otherwise fail in Postgres as a 500 once agents/03 stores the rationale.
-  - [x] One code, 422 invalid_rationale, for more than 2,000 characters or invalid UTF-8, checked before anything runs _(recommended, built)_
+  - [x] One code, 422 invalid_rationale, for more than 2,000 characters, invalid UTF-8 or a control character other than a tab or a line break (added by the review loop on 2026-12-16), checked before anything runs _(recommended, built)_
   - [ ] Separate codes for too long and invalid UTF-8
   - [ ] Truncate silently
   - [ ] Other:
@@ -157,5 +157,40 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [x] Up to 1,000 characters, several lines allowed, no control characters _(recommended, built)_
   - [ ] Up to 2,000 characters, like a rationale
   - [ ] Other:
+
+- [ ] **A24. Where does the agents' autonomy policy join the check chain?** — built (task agents/03 · server/internal/command/checks.go, server/internal/app/commands.go (NewLayer), server/cmd/crmd/main.go; docs/SPEC.md §3.12 (marker #a24))
+  Putting it in DefaultChecks breaks TestAgentAndSystemActors (activity), TestAgentsDoNotLoosenOutreach (contact) and TestImportRefusals (csvimport), which are outside this task's paths; the brief allowed passing the chain in main.go as an alternative.
+  - [x] In the chain of the layer crmd serves through: app.NewLayer applies command.PolicyChecks() and cmd/crmd/main.go uses it; DefaultChecks stays without the policy _(recommended, built)_
+  - [ ] In command.DefaultChecks for every layer (the brief's first choice), giving the agents of the activity, contact and csvimport tests explicit overrides
+  - [ ] Other:
+
+- [ ] **A25. What is a Proposal's preview, and how does it get its business lines?** — built (task agents/03 · server/internal/command/propose.go (dryRun, proposalLines); docs/SPEC.md R-3.12.4 (marker #a25))
+  The proposal leaves the mechanism open, most inputs (deal.move) name no line, and the feature packages are outside this task's paths.
+  - [x] The command's handler run as the agent in a savepoint that is rolled back: its output (e.g. an update's changes, from and to) and the records it touches, stored when it is proposed; their lines join those the input names _(recommended, built)_
+  - [ ] A command.Previewer that each feature command implements to name its record, otherwise the input shown as fields
+  - [ ] Recomputed at read time by running the handler
+  - [ ] Other:
+
+- [ ] **A26. What may a rejection's reason be?** — built (task agents/03 · server/internal/proposal/proposal.go (RejectInput, MaxRejectReason); migration 00024 CHECK; docs/SPEC.md R-3.13.7 (marker #a26))
+  The proposal says only that the reason is optional.
+  - [x] Optional; when given, not blank and at most 1,000 characters _(recommended, built)_
+  - [ ] Required
+  - [ ] Optional with no length limit
+  - [ ] Other:
+
+- [ ] **A27. What does a person get when they read, approve or reject a proposal of a business line they may not work in?** — built (task agents/03 · server/internal/proposal/proposal.go (lockPending, visible), reader.go; docs/SPEC.md R-3.12.5 (marker #a27))
+  The proposal says the person needs line access to every line the proposal names, without saying which refusal.
+  - [x] 404 proposal_not_found: they never see it, as the list hides it _(recommended, built)_
+  - [ ] 403 business_line_forbidden
+  - [ ] Other:
+
+- [ ] **A28. A proposed import.upload keeps the CSV content in proposals.input forever and serves it to everyone with data access, up to 200 files per page** — built (server/internal/command/propose.go:118)
+  Review (security): R-3.12.4 and R-3.13.7 say the Proposal stores and shows 'its input'. For import.upload (propose by default for agents) that input is the base64 CSV, up to about 7 MiB. The proposals table is never deleted by the app role (migration 24: SELECT, INSERT and UPDATE of the decision columns only). So the file outlives the import's own rule (an upload past 7 days 'loses its file', R-3.9.x) and is out of erasure's reach (§3.15). GET /v1/proposals returns it raw to every person and agent with data access for those lines. A page can hold limit=200 such proposals, about 1.4 GB of JSON read from Postgres and sent in one response. The spec does not say what a Proposal does with an input whose command keeps it off the event log (EventArguments), and the two rules pull in opposite directions.
+  - [x] Build the restrictive option: the propose path refuses commands whose input implements EventArguments (403 approval_required naming why). This can be loosened later by building the third option. _(recommended, built)_
+  - [ ] Current: store and serve the full input, file content included
+  - [ ] The propose path refuses a command whose input keeps its arguments off the event log (EventArguments, i.e. import.upload): 403 approval_required with a detail saying a person runs it or the policy sets it to auto; nothing is stored
+  - [ ] Store the proposal but answer `input` in the API as the event would keep it (name, size, SHA-256), keeping the raw content only for the approved run, and clear it from proposals.input once the proposal is decided or expired
+  - [ ] Other:
+  <!-- review: {"file": "server/internal/command/propose.go", "lens": "security", "title": "A proposed import.upload keeps the CSV content in proposals.input forever and serves it to everyone with data access, up to 200 files per page", "unit": "server-core"} -->
 
 ## Settled

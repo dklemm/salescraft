@@ -26,10 +26,11 @@ func WithTxChecks(checks ...TxCheck) LayerOption { return func(l *Layer) { l.txC
 // RationaleMaxLength is the most characters an agent's rationale (Options.Rationale) has.
 const RationaleMaxLength = 2000
 
-// ErrInvalidRationale refuses a rationale longer than RationaleMaxLength characters, or not UTF-8 text.
+// ErrInvalidRationale refuses a rationale longer than RationaleMaxLength characters, not UTF-8 text, or
+// holding a control character other than a tab or a line break.
 var ErrInvalidRationale = &Error{
 	Kind: KindInvalid, Code: "invalid_rationale",
-	Detail: fmt.Sprintf("a rationale is UTF-8 text of at most %d characters", RationaleMaxLength),
+	Detail: fmt.Sprintf("a rationale is UTF-8 text of at most %d characters, with no control character but tabs and line breaks", RationaleMaxLength),
 }
 
 // outreachOverrideRecord is what an event records of an outreach override (docs/SPEC.md §3.14): the

@@ -237,6 +237,7 @@ type IdempotencyKey struct {
 	Entities    []byte
 	CreatedAt   time.Time
 	ExpiresAt   time.Time
+	Proposed    bool
 }
 
 type Import struct {
@@ -499,6 +500,25 @@ type ProductUser struct {
 	ExternalUserID string
 	PersonID       uuid.UUID
 	CreatedAt      time.Time
+}
+
+type Proposal struct {
+	WorkspaceID     uuid.UUID
+	ID              uuid.UUID
+	AgentID         uuid.UUID
+	Command         string
+	Input           []byte
+	ExpectedVersion *int64
+	Rationale       string
+	BusinessLines   []uuid.UUID
+	Preview         []byte
+	Status          string
+	CreatedAt       time.Time
+	ExpiresAt       time.Time
+	DecidedBy       *uuid.UUID
+	DecidedAt       *time.Time
+	RejectReason    *string
+	EventID         *uuid.UUID
 }
 
 type ProspectList struct {

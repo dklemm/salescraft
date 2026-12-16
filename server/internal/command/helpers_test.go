@@ -55,26 +55,27 @@ type renameInput struct {
 
 // renameNote updates a note at the expected version (command.Options.ExpectedVersion), or at any
 // version when none is given.
-var renameNote = command.Define(command.Info{Name: "test.rename_note", Permission: command.PermData, Summary: "Rename a note"},
-	func(ctx context.Context, tx command.Tx, _ *command.Actor, in renameInput) (noteOutput, []command.EntityRef, error) {
-		expected, ok := tx.ExpectedVersion()
-		var version int64
-		err := tx.SQL.QueryRow(ctx, "SELECT version FROM test_notes WHERE id = $1", in.ID).Scan(&version)
-		if errors.Is(err, pgx.ErrNoRows) {
-			return noteOutput{}, nil, command.NotFound("note_not_found", "no such note")
-		}
-		if err != nil {
-			return noteOutput{}, nil, err
-		}
-		if !ok {
-			expected = version
-		}
-		tag, err := tx.SQL.Exec(ctx, "UPDATE test_notes SET text = $1, version = version + 1 WHERE id = $2 AND version = $3", in.Text, in.ID, expected)
-		if checkErr := command.CheckVersion(tag.RowsAffected(), err); checkErr != nil {
-			return noteOutput{}, nil, checkErr
-		}
-		return noteOutput{ID: in.ID, Text: in.Text, Version: expected + 1}, []command.EntityRef{{Type: "note", ID: in.ID}}, nil
-	})
+var renameNote = command.Define(command.Info{Name: "test.rename_note", Permission: command.PermData, Summary: "Rename a note"}, renameHandler)
+
+func renameHandler(ctx context.Context, tx command.Tx, _ *command.Actor, in renameInput) (noteOutput, []command.EntityRef, error) {
+	expected, ok := tx.ExpectedVersion()
+	var version int64
+	err := tx.SQL.QueryRow(ctx, "SELECT version FROM test_notes WHERE id = $1", in.ID).Scan(&version)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return noteOutput{}, nil, command.NotFound("note_not_found", "no such note")
+	}
+	if err != nil {
+		return noteOutput{}, nil, err
+	}
+	if !ok {
+		expected = version
+	}
+	tag, err := tx.SQL.Exec(ctx, "UPDATE test_notes SET text = $1, version = version + 1 WHERE id = $2 AND version = $3", in.Text, in.ID, expected)
+	if checkErr := command.CheckVersion(tag.RowsAffected(), err); checkErr != nil {
+		return noteOutput{}, nil, checkErr
+	}
+	return noteOutput{ID: in.ID, Text: in.Text, Version: expected + 1}, []command.EntityRef{{Type: "note", ID: in.ID}}, nil
+}
 
 type settingsInput struct {
 	Name string `json:"name"`
@@ -214,6 +215,24 @@ func agent(workspace uuid.UUID, role command.Role) *command.Actor {
 	a := user(workspace, role)
 	a.Kind = command.ActorAgent
 	return a
+}
+
+// newAgent stores an agent named name in the workspace and returns its actor, with the default policy:
+// an agent a Proposal can name.
+func (e env) newAgent(t fataler, workspace uuid.UUID, name string) *command.Actor {
+	t.Helper()
+	id := uuid.Must(uuid.NewV7())
+	err := e.store.WithTenant(context.Background(), workspace, func(q *db.Queries, _ pgx.Tx) error {
+		_, err := q.CreateAgent(context.Background(), db.CreateAgentParams{WorkspaceID: workspace, ID: id, Name: name, AllLines: true, CreatedByKind: "system"})
+		return err
+	})
+	if err != nil {
+		t.Fatalf("create agent %s: %v", name, err)
+	}
+	return &command.Actor{
+		Kind: command.ActorAgent, ID: id, Workspace: workspace, Role: command.RoleMember, Lines: command.AllLines(),
+		Policy: &command.AgentPolicy{Agent: name},
+	}
 }
 
 // wantError fails the test unless err is the expected outcome want.

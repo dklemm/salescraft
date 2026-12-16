@@ -48,6 +48,9 @@ type Result struct {
 	EventID uuid.UUID
 	// Replayed is true when the result was stored under the idempotency key and nothing ran.
 	Replayed bool
+	// Proposed is true when the agent's autonomy policy turned the command into a Proposal: Output is
+	// the Proposal, EventID its proposal.create event, and the command has not run (R-3.12.4).
+	Proposed bool
 }
 
 // Layer runs commands: the only way the server changes data.
@@ -134,7 +137,7 @@ func (l *Layer) Run(ctx context.Context, actor *Actor, name string, input any, o
 		span.End()
 	}()
 
-	cmd, in, err := l.prepare(ctx, a, name, input, opts)
+	cmd, in, propose, err := l.prepare(ctx, a, name, input, opts)
 	if err != nil {
 		return Result{}, err
 	}
@@ -153,7 +156,7 @@ func (l *Layer) Run(ctx context.Context, actor *Actor, name string, input any, o
 	// records its references name), so a cycle is broken by Postgres and resolved here.
 	raced, retries := false, 0
 	for {
-		res, err := l.runTx(ctx, a, cmd, in, opts)
+		res, err := l.runTx(ctx, a, cmd, in, opts, propose)
 		switch {
 		case errors.Is(err, errKeyRaced) && !raced:
 			raced = true
@@ -173,45 +176,70 @@ func (l *Layer) Run(ctx context.Context, actor *Actor, name string, input any, o
 const transientRetries = 3
 
 // prepare finds the command, checks the input's type and runs the checks that need no transaction.
-func (l *Layer) prepare(ctx context.Context, actor *Actor, name string, input any, opts Options) (Command, any, error) {
+// propose is true when the agent's autonomy policy turns the command into a Proposal.
+func (l *Layer) prepare(ctx context.Context, actor *Actor, name string, input any, opts Options) (_ Command, _ any, propose bool, _ error) {
 	if err := actor.validate(); err != nil {
-		return nil, nil, err
+		return nil, nil, false, err
 	}
 	cmd, ok := l.registry.Lookup(name)
 	if !ok {
-		return nil, nil, ErrUnknownCommand.WithDetail("no command is named " + name)
+		return nil, nil, false, ErrUnknownCommand.WithDetail("no command is named " + name)
 	}
 	in, err := inputValue(cmd, input)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, false, err
 	}
 	if opts.IdempotencyKey != "" && !validKey(opts.IdempotencyKey) {
-		return nil, nil, ErrInvalidIdempotencyKey
+		return nil, nil, false, ErrInvalidIdempotencyKey
 	}
-	if !utf8.ValidString(opts.Rationale) || utf8.RuneCountInString(opts.Rationale) > RationaleMaxLength {
-		return nil, nil, ErrInvalidRationale
+	// A rationale is text of several lines: a control character other than a tab or a line break (a
+	// NUL, which Postgres cannot store) is refused with the rest.
+	if !utf8.ValidString(opts.Rationale) || utf8.RuneCountInString(opts.Rationale) > RationaleMaxLength || HasNonTextControl(opts.Rationale) {
+		return nil, nil, false, ErrInvalidRationale
 	}
+	if propose, err = l.authorise(ctx, actor, cmd, in); err != nil {
+		return nil, nil, false, err
+	}
+	if _, offLog := in.(EventArguments); propose && offLog {
+		// An input the command keeps off the event log (a file's personal data, a secret) would wait in
+		// the proposal, shown to every reader and out of erasure's reach: such a command is never
+		// proposed (R-3.12.4; assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a28).
+		return nil, nil, false, ErrProposeInstead.WithDetail(name + " keeps its input off the event log, so it cannot wait as a proposal: " +
+			"a person runs it, or the agent's policy sets it to auto")
+	}
+	return cmd, in, propose, nil
+}
+
+// authorise runs the check chain and validates the input. A check's ErrProposeInstead for an agent
+// (its autonomy policy) does not refuse the command: the remaining checks and the validation still
+// run, and propose tells the caller to make it a Proposal (R-3.12.4).
+func (l *Layer) authorise(ctx context.Context, actor *Actor, cmd Command, in any) (propose bool, _ error) {
 	info := cmd.Info()
 	for _, check := range l.checks {
-		if err := check(ctx, actor.clone(), info, in); err != nil {
-			return nil, nil, err
+		err := check(ctx, actor.clone(), info, in)
+		if errors.Is(err, ErrProposeInstead) && actor.Kind == ActorAgent && actor.ApprovedBy == nil {
+			propose = true
+			continue
+		}
+		if err != nil {
+			return false, err
 		}
 	}
 	if err := checkOutreachInput(in); err != nil {
-		return nil, nil, err
+		return false, err
 	}
 	if v, ok := in.(Validator); ok {
 		if err := v.Validate(); err != nil {
 			if expected, ok := errors.AsType[*Error](err); ok {
-				return nil, nil, expected
+				return false, expected
 			}
-			return nil, nil, Invalid(CodeInvalidInput, err.Error())
+			return false, Invalid(CodeInvalidInput, err.Error())
 		}
 	}
 	if err := checkOutreachTargets(in); err != nil {
-		return nil, nil, fmt.Errorf("command %s: %w", name, err)
+		return false, fmt.Errorf("command %s: %w", info.Name, err)
 	}
-	return cmd, in, nil
+	return propose, nil
 }
 
 // inputValue returns input as the command's input type, dereferencing a pointer to it.
@@ -249,7 +277,7 @@ func requestHash(name string, inputJSON []byte) []byte {
 	return h.Sum(nil)
 }
 
-func (l *Layer) runTx(ctx context.Context, actor *Actor, cmd Command, in any, opts Options) (Result, error) {
+func (l *Layer) runTx(ctx context.Context, actor *Actor, cmd Command, in any, opts Options, propose bool) (Result, error) {
 	info := cmd.Info()
 	inputJSON, err := json.Marshal(in)
 	if err != nil {
@@ -265,7 +293,21 @@ func (l *Layer) runTx(ctx context.Context, actor *Actor, cmd Command, in any, op
 	var res Result
 	err = l.store.WithTenant(ctx, actor.Workspace, func(q *db.Queries, tx pgx.Tx) error {
 		var txErr error
-		res, txErr = l.inTx(ctx, Tx{Q: q, SQL: tx, expectedVersion: opts.ExpectedVersion, now: at}, actor, cmd, in, inputJSON, key)
+		t := Tx{Q: q, SQL: tx, expectedVersion: opts.ExpectedVersion, now: at}
+		if key.key != "" {
+			stored, found, lookErr := lookupKey(ctx, q, cmd, key)
+			if lookErr != nil || found {
+				res = stored
+				return lookErr
+			}
+		}
+		if dc, ok := cmd.(delegating); ok {
+			res, txErr = l.runDelegated(ctx, t, actor, dc, cmd, in, inputJSON, key)
+		} else if propose {
+			res, txErr = l.propose(ctx, t, actor, cmd, in, inputJSON, key, opts)
+		} else {
+			res, txErr = l.inTx(ctx, t, actor, cmd, in, inputJSON, key)
+		}
 		return txErr
 	})
 	if err != nil {
@@ -274,16 +316,10 @@ func (l *Layer) runTx(ctx context.Context, actor *Actor, cmd Command, in any, op
 	return res, nil
 }
 
-// inTx is the part of a run inside its transaction: the stored result under the idempotency key if
-// there is one; otherwise the in-transaction checks, the handler, the dating of what it wrote (a dated
-// run: Tx.now set), the event (with the outreach override the checks recorded) and the key's result.
+// inTx is the part of a run inside its transaction once no result is stored under its idempotency
+// key: the in-transaction checks, the handler, the dating of what it wrote (a dated run: Tx.now set),
+// the event (with the outreach override the checks recorded) and the key's result.
 func (l *Layer) inTx(ctx context.Context, tx Tx, actor *Actor, cmd Command, in any, inputJSON []byte, key *keyParams) (Result, error) {
-	if key.key != "" {
-		stored, found, err := lookupKey(ctx, tx.Q, cmd, key)
-		if err != nil || found {
-			return stored, err
-		}
-	}
 	override, err := l.runTxChecks(ctx, tx, actor, cmd.Info(), in)
 	if err != nil {
 		return Result{}, err
@@ -317,7 +353,7 @@ func (l *Layer) inTx(ctx context.Context, tx Tx, actor *Actor, cmd Command, in a
 		}
 	}
 	if key.key != "" {
-		if err := storeKey(ctx, tx.Q, key, cmd.Info().Name, res.EventID, rec); err != nil {
+		if err := storeKey(ctx, tx.Q, key, cmd.Info().Name, res.EventID, rec, false); err != nil {
 			return Result{}, err
 		}
 	}

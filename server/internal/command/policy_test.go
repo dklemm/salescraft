@@ -137,14 +137,14 @@ func TestAgentPolicyFor(t *testing.T) {
 	}
 }
 
-// R-3.13.2, through the layer: auto runs, attributed to the agent; deny is 403 agent_policy_denied
-// naming the command and the agent; propose is refused with approval_required until the propose path
-// exists (agents/03); a refusal writes nothing.
+// R-3.13.2, through the layer's default chain: auto runs, attributed to the agent; deny is 403
+// agent_policy_denied naming the command and the agent; propose becomes a Proposal (R-3.12.4) and runs
+// nothing; a refusal writes nothing.
 func TestAutonomyPolicyInTheLayer(t *testing.T) {
 	e := newEnv(t)
 	ws := e.newWorkspace(t)
 	layer := policyLayer(e)
-	bot := withPolicy(agent(ws, command.RoleMember), "Triage", nil)
+	bot := e.newAgent(t, ws, "Triage")
 
 	if _, err := layer.Run(t.Context(), bot, "note.create", noteInput{Text: "auto"}, command.Options{}); err != nil {
 		t.Fatalf("an auto command: %v", err)
@@ -155,16 +155,18 @@ func TestAutonomyPolicyInTheLayer(t *testing.T) {
 	if denied == nil || denied.Kind != command.KindForbidden || denied.Detail != "deal.delete is denied for agent Triage (policy)" {
 		t.Errorf("denial %+v", denied)
 	}
-	_, err = layer.Run(t.Context(), bot, "deal.move", noteInput{Text: "propose"}, command.Options{})
-	wantError(t, err, command.ErrProposeInstead)
-	_, err = layer.Run(t.Context(), bot, "test.unlisted", noteInput{Text: "unlisted"}, command.Options{})
-	wantError(t, err, command.ErrProposeInstead)
-	if n, ev := e.count(t, ws, "test_notes"), e.count(t, ws, "events"); n != 1 || ev != 1 {
-		t.Errorf("%d notes, %d events; want only the auto command's", n, ev)
+	for _, name := range []string{"deal.move", "test.unlisted"} {
+		res, perr := layer.Run(t.Context(), bot, name, noteInput{Text: "propose"}, command.Options{})
+		if perr != nil || !res.Proposed {
+			t.Errorf("%s at propose: %+v, %v; want a proposal", name, res, perr)
+		}
+	}
+	if n, ev, p := e.count(t, ws, "test_notes"), e.count(t, ws, "events"), e.count(t, ws, "proposals"); n != 1 || ev != 3 || p != 2 {
+		t.Errorf("%d notes, %d events, %d proposals; want the auto command's note and event, and a proposal with its event each", n, ev, p)
 	}
 
 	// Overrides are data: they change what runs.
-	tuned := withPolicy(agent(ws, command.RoleMember), "Closer", map[string]command.Policy{
+	tuned := withPolicy(e.newAgent(t, ws, "Closer"), "Closer", map[string]command.Policy{
 		"deal.move": command.PolicyAuto, "note.create": command.PolicyDeny, "deal.delete": command.PolicyPropose,
 	})
 	if _, err = layer.Run(t.Context(), tuned, "deal.move", noteInput{Text: "moved"}, command.Options{}); err != nil {
@@ -172,8 +174,9 @@ func TestAutonomyPolicyInTheLayer(t *testing.T) {
 	}
 	_, err = layer.Run(t.Context(), tuned, "note.create", noteInput{Text: "x"}, command.Options{})
 	wantError(t, err, command.ErrAgentPolicyDenied)
-	_, err = layer.Run(t.Context(), tuned, "deal.delete", noteInput{Text: "x"}, command.Options{})
-	wantError(t, err, command.ErrProposeInstead)
+	if res, derr := layer.Run(t.Context(), tuned, "deal.delete", noteInput{Text: "x"}, command.Options{}); derr != nil || !res.Proposed {
+		t.Errorf("deal.delete set to propose: %+v, %v", res, derr)
+	}
 
 	// An agent without a policy read has the defaults, and is named generically.
 	_, err = layer.Run(t.Context(), agent(ws, command.RoleMember), "deal.delete", noteInput{Text: "x"}, command.Options{})
@@ -225,25 +228,28 @@ func TestAutonomyPolicyProperty(t *testing.T) {
 	ws := e.newWorkspace(t)
 	layer := policyLayer(e)
 	names := []string{"note.create", "deal.move", "deal.delete", "person.update", "test.unlisted"}
+	stored := e.newAgent(t, ws, "Triage")
 	rapid.Check(t, func(rt *rapid.T) {
 		overrides := rapid.MapOf(rapid.SampledFrom(names), rapid.SampledFrom(command.Policies)).Draw(rt, "overrides")
-		bot := withPolicy(agent(ws, command.RoleMember), "Triage", overrides)
+		copied := *stored
+		bot := withPolicy(&copied, "Triage", overrides)
 		name := rapid.SampledFrom(names).Draw(rt, "command")
-		before := e.count(rt, ws, "events")
-		_, err := layer.Run(context.Background(), bot, name, noteInput{Text: "p"}, command.Options{})
-		ran := e.count(rt, ws, "events") - before
+		events, notes, proposals := e.count(rt, ws, "events"), e.count(rt, ws, "test_notes"), e.count(rt, ws, "proposals")
+		res, err := layer.Run(context.Background(), bot, name, noteInput{Text: "p"}, command.Options{})
+		events, notes = e.count(rt, ws, "events")-events, e.count(rt, ws, "test_notes")-notes
+		proposals = e.count(rt, ws, "proposals") - proposals
 		switch bot.Policy.For(name) {
 		case command.PolicyAuto:
-			if err != nil || ran != 1 {
-				rt.Fatalf("%s at auto: %v, %d events", name, err, ran)
+			if err != nil || res.Proposed || events != 1 || notes != 1 || proposals != 0 {
+				rt.Fatalf("%s at auto: %v, %d events, %d notes, %d proposals", name, err, events, notes, proposals)
 			}
 		case command.PolicyPropose:
-			if !errors.Is(err, command.ErrProposeInstead) || ran != 0 {
-				rt.Fatalf("%s at propose: %v, %d events", name, err, ran)
+			if err != nil || !res.Proposed || events != 1 || notes != 0 || proposals != 1 {
+				rt.Fatalf("%s at propose: %v, %d events, %d notes, %d proposals", name, err, events, notes, proposals)
 			}
 		case command.PolicyDeny:
-			if !errors.Is(err, command.ErrAgentPolicyDenied) || ran != 0 {
-				rt.Fatalf("%s at deny: %v, %d events", name, err, ran)
+			if !errors.Is(err, command.ErrAgentPolicyDenied) || events != 0 || notes != 0 || proposals != 0 {
+				rt.Fatalf("%s at deny: %v, %d events, %d notes, %d proposals", name, err, events, notes, proposals)
 			}
 		}
 	})

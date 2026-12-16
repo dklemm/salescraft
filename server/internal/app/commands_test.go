@@ -94,6 +94,7 @@ func TestCommandsHoldTheWorkspaceCommands(t *testing.T) {
 		"person.create", "person.delete", "person.link_organisation", "person.merge", "person.restore", "person.unlink_organisation", "person.update",
 		"pipeline.archive", "pipeline.create", "pipeline.update", "pql_rule.create", "pql_rule.delete", "pql_rule.update",
 		"product.archive", "product.create", "product.update",
+		"proposal.approve", "proposal.reject",
 		"prospect_list.add_members", "prospect_list.archive", "prospect_list.create", "prospect_list.remove_members",
 		"prospect_list.set_member_status", "prospect_list.unarchive", "prospect_list.update",
 		"relationship.create", "relationship.delete", "relationship.update",

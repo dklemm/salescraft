@@ -31,6 +31,8 @@ type agentServer struct {
 	write, read      string
 	layer            *command.Layer
 	system           *command.Actor
+	st               *store.Store
+	owner            uuid.UUID
 	f                fixture
 
 	mu    sync.Mutex
@@ -50,16 +52,16 @@ func newAgentServer(t *testing.T) *agentServer {
 		return out
 	}
 	a, b := create("Acme"), create("Beta")
-	s := &agentServer{host: a.Workspace.Slug + ".crm.test", other: b.Workspace.Slug + ".crm.test", ws: a.Workspace.ID, clock: time.Now()}
-	s.layer = command.NewLayer(st, Commands(svc))
+	s := &agentServer{host: a.Workspace.Slug + ".crm.test", other: b.Workspace.Slug + ".crm.test", ws: a.Workspace.ID, clock: time.Now(), st: st, owner: a.Owner.ID}
+	// The server crmd serves (MountCRM): its layer applies the agents' policy, which these tests check.
+	s.f = newFixture(t)
+	s.layer = s.f.app.MountCRM(st, svc, WithStore(st), WithClock(s.now))
 	s.system = &command.Actor{Kind: command.ActorSystem, Workspace: a.Workspace.ID}
 	ag := runAs[agent.Agent](t, s, "agent.create", agent.CreateAgentInput{Name: "Triage", AllLines: true})
 	s.agentID = ag.ID
 	s.write = runAs[agent.CreatedAgentToken](t, s, "agent_token.create", agent.CreateTokenInput{AgentID: ag.ID, Name: "RW", Scopes: []agent.Scope{agent.ScopeRead, agent.ScopeWrite}}).Secret
 	s.read = runAs[agent.CreatedAgentToken](t, s, "agent_token.create", agent.CreateTokenInput{AgentID: ag.ID, Name: "RO", Scopes: []agent.Scope{agent.ScopeRead}}).Secret
 
-	s.f = newFixture(t)
-	s.f.app.MountAPI(s.layer, svc, Queries(st, svc), WithStore(st), WithClock(s.now))
 	s.url = s.f.server(t).URL
 	return s
 }
@@ -117,8 +119,8 @@ func (s *agentServer) command(t *testing.T, token, name, body string) (status in
 }
 
 // An agent's token runs commands and reads queries over REST as its agent, with no session and no
-// CSRF token: what its policy lets run runs (the event names the agent), what it denies or proposes is
-// refused, what the agent column of the roles table denies is forbidden whatever the policy, and a
+// CSRF token: what its policy lets run runs (the event names the agent), what it denies is refused (what
+// it proposes becomes a Proposal, TestAgentProposalOverREST), what the agent column of the roles table denies is forbidden whatever the policy, and a
 // read-only token runs no command (docs/SPEC.md §2, R-3.13.2, R-3.13.5).
 func TestAgentTokenOverREST(t *testing.T) {
 	s := newAgentServer(t)
@@ -133,7 +135,8 @@ func TestAgentTokenOverREST(t *testing.T) {
 		out["detail"] != "deal.delete is denied for agent Triage (policy)" {
 		t.Errorf("deal.delete: %d %v", status, out)
 	}
-	if status, out = s.command(t, s.write, "deal.move", `{"dealId":"`+uuid.NewString()+`","stageId":"`+uuid.NewString()+`"}`); status != http.StatusForbidden || out["code"] != "approval_required" {
+	// A proposed command is refused as it would be if it ran: no proposal of a deal that does not exist.
+	if status, out = s.command(t, s.write, "deal.move", `{"dealId":"`+uuid.NewString()+`","stageId":"`+uuid.NewString()+`"}`); status != http.StatusNotFound || out["code"] != "stage_not_found" {
 		t.Errorf("deal.move: %d %v", status, out)
 	}
 	if status, out = s.command(t, s.write, "agent.create", `{"name":"Mine","allLines":true}`); status != http.StatusForbidden || out["code"] != "forbidden" {
@@ -237,8 +240,8 @@ func TestAgentRateLimits(t *testing.T) {
 }
 
 // Every command's and query's 401 and 403 name what an agent's token gets: the deactivated agent's
-// 401, and the 403s agent_policy_denied, approval_required and (commands) insufficient_scope, as the
-// server returns them (docs/SPEC.md §5.3).
+// 401, and the 403s agent_policy_denied and (commands) insufficient_scope, as the server returns them;
+// every data command answers a proposal with 202 (docs/SPEC.md §5.3, R-3.12.4).
 func TestOpenAPINamesTheAgentRefusals(t *testing.T) {
 	raw, err := OpenAPI()
 	if err != nil {
@@ -246,8 +249,9 @@ func TestOpenAPINamesTheAgentRefusals(t *testing.T) {
 	}
 	var doc struct {
 		Paths map[string]map[string]struct {
-			Security  []map[string][]string `yaml:"security"`
-			Responses map[string]struct {
+			Permission string                `yaml:"x-permission"`
+			Security   []map[string][]string `yaml:"security"`
+			Responses  map[string]struct {
 				Description string `yaml:"description"`
 			} `yaml:"responses"`
 		} `yaml:"paths"`
@@ -258,7 +262,7 @@ func TestOpenAPINamesTheAgentRefusals(t *testing.T) {
 	takesBearer := func(sec []map[string][]string) bool {
 		return slices.ContainsFunc(sec, func(s map[string][]string) bool { _, ok := s[httpapi.SecurityBearer]; return ok })
 	}
-	commandCodes := []string{command.ErrAgentPolicyDenied.Code, command.ErrProposeInstead.Code, agent.ErrInsufficientScope.Code}
+	commandCodes := []string{command.ErrAgentPolicyDenied.Code, agent.ErrInsufficientScope.Code}
 	commands, queries := 0, 0
 	for path, ops := range doc.Paths {
 		var codes []string
@@ -279,6 +283,9 @@ func TestOpenAPINamesTheAgentRefusals(t *testing.T) {
 			commands++
 		} else {
 			queries++
+		}
+		if _, accepted := res.Responses["202"]; op == "post" && accepted != (res.Permission == string(command.PermData)) {
+			t.Errorf("%s %s (permission %s): a 202 %v, want one for the data commands only", op, path, res.Permission, accepted)
 		}
 		if d := res.Responses["401"].Description; !strings.Contains(d, "deactivated agent") {
 			t.Errorf("%s %s: 401 %q does not name the deactivated agent", op, path, d)

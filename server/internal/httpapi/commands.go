@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"mime"
 	"net/http"
+	"net/url"
 	"reflect"
 	"strconv"
 	"strings"
@@ -39,7 +40,16 @@ const (
 	HeaderIfMatch = "If-Match"
 	// HeaderReplayed is "true" on a response stored under the idempotency key: the command did not run again.
 	HeaderReplayed = "Idempotent-Replayed"
+	// HeaderRationale carries an agent's reason for the command (command.Options.Rationale), UTF-8
+	// percent-encoded: what a person reads on the Proposal it may become (docs/SPEC.md R-3.12.3).
+	HeaderRationale = "CRM-Rationale"
 )
+
+// Proposed is the answer of a command an agent's autonomy policy turned into a Proposal: 202, the
+// command has not run (docs/SPEC.md R-3.12.4).
+type Proposed struct {
+	Proposal command.Proposal `json:"proposal"`
+}
 
 // Runner runs commands: the command layer.
 type Runner interface {
@@ -196,6 +206,15 @@ func commandParams(c command.Command) []*huma.Param {
 			Schema:      &huma.Schema{Type: huma.TypeString},
 		})
 	}
+	if c.Info().Permission == command.PermData {
+		params = append(params, &huma.Param{
+			Name: HeaderRationale, In: "header",
+			Description: "An agent's reason for the command, UTF-8 percent-encoded, at most 2000 characters, no control character but tabs and line breaks " +
+				"(else 422 invalid_rationale): " +
+				"kept on the Proposal the command becomes when the agent's policy needs a person's approval, otherwise ignored.",
+			Schema: &huma.Schema{Type: huma.TypeString},
+		})
+	}
 	return append(params, csrfParam())
 }
 
@@ -220,30 +239,53 @@ func describe(api huma.API, c command.Command) *huma.Operation {
 		Responses: map[string]*huma.Response{
 			"200": {
 				Description: "The command ran (or, with " + HeaderReplayed + ": true, had already run under this idempotency key).",
-				Headers: map[string]*huma.Param{HeaderReplayed: {
-					Description: "true when the result was stored under the idempotency key and the command did not run again",
-					Schema:      &huma.Schema{Type: huma.TypeString, Enum: []any{"true"}},
-				}},
-				Content: map[string]*huma.MediaType{"application/json": {Schema: reg.Schema(c.OutputType(), true, "")}},
+				Headers:     replayedHeader(),
+				Content:     map[string]*huma.MediaType{"application/json": {Schema: reg.Schema(c.OutputType(), true, "")}},
 			},
 			"400": problem("The request is malformed (not JSON, an unreadable body, a bad If-Match header)."),
 			"401": problem("No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired, or of a deactivated agent (unauthenticated)."),
 			"403": problem("The actor may not run this command (forbidden, business_line_forbidden), a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid), " +
-				"or, for an agent's token: the agent's policy denies the command (agent_policy_denied), the policy needs a person's approval first (approval_required), " +
+				"or, for an agent's token: the agent's policy denies the command (agent_policy_denied) or needs a person's approval for one " +
+				"that keeps its input off the event log and so cannot wait as a proposal (approval_required), " +
 				"or the token lacks crm:write (insufficient_scope)."),
 			"404": problem("The host names no workspace (workspace_not_found), or a record the input names does not exist."),
 			"409": problem("A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken)."),
 			"413": problem("The input is larger than " + sizeText(info.BodyLimit()) + " (body_too_large)."),
 			"415": problem("The body is not sent as application/json."),
-			"422": {Description: "The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).", Content: map[string]*huma.MediaType{
+			"422": {Description: invalidDescription(info), Content: map[string]*huma.MediaType{
 				ProblemContentType: {Schema: reg.Schema(reflect.TypeFor[ValidationProblem](), true, "")},
 			}},
 			"429": tooManyRequests(problem),
 			"500": problem("The server failed."),
 		},
 	}
+	if info.Permission == command.PermData {
+		op.Responses["202"] = &huma.Response{
+			Description: "For an agent whose autonomy policy needs a person's approval for this command: the command has not run; " +
+				"it is now a pending Proposal (with " + HeaderReplayed + ": true, one made already under this idempotency key).",
+			Headers: replayedHeader(),
+			Content: map[string]*huma.MediaType{"application/json": {Schema: reg.Schema(reflect.TypeFor[Proposed](), true, "")}},
+		}
+	}
 	api.OpenAPI().AddOperation(op)
 	return op
+}
+
+// replayedHeader is the Idempotent-Replayed header of a command's 200 and 202 responses.
+func replayedHeader() map[string]*huma.Param {
+	return map[string]*huma.Param{HeaderReplayed: {
+		Description: "true when the result was stored under the idempotency key and the command did not run again",
+		Schema:      &huma.Schema{Type: huma.TypeString, Enum: []any{"true"}},
+	}}
+}
+
+// invalidDescription is the 422 of a command: invalid_rationale only for a data command, the only
+// kind that takes the CRM-Rationale header (a Proposal is made only of one, R-3.12.3).
+func invalidDescription(info command.Info) string {
+	if info.Permission == command.PermData {
+		return "The input, the Idempotency-Key or the CRM-Rationale is invalid (invalid_input with every reason, invalid_idempotency_key, invalid_rationale, or a command's own code)."
+	}
+	return "The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code)."
 }
 
 // tooManyRequests is the 429 of a command: a bearer token over its rate (R-3.9.2), with Retry-After.
@@ -273,7 +315,7 @@ func (h *commandHandler) serve(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, err)
 		return
 	}
-	opts, err := options(r)
+	opts, err := options(r, h.cmd.Info())
 	if err != nil {
 		h.fail(w, r, err)
 		return
@@ -289,7 +331,17 @@ func (h *commandHandler) serve(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, err)
 		return
 	}
-	body, err := json.Marshal(res.Output)
+	status, out := http.StatusOK, res.Output
+	if res.Proposed {
+		// The agent's policy made it a Proposal: accepted, not run (R-3.12.4).
+		proposal, ok := res.Output.(command.Proposal)
+		if !ok {
+			h.fail(w, r, fmt.Errorf("a proposal's output is %T", res.Output))
+			return
+		}
+		status, out = http.StatusAccepted, Proposed{Proposal: proposal}
+	}
+	body, err := json.Marshal(out)
 	if err != nil {
 		h.fail(w, r, fmt.Errorf("encode the output: %w", err))
 		return
@@ -297,7 +349,7 @@ func (h *commandHandler) serve(w http.ResponseWriter, r *http.Request) {
 	if res.Replayed {
 		w.Header().Set(HeaderReplayed, "true")
 	}
-	writeBody(w, http.StatusOK, body)
+	writeBody(w, status, body)
 }
 
 // writeJSON answers v, a value of a schema type whose encoding cannot fail, as JSON.
@@ -335,8 +387,9 @@ func (e *invalidInputError) Error() string {
 }
 
 // options reads the command options from the request headers. An Idempotency-Key header sent empty or
-// more than once is an invalid key, not a missing one: the client meant to send a key.
-func options(r *http.Request) (command.Options, error) {
+// more than once is an invalid key, not a missing one: the client meant to send a key. Only a data
+// command reads CRM-Rationale (commandParams): another ignores it, as its contract names no such header.
+func options(r *http.Request, info command.Info) (command.Options, error) {
 	var opts command.Options
 	if keys, sent := r.Header[http.CanonicalHeaderKey(HeaderIdempotencyKey)]; sent {
 		if len(keys) != 1 || keys[0] == "" {
@@ -350,6 +403,13 @@ func options(r *http.Request) (command.Options, error) {
 			return opts, &badRequestError{http.StatusBadRequest, "invalid_if_match", `If-Match must be a record version as an entity tag, e.g. "3"`}
 		}
 		opts.ExpectedVersion = &version
+	}
+	if v := r.Header.Get(HeaderRationale); v != "" && info.Permission == command.PermData {
+		rationale, err := url.PathUnescape(v)
+		if err != nil {
+			return opts, command.ErrInvalidRationale.WithDetail(HeaderRationale + " is UTF-8 text, percent-encoded, of at most 2000 characters")
+		}
+		opts.Rationale = rationale
 	}
 	return opts, nil
 }

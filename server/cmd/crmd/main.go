@@ -148,8 +148,7 @@ func serve(ctx context.Context, getenv func(string) string, stdout, stderr io.Wr
 		ingestSecrets = ingest.NewSecrets(cfg.IngestKey.Bytes())
 	}
 	withIngest := app.WithIngest(st, ingestSecrets)
-	server.MountAPI(command.NewLayer(st, app.Commands(authSvc, withIngest), command.WithTracerProvider(tel.TracerProvider)),
-		authSvc, app.Queries(st, authSvc), withIngest)
+	server.MountCRM(st, authSvc, withIngest)
 	web := webui.Embedded(http.HandlerFunc(app.NotFound))
 	warnWebUI(ctx, logger, web)
 	server.MountWebUI(web)

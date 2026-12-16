@@ -13,12 +13,13 @@ import (
 type Check func(ctx context.Context, actor *Actor, info Info, in any) error
 
 // DefaultChecks are the checks every command passes: the role's permission, an integration's scope,
-// then business-line access. An agent's autonomy policy (AutonomyPolicy) follows them once the propose
-// path exists (agents/03): until then no adapter builds an agent actor, and the feature packages'
-// tests still run agents without a policy.
+// then business-line access. The layers crmd serves through take PolicyChecks (app.NewLayer).
 func DefaultChecks() []Check { return []Check{RolePermission, IntegrationScope, BusinessLineAccess} }
 
-// PolicyChecks are DefaultChecks followed by AutonomyPolicy: the chain agents/03 makes the default.
+// PolicyChecks are DefaultChecks followed by an agent's autonomy policy (AutonomyPolicy), whose
+// propose the layer turns into a Proposal (docs/SPEC.md §3.12, R-3.12.4): the chain of every layer crmd
+// runs people's and agents' commands through (app.NewLayer), so REST and MCP alike apply it. Feature
+// packages' tests run their agents on DefaultChecks.
 func PolicyChecks() []Check { return append(DefaultChecks(), AutonomyPolicy) }
 
 // RolePermission refuses an actor whose role, or the agent denylist, does not grant the command's
