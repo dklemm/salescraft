@@ -54,7 +54,7 @@ func TestListedCopiesEveryField(t *testing.T) {
 		fill(t, pv.Type().Field(i).Name, pv.Field(i), i)
 	}
 	summary := json.RawMessage(`{"k":"v"}`)
-	l := listed(&p, summary)
+	l := listed(&p, 7, summary)
 	lv := reflect.ValueOf(l)
 	for f := range reflect.TypeFor[command.Proposal]().Fields() {
 		if f.Name == "Input" {
@@ -68,7 +68,7 @@ func TestListedCopiesEveryField(t *testing.T) {
 			t.Errorf("listed leaves %s as %v, want %v", f.Name, got.Interface(), want)
 		}
 	}
-	if l.InputBytes != len(`{"a":"b"}`) || string(l.InputSummary) != string(summary) {
+	if l.InputBytes != 7 || string(l.InputSummary) != string(summary) {
 		t.Errorf("listed has inputBytes %d and summary %s", l.InputBytes, l.InputSummary)
 	}
 }

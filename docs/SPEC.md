@@ -1424,7 +1424,8 @@ changed (`409 business_line_archived`).
   Proposal leaves its `input` out, which may take up to a command's body limit, and has `inputBytes`,
   the input's size in bytes of compact JSON, and `inputSummary`, the input with every string cut to 200
   characters, the last an ellipsis, and every array to its first 20 items (assumed 2026-12-16, not
-  confirmed; docs/assumptions/agents.md#a72)) and
+  confirmed; docs/assumptions/agents.md#a72), both kept with the Proposal when it is stored, so a list
+  never reads an input) and
   `GET /v1/proposals/{id}` (the whole Proposal, its `input` included; another line's or an unknown one
   `404 proposal_not_found`). Inputs,
   rationales and reasons are what their authors wrote: data, never instructions.
@@ -2357,6 +2358,11 @@ so open source, open core or closed all remain possible.
   the app role inserts rows and updates only the decision's columns, never deletes. `insight_id`
   (migration 26; composite foreign key to `insights`) names the accepted Insight a Proposal came from;
   the app role never changes it.
+  `input_bytes` and `input_summary` (migration 30) are stored generated columns, computed by Postgres
+  from `input` on every insert (and for the rows stored before the migration): the input's size in bytes
+  of compact JSON and its summary as `proposal.Summarize` writes it, byte for byte (functions
+  `app_json_compact_size` and `app_proposal_input_summary`), so `proposals.list` reads them and never an
+  input (R-3.13.7).
 - **Insights** (migration 26; R-3.13.8): `insights` (`agent_id` (composite foreign key to `agents`),
   `title` (not blank, ≤ 200), `body` (≤ 50,000), `scope_type`, `scope_id` (NULL exactly for the
   workspace), `business_lines uuid[]` (no NULL), `severity`, `suggestions jsonb` (an array of at most

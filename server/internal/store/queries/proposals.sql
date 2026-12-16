@@ -1,6 +1,8 @@
 -- Proposals (docs/SPEC.md §3.12 R-3.12.4, R-3.12.5, §3.13 R-3.13.7): the command layer inserts them
 -- (the propose path); package server/internal/proposal decides and reads them. A pending proposal past
--- expires_at reads as expired (the lists rank them at their walk's instant, @at).
+-- expires_at reads as expired (the lists rank them at their walk's instant, @at). The lists never read an
+-- input, which takes up to a command's body limit: each row has the input's size and summary instead
+-- (input_bytes, input_summary: migration 30), so its columns are named, every one but input.
 
 -- name: InsertProposal :exec
 -- insight_id: the accepted insight whose suggestion it is (agents/06), NULL for an agent's own proposal.
@@ -34,7 +36,10 @@ WHERE workspace_id = @workspace_id AND id = @id AND status = 'pending';
 -- page of one walk ranks against it) of lines the reader may all work in (all_lines: any), oldest
 -- first, after the cursor. Those still pending are read through proposals_queue; those decided since
 -- @at through proposals_decided (a status=pending walk lists them too: they were pending at @at).
-SELECT sqlc.embed(proposals), agents.name AS agent_name
+SELECT proposals.workspace_id, proposals.id, proposals.agent_id, proposals.command, proposals.input_bytes, proposals.input_summary,
+       proposals.expected_version, proposals.rationale, proposals.business_lines, proposals.preview, proposals.status,
+       proposals.created_at, proposals.expires_at, proposals.decided_by, proposals.decided_at, proposals.reject_reason,
+       proposals.event_id, proposals.insight_id, agents.name AS agent_name
 FROM proposals
 JOIN agents ON agents.workspace_id = proposals.workspace_id AND agents.id = proposals.agent_id
 WHERE proposals.workspace_id = @workspace_id AND proposals.status = 'pending' AND proposals.expires_at > @at::timestamptz
@@ -45,7 +50,10 @@ WHERE proposals.workspace_id = @workspace_id AND proposals.status = 'pending' AN
   AND (sqlc.narg(after_created_at)::timestamptz IS NULL OR
        (proposals.created_at, proposals.id) > (sqlc.narg(after_created_at)::timestamptz, sqlc.narg(after_id)::uuid))
 UNION ALL
-SELECT sqlc.embed(proposals), agents.name AS agent_name
+SELECT proposals.workspace_id, proposals.id, proposals.agent_id, proposals.command, proposals.input_bytes, proposals.input_summary,
+       proposals.expected_version, proposals.rationale, proposals.business_lines, proposals.preview, proposals.status,
+       proposals.created_at, proposals.expires_at, proposals.decided_by, proposals.decided_at, proposals.reject_reason,
+       proposals.event_id, proposals.insight_id, agents.name AS agent_name
 FROM proposals
 JOIN agents ON agents.workspace_id = proposals.workspace_id AND agents.id = proposals.agent_id
 WHERE proposals.workspace_id = @workspace_id
@@ -63,7 +71,10 @@ LIMIT @max_rows;
 -- The rest at @at: the proposals decided or expired by then, of lines the reader may all work in, with
 -- the stored status (status: 'pending' for the expired ones), oldest first, after the cursor; with a
 -- status, read through proposals_queue.
-SELECT sqlc.embed(proposals), agents.name AS agent_name
+SELECT proposals.workspace_id, proposals.id, proposals.agent_id, proposals.command, proposals.input_bytes, proposals.input_summary,
+       proposals.expected_version, proposals.rationale, proposals.business_lines, proposals.preview, proposals.status,
+       proposals.created_at, proposals.expires_at, proposals.decided_by, proposals.decided_at, proposals.reject_reason,
+       proposals.event_id, proposals.insight_id, agents.name AS agent_name
 FROM proposals
 JOIN agents ON agents.workspace_id = proposals.workspace_id AND agents.id = proposals.agent_id
 WHERE proposals.workspace_id = @workspace_id

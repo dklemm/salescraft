@@ -1004,6 +1004,8 @@ type Proposal struct {
 	RejectReason    *string
 	EventID         *uuid.UUID
 	InsightID       *uuid.UUID
+	InputBytes      int32
+	InputSummary    []byte
 }
 
 type ProspectList struct {

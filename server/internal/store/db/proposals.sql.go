@@ -37,7 +37,7 @@ func (q *Queries) ApproveProposal(ctx context.Context, arg ApproveProposalParams
 }
 
 const getProposal = `-- name: GetProposal :one
-SELECT proposals.workspace_id, proposals.id, proposals.agent_id, proposals.command, proposals.input, proposals.expected_version, proposals.rationale, proposals.business_lines, proposals.preview, proposals.status, proposals.created_at, proposals.expires_at, proposals.decided_by, proposals.decided_at, proposals.reject_reason, proposals.event_id, proposals.insight_id, agents.name AS agent_name
+SELECT proposals.workspace_id, proposals.id, proposals.agent_id, proposals.command, proposals.input, proposals.expected_version, proposals.rationale, proposals.business_lines, proposals.preview, proposals.status, proposals.created_at, proposals.expires_at, proposals.decided_by, proposals.decided_at, proposals.reject_reason, proposals.event_id, proposals.insight_id, proposals.input_bytes, proposals.input_summary, agents.name AS agent_name
 FROM proposals
 JOIN agents ON agents.workspace_id = proposals.workspace_id AND agents.id = proposals.agent_id
 WHERE proposals.workspace_id = $1 AND proposals.id = $2
@@ -75,6 +75,8 @@ func (q *Queries) GetProposal(ctx context.Context, arg GetProposalParams) (GetPr
 		&i.Proposal.RejectReason,
 		&i.Proposal.EventID,
 		&i.Proposal.InsightID,
+		&i.Proposal.InputBytes,
+		&i.Proposal.InputSummary,
 		&i.AgentName,
 	)
 	return i, err
@@ -138,7 +140,9 @@ type InsertProposalParams struct {
 
 // Proposals (docs/SPEC.md §3.12 R-3.12.4, R-3.12.5, §3.13 R-3.13.7): the command layer inserts them
 // (the propose path); package server/internal/proposal decides and reads them. A pending proposal past
-// expires_at reads as expired (the lists rank them at their walk's instant, @at).
+// expires_at reads as expired (the lists rank them at their walk's instant, @at). The lists never read an
+// input, which takes up to a command's body limit: each row has the input's size and summary instead
+// (input_bytes, input_summary: migration 30), so its columns are named, every one but input.
 // insight_id: the accepted insight whose suggestion it is (agents/06), NULL for an agent's own proposal.
 func (q *Queries) InsertProposal(ctx context.Context, arg InsertProposalParams) error {
 	_, err := q.db.Exec(ctx, insertProposal,
@@ -159,7 +163,10 @@ func (q *Queries) InsertProposal(ctx context.Context, arg InsertProposalParams) 
 }
 
 const listLiveProposals = `-- name: ListLiveProposals :many
-SELECT proposals.workspace_id, proposals.id, proposals.agent_id, proposals.command, proposals.input, proposals.expected_version, proposals.rationale, proposals.business_lines, proposals.preview, proposals.status, proposals.created_at, proposals.expires_at, proposals.decided_by, proposals.decided_at, proposals.reject_reason, proposals.event_id, proposals.insight_id, agents.name AS agent_name
+SELECT proposals.workspace_id, proposals.id, proposals.agent_id, proposals.command, proposals.input_bytes, proposals.input_summary,
+       proposals.expected_version, proposals.rationale, proposals.business_lines, proposals.preview, proposals.status,
+       proposals.created_at, proposals.expires_at, proposals.decided_by, proposals.decided_at, proposals.reject_reason,
+       proposals.event_id, proposals.insight_id, agents.name AS agent_name
 FROM proposals
 JOIN agents ON agents.workspace_id = proposals.workspace_id AND agents.id = proposals.agent_id
 WHERE proposals.workspace_id = $2 AND proposals.status = 'pending' AND proposals.expires_at > $3::timestamptz
@@ -170,7 +177,10 @@ WHERE proposals.workspace_id = $2 AND proposals.status = 'pending' AND proposals
   AND ($9::timestamptz IS NULL OR
        (proposals.created_at, proposals.id) > ($9::timestamptz, $10::uuid))
 UNION ALL
-SELECT proposals.workspace_id, proposals.id, proposals.agent_id, proposals.command, proposals.input, proposals.expected_version, proposals.rationale, proposals.business_lines, proposals.preview, proposals.status, proposals.created_at, proposals.expires_at, proposals.decided_by, proposals.decided_at, proposals.reject_reason, proposals.event_id, proposals.insight_id, agents.name AS agent_name
+SELECT proposals.workspace_id, proposals.id, proposals.agent_id, proposals.command, proposals.input_bytes, proposals.input_summary,
+       proposals.expected_version, proposals.rationale, proposals.business_lines, proposals.preview, proposals.status,
+       proposals.created_at, proposals.expires_at, proposals.decided_by, proposals.decided_at, proposals.reject_reason,
+       proposals.event_id, proposals.insight_id, agents.name AS agent_name
 FROM proposals
 JOIN agents ON agents.workspace_id = proposals.workspace_id AND agents.id = proposals.agent_id
 WHERE proposals.workspace_id = $2
@@ -199,8 +209,25 @@ type ListLiveProposalsParams struct {
 }
 
 type ListLiveProposalsRow struct {
-	Proposal  Proposal
-	AgentName string
+	WorkspaceID     uuid.UUID
+	ID              uuid.UUID
+	AgentID         uuid.UUID
+	Command         string
+	InputBytes      int32
+	InputSummary    []byte
+	ExpectedVersion *int64
+	Rationale       string
+	BusinessLines   []uuid.UUID
+	Preview         []byte
+	Status          string
+	CreatedAt       time.Time
+	ExpiresAt       time.Time
+	DecidedBy       *uuid.UUID
+	DecidedAt       *time.Time
+	RejectReason    *string
+	EventID         *uuid.UUID
+	InsightID       *uuid.UUID
+	AgentName       string
 }
 
 // The proposals that were pending and not expired at @at (a list's instant: the first page's, so every
@@ -228,23 +255,24 @@ func (q *Queries) ListLiveProposals(ctx context.Context, arg ListLiveProposalsPa
 	for rows.Next() {
 		var i ListLiveProposalsRow
 		if err := rows.Scan(
-			&i.Proposal.WorkspaceID,
-			&i.Proposal.ID,
-			&i.Proposal.AgentID,
-			&i.Proposal.Command,
-			&i.Proposal.Input,
-			&i.Proposal.ExpectedVersion,
-			&i.Proposal.Rationale,
-			&i.Proposal.BusinessLines,
-			&i.Proposal.Preview,
-			&i.Proposal.Status,
-			&i.Proposal.CreatedAt,
-			&i.Proposal.ExpiresAt,
-			&i.Proposal.DecidedBy,
-			&i.Proposal.DecidedAt,
-			&i.Proposal.RejectReason,
-			&i.Proposal.EventID,
-			&i.Proposal.InsightID,
+			&i.WorkspaceID,
+			&i.ID,
+			&i.AgentID,
+			&i.Command,
+			&i.InputBytes,
+			&i.InputSummary,
+			&i.ExpectedVersion,
+			&i.Rationale,
+			&i.BusinessLines,
+			&i.Preview,
+			&i.Status,
+			&i.CreatedAt,
+			&i.ExpiresAt,
+			&i.DecidedBy,
+			&i.DecidedAt,
+			&i.RejectReason,
+			&i.EventID,
+			&i.InsightID,
 			&i.AgentName,
 		); err != nil {
 			return nil, err
@@ -258,7 +286,10 @@ func (q *Queries) ListLiveProposals(ctx context.Context, arg ListLiveProposalsPa
 }
 
 const listSettledProposals = `-- name: ListSettledProposals :many
-SELECT proposals.workspace_id, proposals.id, proposals.agent_id, proposals.command, proposals.input, proposals.expected_version, proposals.rationale, proposals.business_lines, proposals.preview, proposals.status, proposals.created_at, proposals.expires_at, proposals.decided_by, proposals.decided_at, proposals.reject_reason, proposals.event_id, proposals.insight_id, agents.name AS agent_name
+SELECT proposals.workspace_id, proposals.id, proposals.agent_id, proposals.command, proposals.input_bytes, proposals.input_summary,
+       proposals.expected_version, proposals.rationale, proposals.business_lines, proposals.preview, proposals.status,
+       proposals.created_at, proposals.expires_at, proposals.decided_by, proposals.decided_at, proposals.reject_reason,
+       proposals.event_id, proposals.insight_id, agents.name AS agent_name
 FROM proposals
 JOIN agents ON agents.workspace_id = proposals.workspace_id AND agents.id = proposals.agent_id
 WHERE proposals.workspace_id = $1
@@ -289,8 +320,25 @@ type ListSettledProposalsParams struct {
 }
 
 type ListSettledProposalsRow struct {
-	Proposal  Proposal
-	AgentName string
+	WorkspaceID     uuid.UUID
+	ID              uuid.UUID
+	AgentID         uuid.UUID
+	Command         string
+	InputBytes      int32
+	InputSummary    []byte
+	ExpectedVersion *int64
+	Rationale       string
+	BusinessLines   []uuid.UUID
+	Preview         []byte
+	Status          string
+	CreatedAt       time.Time
+	ExpiresAt       time.Time
+	DecidedBy       *uuid.UUID
+	DecidedAt       *time.Time
+	RejectReason    *string
+	EventID         *uuid.UUID
+	InsightID       *uuid.UUID
+	AgentName       string
 }
 
 // The rest at @at: the proposals decided or expired by then, of lines the reader may all work in, with
@@ -318,23 +366,24 @@ func (q *Queries) ListSettledProposals(ctx context.Context, arg ListSettledPropo
 	for rows.Next() {
 		var i ListSettledProposalsRow
 		if err := rows.Scan(
-			&i.Proposal.WorkspaceID,
-			&i.Proposal.ID,
-			&i.Proposal.AgentID,
-			&i.Proposal.Command,
-			&i.Proposal.Input,
-			&i.Proposal.ExpectedVersion,
-			&i.Proposal.Rationale,
-			&i.Proposal.BusinessLines,
-			&i.Proposal.Preview,
-			&i.Proposal.Status,
-			&i.Proposal.CreatedAt,
-			&i.Proposal.ExpiresAt,
-			&i.Proposal.DecidedBy,
-			&i.Proposal.DecidedAt,
-			&i.Proposal.RejectReason,
-			&i.Proposal.EventID,
-			&i.Proposal.InsightID,
+			&i.WorkspaceID,
+			&i.ID,
+			&i.AgentID,
+			&i.Command,
+			&i.InputBytes,
+			&i.InputSummary,
+			&i.ExpectedVersion,
+			&i.Rationale,
+			&i.BusinessLines,
+			&i.Preview,
+			&i.Status,
+			&i.CreatedAt,
+			&i.ExpiresAt,
+			&i.DecidedBy,
+			&i.DecidedAt,
+			&i.RejectReason,
+			&i.EventID,
+			&i.InsightID,
 			&i.AgentName,
 		); err != nil {
 			return nil, err
@@ -348,7 +397,7 @@ func (q *Queries) ListSettledProposals(ctx context.Context, arg ListSettledPropo
 }
 
 const lockProposal = `-- name: LockProposal :one
-SELECT workspace_id, id, agent_id, command, input, expected_version, rationale, business_lines, preview, status, created_at, expires_at, decided_by, decided_at, reject_reason, event_id, insight_id FROM proposals
+SELECT workspace_id, id, agent_id, command, input, expected_version, rationale, business_lines, preview, status, created_at, expires_at, decided_by, decided_at, reject_reason, event_id, insight_id, input_bytes, input_summary FROM proposals
 WHERE workspace_id = $1 AND id = $2
 FOR NO KEY UPDATE
 `
@@ -381,6 +430,8 @@ func (q *Queries) LockProposal(ctx context.Context, arg LockProposalParams) (Pro
 		&i.RejectReason,
 		&i.EventID,
 		&i.InsightID,
+		&i.InputBytes,
+		&i.InputSummary,
 	)
 	return i, err
 }

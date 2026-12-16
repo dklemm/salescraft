@@ -2,6 +2,7 @@ package proposal_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"sync"
 	"testing"
@@ -269,4 +270,30 @@ type tb interface {
 	Helper()
 	Fatal(args ...any)
 	Fatalf(format string, args ...any)
+}
+
+// insert stores a proposal of the input (encoded) by the bot straight into the table, as the propose
+// path does, and returns its id.
+func (e *env) insert(t tb, input any) uuid.UUID {
+	t.Helper()
+	raw, err := json.Marshal(input)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return e.insertRaw(t, raw)
+}
+
+// insertRaw stores a proposal of the JSON input by the bot and returns its id.
+func (e *env) insertRaw(t tb, raw []byte) uuid.UUID {
+	t.Helper()
+	id := uuid.Must(uuid.NewV7())
+	now := e.clock.Now()
+	e.tx(t, func(q *db.Queries, _ pgx.Tx) error {
+		return q.InsertProposal(context.Background(), db.InsertProposalParams{
+			WorkspaceID: e.ws, ID: id, AgentID: e.bot.ID, Command: "deal.move", Input: raw, BusinessLines: []uuid.UUID{},
+			Preview: []byte(`{"result": {}, "entities": []}`), CreatedAt: now, ExpiresAt: now.Add(command.ProposalTTL),
+		})
+	})
+	e.clock.advance(time.Microsecond)
+	return id
 }

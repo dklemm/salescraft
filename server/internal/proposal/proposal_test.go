@@ -2,6 +2,7 @@ package proposal_test
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"slices"
@@ -10,9 +11,17 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/stdlib"
+	"github.com/pressly/goose/v3"
+	"pgregory.net/rapid"
 
 	"github.com/chaordic-io/crm/server/internal/command"
 	"github.com/chaordic-io/crm/server/internal/proposal"
+	"github.com/chaordic-io/crm/server/internal/store"
+	"github.com/chaordic-io/crm/server/internal/store/db"
+	"github.com/chaordic-io/crm/server/internal/testutil"
+	"github.com/chaordic-io/crm/server/migrations"
 )
 
 // Proposals' reading and rejecting (docs/SPEC.md R-3.12.4, R-3.13.7; docs/proposals/agents.md §3.3,
@@ -417,4 +426,152 @@ func compactSize(t *testing.T, raw []byte) int {
 		t.Fatal(err)
 	}
 	return b.Len()
+}
+
+// The list reads each input's size and summary from the store (task agents/14, docs/SPEC.md R-3.13.7),
+// never the input: for large inputs of every kind of JSON, each listed size and summary is what
+// proposals.get's whole input compacts to and summarises to, byte for byte.
+func TestListReadsTheStoredSizeAndSummary(t *testing.T) {
+	e := newEnv(t)
+	olive := e.person(command.RoleOwner)
+	special := "<a href=\"x\">&</a>  \n\t\\\x01é€😀"
+	var want []uuid.UUID
+	for i := range 3 {
+		text := strings.Repeat(special+strings.Repeat("x", i), 20_000) // about 700 kB
+		want = append(want, e.propose(t, e.bot, "deal.move", noteInput{Text: text}, command.Options{}).ID)
+	}
+	items := make([]string, 4000)
+	for i := range items {
+		items[i] = strings.Repeat("y<", 100+i%7)
+	}
+	inputs := []map[string]any{
+		{"items": items, "nested": map[string]any{"b": []any{1, 2.5, nil, true, map[string]any{}}, "a<&>": special, "": []any{}}},
+		{"é": strings.Repeat("ä", 450_000), "Z": json.Number("1.50"), "a": json.Number("1e3"), "neg": json.Number("-0.0")},
+		{"rows": func() []any {
+			rows := make([]any, 25)
+			for i := range rows {
+				rows[i] = map[string]any{"name": strings.Repeat(special, 800), "n": i}
+			}
+			return rows
+		}()},
+	}
+	for _, in := range inputs {
+		want = append(want, e.insert(t, in))
+	}
+
+	page, err := e.reader.Proposals(t.Context(), olive, &proposal.Filter{}, nil, 50)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := idsOf(page.Proposals); !slices.Equal(got, want) {
+		t.Fatalf("listed %v, want %v", got, want)
+	}
+	for _, l := range page.Proposals {
+		whole, err := e.reader.Proposal(t.Context(), olive, l.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if size := compactSize(t, whole.Input); l.InputBytes != size || size < 500_000 {
+			t.Errorf("%s: inputBytes %d, want %d", l.ID, l.InputBytes, size)
+		}
+		if summary := proposal.Summarize(whole.Input); !bytes.Equal(l.InputSummary, summary) {
+			t.Errorf("%s: the summary\n%.500s\nwant\n%.500s", l.ID, l.InputSummary, summary)
+		}
+		if len(l.InputSummary) > 64<<10 {
+			t.Errorf("%s: the summary takes %d bytes", l.ID, len(l.InputSummary))
+		}
+	}
+}
+
+// The size and summary the database keeps with a proposal (migration 30) are those the Go side gives,
+// byte for byte, whatever the input: the database's summary is proposal.Summarize, and its size
+// json.Compact's.
+func TestStoredSummaryIsSummarize(t *testing.T) {
+	e := newEnv(t)
+	specials := rapid.SampledFrom([]string{"<", ">", "&", " ", " ", "\n", "\b", "\f", "\x1f", "\x7f", `"`, `\`, "é", "😀", " ", "…"})
+	rapid.Check(t, func(rt *rapid.T) {
+		in := map[string]any{
+			"v":                    jsonValue(3).Draw(rt, "value"),
+			specials.Draw(rt, "k"): strings.Repeat(specials.Draw(rt, "s"), rapid.IntRange(0, 300).Draw(rt, "n")),
+			"f":                    rapid.Float64Range(-1e30, 1e30).Draw(rt, "float"),
+		}
+		raw, err := json.Marshal(in)
+		if err != nil {
+			rt.Fatal(err)
+		}
+		// Postgres keeps no NUL in a jsonb string; the propose path refuses one.
+		raw = bytes.ReplaceAll(raw, []byte(`\u0000`), []byte(`\u0001`))
+		id := e.insertRaw(rt, raw)
+		var row db.GetProposalRow
+		e.tx(rt, func(q *db.Queries, _ pgx.Tx) error {
+			row, err = q.GetProposal(context.Background(), db.GetProposalParams{WorkspaceID: e.ws, ID: id})
+			return err
+		})
+		if size := compactSize(t, row.Proposal.Input); int(row.Proposal.InputBytes) != size {
+			rt.Fatalf("stored size %d, want %d, of %s", row.Proposal.InputBytes, size, row.Proposal.Input)
+		}
+		if summary := proposal.Summarize(row.Proposal.Input); !bytes.Equal(row.Proposal.InputSummary, summary) {
+			rt.Fatalf("stored summary\n%s\nwant\n%s", row.Proposal.InputSummary, summary)
+		}
+	})
+}
+
+// Migration 30 gives the proposals stored before it their size and summary too.
+func TestMigrationBackfillsSizeAndSummary(t *testing.T) {
+	d := testutil.NewEmptyDB(t)
+	before := migrationsUpTo(t, d.OwnerURL, 29)
+	owner := store.New(d.Owner)
+	ws := testutil.NewWorkspace(t, owner)
+	agent, id := uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7())
+	input := `{"text": "` + strings.Repeat("ö", 300) + `", "tags": [` + strings.Repeat(`"t", `, 30) + `"last"]}`
+	now := time.Now().Truncate(time.Microsecond)
+	err := owner.WithTenant(t.Context(), ws, func(q *db.Queries, _ pgx.Tx) error {
+		if _, err := q.CreateAgent(t.Context(), db.CreateAgentParams{WorkspaceID: ws, ID: agent, Name: "Old", AllLines: true, CreatedByKind: "system"}); err != nil {
+			return err
+		}
+		return q.InsertProposal(t.Context(), db.InsertProposalParams{
+			WorkspaceID: ws, ID: id, AgentID: agent, Command: "deal.move", Input: []byte(input), BusinessLines: []uuid.UUID{},
+			Preview: []byte(`{"result": {}, "entities": []}`), CreatedAt: now, ExpiresAt: now.Add(command.ProposalTTL),
+		})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	applied, err := store.Migrate(t.Context(), d.OwnerURL)
+	if err != nil || len(applied) == 0 || applied[0] != before+1 {
+		t.Fatalf("migrate from %d: applied %v, %v", before, applied, err)
+	}
+	var row db.GetProposalRow
+	err = store.New(d.App).WithTenant(t.Context(), ws, func(q *db.Queries, _ pgx.Tx) error {
+		row, err = q.GetProposal(t.Context(), db.GetProposalParams{WorkspaceID: ws, ID: id})
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if size := compactSize(t, row.Proposal.Input); int(row.Proposal.InputBytes) != size {
+		t.Errorf("backfilled size %d, want %d", row.Proposal.InputBytes, size)
+	}
+	if summary := proposal.Summarize(row.Proposal.Input); !bytes.Equal(row.Proposal.InputSummary, summary) || bytes.Contains(summary, []byte("last")) {
+		t.Errorf("backfilled summary %s, want %s", row.Proposal.InputSummary, summary)
+	}
+}
+
+// migrationsUpTo applies the migrations up to the version as the owner and returns the version.
+func migrationsUpTo(t *testing.T, ownerURL string, version int64) int64 {
+	t.Helper()
+	cfg, err := pgx.ParseConfig(ownerURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sqlDB := stdlib.OpenDB(*cfg)
+	t.Cleanup(func() { _ = sqlDB.Close() })
+	p, err := goose.NewProvider(goose.DialectPostgres, sqlDB, migrations.FS)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := p.UpTo(t.Context(), version); err != nil {
+		t.Fatalf("migrate up to %d: %v", version, err)
+	}
+	return version
 }

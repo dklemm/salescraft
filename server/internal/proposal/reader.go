@@ -2,6 +2,7 @@ package proposal
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -95,8 +96,8 @@ func (r *Reader) read(ctx context.Context, actor *command.Actor, fn func(q *db.Q
 // page's now, which the cursor carries), then the rest, each oldest first; at most limit+1 after the
 // cursor, so the caller knows whether more follow. A status shows as it is now. Each leaves its input
 // out, with its size and summary in its place (ListedProposal), so the answer never carries a page of
-// inputs of up to 1 MiB each. The rows are still read whole, inputs included (ListLiveProposals,
-// ListSettledProposals): reading only the size and a summary from the store is task agents/14.
+// inputs of up to 1 MiB each; the rows read leave it out too (ListLiveProposals, ListSettledProposals
+// read the size and summary stored beside it).
 func (r *Reader) Proposals(ctx context.Context, actor *command.Actor, f *Filter, after *Cursor, limit int) (Page, error) {
 	if actor == nil || actor.Workspace == uuid.Nil {
 		return Page{}, errNoActor
@@ -114,15 +115,27 @@ func (r *Reader) Proposals(ctx context.Context, actor *command.Actor, f *Filter,
 		}
 		page.Proposals = make([]ListedProposal, 0, len(rows))
 		for i := range rows {
-			p, err := command.ProposalOf(&rows[i].Proposal, rows[i].AgentName, now)
+			row := proposalOfRow(&rows[i])
+			p, err := command.ProposalOf(&row, rows[i].AgentName, now)
 			if err != nil {
 				return err //nolint:wrapcheck // command says what failed
 			}
-			page.Proposals = append(page.Proposals, listed(&p, Summarize(p.Input)))
+			page.Proposals = append(page.Proposals, listed(&p, int(rows[i].InputBytes), json.RawMessage(rows[i].InputSummary)))
 		}
 		return nil
 	})
 	return page, err
+}
+
+// proposalOfRow is the listed row as a proposal without its input (which the list never reads).
+func proposalOfRow(r *db.ListLiveProposalsRow) db.Proposal {
+	return db.Proposal{
+		WorkspaceID: r.WorkspaceID, ID: r.ID, AgentID: r.AgentID, Command: r.Command,
+		ExpectedVersion: r.ExpectedVersion, Rationale: r.Rationale, BusinessLines: r.BusinessLines,
+		Preview: r.Preview, Status: r.Status, CreatedAt: r.CreatedAt, ExpiresAt: r.ExpiresAt,
+		DecidedBy: r.DecidedBy, DecidedAt: r.DecidedAt, RejectReason: r.RejectReason, EventID: r.EventID,
+		InsightID: r.InsightID, InputBytes: r.InputBytes, InputSummary: r.InputSummary,
+	}
 }
 
 // listing is one page of a walk: the live proposals at its instant (ListLiveProposals), then the rest

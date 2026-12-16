@@ -35,29 +35,19 @@ type ListedProposal struct {
 	InsightID       *uuid.UUID              `json:"insightId,omitempty" doc:"The accepted insight whose suggestion it was (its analysis and the suggestion's rationale); absent for a proposal the agent made itself"`
 }
 
-// listed is the proposal as the list shows it, with the summary of its input.
-func listed(p *command.Proposal, summary json.RawMessage) ListedProposal {
+// listed is the proposal as the list shows it, with its input's size and summary (stored beside the
+// input: input_bytes and input_summary, migration 30) in place of the input.
+func listed(p *command.Proposal, inputBytes int, summary json.RawMessage) ListedProposal {
 	return ListedProposal{
 		ID: p.ID, AgentID: p.AgentID, AgentName: p.AgentName, Command: p.Command,
-		InputBytes: compactSize(p.Input), InputSummary: summary,
+		InputBytes: inputBytes, InputSummary: summary,
 		ExpectedVersion: p.ExpectedVersion, Rationale: p.Rationale, BusinessLines: p.BusinessLines, Preview: p.Preview,
 		Status: p.Status, CreatedAt: p.CreatedAt, ExpiresAt: p.ExpiresAt, DecidedBy: p.DecidedBy, DecidedAt: p.DecidedAt,
 		RejectReason: p.RejectReason, EventID: p.EventID, InsightID: p.InsightID,
 	}
 }
 
-// compactSize is the size of the JSON without the spaces Postgres keeps a jsonb with: what the API
-// answers of it. JSON that does not compact (never one stored) counts as it is.
-func compactSize(input []byte) int {
-	var b bytes.Buffer
-	b.Grow(len(input))
-	if err := json.Compact(&b, input); err != nil {
-		return len(input)
-	}
-	return b.Len()
-}
-
-// The limits of an input's summary.
+// The limits of an input's summary (app_proposal_input_summary in migration 30 has them too).
 const (
 	// SummaryMaxString is the most characters a string of a summary has; a longer one is cut to one
 	// fewer and ends in "…".
@@ -68,7 +58,9 @@ const (
 
 // Summarize is the summary of a command's input (JSON) that a list shows: every string cut to
 // SummaryMaxString characters and every array to SummaryMaxItems items. An input that is no JSON at all
-// (never one stored) is summarised as null.
+// (never one stored) is summarised as null. It is the rule the database keeps with every proposal
+// (app_proposal_input_summary, migration 30, which the list reads): a test pins the two together, byte
+// for byte, so a change to one is a change to both.
 func Summarize(input []byte) json.RawMessage {
 	dec := json.NewDecoder(bytes.NewReader(input))
 	dec.UseNumber()

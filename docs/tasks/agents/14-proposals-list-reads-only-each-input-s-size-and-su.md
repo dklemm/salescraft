@@ -1,13 +1,19 @@
 ---
 title: 'proposals.list reads only each input''s size and summary from the store'
 proposal: docs/proposals/agents.md
-status: ready                # draft | ready | building | built | blocked | dropped
+status: built                # draft | ready | building | built | blocked | dropped
 owns: [server/internal/store/queries/proposals.sql, server/internal/store/db/, server/migrations/, server/internal/proposal/, server/internal/command/] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [agents/13]      # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 spec: [R-3.13.7]             # the docs/SPEC.md section(s)
 acceptance: [server/internal/proposal/proposal_test.go] # the tests or spec rules that show it works
 tracker:                     # the issue in the team's tracker, if any (e.g. LIN-412)
+started: '2026-12-16T20:54:00.586Z'
+base: 6e183a5d9fc950f677606f2e8541189332b91581
+built: '2026-12-16T21:12:59.198Z'
+built-tree: 5e15e785e2c0808fb6795776e99d8673dc98fe0a
+units: [server-agents, server-store]
+blocked-by:
 ---
 
 ## Brief
@@ -42,3 +48,12 @@ with the reason (`--no-tests "<reason>"`). -->
 
 <!-- Filled in while building: conventions taken without asking, and each assumption made where the
 spec was silent (its item in docs/assumptions/), so they can be confirmed or changed. -->
+
+- Migration 30: `input_bytes` and `input_summary` are stored generated columns over `input`, computed by
+  Postgres functions that mirror `json.Compact`'s size and `proposal.Summarize` byte for byte; adding them
+  backfills every row. Decision 2026-12-16-proposals-keep-their-input-s-size-and-summary-in-stored-gene.
+- The list queries name every column but `input`; `Reader.Proposals` answers the stored values.
+- Tests: `TestListReadsTheStoredSizeAndSummary` (large inputs of every JSON kind, list against get),
+  `TestStoredSummaryIsSummarize` (rapid, real database), `TestMigrationBackfillsSizeAndSummary` (rows
+  stored at migration 29), `TestListRowsCarryNoInput` and `TestProposalOfRowCopiesEveryColumn`.
+- No assumption: nothing user-visible changed.
