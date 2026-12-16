@@ -430,8 +430,9 @@ func TestCaptureTokensOverREST(t *testing.T) {
 }
 
 // The published contract declares how commands and queries authenticate: every command takes the
-// session cookie or a bearer token, queries the session alone, and the bearer scheme gives capture
-// tokens' prefix and rate from the constants MountAPI limits them with (docs/SPEC.md R-3.9.2).
+// session cookie or a bearer token, and so does every query (agents' tokens, R-3.13.5), and the bearer
+// scheme gives capture tokens' prefix and rate from the constants MountAPI limits them with
+// (docs/SPEC.md R-3.9.2).
 func TestOpenAPIDeclaresTheSecuritySchemes(t *testing.T) {
 	raw, err := OpenAPI()
 	if err != nil {
@@ -477,8 +478,10 @@ func TestOpenAPIDeclaresTheSecuritySchemes(t *testing.T) {
 	if got := schemes(submit.Security); !slices.Equal(got, []string{httpapi.SecuritySession, httpapi.SecurityBearer}) {
 		t.Errorf("capture.submit's security %v", got)
 	}
+	// Queries take agents' API tokens too since agents/02 (docs/SPEC.md R-3.9.2, R-3.13.5); capture
+	// tokens still read none (TestCaptureOverREST).
 	tokens := doc.Paths[httpapi.QueryPathPrefix+"capture-tokens"]["get"]
-	if got := schemes(tokens.Security); !slices.Equal(got, []string{httpapi.SecuritySession}) {
+	if got := schemes(tokens.Security); !slices.Equal(got, []string{httpapi.SecuritySession, httpapi.SecurityBearer}) {
 		t.Errorf("capture_tokens.list's security %v", got)
 	}
 }

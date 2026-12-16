@@ -140,7 +140,8 @@ var policyCategories = map[string]Category{
 	"leads.counts": CategoryRead, "leads.get": CategoryRead, "signals.list": CategoryRead,
 	"invites.list": CategoryRead, "currencies.list": CategoryRead, "pql_rules.list": CategoryRead,
 	"pql_rules.preview": CategoryRead, "imports.list": CategoryRead, "imports.get": CategoryRead,
-	"imports.preview": CategoryRead,
+	"imports.preview": CategoryRead, "agents.list": CategoryRead, "agents.get": CategoryRead,
+	"agent_tokens.list": CategoryRead,
 }
 
 // PolicyTable is a copy of the table of categories, by command or query name: for the registry test

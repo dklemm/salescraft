@@ -128,4 +128,34 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Settle A17 with its option 3: open the policy table to registration from feature packages (a change of its own inside server/internal/command/, by a task that owns it). Then agents/02, agents/04 and later steps (agents/06, 07, 08) can add their own queries.
   - [ ] Other:
 
+- [ ] **A19. Which scopes can an agent's API token have?** — built (task agents/02 · server/internal/agent/tokens.go (normalScopes); migration 00023 CHECK on agent_tokens.scopes; docs/SPEC.md R-3.13.5 (marker #a19))
+  The proposal names the two scopes but not their combinations. A token that runs commands but reads nothing is of no use to an agent.
+  - [x] crm:read always, plus crm:write if it should run commands; a write-only token is refused with 422 _(recommended, built)_
+  - [ ] Any non-empty subset of crm:read and crm:write, so a write-only token is possible
+  - [ ] Other:
+
+- [ ] **A20. What are the rate limits' bursts, and which error code does an agent over its limit get?** — built (task agents/02 · server/internal/agent/authenticator.go (CommandsPerMinute and the other rate constants); server/internal/app/agents.go (agentBearers); docs/SPEC.md R-3.13.6 (marker #a20))
+  The proposal gives per-minute rates only and names rate_limited. The spec (R-3.9.2, §5.3) already answers too_many_attempts for a bearer token over its rate, and one code for one situation is simpler for clients.
+  - [x] Commands 120 a minute with up to 30 at once; reads 600 a minute with up to 100 at once; 429 too_many_attempts, the code the spec already uses for a bearer token over its rate _(recommended, built)_
+  - [ ] The same rates with bursts equal to the per-minute numbers, and a new code 429 rate_limited as the proposal wrote
+  - [ ] Other:
+
+- [ ] **A21. How does the token list identify a token?** — built (task agents/02 · server/internal/agent/tokens.go (AgentToken.TokenHint); docs/SPEC.md R-3.13.5 (marker #a21))
+  The first 8 characters of crm_at_… are almost entirely the fixed prefix, so they would tell tokens apart by one random character only.
+  - [x] tokenHint: its last 4 characters, as capture tokens do _(recommended, built)_
+  - [ ] An 8-character prefix, as the proposal wrote
+  - [ ] Other:
+
+- [ ] **A22. What happens to a deactivated agent's tokens, and can it get new ones?** — built (task agents/02 · server/internal/agent/tokens.go (createToken), authenticator.go (Verify); docs/SPEC.md R-3.13.4 (marker #a22))
+  The proposal says the tokens stop working at once but not whether reactivation restores them.
+  - [x] It gets no new token (409 agent_deactivated); reactivating brings back its tokens that are neither revoked nor expired _(recommended, built)_
+  - [ ] Deactivation revokes all its tokens for good, and reactivating needs new ones
+  - [ ] Other:
+
+- [ ] **A23. How long may an agent's description be?** — built (task agents/02 · server/internal/agent/agent.go (MaxDescription); docs/SPEC.md R-3.13.3 (marker #a23))
+  The proposal names the field but gives no limit.
+  - [x] Up to 1,000 characters, several lines allowed, no control characters _(recommended, built)_
+  - [ ] Up to 2,000 characters, like a rationale
+  - [ ] Other:
+
 ## Settled

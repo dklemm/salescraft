@@ -78,8 +78,9 @@ a test, as the proposal that builds an area writes them down; until then section
   membership created on acceptance gets exactly that. Admins can change a member's access later; every
   change is an event. Invites are `invite.create` and `invite.revoke` (permission `members`), accepted
   by the invitee (R-4.5.10 to R-4.5.13).
-- An **Agent** is created by an admin, with a role (as a member), optional line restrictions and an
-  autonomy policy (§3.13). The "never" column is the agent denylist.
+- An **Agent** is created by an owner or admin (permission `agents`, R-3.13.3), with line access (all
+  lines or a chosen set, as for members) and an autonomy policy (§3.13). It always acts with the member
+  role, so it has no role of its own; the "never" column is the agent denylist, whatever its policy.
 - The table lives in one place, `server/internal/command/permission.go`, read by the command layer's
   authorisation chain (§3.12). `agent_auth` is the agents' counterpart of `account`: every agent holds
   it whatever its role, and crmd itself; no person and no integration does. The autonomy policy (§3.13)
@@ -754,12 +755,14 @@ through. Every update answers the field and `changes`, which its event keeps, as
   is never authenticated by its cookies. A capture token runs as the actor kind `integration` (§2): its
   id the token's, its one line the token's, its scope `capture.submit` alone, so any other command is
   `403 forbidden` and another line `403 business_line_forbidden` (assumed 2026-12-14, not confirmed;
-  docs/assumptions/inbound.md#a1). Queries and sign-in take the session cookie only. A token may send 60
+  docs/assumptions/inbound.md#a1). Sign-in takes the session cookie only. Queries take the session
+  cookie or an agent's API token (R-3.13.5); a capture token reads no query (`401 unauthenticated`). A token may send 60
   requests a minute, up to 20 at once (a token bucket, kept in crmd's memory); over it the answer is
   `429 too_many_attempts` with `Retry-After` in seconds; only tokens that verify count, so no one
   without the token uses it up. The token never reaches a log line, a span or a metric label: the actor
   id (the token's id) does. The API contract declares both as security schemes: `session` (the cookie)
-  on every command and query, `bearer` (with capture tokens' prefix and rate) on every command.
+  on every command and query, `bearer` on every command and every query, with the prefixes and rates of
+  both kinds of token: capture tokens' (above) and agents' (R-3.13.5, R-3.13.6).
 - **R-3.9.3 `capture.submit`** (permission `data`: a capture token, and people and agents too, as a
   convenience over the lead and person commands) does in one transaction with one event:
   `businessLineId` (a line the caller may work in, not archived); `person` (`email`, required unless
@@ -1247,7 +1250,8 @@ changed (`409 business_line_archived`).
 - **Same capabilities as a person:** every command in the UI is available over REST and MCP, except the
   agent denylist (§2).
 - **Enforced by the server, not by the prompt.**
-- **Connecting:** an admin creates an Agent (name, description, role, line restrictions, policy).
+- **Connecting:** an admin creates an Agent (name, description, line restrictions, policy; it acts as a
+  member, R-3.13.3).
   Credentials: OAuth 2.1 for MCP clients that support it (the grant is bound to an Agent principal), and
   API tokens (scoped, expiring, revocable) for self-hosted agents and scripts. Remote MCP over Streamable
   HTTP at `https://<workspace>.<domain>/mcp`.
@@ -1293,6 +1297,52 @@ changed (`409 business_line_archived`).
   the person decided). Queries apply the same policy (`command.QueryPolicy`): a denied query is `403
   agent_policy_denied`. A policy on any actor but an agent, a policy value that is none of the three, or
   a read set to `propose` is a bug of the adapter that read it.
+- **R-3.13.3 Agents** (package `server/internal/agent`; permission `agents`, owners and admins; members
+  and agents `403 forbidden`): `agent.create` (`name` 1–100, unique in the workspace whatever its case,
+  else `409 agent_name_taken`; `description` up to 1,000 characters (assumed 2026-12-16, not confirmed;
+  docs/assumptions/agents.md#a23); `allLines` or `businessLines`, one or more lines of the workspace,
+  else `404 business_line_not_found`) makes an active agent; `agent.update` (`agentId`, any of `name`,
+  `description`, `allLines`/`businessLines`; `If-Match`: the agent's version) answers what changed;
+  `agent.set_policy` (`agentId`, `command`: a data command or a query of the policy table (R-3.13.1),
+  `policy`: `auto`, `propose`, `deny`, or `default` to remove the override; a read takes no `propose`;
+  either refusal `422 invalid_input`; `If-Match`: the agent's version, which a change of policy moves).
+  Every change of line access or policy applies from the agent's next request. Queries (permission
+  `agents`): `GET /v1/agents` (`{agents}`, deactivated ones too, by name), `GET /v1/agents/{id}` (the
+  agent and its policy grid, `policy`: every data command and query with its `kind`, `category`,
+  `default`, `override` if any, and the `policy` that applies, by category in the order of R-3.13.1,
+  then by name), `GET /v1/agents/{id}/tokens` (`{tokens}`, R-3.13.5); an unknown agent is `404
+  agent_not_found`. Each command writes its one event, naming the agent.
+- **R-3.13.4 Deactivation:** `agent.deactivate` and `agent.reactivate` (`agentId`; `If-Match`: the
+  agent's version) set its status; doing either twice changes nothing the second time. From the
+  request after a deactivation, every token of the agent is `401 unauthenticated`, and it gets no new
+  token (`409 agent_deactivated`); reactivating brings back its tokens that are neither revoked nor
+  expired (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a22). Its tokens, policy and
+  history stay.
+- **R-3.13.5 API tokens:** `agent_token.create` (`agentId`, `name` 1–100, `scopes`, `expiresInDays` 30,
+  90 or 365, absent 90; assumed 2026-12-14, not confirmed; docs/assumptions/agents.md#a8) answers the
+  token's record (`id`, `agentId`, `name`, `scopes`, `tokenHint`, `createdAt`, `createdBy`,
+  `expiresAt`) and, this once, its `token`: `crm_at_` and 43 base64url characters (256 random bits).
+  The database keeps the token's SHA-256 and its last 4 characters (`tokenHint`; assumed 2026-12-16, not
+  confirmed; docs/assumptions/agents.md#a21) only; the event and the idempotency result keep the record
+  without the token. Scopes are `crm:read` (the queries), always given, and `crm:write` (the commands)
+  besides it; anything else is `422 invalid_input` (assumed 2026-12-16, not confirmed;
+  docs/assumptions/agents.md#a19). `agent_token.revoke` (`tokenId`) revokes it for good (revoking a
+  revoked token changes nothing; an unknown one `404 agent_token_not_found`); tokens are revoked,
+  never deleted. A request presents it as `Authorization: Bearer crm_at_…` on the workspace's host, to
+  a command or a query, on the bearer authenticator of R-3.9.2: looked up by its SHA-256 in the
+  request's workspace; malformed, unknown there, revoked, expired, or of a deactivated agent are all
+  `401 unauthenticated`. It runs as actor kind `agent`: its id the agent's, the member role, the agent's
+  line access and its policy (its overrides; one naming a command or query the server no longer has
+  governs nothing), read on every request. A command with a token without `crm:write` is `403
+  insufficient_scope`. The REST adapter applies the agent's policy to its commands before the command
+  layer runs them, until the layer's own chain applies it with the propose path (R-3.13.2), and to its
+  queries (`command.QueryPolicy`). `lastUsedAt` is written at most every 5 minutes. The token never
+  reaches a log line, a span or a metric label.
+- **R-3.13.6 Rate limits per agent,** whichever of its tokens it uses, kept in crmd's memory like the
+  capture tokens' (R-3.9.2): commands 120 a minute, up to 30 at once; reads 600 a minute, up to 100 at
+  once, each a token bucket of its own. Over a limit the answer is `429 too_many_attempts` with
+  `Retry-After` in seconds, never an error log; only tokens that verify count (assumed 2026-12-16, not
+  confirmed; docs/assumptions/agents.md#a20).
 - **Proposal:** the command, its arguments, the agent's rationale, status (`pending`, `approved`,
   `rejected`, `expired`). Approving runs the command as the agent, recording who approved it.
 - **Insight:** title, Markdown body, scope (workspace, line, pipeline, deal, …), severity, optional
@@ -1774,6 +1824,15 @@ so open source, open core or closed all remain possible.
   `content_sha256`, `size_bytes`, `encoding`, `delimiter`, `header`, `row_count`; `status` `uploaded`,
   `done`, `discarded` or `expired`; `result`, present exactly when `done`; `created_*`, `expires_at`,
   `updated_at`, `version`), indexed by creation for the list and by expiry for the uploads that expire.
+- **Agents** (migration 23; R-3.13.3 to R-3.13.5): `agents` (`name`, unique per workspace whatever
+  its case; `description`; `all_lines`; `status` `active|deactivated`; `created_*`; `version`), no role
+  column (agents act as members); `agent_lines` (an agent's chosen set, like `membership_lines`);
+  `agent_policies` (`agent_id`, `command`, `policy` `auto|propose|deny`: overrides only); `agent_tokens`
+  (`agent_id`, `name`, `scopes` (`{crm:read}` or `{crm:read,crm:write}`), `token_hash` (SHA-256, unique),
+  `token_hint`, `created_*`, `expires_at` (required), `revoked_at`, `last_used_at`). All four are tenant
+  tables; the app role may change a token's `revoked_at` and `last_used_at` only, and deletes agents
+  and tokens never. Agents' tokens are a table of their own beside `capture_tokens`, on the one bearer
+  authenticator (docs/decisions/2026-12-16-agent-api-tokens-in-a-table-of-their-own-on-the-one-bearer-a.md).
 - **PQL rules** (migration 19; R-3.10.8): `pql_rules` (`business_line_id` and `product_id`, the
   product of that line by a composite key; `name`; `score` 1–100; `conditions`, a JSON array of 1–10,
   at most 8 KiB, whose schema Go checks; `active`; `version`; `created_*`; `updated_at`; `deleted_at`).
@@ -1838,8 +1897,9 @@ so open source, open core or closed all remain possible.
   the auth service as the person concerned; never by agents), and no event holds a password, a hash or
   a token.
 - API tokens: shown once, stored hashed, scoped, with expiry and revocation. Capture tokens are the first
-  (R-3.9.1, R-3.9.2), on a bearer authenticator other tokens join by their prefix.
-- Rate limits per user and per agent.
+  (R-3.9.1, R-3.9.2), on a bearer authenticator other tokens join by their prefix; agents' API tokens
+  (`crm_at_…`, R-3.13.5) the second.
+- Rate limits per user and per agent (R-4.5.7, R-3.9.2, R-3.13.6).
 - Every request authorised in the command layer (role, line access, agent policy, outreach rules).
 - Ingest: HMAC signatures, a replay window, keys per product whose secrets are derived from
   `CRM_INGEST_KEY` and never stored (§3.10, R-3.10.2).
@@ -2654,7 +2714,7 @@ Modelled on Pipedrive:
   outreach rule that denied a command).
 - **REST shape:** every command is `POST /v1/commands/<name>` (e.g. `/v1/commands/workspace.rename`)
   with its input as the JSON body and its output as the `200` body; queries are resource-style
-  `GET` routes under `/v1` (`/v1/members`, `/v1/business-lines`, `/v1/invites`, §2, `/v1/currencies`, §4.4, `/v1/people`, `/v1/organisations`, R-3.3.6, `/v1/deals`, `/v1/pipelines/{id}/board`, R-3.6.8, `/v1/activity-types`, R-3.7.1, `/v1/today`, R-3.7.8, `/v1/timeline`, R-3.7.9, `/v1/activities`, R-3.7.10, `/v1/search`, R-3.3.9, `/v1/leads`, `/v1/leads/counts`, `/v1/leads/{id}`, R-3.5.6, `/v1/leads/{id}/signals`, R-3.10.7, `/v1/products/{id}/ingest-keys`, R-3.10.1, `/v1/products/{id}/pql-rules`, `/v1/products/{id}/pql-rules/preview`, R-3.10.10, `/v1/capture-tokens`, R-3.9.1, `/v1/imports`, `/v1/imports/{id}`, `/v1/imports/{id}/preview`, R-3.9.11). Commands
+  `GET` routes under `/v1` (`/v1/members`, `/v1/business-lines`, `/v1/invites`, §2, `/v1/currencies`, §4.4, `/v1/people`, `/v1/organisations`, R-3.3.6, `/v1/deals`, `/v1/pipelines/{id}/board`, R-3.6.8, `/v1/activity-types`, R-3.7.1, `/v1/today`, R-3.7.8, `/v1/timeline`, R-3.7.9, `/v1/activities`, R-3.7.10, `/v1/search`, R-3.3.9, `/v1/leads`, `/v1/leads/counts`, `/v1/leads/{id}`, R-3.5.6, `/v1/leads/{id}/signals`, R-3.10.7, `/v1/products/{id}/ingest-keys`, R-3.10.1, `/v1/products/{id}/pql-rules`, `/v1/products/{id}/pql-rules/preview`, R-3.10.10, `/v1/capture-tokens`, R-3.9.1, `/v1/imports`, `/v1/imports/{id}`, `/v1/imports/{id}/preview`, R-3.9.11, `/v1/agents`, `/v1/agents/{id}`, `/v1/agents/{id}/tokens`, R-3.13.3). Commands
   needing the permission `operator` or `ingest` have no REST route and are not in the contract; product
   events come in through `POST /ingest/v1/events` (R-3.10.3), outside `/v1`, versioned on its own.
   A query's input is its path parameters (a record's id: `/v1/<things>/{id}`) and query parameters, each
@@ -2670,7 +2730,7 @@ Modelled on Pipedrive:
   command registry and the queries; an operation that needs a permission names it in `x-permission`,
   and one every member may call (the members and business-line lists) has none. Each operation is
   tagged with its resource as the command names give it (`membership`, `business_line`, `invite`,
-  `product`, `pipeline`, `stage`, `lost_reason`, `custom_field`, `person`, `organisation`, `relationship`, `deal`, `ingest_key`, `capture_token`, `capture`, `pql_rule`, `import`; the ingest endpoint `ingest`); a
+  `product`, `pipeline`, `stage`, `lost_reason`, `custom_field`, `person`, `organisation`, `relationship`, `deal`, `ingest_key`, `capture_token`, `capture`, `pql_rule`, `import`, `agent`, `agent_token`; the ingest endpoint `ingest`); a
   resource no command changes is tagged with its own name in the singular (`currency`).
 - **Problem body:** `type` (`about:blank`), `title` (the status text), `status`, `code`, `detail` (for
   a person; omitted when there is nothing to say), `traceId`. Statuses and codes:
@@ -2678,14 +2738,14 @@ Modelled on Pipedrive:
   | Status | When | Codes |
   |---|---|---|
   | 400 | malformed request | `malformed_json`, `invalid_if_match`, `unreadable_body` |
-  | 401 | no valid credentials | `unauthenticated` (also a bearer token that is malformed, unknown, revoked or expired, R-3.9.2), `invalid_credentials` (sign-in), `ingest_signature_invalid`, `ingest_timestamp_out_of_window` (ingest, R-3.10.3) |
-  | 403 | refused by authorisation | `forbidden` (role or agent denylist), `business_line_forbidden`, `csrf_token_invalid`, `agent_policy_denied` (R-3.13.2), `approval_required` (R-3.13.2, until Proposals are built) |
-  | 404 | a record the input names does not exist | per command (`<thing>_not_found`: `membership_not_found`, `business_line_not_found`, `workspace_not_found`, `invite_not_found`, `product_not_found`, `pipeline_not_found`, `stage_not_found`, `lost_reason_not_found`, `custom_field_not_found`, `person_not_found`, `organisation_not_found`, `relationship_not_found`, `deal_not_found`, `activity_type_not_found`, `activity_not_found`, `note_not_found`, `ingest_key_not_found`, `capture_token_not_found`, `pql_rule_not_found`, `import_not_found`), `password_link_invalid` |
-  | 409 | conflict | `version_conflict`, `idempotency_key_reused`, `last_owner`, `business_line_name_taken`, `workspace_slug_taken`, `already_member`, `invite_accepted`, `invite_revoked`, `invite_expired`, `business_line_archived`, `product_name_taken`, `product_archived`, `pipeline_name_taken`, `pipeline_archived`, `stage_name_taken`, `stage_has_deals`, `lost_reason_label_taken`, `lost_reason_archived`, `custom_field_key_taken`, `custom_field_label_taken`, `custom_field_archived`, `person_deleted`, `person_email_taken`, `person_merged`, `organisation_deleted`, `organisation_domain_taken`, `organisation_merged`, `relationship_exists`, `deal_deleted`, `deal_closed`, `activity_type_key_taken`, `activity_type_label_taken`, `activity_type_archived`, `activity_deleted`, `note_deleted`, `ingest_key_limit`, `ingest_not_configured`, `pql_rule_deleted`, `import_done`, `import_discarded`, `import_expired` |
+  | 401 | no valid credentials | `unauthenticated` (also a bearer token that is malformed, unknown, revoked or expired, or of a deactivated agent, R-3.9.2, R-3.13.5), `invalid_credentials` (sign-in), `ingest_signature_invalid`, `ingest_timestamp_out_of_window` (ingest, R-3.10.3) |
+  | 403 | refused by authorisation | `forbidden` (role or agent denylist), `business_line_forbidden`, `csrf_token_invalid`, `agent_policy_denied` (R-3.13.2), `approval_required` (R-3.13.2, until Proposals are built), `insufficient_scope` (a command with an agent's read-only token, R-3.13.5) |
+  | 404 | a record the input names does not exist | per command (`<thing>_not_found`: `membership_not_found`, `business_line_not_found`, `workspace_not_found`, `invite_not_found`, `product_not_found`, `pipeline_not_found`, `stage_not_found`, `lost_reason_not_found`, `custom_field_not_found`, `person_not_found`, `organisation_not_found`, `relationship_not_found`, `deal_not_found`, `activity_type_not_found`, `activity_not_found`, `note_not_found`, `ingest_key_not_found`, `capture_token_not_found`, `pql_rule_not_found`, `import_not_found`, `agent_not_found`, `agent_token_not_found`), `password_link_invalid` |
+  | 409 | conflict | `version_conflict`, `idempotency_key_reused`, `last_owner`, `business_line_name_taken`, `workspace_slug_taken`, `already_member`, `invite_accepted`, `invite_revoked`, `invite_expired`, `business_line_archived`, `product_name_taken`, `product_archived`, `pipeline_name_taken`, `pipeline_archived`, `stage_name_taken`, `stage_has_deals`, `lost_reason_label_taken`, `lost_reason_archived`, `custom_field_key_taken`, `custom_field_label_taken`, `custom_field_archived`, `person_deleted`, `person_email_taken`, `person_merged`, `organisation_deleted`, `organisation_domain_taken`, `organisation_merged`, `relationship_exists`, `deal_deleted`, `deal_closed`, `activity_type_key_taken`, `activity_type_label_taken`, `activity_type_archived`, `activity_deleted`, `note_deleted`, `ingest_key_limit`, `ingest_not_configured`, `pql_rule_deleted`, `import_done`, `import_discarded`, `import_expired`, `agent_name_taken`, `agent_deactivated` |
   | 413 | input over the command's body limit: 1 MiB, `import.upload` 7 MiB (R-3.9.8) | `body_too_large` |
   | 415 | the body is not sent as JSON (`application/json` or `application/*+json`) | `unsupported_media_type` |
   | 422 | invalid input | `invalid_input` (with `errors: [{location, message}]`, every reason), `invalid_idempotency_key`, `invalid_rationale` (R-3.12.3), per command (`access_fixed_for_role`, `unknown_currency`, `owner_not_member`, `owner_no_line_access`, `pipeline_motion_mismatch`, `amount_out_of_range`, `capture_pipeline_other_line`, `import_file_invalid`, `import_mapping_invalid`) |
-  | 429 | too many attempts | `too_many_attempts` (sign-in, invite acceptance, password set; R-4.5.7; a bearer token over its rate, R-3.9.2), `ingest_rate_limited` (R-3.10.3) |
+  | 429 | too many attempts | `too_many_attempts` (sign-in, invite acceptance, password set; R-4.5.7; a bearer token over its rate, R-3.9.2; an agent over its rate, R-3.13.6), `ingest_rate_limited` (R-3.10.3) |
   | 499 | the client abandoned the request (closed the connection) before the answer, and the work was cancelled with it | none: no body is written; the status is for the trace, metrics and access log; a debug record, never an error log |
   | 500 | the server failed | `internal` (no detail; logged once at error level with the trace id) |
   | 503 | the server cannot do this now | `not_ready` (`/readyz`), `ingest_unavailable` (R-3.10.2), `report_timeout` (a report past its time limit, R-3.16.6; logged once at error level with the trace id, as a 500 is) |

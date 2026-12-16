@@ -49,6 +49,48 @@ type ActivityType struct {
 	ArchivedAt  *time.Time
 }
 
+type Agent struct {
+	WorkspaceID   uuid.UUID
+	ID            uuid.UUID
+	Name          string
+	Description   string
+	AllLines      bool
+	Status        string
+	CreatedByKind string
+	CreatedByID   *uuid.UUID
+	Version       int64
+	CreatedAt     time.Time
+}
+
+type AgentLine struct {
+	WorkspaceID    uuid.UUID
+	AgentID        uuid.UUID
+	BusinessLineID uuid.UUID
+}
+
+type AgentPolicy struct {
+	WorkspaceID uuid.UUID
+	AgentID     uuid.UUID
+	Command     string
+	Policy      string
+}
+
+type AgentToken struct {
+	WorkspaceID   uuid.UUID
+	ID            uuid.UUID
+	AgentID       uuid.UUID
+	Name          string
+	Scopes        []string
+	TokenHash     []byte
+	TokenHint     string
+	CreatedByKind string
+	CreatedByID   *uuid.UUID
+	CreatedAt     time.Time
+	ExpiresAt     time.Time
+	RevokedAt     *time.Time
+	LastUsedAt    *time.Time
+}
+
 type BusinessLine struct {
 	WorkspaceID     uuid.UUID
 	ID              uuid.UUID

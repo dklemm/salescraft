@@ -157,6 +157,39 @@ var fixtures = map[string]fixture{
 			return err
 		},
 	},
+	"agents": {parents: noParents, insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, _ parents) error {
+		_, err := insertAgent(ctx, q, workspace)
+		return err
+	}},
+	"agent_lines": {
+		parents: func(ctx context.Context, q *db.Queries, workspace uuid.UUID) (parents, error) {
+			agent, err := insertAgent(ctx, q, workspace)
+			if err != nil {
+				return nil, err
+			}
+			line, err := insertBusinessLine(ctx, q, workspace)
+			return parents{"agents": agent, "business_lines": line}, err
+		},
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			return q.InsertAgentLines(ctx, db.InsertAgentLinesParams{WorkspaceID: workspace, AgentID: p["agents"], Lines: []uuid.UUID{p["business_lines"]}})
+		},
+	},
+	"agent_policies": {
+		parents: agentParent,
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			return q.UpsertAgentPolicy(ctx, db.UpsertAgentPolicyParams{WorkspaceID: workspace, AgentID: p["agents"], Command: "deal.move", Policy: "auto"})
+		},
+	},
+	"agent_tokens": {
+		parents: agentParent,
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			_, err := q.CreateAgentToken(ctx, db.CreateAgentTokenParams{
+				WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), AgentID: p["agents"], Name: "Token", Scopes: []string{"crm:read"},
+				TokenHash: randomHash(), TokenHint: "abcd", CreatedByKind: "system", ExpiresAt: time.Now().Add(time.Hour),
+			})
+			return err
+		},
+	},
 	"capture_tokens": {
 		parents: lineParent,
 		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
@@ -542,6 +575,19 @@ func insertProspectList(ctx context.Context, q *db.Queries, workspace, line uuid
 	return id, err
 }
 
+// insertAgent inserts an agent with all lines and a unique name and returns its id.
+func insertAgent(ctx context.Context, q *db.Queries, workspace uuid.UUID) (uuid.UUID, error) {
+	id := uuid.Must(uuid.NewV7())
+	_, err := q.CreateAgent(ctx, db.CreateAgentParams{WorkspaceID: workspace, ID: id, Name: "Agent " + id.String(), AllLines: true, CreatedByKind: "system"})
+	return id, err
+}
+
+// agentParent is the parents of a row of an agent: the agent.
+func agentParent(ctx context.Context, q *db.Queries, workspace uuid.UUID) (parents, error) {
+	agent, err := insertAgent(ctx, q, workspace)
+	return parents{"agents": agent}, err
+}
+
 // lineParent is the parents of a row of a business line: a new line.
 func lineParent(ctx context.Context, q *db.Queries, workspace uuid.UUID) (parents, error) {
 	line, err := insertBusinessLine(ctx, q, workspace)
@@ -857,7 +903,7 @@ func TestTenantIsolation(t *testing.T) {
 	for name, cols := range map[string][]string{
 		"ingest_keys": {"revoked_at", "last_used_at"}, "capture_tokens": {"name", "revoked_at", "last_used_at"}, "product_users": {"person_id"},
 		"signals": {"person_id", "lead_id"}, "pql_rules": {"name", "score", "conditions", "active", "version", "updated_at", "deleted_at"},
-		"imports": {"content", "status", "result", "updated_at", "version"},
+		"imports": {"content", "status", "result", "updated_at", "version"}, "agent_tokens": {"revoked_at", "last_used_at"},
 	} {
 		if col := updatableColumn(t, d, table{name: name, key: "workspace_id"}); !slices.Contains(cols, col) {
 			t.Errorf("%s: probed through column %q, want one of %v", name, col, cols)

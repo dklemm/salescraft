@@ -111,15 +111,19 @@ type ChangeAccessInput struct {
 }
 
 // Validate refuses access that is neither all lines nor a chosen set of one or more.
-func (in ChangeAccessInput) Validate() error {
+func (in ChangeAccessInput) Validate() error { return CheckAccess(in.AllLines, in.Lines) }
+
+// CheckAccess refuses business-line access that is neither all lines nor a chosen set of one to
+// MaxChosenLines lines: the rule for members, and for agents, which get access as members do (§2).
+func CheckAccess(allLines bool, lines []uuid.UUID) error {
 	switch {
-	case in.AllLines && len(in.Lines) > 0:
+	case allLines && len(lines) > 0:
 		return command.Invalid(command.CodeInvalidInput, "give either allLines or businessLines, not both")
-	case !in.AllLines && len(in.Lines) == 0:
+	case !allLines && len(lines) == 0:
 		return command.Invalid(command.CodeInvalidInput, "choose one or more business lines, or allLines")
-	case len(in.Lines) > MaxChosenLines:
+	case len(lines) > MaxChosenLines:
 		return command.Invalid(command.CodeInvalidInput, fmt.Sprintf("choose at most %d business lines", MaxChosenLines))
-	case slices.Contains(in.Lines, uuid.Nil):
+	case slices.Contains(lines, uuid.Nil):
 		return command.Invalid(command.CodeInvalidInput, "a business line id is missing")
 	}
 	return nil
@@ -217,9 +221,7 @@ func change(ctx context.Context, tx command.Tx, actor *command.Actor, in ChangeI
 // workspaceLines is ids sorted without duplicates, refused with ErrBusinessLineNotFound unless each
 // is a business line of the workspace.
 func workspaceLines(ctx context.Context, tx command.Tx, ws uuid.UUID, ids []uuid.UUID) ([]uuid.UUID, error) {
-	lines := slices.Clone(ids)
-	slices.SortFunc(lines, func(a, b uuid.UUID) int { return slices.Compare(a[:], b[:]) })
-	lines = slices.Compact(lines)
+	lines := SortLines(ids)
 	if len(lines) == 0 {
 		return lines, nil
 	}
@@ -231,6 +233,14 @@ func workspaceLines(ctx context.Context, tx command.Tx, ws uuid.UUID, ids []uuid
 		return nil, ErrBusinessLineNotFound
 	}
 	return lines, nil
+}
+
+// SortLines is ids sorted without duplicates: never nil, so no set of lines is ever null in an answer
+// or an event.
+func SortLines(ids []uuid.UUID) []uuid.UUID {
+	lines := append([]uuid.UUID{}, ids...)
+	slices.SortFunc(lines, func(a, b uuid.UUID) int { return slices.Compare(a[:], b[:]) })
+	return slices.Compact(lines)
 }
 
 // RemoveMembershipInput is the input of membership.remove.

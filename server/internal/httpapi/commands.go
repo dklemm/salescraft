@@ -56,8 +56,9 @@ func Unauthenticated(*http.Request) (command.Actor, error) {
 	return command.Actor{}, command.ErrUnauthenticated
 }
 
-// The security schemes of the OpenAPI document: the session cookie (commands and queries) and a bearer
-// token (commands only; docs/SPEC.md R-3.9.2).
+// The security schemes of the OpenAPI document: the session cookie and a bearer token, each for
+// commands and queries (docs/SPEC.md R-3.9.2, R-3.13.5); which kind of token reads or runs what, the
+// bearer scheme's description says.
 const (
 	SecuritySession = "session"
 	SecurityBearer  = "bearer"
@@ -79,7 +80,7 @@ func newAPI(r chi.Router) huma.API {
 		},
 		SecurityBearer: {
 			Type: "http", Scheme: "bearer",
-			Description: "A token in Authorization: Bearer <token>, its kind by its prefix: commands only, never queries or sign-in. " +
+			Description: "A token in Authorization: Bearer <token>, its kind by its prefix; never sign-in. " +
 				"A request with an Authorization header is authenticated by it alone and needs no CSRF token.",
 		},
 	}
@@ -226,8 +227,10 @@ func describe(api huma.API, c command.Command) *huma.Operation {
 				Content: map[string]*huma.MediaType{"application/json": {Schema: reg.Schema(c.OutputType(), true, "")}},
 			},
 			"400": problem("The request is malformed (not JSON, an unreadable body, a bad If-Match header)."),
-			"401": problem("No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated)."),
-			"403": problem("The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid)."),
+			"401": problem("No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired, or of a deactivated agent (unauthenticated)."),
+			"403": problem("The actor may not run this command (forbidden, business_line_forbidden), a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid), " +
+				"or, for an agent's token: the agent's policy denies the command (agent_policy_denied), the policy needs a person's approval first (approval_required), " +
+				"or the token lacks crm:write (insufficient_scope)."),
 			"404": problem("The host names no workspace (workspace_not_found), or a record the input names does not exist."),
 			"409": problem("A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken)."),
 			"413": problem("The input is larger than " + sizeText(info.BodyLimit()) + " (body_too_large)."),

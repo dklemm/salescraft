@@ -100,3 +100,6 @@
 {"agents": 4, "finished": 1797395542160, "flakes": [], "loop": "review", "repairs": 0, "run": "review-2026-12-16T04:31:12.247Z", "started": 1797395472247, "units": ["web"]}
 {"agents": 10, "finished": 1797398275619, "flakes": [], "loop": "build", "repairs": 1, "run": "build-2026-12-16T04:42:18.510Z", "started": 1797396138510, "tasks": ["reports/02"]}
 {"agents": 18, "finished": 1797400054548, "flakes": [], "loop": "review", "repairs": 1, "run": "review-2026-12-16T05:35:28.123Z", "started": 1797399328123, "units": ["server-store", "server-core", "server-crm", "web", "web-e2e", "api-contract"]}
+{"agents": 15, "finished": 1797403042541, "flakes": [], "loop": "review", "repairs": 0, "run": "review-2026-12-16T06:23:42.503Z", "started": 1797402222503, "units": ["server-agents", "server-store", "server-core", "web", "api-contract"]}
+{"agents": 8, "finished": 1797403057343, "flakes": [], "loop": "build", "repairs": 0, "run": "build-2026-12-16T05:57:21.782Z", "started": 1797400641782, "tasks": ["agents/02"]}
+{"agents": 5, "finished": 1797403225828, "flakes": [], "loop": "review", "repairs": 0, "run": "review-2026-12-16T06:37:52.767Z", "started": 1797403072767, "units": ["web"]}

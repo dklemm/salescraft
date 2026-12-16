@@ -2,6 +2,7 @@ package httpapi_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"math"
 	"net/http"
@@ -259,4 +260,90 @@ func TestBearerRateProperty(t *testing.T) {
 			}
 		}
 	})
+}
+
+// queryBearerServer serves testQueries behind WithBearers: bearer tokens agent_<policy> verify as an
+// agent whose policy for names.list is <policy> (none: the defaults); agent_bad as an actor no adapter
+// may build (a policy on a person); every other request is unauthenticated.
+func queryBearerServer(t *testing.T) (*httptest.Server, *testutil.Logs) {
+	t.Helper()
+	logger, logs := testutil.CaptureLogs(t)
+	ws := uuid.Must(uuid.NewV7())
+	verify := func(_ context.Context, _ uuid.UUID, token string) (command.Actor, error) {
+		actor := command.Actor{Kind: command.ActorAgent, ID: uuid.Must(uuid.NewV7()), Workspace: ws, Role: command.RoleMember, Lines: command.AllLines()}
+		switch policy, _ := strings.CutPrefix(token, "agent_"); policy {
+		case "none":
+		case "bad":
+			actor.Kind = command.ActorUser
+			actor.Policy = &command.AgentPolicy{Agent: "Nobody"}
+		case "auto", "deny":
+			actor.Policy = &command.AgentPolicy{Agent: "Triage", Overrides: map[string]command.Policy{"names.list": command.Policy(policy)}}
+		default:
+			return command.Actor{}, command.ErrUnauthenticated
+		}
+		return actor, nil
+	}
+	authn := httpapi.WithBearers(httpapi.Unauthenticated, nil, httpapi.Bearer{Prefix: "agent_", Verify: verify})
+	r := chi.NewRouter()
+	r.Use(func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			next.ServeHTTP(w, r.WithContext(httpapi.WithWorkspace(r.Context(), ws)))
+		})
+	})
+	httpapi.MountQueries(r, testQueries(), authn, logger)
+	srv := httptest.NewServer(r)
+	t.Cleanup(srv.Close)
+	return srv, logs
+}
+
+func getWithToken(t *testing.T, srv *httptest.Server, path, token string) (status int, answer map[string]any) {
+	t.Helper()
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL+path, http.NoBody)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	var body map[string]any
+	_ = json.NewDecoder(resp.Body).Decode(&body)
+	return resp.StatusCode, body
+}
+
+// Queries take bearer tokens too, and apply an agent's policy: a query its policy denies is 403
+// agent_policy_denied naming the query and the agent, quietly; auto and the defaults read (docs/SPEC.md
+// R-3.13.2, R-3.13.5). An unknown token is 401.
+func TestQueriesApplyTheAgentsPolicy(t *testing.T) {
+	srv, logs := queryBearerServer(t)
+	for _, token := range []string{"agent_none", "agent_auto"} {
+		if status, body := getWithToken(t, srv, "/v1/names", token); status != http.StatusOK {
+			t.Errorf("%s: %d %v", token, status, body)
+		}
+	}
+	status, body := getWithToken(t, srv, "/v1/names", "agent_deny")
+	if status != http.StatusForbidden || body["code"] != "agent_policy_denied" || body["detail"] != "names.list is denied for agent Triage (policy)" {
+		t.Errorf("denied: %d %v", status, body)
+	}
+	if status, body = getWithToken(t, srv, "/v1/secrets", "agent_deny"); status != http.StatusForbidden || body["code"] != "forbidden" {
+		t.Errorf("a query the agent's role does not allow: %d %v", status, body)
+	}
+	if status, body = getWithToken(t, srv, "/v1/names", "other_token"); status != http.StatusUnauthorized {
+		t.Errorf("an unknown token: %d %v", status, body)
+	}
+	if len(logs.Records()) != 0 {
+		t.Errorf("logged %v", logs.Records())
+	}
+}
+
+// An actor carrying a policy that is no agent is an authenticator's bug: 500, logged once, never let
+// through.
+func TestQueriesRefuseAPolicyOnAPerson(t *testing.T) {
+	srv, logs := queryBearerServer(t)
+	logs.ExpectError("query failed")
+	if status, body := getWithToken(t, srv, "/v1/names", "agent_bad"); status != http.StatusInternalServerError {
+		t.Errorf("%d %v", status, body)
+	}
 }

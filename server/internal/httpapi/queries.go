@@ -208,14 +208,15 @@ func describeQuery(api huma.API, q *Query) (*huma.Operation, []queryParam) {
 		Summary:     q.Summary,
 		Description: q.Description,
 		Tags:        []string{q.Tag},
-		Security:    []map[string][]string{{SecuritySession: {}}},
+		Security:    []map[string][]string{{SecuritySession: {}}, {SecurityBearer: {}}},
 		Responses: map[string]*huma.Response{
 			"200": {
 				Description: "The answer, as of now.",
 				Content:     map[string]*huma.MediaType{"application/json": {Schema: reg.Schema(q.out, true, "")}},
 			},
-			"401": problem("No valid credentials (unauthenticated)."),
-			"403": problem("The actor may not read this (forbidden)."),
+			"401": problem("No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired, of a deactivated agent, or of a kind that reads nothing (unauthenticated)."),
+			"403": problem("The actor may not read this (forbidden), or an agent's policy denies it (agent_policy_denied)."),
+			"429": tooManyRequests(problem),
 			"404": problem("The host names no workspace (workspace_not_found)."),
 			"500": problem("The server failed."),
 		},
@@ -277,6 +278,14 @@ func serveQuery(w http.ResponseWriter, r *http.Request, q *Query, decode func() 
 	if err != nil {
 		fail(err)
 		return
+	}
+	// An agent's policy may deny it the query (docs/SPEC.md R-3.13.2); people and integrations carry
+	// no policy (a policy on one is an authenticator's bug, which QueryPolicy refuses).
+	if actor.Kind == command.ActorAgent || actor.Policy != nil {
+		if err = command.QueryPolicy(&actor, q.ID); err != nil {
+			fail(err)
+			return
+		}
 	}
 	in, err := decode()
 	if err != nil {

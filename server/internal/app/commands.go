@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/chaordic-io/crm/server/internal/activity"
+	"github.com/chaordic-io/crm/server/internal/agent"
 	"github.com/chaordic-io/crm/server/internal/auth"
 	"github.com/chaordic-io/crm/server/internal/capture"
 	"github.com/chaordic-io/crm/server/internal/command"
@@ -91,6 +92,7 @@ func Commands(authSvc *auth.Service, opts ...Option) *command.Registry {
 	cmds = append(cmds, capture.Commands()...)
 	cmds = append(cmds, pql.Commands()...)
 	cmds = append(cmds, csvimport.Commands()...)
+	cmds = append(cmds, agent.Commands()...)
 	return command.MustRegistry(cmds...)
 }
 
@@ -110,9 +112,13 @@ func OpenAPI() ([]byte, error) {
 // from the constants MountAPI limits them with.
 func describeBearers(api huma.API) {
 	b := api.OpenAPI().Components.SecuritySchemes[httpapi.SecurityBearer]
-	b.BearerFormat = capture.TokenPrefix + "…"
-	b.Description += fmt.Sprintf(" Capture tokens (%s…) run capture.submit alone, %d requests a minute, up to %d at once.",
+	b.BearerFormat = capture.TokenPrefix + "… or " + agent.TokenPrefix + "…"
+	b.Description += fmt.Sprintf(" Capture tokens (%s…) run capture.submit alone, %d requests a minute, up to %d at once; they read no query.",
 		capture.TokenPrefix, capture.RequestsPerMinute, capture.RequestBurst)
+	b.Description += fmt.Sprintf(" Agents' API tokens (%s…) read the queries with crm:read and run commands with crm:write, as their agent, "+
+		"under its business-line access and autonomy policy; per agent, %d commands a minute (up to %d at once) and %d reads a minute (up to %d at once). "+
+		"A command with a token without crm:write is 403 insufficient_scope.",
+		agent.TokenPrefix, agent.CommandsPerMinute, agent.CommandBurst, agent.ReadsPerMinute, agent.ReadBurst)
 }
 
 // MembersOutput is the answer of GET /v1/members.
@@ -647,7 +653,7 @@ func Queries(st *store.Store, svc *auth.Service, reports ...report.Option) []htt
 		}, func(context.Context, *command.Actor, httpapi.NoInput) (CurrenciesOutput, error) {
 			return CurrenciesOutput{Currencies: money.Currencies()}, nil
 		}),
-	}, slices.Concat(pqlQueries(st), importQueries(st), reportQueries(report.NewReader(st, reports...)))...)
+	}, slices.Concat(pqlQueries(st), importQueries(st), reportQueries(report.NewReader(st, reports...)), agentQueries(st))...)
 }
 
 // board answers a pipeline's board, each column cut to the limit with the cursor of its next cards. A
@@ -780,8 +786,9 @@ func cursorOf[K any](cursor string) (*K, error) {
 
 // MountAPI exposes the API under /v1: every request is for the workspace its host names; commands
 // and queries run for the session cookie's user (with the CSRF token for writes), and sign-in is
-// under /v1/auth. Commands also take a capture token as `Authorization: Bearer crmc_…` when the
-// server was given the store (WithStore, WithIngest; docs/SPEC.md R-3.9.2). The ingest endpoint,
+// under /v1/auth. When the server was given the store (WithStore, WithIngest), commands also take a
+// capture token as `Authorization: Bearer crmc_…` (docs/SPEC.md R-3.9.2), and commands and queries an
+// agent's API token, `crm_at_…`, run as its agent under its autonomy policy (R-3.13.5). The ingest endpoint,
 // POST /ingest/v1/events, is on the workspace's host too: it records events when the server was
 // given WithIngest, and answers 503 otherwise.
 func (a *App) MountAPI(run httpapi.Runner, svc *auth.Service, queries []httpapi.Query, opts ...Option) {
@@ -800,8 +807,11 @@ func (a *App) MountAPI(run httpapi.Runner, svc *auth.Service, queries []httpapi.
 				Prefix: capture.TokenPrefix, Verify: capture.NewAuthenticator(o.store, o.now).Verify, Rate: httpapi.Rate{PerMinute: capture.RequestsPerMinute, Burst: capture.RequestBurst},
 			})
 		}
-		httpapi.Mount(r, meterImports(meterCaptures(run, a.tel.MeterProvider), a.tel.MeterProvider), httpapi.WithBearers(authn, o.now, bearers...), a.log)
-		httpapi.MountQueries(r, queries, authn, a.log)
+		agentCommands, agentReads := agentBearers(&o)
+		bearers = append(bearers, agentCommands...)
+		run = autonomyRunner{Runner: meterImports(meterCaptures(run, a.tel.MeterProvider), a.tel.MeterProvider)}
+		httpapi.Mount(r, run, httpapi.WithBearers(authn, o.now, bearers...), a.log)
+		httpapi.MountQueries(r, queries, httpapi.WithBearers(authn, o.now, agentReads...), a.log)
 		httpapi.MountAuth(r, svc, a.log)
 		httpapi.MountClientErrors(r, auth.NewLimiter(auth.ClientErrorsPerIP, time.Now), a.log)
 		endpoint.Mount(r)
