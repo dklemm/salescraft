@@ -61,10 +61,17 @@ func DaysBetween(a, b time.Time) int {
 	return int(b.Sub(a).Hours() / 24) //nolint:mnd // a day of DayOf is exactly 24 hours: both are UTC
 }
 
-// StartOfNextDay is the instant the day after now's begins in the zone.
+// StartOfNextDay is the instant the day after now's begins in the zone. Where that day's midnight does
+// not exist (a zone that moves its clocks forward at midnight, as America/Havana does), the day
+// begins when its clocks start: time.Date would give an instant still on the day before.
 func StartOfNextDay(now time.Time, loc *time.Location) time.Time {
 	y, m, d := now.In(loc).Date()
-	return time.Date(y, m, d+1, 0, 0, 0, 0, loc)
+	start := time.Date(y, m, d+1, 0, 0, 0, 0, loc)
+	if start.In(loc).Day() != time.Date(y, m, d+1, 0, 0, 0, 0, time.UTC).Day() {
+		_, end := start.ZoneBounds() // the offset that skipped midnight ends where the new day begins
+		return end
+	}
+	return start
 }
 
 // DueOf is when an activity is due, seen at now in the zone: dueDate is a day (midnight UTC, as

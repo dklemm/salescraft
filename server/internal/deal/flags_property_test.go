@@ -91,6 +91,20 @@ func TestDueOnADayIsTheReadersDay(t *testing.T) {
 	})
 }
 
+// A day whose midnight does not exist begins when its clocks start: Havana moved from 00:00 CST to
+// 01:00 CDT on 2020-03-08, so that day began at 05:00 UTC (found by the property below).
+func TestStartOfNextDayWithoutMidnight(t *testing.T) {
+	havana, err := time.LoadLocation("America/Havana")
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Date(2020, 3, 7, 5, 0, 0, 0, time.UTC) // 00:00 on 7 March in Havana
+	want := time.Date(2020, 3, 8, 5, 0, 0, 0, time.UTC)
+	if got := deal.StartOfNextDay(now, havana); !got.Equal(want) {
+		t.Fatalf("StartOfNextDay = %v, want %v (01:00 CDT on 8 March)", got, want)
+	}
+}
+
 // R-3.7.6: an activity due at a time is overdue once that time has passed, due today while it is
 // still ahead on the reader's calendar day, and upcoming from the next day's start on.
 func TestDueAtATimeIsTheReadersDay(t *testing.T) {
