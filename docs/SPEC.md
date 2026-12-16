@@ -2487,6 +2487,9 @@ Modelled on Pipedrive:
     `?status=` and the filters `?pql=1|0`, `?owner=`, `?source=`, `?q=` (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a66).
   - Keyboard triage (R-5.1.5's shortcuts, also in the palette while the page shows): `j` and `k` make
     the next or previous lead current and move the focus to its title, so Enter opens it (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a65);
+    pressed while another tab's, filter's or search's list is still coming (the last list stays on screen
+    meanwhile), they wait for it and then move from its start, so `j` makes its first lead current (assumed
+    2026-12-16, not confirmed; docs/assumptions/inbound.md#a155);
     on the current lead `q` qualifies, `d` disqualifies, `v` converts (not `c`, which starts quick add's
     `c d`, `c p`, `c o`, `c a`, R-5.1.16; assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a56), `a` assigns; `n` adds a lead and `/` goes to the
     search. A lead that leaves the list (qualified out of New) hands its place to the lead that took it

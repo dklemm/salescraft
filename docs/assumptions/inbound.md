@@ -1017,4 +1017,11 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "web/src/features/contacts/ContactPage.tsx", "lens": "behaviour", "title": "The editor asks only for missing text, url, number, date and money fields; a missing required select, multi-select or yes/no field can still be skipped on save", "unit": "web-crm"} -->
 
+- [ ] **A155. What do j and k do in the leads inbox while another tab's, filter's or search's list is still loading (the old list stays on screen meanwhile)?** — built (web/src/features/leads/LeadsPage.tsx; docs/SPEC.md R-5.1.18)
+  Found by a flaky browser journey (leads.spec.ts): j pressed right after switching to Qualified was lost while the list loaded.
+  - [x] Wait for the new list, then move from its start _(recommended, built)_
+  - [ ] Drop the keypress
+  - [ ] Move through the old rows still on screen
+  - [ ] Other:
+
 ## Settled

@@ -258,6 +258,47 @@ describe('the leads inbox', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  // R-5.1.18: j and k work on the list shown; while another tab's list is still on its way (the old
+  // list stays on screen meanwhile, or nothing is there yet) a move waits for it and then starts at its
+  // first lead, rather than moving through rows about to go or being lost (the browser journey's race).
+  it('makes the first lead of a list still loading current once it is there, when j was pressed meanwhile', async () => {
+    const s = leadServer();
+    const { user } = show(s);
+    await screen.findByRole('button', { name: 'Anna Berg' });
+    const release = held(s, 'GET /v1/leads', json(200, { leads: [{ ...CARLA, status: 'qualified' }] }));
+    await user.click(screen.getByRole('tab', { name: /^Qualified/ }));
+    await waitFor(() => {
+      expect(lastList(s).get('status')).toBe('qualified');
+    });
+    await user.keyboard('j');
+    expect(title('Ben from the pricing page')).not.toHaveAttribute('data-current');
+    release();
+    await waitFor(() => {
+      expect(title('Carla Rossi')).toHaveFocus();
+    });
+    expect(title('Carla Rossi')).toHaveAttribute('data-current');
+    expect(screen.queryByRole('button', { name: 'Ben from the pricing page' })).toBeNull();
+  });
+
+  it('keeps a j pressed while another tab’s list loads after an empty one', async () => {
+    const s = leadServer({ 'GET /v1/leads': json(200, { leads: [] }) });
+    const { user } = show(s);
+    expect(await screen.findByRole('tab', { name: /^Qualified/ })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(lists(s)).toHaveLength(1);
+    });
+    const release = held(s, 'GET /v1/leads', json(200, { leads: [{ ...ANNA, status: 'qualified' }] }));
+    await user.click(screen.getByRole('tab', { name: /^Qualified/ }));
+    await waitFor(() => {
+      expect(lastList(s).get('status')).toBe('qualified');
+    });
+    await user.keyboard('j');
+    release();
+    await waitFor(() => {
+      expect(title('Anna Berg')).toHaveFocus();
+    });
+  });
+
   it('reopens a disqualified lead from its row menu, out of the Disqualified tab at once', async () => {
     const s = leadServer({ 'GET /v1/leads': json(200, { leads: [{ ...CARLA, status: 'disqualified' }] }) });
     const release = held(
