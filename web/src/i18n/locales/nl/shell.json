@@ -34,6 +34,7 @@
     "settings": "Instellingen",
     "approvals": "Goedkeuringen",
     "insights": "Inzichten",
+    "reports": "Rapporten",
     "pendingProposals": ", {count, plural, one {{shown} open} other {{shown} open}}",
     "manyPending": "{count}+"
   },

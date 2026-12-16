@@ -175,4 +175,65 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "api/openapi.yaml", "lens": "contracts", "title": "report_deals promises 'the largest value first', but deals in different currencies are ranked by raw minor units, which also decides which 200 survive truncation", "unit": "api-contract"} -->
 
+- [ ] **A27. Is the report's business line kept in the address?** — built (task reports/06 · web/src/features/reports/ReportsPage.tsx (scope); docs/SPEC.md R-5.1.27)
+  The proposal says both "the shell's line switcher" and "filters live in the URL". Every other page reads the line from the switcher.
+  - [x] No: the line is the shell switcher's, as on Deals and Insights; the address keeps pipeline, owner, period, dates, interval, grouping, currency and kind _(recommended, built)_
+  - [ ] Yes: a `line` parameter that is synced both ways with the switcher
+  - [ ] Other:
+
+- [ ] **A28. What happens to a pipeline in the address that belongs to another line than the switcher's?** — built (task reports/06 · web/src/features/reports/ReportsPage.tsx (visible / pipeline))
+  This happens when a bookmark is opened under another line.
+  - [x] It counts as no pipeline chosen (the picker shows "All pipelines") _(recommended, built)_
+  - [ ] Send it anyway (the filters would combine to an empty report)
+  - [ ] Switch the switcher to that pipeline's line
+  - [ ] Other:
+
+- [ ] **A29. What does "Last 12 months" cover?** — built (task reports/06 · web/src/features/reports/filters.ts (presetRange))
+  The proposal lists the preset without defining it.
+  - [x] This calendar month and the 11 whole months before it (12 whole monthly columns) _(recommended, built)_
+  - [ ] The 365 days ending today
+  - [ ] Other:
+
+- [ ] **A30. Does the Forecast tab offer a grouping?** — built (task reports/06 · web/src/features/reports/ReportsPage.tsx (FilterBar))
+  The forecast answer has rows per bucket but no total rows, and summing money across buckets in the client would be business logic.
+  - [x] No: Forecast has interval only; grouping is offered on Pipeline and Won/lost (the API still supports it) _(recommended, built)_
+  - [ ] Yes: show each bucket's rows, and the overdue and undated rows, in tables
+  - [ ] Other:
+
+- [ ] **A31. What does the won-and-lost chart show per bucket?** — built (task reports/06 · web/src/features/reports/WinLossTab.tsx)
+  The proposal says "won vs lost per bucket". The tiles already show values.
+  - [x] Counts of won and lost deals _(recommended, built)_
+  - [ ] Won and lost value in the chosen currency and kind
+  - [ ] Other:
+
+- [ ] **A32. Which currency and kind do the charts show by default?** — built (task reports/06 · web/src/features/reports/filters.ts (chooseKey))
+  When no line currency applies, comparing minor units across currencies only picks the default, the same way assumption a26 orders deals.
+  - [x] The pipeline's line's (else the switcher's) default currency at its largest kind, else the largest key by minor units _(recommended, built)_
+  - [ ] Always the largest key by minor units
+  - [ ] Other:
+
+- [ ] **A33. Do the deals behind a bar or a table row narrow to the chosen currency and kind?** — built (task reports/06 · web/src/features/reports/PipelineTab.tsx (open, rowQuery))
+  A bar's count covers every currency, but its length shows one.
+  - [x] No: a bar or row lists its group's deals in every currency; a value tile lists only its currency and kind _(recommended, built)_
+  - [ ] Yes: every money bar narrows to the chosen currency and kind
+  - [ ] Other:
+
+- [ ] **A34. What does the Conversion tab show when no pipeline is chosen?** — built (task reports/06 · web/src/features/reports/ConversionTab.tsx)
+  The server answers without a funnel when no pipeline is given (a19).
+  - [x] A prompt to choose a pipeline, plus lead conversion _(recommended, built)_
+  - [ ] Open the first pipeline of the line by default, as the deals board does
+  - [ ] Other:
+
+- [ ] **A35. Where does Reports sit in the sidebar, and with which shortcut?** — built (task reports/06 · web/src/features/shell/nav.ts; docs/SPEC.md R-5.1.2)
+  The proposal says only "a sidebar entry".
+  - [x] After Insights, with `g r` _(recommended, built)_
+  - [ ] Elsewhere, or with another letter
+  - [ ] Other:
+
+- [ ] **A36. When is the "Add your first deal" empty state shown?** — built (task reports/06 · web/src/features/reports/PipelineTab.tsx)
+  With a filter set, zeros are a real answer, not a new workspace.
+  - [x] When the pipeline report has no open deals and neither a pipeline nor an owner is chosen _(recommended, built)_
+  - [ ] Whenever there are no open deals, filtered or not
+  - [ ] Other:
+
 ## Settled

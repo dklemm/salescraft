@@ -73,7 +73,8 @@ describe('Shell', () => {
     // (crm-core/12, R-5.1.15), named Today. Leads, the inbox, from features/leads/routes.tsx (inbound/03,
     // R-5.1.18), after Today. Lists from features/lists/routes.tsx (inbound/12, R-5.1.21), after
     // Organizations. Approvals from features/approvals/routes.tsx (agents/11, R-5.1.24), after Lists.
-    // Insights from features/insights/routes.tsx (agents/12, R-5.1.26), after Approvals.
+    // Insights from features/insights/routes.tsx (agents/12, R-5.1.26), after Approvals. Reports from
+    // features/reports/routes.tsx (reports/06, R-5.1.27), after Insights.
     expect(links.map((l) => l.textContent)).toEqual([
       'Today',
       'Leads',
@@ -83,6 +84,7 @@ describe('Shell', () => {
       'Lists',
       'Approvals',
       'Insights',
+      'Reports',
       'Members',
       'Settings',
     ]);
@@ -95,6 +97,7 @@ describe('Shell', () => {
       '/lists',
       '/approvals',
       '/insights',
+      '/reports',
       '/members',
       '/settings',
     ]);
@@ -232,6 +235,7 @@ describe('Shell', () => {
       'Go to ListsGthenI',
       'Go to ApprovalsGthenA',
       'Go to InsightsGthenN',
+      'Go to ReportsGthenR',
       'Go to MembersGthenM',
       'Go to SettingsGthenS',
       // Settings › Agents, for owners and admins, without a letter of its own (agents/11, R-5.1.23).
@@ -514,6 +518,7 @@ describe('nav', () => {
       '/lists',
       '/approvals',
       '/insights',
+      '/reports',
       '/members',
       '/settings',
     ]);
@@ -542,6 +547,7 @@ describe('nav', () => {
       'Lists',
       'Approvals',
       'Insights',
+      'Reports',
       'Members',
     ]);
     const user = userEvent.setup();

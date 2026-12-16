@@ -1868,8 +1868,8 @@ every outreach command (D17).
 
 Basic reports (§7, v0.1.0) are queries: figures over the CRM's own deals, the same for people (the
 Reports page) and agents (the analysis tools of §3.13), computed in SQL by `server/internal/report`.
-Built so far: the terms below, the pipeline, forecast, won/lost and conversion reports and the deals
-behind a figure (docs/proposals/reports.md).
+Built so far: the terms below, the pipeline, forecast, won/lost and conversion reports, the deals
+behind a figure (docs/proposals/reports.md) and the Reports page that shows them (R-5.1.27).
 
 - **R-3.16.1 Deals in scope.** A report counts the workspace's deals that are not deleted, of the lines
   the reader may see (R-2.6), narrowed by the filters given: `businessLine`, `pipeline`, `owner`. A
@@ -2763,7 +2763,9 @@ Modelled on Pipedrive:
   Organisations, (assumed 2026-12-16, not confirmed; docs/assumptions/inbound.md#a133)), Approvals with
   the number of proposals waiting for a decision in every line the reader works in, "99+" past the 100
   it reads (R-5.1.24; after Lists, assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a88), Insights (R-5.1.26; after
-  Approvals, (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a100)), Members, Settings; the
+  Approvals, (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a100)), Reports (R-5.1.27; after
+  Insights, with `g r`, assumed 2026-12-16, not confirmed; docs/assumptions/reports.md, the question on where
+  Reports sits in the sidebar), Members, Settings; the
   list is `web/src/features/shell/nav.ts`; an entry shows only once the app has its page (R-5.1.7), and
   Settings only to owners and admins (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a115); a page is current on its own
   path and the paths below it, Today only on `/`) and, at its foot, the user menu (their name and email, the language, the theme, sign out).
@@ -3395,6 +3397,59 @@ Modelled on Pipedrive:
   - Tests: `web/src/features/insights/Insights.test.tsx` (including a property test that no generated
     Markdown yields a script, an event handler or a link outside those schemes) and the journey
     `web/e2e/outreach.spec.ts` (an agent's insight accepted, its proposal approved).
+- **R-5.1.27** Reports (`/reports/pipeline`, `/reports/forecast`, `/reports/win-loss`,
+  `/reports/conversion`, `web/src/features/reports/`; `/reports` opens the first with the same query
+  string), for owners, admins and members: the reports of §3.16 as tabs, over the line chosen in the
+  switcher, as every other page reads it, not kept in the address (assumed 2026-12-16, not confirmed;
+  docs/assumptions/reports.md, the question on keeping the line in the address).
+  - The filter bar: pipeline (the switcher's line's; one in the address of another line counts as none,
+    assumed 2026-12-16, not confirmed; docs/assumptions/reports.md, the question on a pipeline of another
+    line), owner, and on the tabs over a period the period: this month, last month, this quarter (the
+    default), last quarter, this year, the last 12 months (this month and the 11 whole months before it,
+    assumed 2026-12-16, not confirmed; docs/assumptions/reports.md, the question on the last 12 months)
+    or custom dates; the presets are read around today on the reader's clock and sent as dates with the
+    reader's zone (`tz`). Forecast and won/lost take an interval (month by default); pipeline (stage with
+    a pipeline, else pipeline) and won/lost (none by default) a grouping; the forecast offers none (its
+    API does; assumed 2026-12-16, not confirmed; docs/assumptions/reports.md, the question on grouping
+    the forecast on the page). Every filter is kept in the query string (`pipeline`, `owner`, `period`,
+    `from`, `to`, `interval`, `groupBy`, `currency`, `kind`), the defaults left out, so a report can be
+    bookmarked or pasted into a message; anything else in it is read as the default.
+  - Money: when a report holds several currencies or kinds (R-3.16.3), a row of options picks the one
+    the charts and tiles show: by default the pipeline's line's (else the switcher's line's) default
+    currency, its largest kind, else the largest key by minor units (assumed 2026-12-16, not confirmed;
+    docs/assumptions/reports.md, the question on the default currency shown); tables show every key
+    ("€20,000.00 · CHF 50,000.00 ARR"). Amounts through the money format (R-5.2.3), rates as
+    percentages to one place, days as "12.5 days", buckets as the market names them ("Jan 2027",
+    "Q1 2027", "1. Quartal 2027", "T1 2027"); no figure is computed on the page.
+  - Pipeline: tiles for the open deals, their value and weighted value; a bar list of the weighted value
+    in front of the total by the grouping; the rows in a table. Forecast: tiles for the value won in the
+    period, the weighted value expected, the deals past their close date and those without one; won and
+    weighted open stacked per bucket; the buckets in a table. Won and lost: tiles for the value won, the
+    deals won and lost, the win rate with its parts, the average deal won and the median sales cycle; the
+    deals won beside those lost per bucket, by count (assumed 2026-12-16, not confirmed;
+    docs/assumptions/reports.md, the question on what the won-and-lost chart counts); the lost reasons
+    as bars; with a grouping, its rows in a table. Conversion: with a pipeline, tiles for the deals that
+    entered it, won, lost, still open and the win rate, the funnel as bars with the conversion to the next
+    stage (the last: the share won) and beside it the time spent in each stage (`stage_durations`); without
+    one, a prompt to choose one (assumed 2026-12-16, not confirmed; docs/assumptions/reports.md, the
+    question on the conversion tab without a pipeline); in any case the lead conversion as tiles and a
+    table by source, saying that only the line narrows leads.
+  - The deals behind a figure (R-3.16.12): a bar, a column, a tile or a table row opens them in a drawer
+    (title, value, the date the figure is about), each title linking to the deal's page, "Showing the 200
+    largest deals" when cut; a stage also links to its pipeline's board. A value tile lists the deals of
+    its currency and kind; a bar or row its group's deals of every currency (assumed 2026-12-16, not
+    confirmed; docs/assumptions/reports.md, the question on narrowing a bar's deals by currency).
+  - Empty, loading and failing: no pipeline in the line leads owners and admins to set one up and tells
+    members who can; no open deals and no pipeline or owner chosen leads to "Add your first deal" (quick
+    add, R-5.1.16); nothing won, lost or expected in the period keeps the figures at zero with "Show the
+    last 12 months". While a report is read, placeholders the size of the tiles and chart; a refusal is
+    said in words (a line, pipeline or owner gone, the dates, a figure too large, a report that took too
+    long), anything else with its reference (§5.3). At phone width the tiles stack, the funnel and its
+    durations stack, and column charts scroll sideways (R-5.1.17).
+  - Tests: `web/src/features/reports/Reports.test.tsx`, `web/src/features/reports/filters.test.ts`
+    (including properties that the filters come back the same from the address, that anything in it
+    reads as valid filters, and that the presets are whole calendar periods around today) and
+    `web/src/i18n/catalogues.test.ts` (`reports.json` in the 12 locales).
 
 ### 5.2 Languages and formats
 

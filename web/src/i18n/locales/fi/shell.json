@@ -34,6 +34,7 @@
     "settings": "Asetukset",
     "approvals": "Hyväksynnät",
     "insights": "Havainnot",
+    "reports": "Raportit",
     "pendingProposals": ", {count, plural, one {{shown} odottaa} other {{shown} odottaa}}",
     "manyPending": "{count}+"
   },

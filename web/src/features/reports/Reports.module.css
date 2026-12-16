@@ -1,0 +1,95 @@
+/* The Reports page (docs/SPEC.md R-5.1.27): its filter bar, tiles, charts and the drawer of deals.
+   Tokens only; at phone width the tiles stack and the column charts scroll sideways (ui/charts). */
+
+.filters {
+  composes: filters from '../contacts/Contacts.module.css';
+}
+
+.link {
+  composes: link from '../contacts/Contacts.module.css';
+}
+
+.muted {
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+}
+
+.subheading {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.report {
+  display: grid;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: var(--space-3);
+}
+
+/* The figures beside the chart they explain: the funnel and the days per stage. */
+.beside {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+@media (width < 48rem) {
+  .tiles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .beside {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.durations {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.nothing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.loading {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.tileSkeleton {
+  height: 5.5rem;
+}
+
+.chartSkeleton {
+  height: 15rem;
+}
+
+.drill {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.drillSection {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.when {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}

@@ -34,6 +34,7 @@
     "settings": "Settings",
     "approvals": "Approvals",
     "insights": "Insights",
+    "reports": "Reports",
     "pendingProposals": ", {count, plural, one {{shown} waiting} other {{shown} waiting}}",
     "manyPending": "{count}+"
   },

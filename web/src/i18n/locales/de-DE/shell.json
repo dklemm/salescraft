@@ -34,6 +34,7 @@
     "settings": "Einstellungen",
     "approvals": "Freigaben",
     "insights": "Erkenntnisse",
+    "reports": "Berichte",
     "pendingProposals": ", {count, plural, one {{shown} offen} other {{shown} offen}}",
     "manyPending": "{count}+"
   },

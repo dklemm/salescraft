@@ -34,6 +34,7 @@
     "settings": "Innstillinger",
     "approvals": "Godkjenninger",
     "insights": "Innsikt",
+    "reports": "Rapporter",
     "pendingProposals": ", {count, plural, one {{shown} venter} other {{shown} venter}}",
     "manyPending": "{count}+"
   },
