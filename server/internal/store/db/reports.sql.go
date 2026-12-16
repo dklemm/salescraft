@@ -70,6 +70,169 @@ func (q *Queries) ReportBusinessLines(ctx context.Context, arg ReportBusinessLin
 	return items, nil
 }
 
+const reportDealList = `-- name: ReportDealList :many
+WITH stage AS (
+    SELECT s.id, s.position FROM stages s
+    WHERE s.workspace_id = $1 AND s.pipeline_id = $18::uuid
+), moves AS (
+    SELECT d.id, d.status, d.created_at,
+        (CASE WHEN count(c.id) = 0 THEN d.stage_id ELSE (array_agg(c.from_stage_id ORDER BY c.changed_at, c.id))[1] END) AS created_in,
+        min(c.changed_at) FILTER (WHERE s.id IS NOT NULL) AS first_at,
+        max(s.position) AS reach
+    FROM deals d
+    LEFT JOIN deal_stage_changes c ON c.workspace_id = d.workspace_id AND c.deal_id = d.id
+    LEFT JOIN stage s ON s.id = c.to_stage_id
+    WHERE d.workspace_id = $1 AND d.pipeline_id = $18::uuid AND d.deleted_at IS NULL
+    GROUP BY d.workspace_id, d.id
+), cohort AS (
+    SELECT m.id,
+        least(m.first_at, CASE WHEN created.id IS NOT NULL THEN m.created_at END) AS first_at,
+        (CASE WHEN m.status = 'won' THEN (SELECT max(stage.position) FROM stage) ELSE greatest(m.reach, created.position) END) AS reach
+    FROM moves m
+    LEFT JOIN stage created ON created.id = m.created_in
+)
+SELECT d.workspace_id, d.id, d.business_line_id, d.pipeline_id, d.stage_id, d.motion_type, d.title, d.organisation_id, d.owner_id, d.status, d.won_at, d.lost_at, d.lost_reason_id, d.lost_comment, d.expected_close_date, d.currency, d.value_minor, d.fee_type, d.fixed_fee_minor, d.rate_minor, d.rate_unit, d.estimated_units, d.monthly_fee_minor, d.retainer_months, d.expected_start, d.product_id, d.plan, d.seats, d.mrr_minor, d.term_months, d.trial_start, d.trial_end, d.amount_minor, d.tags, d.custom, d.rank, d.stage_entered_at, d.touched_at, d.version, d.created_at, d.created_by_kind, d.created_by_id, d.deleted_at FROM deals d
+WHERE d.workspace_id = $1 AND d.deleted_at IS NULL AND d.status = ANY ($2::text[])
+  AND ($3::boolean OR d.business_line_id = ANY ($4::uuid[]))
+  AND ($5::uuid IS NULL OR d.business_line_id = $5)
+  AND ($6::uuid IS NULL OR d.pipeline_id = $6)
+  AND ($7::uuid IS NULL OR d.stage_id = $7)
+  AND ($8::uuid IS NULL OR d.owner_id = $8)
+  AND (NOT $9::boolean OR d.owner_id IS NULL)
+  AND ($10::text IS NULL OR d.currency = $10)
+  AND ($11::text IS NULL OR (CASE WHEN d.motion_type = 'saas_sales' THEN 'arr' ELSE 'contract' END) = $11)
+  AND ($12::uuid IS NULL OR d.lost_reason_id = $12)
+  AND ($13::timestamptz IS NULL OR (coalesce(d.won_at, d.lost_at) >= $13 AND coalesce(d.won_at, d.lost_at) < $14::timestamptz))
+  AND ($15::date IS NULL OR d.expected_close_date >= $15)
+  AND ($16::date IS NULL OR d.expected_close_date < $16)
+  AND (NOT $17::boolean OR d.expected_close_date IS NULL)
+  AND ($18::uuid IS NULL OR d.id IN (
+        SELECT cohort.id FROM cohort
+        WHERE cohort.first_at >= $19::timestamptz AND cohort.first_at < $20::timestamptz AND cohort.reach >= $21::integer))
+ORDER BY d.value_minor DESC, d.id DESC
+LIMIT $22
+`
+
+type ReportDealListParams struct {
+	WorkspaceID      uuid.UUID
+	Statuses         []string
+	AllLines         bool
+	Lines            []uuid.UUID
+	BusinessLineID   *uuid.UUID
+	PipelineID       *uuid.UUID
+	StageID          *uuid.UUID
+	OwnerID          *uuid.UUID
+	Unowned          bool
+	Currency         *string
+	Kind             *string
+	LostReasonID     *uuid.UUID
+	ClosedStart      *time.Time
+	ClosedEnd        *time.Time
+	ExpectedFrom     pgtype.Date
+	ExpectedEnd      pgtype.Date
+	Undated          bool
+	CohortPipelineID *uuid.UUID
+	CohortStart      time.Time
+	CohortEnd        time.Time
+	MinReach         int32
+	RowLimit         int32
+}
+
+// The deals behind a figure (docs/SPEC.md R-3.16.12): the deals (not deleted) of the lines the reader
+// may see whose status is among statuses, narrowed by line, pipeline, stage, owner (or only those
+// without one), currency, value kind (as ReportDeals: arr for saas_sales deals, contract for the
+// others) and lost reason; the won and lost ones only when they closed in [closed_start, closed_end)
+// when that is given; those with an expected close date in [expected_from, expected_end) when either
+// is given, or without one when undated. With cohort_pipeline_id, only the deals of the funnel's
+// cohort of that pipeline (ReportFunnel: first entry in [cohort_start, cohort_end)) whose reach is
+// min_reach or further. Largest value first, then newest; at most row_limit.
+func (q *Queries) ReportDealList(ctx context.Context, arg ReportDealListParams) ([]Deal, error) {
+	rows, err := q.db.Query(ctx, reportDealList,
+		arg.WorkspaceID,
+		arg.Statuses,
+		arg.AllLines,
+		arg.Lines,
+		arg.BusinessLineID,
+		arg.PipelineID,
+		arg.StageID,
+		arg.OwnerID,
+		arg.Unowned,
+		arg.Currency,
+		arg.Kind,
+		arg.LostReasonID,
+		arg.ClosedStart,
+		arg.ClosedEnd,
+		arg.ExpectedFrom,
+		arg.ExpectedEnd,
+		arg.Undated,
+		arg.CohortPipelineID,
+		arg.CohortStart,
+		arg.CohortEnd,
+		arg.MinReach,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Deal
+	for rows.Next() {
+		var i Deal
+		if err := rows.Scan(
+			&i.WorkspaceID,
+			&i.ID,
+			&i.BusinessLineID,
+			&i.PipelineID,
+			&i.StageID,
+			&i.MotionType,
+			&i.Title,
+			&i.OrganisationID,
+			&i.OwnerID,
+			&i.Status,
+			&i.WonAt,
+			&i.LostAt,
+			&i.LostReasonID,
+			&i.LostComment,
+			&i.ExpectedCloseDate,
+			&i.Currency,
+			&i.ValueMinor,
+			&i.FeeType,
+			&i.FixedFeeMinor,
+			&i.RateMinor,
+			&i.RateUnit,
+			&i.EstimatedUnits,
+			&i.MonthlyFeeMinor,
+			&i.RetainerMonths,
+			&i.ExpectedStart,
+			&i.ProductID,
+			&i.Plan,
+			&i.Seats,
+			&i.MrrMinor,
+			&i.TermMonths,
+			&i.TrialStart,
+			&i.TrialEnd,
+			&i.AmountMinor,
+			&i.Tags,
+			&i.Custom,
+			&i.Rank,
+			&i.StageEnteredAt,
+			&i.TouchedAt,
+			&i.Version,
+			&i.CreatedAt,
+			&i.CreatedByKind,
+			&i.CreatedByID,
+			&i.DeletedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const reportDeals = `-- name: ReportDeals :many
 SELECT d.business_line_id, d.pipeline_id, d.stage_id, d.owner_id, d.currency,
     (CASE WHEN d.motion_type = 'saas_sales' THEN 'arr' ELSE 'contract' END)::text AS kind,

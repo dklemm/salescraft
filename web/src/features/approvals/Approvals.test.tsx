@@ -3,6 +3,9 @@
 // as the agent's, its age and expiry; the panel beside it previews the change field by field (or the
 // input, for a command without changes); `j`/`k` move, `a` approves, `r` rejects with an optional reason,
 // `x` selects and `Shift+A` approves the selection one command at a time, each refusal said on its row.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import fc from 'fast-check';
@@ -25,7 +28,10 @@ import {
 } from './api';
 import { filtersOf, ApprovalsPage } from './ApprovalsPage';
 import { AGENT_ID, DEAL_ID, full, listed } from './fixtures';
-import openapi from '../../../../api/openapi.yaml?raw';
+
+// The API contract, read from disk: a `?raw` import of a file outside web/ goes through Vite's
+// dev-server access check, which refused it once the contract changed.
+const openapi = readFileSync(join(process.cwd(), '../api/openapi.yaml'), 'utf8');
 
 const MOVE = listed({ id: 'p-move' });
 const WIN = listed({

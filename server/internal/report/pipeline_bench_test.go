@@ -172,3 +172,37 @@ func BenchmarkConversionReport(b *testing.B) {
 		}
 	}
 }
+
+// BenchmarkDealsBehindAFigure reads the deals behind a figure in a workspace of the expected size,
+// each read answering MaxDeals deals (so deal.List's queries for the deals' context, next activities
+// and people run for all of them): every deal unfiltered, the open deals expected to close in the
+// next six months (the forecast's open figures), and the conversion funnel's cohort of the last year
+// that reached the pipeline's third stage (the cohort CTEs over every deal and stage change). On the
+// development machine (2026-12-16) the unfiltered list takes about 33 ms, the expected deals about
+// 6 ms and the funnel's cohort about 235 ms, as the conversion report's funnel does: within the
+// 300 ms budget.
+func BenchmarkDealsBehindAFigure(b *testing.B) {
+	e, c, p := benchWorkspace(b)
+	today := period.Today(time.Now(), time.UTC)
+	for name, in := range map[string]*report.DealsInput{
+		"all": {},
+		"expected": {
+			PeriodInput: report.PeriodInput{From: today.String(), To: today.AddMonths(6).String()},
+			Status:      deal.StatusOpen, When: report.WhenExpected,
+		},
+		"entered": {
+			FilterInput: report.FilterInput{Pipeline: p.ID},
+			PeriodInput: report.PeriodInput{From: today.AddMonths(-12).String(), To: today.String()},
+			When:        report.WhenEntered, ReachedStage: p.Stages[2].ID,
+		},
+	} {
+		b.Run(name, func(b *testing.B) {
+			for b.Loop() {
+				r, err := e.reports.Deals(b.Context(), c.owner, in)
+				if err != nil || !r.Truncated || len(r.Deals) != report.MaxDeals {
+					b.Fatalf("deals: truncated %v, %d deals, %v", r.Truncated, len(r.Deals), err)
+				}
+			}
+		})
+	}
+}

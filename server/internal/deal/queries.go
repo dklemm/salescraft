@@ -89,6 +89,13 @@ func loadAll(ctx context.Context, q *db.Queries, workspace uuid.UUID, rows []db.
 	return out, nil
 }
 
+// List is the deals of the rows as the deals' queries answer them (the list items of GET /v1/deals),
+// read in the caller's tenant transaction, their flags as seen at now in loc. It serves the queries of
+// other packages that choose deals by rules of their own (package report's deals behind a figure).
+func List(ctx context.Context, q *db.Queries, workspace uuid.UUID, rows []db.Deal, now time.Time, loc *time.Location) ([]Deal, error) {
+	return loadAll(ctx, q, workspace, rows, view{now: now, loc: loc})
+}
+
 // Reader runs the deals' queries in the actor's workspace: only deals of the business lines the actor
 // may see (docs/SPEC.md R-2.6). The flags of the deals it answers are as seen now in its time zone
 // (UTC unless In names another).

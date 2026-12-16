@@ -135,4 +135,44 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] All five sources every time, with zeros where there are none, in the schema's order
   - [ ] Other:
 
+- [ ] **A21. How does GET /v1/reports/deals say which figure it is listing?** — built (task reports/04 · server/internal/report/deals.go (DealsInput, resolve); server/internal/store/queries/reports.sql (ReportDealList); docs/SPEC.md R-3.16.12)
+  The proposal lists what identifies a figure but not the parameters' shape. One `when` setting makes meaningless combinations impossible, and `expected` starts at today, as the forecast's open buckets do.
+  - [x] One `when` setting (closed, expected, overdue, undated, entered) with from/to/tz; contradictory combinations are refused with 422 _(recommended, built)_
+  - [ ] Separate `overdue` and `undated` yes/no flags and two date ranges (closedFrom/To, expectedFrom/To), as the proposal lists the ingredients
+  - [ ] Other:
+
+- [ ] **A22. Should the deals behind a figure also filter by lost reason and by 'no owner'?** — built (task reports/04 · server/internal/report/deals.go; docs/SPEC.md R-3.16.12)
+  Without them, the won/lost report's lost-reason rows and the pipeline report's no-owner row could not show their deals.
+  - [x] Yes: `lostReason` (404 lost_reason_not_found if it doesn't exist) and `unowned` (not allowed together with `owner`) _(recommended, built)_
+  - [ ] No: only the proposal's list, so the lost-reason rows and the no-owner row can't be opened
+  - [ ] Other:
+
+- [ ] **A23. What does a `reachedStage` that is not a stage of the given pipeline answer?** — built (task reports/04 · server/internal/report/deals.go (reachedPosition))
+  The stage must belong to the pipeline to have a position in its funnel.
+  - [x] 404 stage_not_found, the same as a stage that doesn't exist or is in a line the reader can't see _(recommended, built)_
+  - [ ] 422 invalid_input
+  - [ ] Other:
+
+- [ ] **A24. In what order are the deals behind a figure listed when several have the same value?** — built (task reports/04 · server/internal/store/queries/reports.sql (ORDER BY value_minor DESC, id DESC); docs/SPEC.md R-3.16.12)
+  The proposal says largest value first and does not say how to order deals of equal value.
+  - [x] Largest value first, then newest _(recommended, built)_
+  - [ ] Largest value first, then by title
+  - [ ] Other:
+
+- [ ] **A25. With when=closed, expected or entered and no from/to, which period is read?** — built (task reports/04 · server/internal/report/deals.go (resolve))
+  This keeps the reports and the list of deals behind them consistent.
+  - [x] This calendar quarter in tz, as the other reports do (R-3.16.5) _(recommended, built)_
+  - [ ] Require from and to (422 without them)
+  - [ ] Other:
+
+- [ ] **A26. report_deals promises 'the largest value first', but deals in different currencies are ranked by raw minor units, which also decides which 200 survive truncation** — built (api/openapi.yaml:30069)
+  Review (contracts): ReportDealList orders by `d.value_minor DESC, d.id DESC` (server/internal/store/queries/reports.sql, ReportDealList) whatever the currency. A figure that counts deals without being split by currency (for example a count, or a call with no `currency`) mixes currencies. In that case a JPY 3,000,000 deal (3,000,000 minor units, about EUR 18,000) ranks above a EUR 25,000 deal (2,500,000 minor units). When there are more than 200 deals, `truncated` cuts the list, so the deals the contract calls 'the largest' are not the ones listed. SPEC R-3.16.12 and the contract say 'the largest value first, then the newest'. Assumption A24 only settles ties of equal value. Nothing in the spec says how values in different currencies compare, and the product rule is 'never added across, no conversion'.
+  - [x] Keep the order as built and state it in the contract and in SPEC R-3.16.12: across currencies, deals are ordered by their minor-unit amount, with no conversion. Then 'largest value first' no longer claims more than the server does, and the order can still be changed later. _(recommended, built)_
+  - [ ] Keep ordering by raw minor units across currencies (current behaviour)
+  - [ ] Keep the order, and state in the contract and the spec that values in different currencies are compared by their minor-unit amount, with no conversion
+  - [ ] Order by currency first, then by value within each currency, then newest
+  - [ ] Refuse a mixed-currency listing past 200 without currency (422)
+  - [ ] Other:
+  <!-- review: {"file": "api/openapi.yaml", "lens": "contracts", "title": "report_deals promises 'the largest value first', but deals in different currencies are ranked by raw minor units, which also decides which 200 survive truncation", "unit": "api-contract"} -->
+
 ## Settled

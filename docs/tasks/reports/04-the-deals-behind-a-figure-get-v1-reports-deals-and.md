@@ -1,18 +1,18 @@
 ---
 title: The deals behind a figure (GET /v1/reports/deals) and MCP
 proposal: docs/proposals/reports.md
-status: ready                # draft | ready | building | built | blocked | dropped
-owns: [server/internal/report/, server/internal/mcp/reports_test.go, server/internal/app/, api/, web/src/api/generated/, docs/SPEC.md, server/internal/command/policy.go, server/internal/store/, server/internal/deal/, server/internal/mcp/] # the paths this task changes; nobody else edits them meanwhile
+status: built                # draft | ready | building | built | blocked | dropped
+owns: [server/internal/report/, server/internal/mcp/reports_test.go, server/internal/app/, api/, web/src/api/generated/, docs/SPEC.md, server/internal/command/policy.go, server/internal/store/, server/internal/deal/, server/internal/mcp/, web/src/features/approvals/Approvals.test.tsx] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [reports/03, agents/09] # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 spec: []                     # the docs/SPEC.md section(s)
 acceptance: [server/internal/report/deals_test.go, server/internal/mcp/reports_test.go] # the tests or spec rules that show it works
 tracker:                     # the issue in the team's tracker, if any (e.g. LIN-412)
-started: '2026-12-16T22:08:03.949Z'
-base: 6784a33ba8e31e1b299745bf987f2eb39c371013
-built:
-built-tree:
-units: []
+started: '2026-12-16T22:14:39.392Z'
+base: 6db10e00d9542626eefb152637303493e629c78f
+built: '2026-12-16T22:50:33.967Z'
+built-tree: 3127cb60f57e9e8de6596758a330ac629e7704b4
+units: [api-contract, server-agents, server-core, server-crm, server-store, web, web-agents]
 blocked-by:
 ---
 
@@ -48,10 +48,20 @@ Plus the tests docs/proposals/reports.md §5 assigns to this step.
 <!-- Filled in while building: conventions taken without asking, and each assumption made where the
 spec was silent (its item in docs/assumptions/), so they can be confirmed or changed. -->
 
-- The four report tools already exist: the MCP adapter names each query's tool from its id
-  (`pipeline.snapshot` → `pipeline_snapshot`), so no id changed. `server/internal/mcp/reports_test.go`
-  covers them: MCP answer equals REST for the same agent and arguments, output schema, data fencing,
-  line scope (hidden line or pipeline is the unknown one's 404).
-- Not built: `report_deals` (`GET /v1/reports/deals`) needs a sqlc query in
-  `server/internal/store/queries/reports.sql` (+ regenerated `store/db`) and an exported in-transaction
-  loader of deal list items in `server/internal/deal/`; neither is in `owns`. Widen `owns` to them.
+- The four report tools already existed: the MCP adapter names each query's tool from its id
+  (`pipeline.snapshot` → `pipeline_snapshot`), so no id changed. `report_deals` is the query
+  `report_deals` (`GET /v1/reports/deals`, `server/internal/report/deals.go`) over a new sqlc query
+  `ReportDealList` and `deal.List` (the deal list items read in the report's transaction). SPEC
+  R-3.16.12 and the §3.13 tool list; decision
+  `docs/decisions/2026-12-16-the-deals-behind-a-figure-one-list-query-chosen-by-a-when-pa.md`.
+- `report_deals` is in the agent policy table as a read (auto), like every query
+  (`server/internal/command/policy.go`; `TestPolicyTableCoversTheServer`).
+- Tests: `server/internal/report/deals_test.go` (property: the deals behind every figure of the
+  pipeline, forecast, won/lost and funnel count and sum to it, for the owner and members with chosen
+  lines; the cap, order and `truncated`; refusals and isolation; timeout),
+  `server/internal/mcp/reports_test.go` (MCP equals REST for all five tools, schemas, data fencing,
+  line scope), `server/internal/app/reports_test.go` (REST parameters, 404/422, no permission, 503).
+- Assumptions (to list in docs/assumptions/reports.md): the parameters of the deals behind a figure
+  (one `when` enum instead of separate `overdue`/`undated` flags and date ranges; `unowned` and
+  `lostReason` added; contradictions are 422; `reachedStage` outside `pipeline` is 404
+  stage_not_found); their order (largest value, then newest).

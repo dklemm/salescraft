@@ -152,3 +152,53 @@ WHERE l.workspace_id = @workspace_id AND l.deleted_at IS NULL
   AND (@all_lines::boolean OR l.business_line_id = ANY (@lines::uuid[]))
   AND (sqlc.narg(business_line_id)::uuid IS NULL OR l.business_line_id = sqlc.narg(business_line_id))
 GROUP BY l.source, l.status;
+
+-- name: ReportDealList :many
+-- The deals behind a figure (docs/SPEC.md R-3.16.12): the deals (not deleted) of the lines the reader
+-- may see whose status is among statuses, narrowed by line, pipeline, stage, owner (or only those
+-- without one), currency, value kind (as ReportDeals: arr for saas_sales deals, contract for the
+-- others) and lost reason; the won and lost ones only when they closed in [closed_start, closed_end)
+-- when that is given; those with an expected close date in [expected_from, expected_end) when either
+-- is given, or without one when undated. With cohort_pipeline_id, only the deals of the funnel's
+-- cohort of that pipeline (ReportFunnel: first entry in [cohort_start, cohort_end)) whose reach is
+-- min_reach or further. Largest value first, then newest; at most row_limit.
+WITH stage AS (
+    SELECT s.id, s.position FROM stages s
+    WHERE s.workspace_id = @workspace_id AND s.pipeline_id = sqlc.narg(cohort_pipeline_id)::uuid
+), moves AS (
+    SELECT d.id, d.status, d.created_at,
+        (CASE WHEN count(c.id) = 0 THEN d.stage_id ELSE (array_agg(c.from_stage_id ORDER BY c.changed_at, c.id))[1] END) AS created_in,
+        min(c.changed_at) FILTER (WHERE s.id IS NOT NULL) AS first_at,
+        max(s.position) AS reach
+    FROM deals d
+    LEFT JOIN deal_stage_changes c ON c.workspace_id = d.workspace_id AND c.deal_id = d.id
+    LEFT JOIN stage s ON s.id = c.to_stage_id
+    WHERE d.workspace_id = @workspace_id AND d.pipeline_id = sqlc.narg(cohort_pipeline_id)::uuid AND d.deleted_at IS NULL
+    GROUP BY d.workspace_id, d.id
+), cohort AS (
+    SELECT m.id,
+        least(m.first_at, CASE WHEN created.id IS NOT NULL THEN m.created_at END) AS first_at,
+        (CASE WHEN m.status = 'won' THEN (SELECT max(stage.position) FROM stage) ELSE greatest(m.reach, created.position) END) AS reach
+    FROM moves m
+    LEFT JOIN stage created ON created.id = m.created_in
+)
+SELECT d.* FROM deals d
+WHERE d.workspace_id = @workspace_id AND d.deleted_at IS NULL AND d.status = ANY (@statuses::text[])
+  AND (@all_lines::boolean OR d.business_line_id = ANY (@lines::uuid[]))
+  AND (sqlc.narg(business_line_id)::uuid IS NULL OR d.business_line_id = sqlc.narg(business_line_id))
+  AND (sqlc.narg(pipeline_id)::uuid IS NULL OR d.pipeline_id = sqlc.narg(pipeline_id))
+  AND (sqlc.narg(stage_id)::uuid IS NULL OR d.stage_id = sqlc.narg(stage_id))
+  AND (sqlc.narg(owner_id)::uuid IS NULL OR d.owner_id = sqlc.narg(owner_id))
+  AND (NOT @unowned::boolean OR d.owner_id IS NULL)
+  AND (sqlc.narg(currency)::text IS NULL OR d.currency = sqlc.narg(currency))
+  AND (sqlc.narg(kind)::text IS NULL OR (CASE WHEN d.motion_type = 'saas_sales' THEN 'arr' ELSE 'contract' END) = sqlc.narg(kind))
+  AND (sqlc.narg(lost_reason_id)::uuid IS NULL OR d.lost_reason_id = sqlc.narg(lost_reason_id))
+  AND (sqlc.narg(closed_start)::timestamptz IS NULL OR (coalesce(d.won_at, d.lost_at) >= sqlc.narg(closed_start) AND coalesce(d.won_at, d.lost_at) < sqlc.narg(closed_end)::timestamptz))
+  AND (sqlc.narg(expected_from)::date IS NULL OR d.expected_close_date >= sqlc.narg(expected_from))
+  AND (sqlc.narg(expected_end)::date IS NULL OR d.expected_close_date < sqlc.narg(expected_end))
+  AND (NOT @undated::boolean OR d.expected_close_date IS NULL)
+  AND (sqlc.narg(cohort_pipeline_id)::uuid IS NULL OR d.id IN (
+        SELECT cohort.id FROM cohort
+        WHERE cohort.first_at >= @cohort_start::timestamptz AND cohort.first_at < @cohort_end::timestamptz AND cohort.reach >= @min_reach::integer))
+ORDER BY d.value_minor DESC, d.id DESC
+LIMIT @row_limit;

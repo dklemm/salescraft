@@ -1571,6 +1571,8 @@ changed (`409 business_line_archived`).
     REST `GET /v1/reports/win-loss`).
   - `forecast`: won and weighted open value by expected close week, month or quarter, overdue and
     undated apart (the query `forecast`, R-3.16.9, REST `GET /v1/reports/forecast`).
+  - `report_deals`: the deals behind a figure of the reports above, to see which deals it counts (the
+    query `report_deals`, R-3.16.12, REST `GET /v1/reports/deals`).
   - `stale_records`: rotting deals, open deals with no next activity, dormant customer relationships
     (R-3.13.9, REST `GET /v1/analysis/stale-records`).
   - `history`: events for an entity or a period (R-3.13.9, REST `GET /v1/analysis/history`).
@@ -1866,8 +1868,8 @@ every outreach command (D17).
 
 Basic reports (§7, v0.1.0) are queries: figures over the CRM's own deals, the same for people (the
 Reports page) and agents (the analysis tools of §3.13), computed in SQL by `server/internal/report`.
-Built so far: the terms below, the pipeline, forecast, won/lost and conversion reports
-(docs/proposals/reports.md).
+Built so far: the terms below, the pipeline, forecast, won/lost and conversion reports and the deals
+behind a figure (docs/proposals/reports.md).
 
 - **R-3.16.1 Deals in scope.** A report counts the workspace's deals that are not deleted, of the lines
   the reader may see (R-2.6), narrowed by the filters given: `businessLine`, `pipeline`, `owner`. A
@@ -1979,6 +1981,34 @@ Built so far: the terms below, the pipeline, forecast, won/lost and conversion r
   are listed only with leads, by name, and add up to the total (assumed 2026-12-16, not confirmed;
   docs/assumptions/reports.md, the question on which lead sources are listed). The answer echoes
   `filters`, `period` and `asOf`.
+- **R-3.16.12 The deals behind a figure.** `GET /v1/reports/deals` (query `report_deals`, MCP tool
+  `report_deals`): the deals a figure of R-3.16.7–R-3.16.11 counts, so a person or an agent can see
+  which they are. The deals in scope (R-3.16.1, the same 404s), narrowed further by what identifies the
+  figure: `status`; `stage` (the stage the deal is in now; one that does not exist or is of a line the
+  reader may not see is `404 stage_not_found`); `currency`; `kind` (R-3.16.3); `lostReason`
+  (`404 lost_reason_not_found` when there is none); `unowned` (the deals without an owner, the
+  owner row without `id`; not with `owner`); and `when`, the dates of the figure: `closed` (won or
+  lost, close time in the period: the forecast's `won`, the won/lost figures), `expected` (open,
+  expected close date in the period and today in `tz` or later: the forecast's `open`), `overdue` and
+  `undated` (the forecast's, whatever the period), or `entered` (the funnel's cohort of `pipeline`,
+  which it needs: now in it, first entry into it in the period, R-3.16.11), which `reachedStage`
+  narrows to the deals whose reach is that stage of the pipeline or a later one (a stage of another
+  pipeline: `404 stage_not_found`). The period is R-3.16.5's (`from`, `to`, `tz`; neither: this
+  quarter) and is taken only with `closed`, `expected` or `entered`; `unowned` with `owner`,
+  `reachedStage` without `entered`, `entered` without `pipeline`, a `status` the figure never counts
+  (`open` with `closed`; `won` or `lost` with `expected`, `overdue` or `undated`), or `from`/`to`
+  with another `when` or none is `422 invalid_input` (assumed 2026-12-16, not confirmed;
+  docs/assumptions/reports.md, the question on the parameters of the deals behind a figure). It
+  answers up to 200 deals, the largest value first, then the newest (assumed 2026-12-16, not
+  confirmed; docs/assumptions/reports.md, the question on the order of the deals behind a figure);
+  across currencies, deals are ordered by their amount in minor units, with no conversion (assumed
+  2026-12-16, not confirmed; docs/assumptions/reports.md, the question on ordering deals in different
+  currencies), each as `GET /v1/deals` lists it (R-3.6.8), and `truncated` when there are more; it echoes `filters`,
+  `period` (with one), `today` and `asOf`. The deals behind a figure are exactly the deals it counts:
+  their count, unpriced count and values (and weighted values, for open deals) per currency and kind
+  are the figure's (a property test over random workspaces, `server/internal/report/deals_test.go`).
+  Every report is also an MCP tool (R-3.13.11) answering what its REST query answers the same agent
+  for the same arguments, within the agent's lines.
 - **Worked example** (`server/internal/report/golden_test.go`). Line Consulting (EUR): a fixed fee of
   12,000.00 at 50 % weighs 6,000.00; 1,250.00 a day × 12.5 days = 15,625.00 at 20 % weighs 3,125.00; a
   retainer of 3,333.33 × 6 = 19,999.98 at 70 % weighs 13,999.986 → 13,999.99; a day rate without its
