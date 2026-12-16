@@ -125,6 +125,29 @@ func (q *Queries) InsertEventLines(ctx context.Context, arg InsertEventLinesPara
 	return err
 }
 
+const insertEventOutreachOverride = `-- name: InsertEventOutreachOverride :exec
+INSERT INTO event_outreach_overrides (workspace_id, event_id, reason, rules)
+VALUES ($1, $2, $3, $4::text[])
+`
+
+type InsertEventOutreachOverrideParams struct {
+	WorkspaceID uuid.UUID
+	EventID     uuid.UUID
+	Reason      string
+	Rules       []string
+}
+
+// The outreach override the event's command ran on: the person's reason and the rules it lifted.
+func (q *Queries) InsertEventOutreachOverride(ctx context.Context, arg InsertEventOutreachOverrideParams) error {
+	_, err := q.db.Exec(ctx, insertEventOutreachOverride,
+		arg.WorkspaceID,
+		arg.EventID,
+		arg.Reason,
+		arg.Rules,
+	)
+	return err
+}
+
 const insertIdempotencyKey = `-- name: InsertIdempotencyKey :execrows
 INSERT INTO idempotency_keys
     (workspace_id, actor_kind, actor_id, key, command, request_hash, event_id, result, entities, created_at, expires_at)

@@ -175,6 +175,13 @@ type EventLine struct {
 	BusinessLineID uuid.UUID
 }
 
+type EventOutreachOverride struct {
+	WorkspaceID uuid.UUID
+	EventID     uuid.UUID
+	Reason      string
+	Rules       []string
+}
+
 type IdempotencyKey struct {
 	WorkspaceID uuid.UUID
 	ActorKind   string

@@ -368,6 +368,17 @@ var fixtures = map[string]fixture{
 			})
 		},
 	},
+	"event_outreach_overrides": {
+		parents: func(ctx context.Context, q *db.Queries, workspace uuid.UUID) (parents, error) {
+			event, err := insertEvent(ctx, q, workspace)
+			return parents{"events": event}, err
+		},
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			return q.InsertEventOutreachOverride(ctx, db.InsertEventOutreachOverrideParams{
+				WorkspaceID: workspace, EventID: p["events"], Reason: "The contact asked us to call back", Rules: []string{"DACH-cold-email"},
+			})
+		},
+	},
 	"prospect_lists": {
 		parents: lineParent,
 		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {

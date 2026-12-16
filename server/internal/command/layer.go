@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"reflect"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -31,6 +32,11 @@ type Options struct {
 	// ExpectedVersion is the version of the record the caller read; handlers that update a versioned
 	// record refuse the command with ErrConflict when it has changed since.
 	ExpectedVersion *int64
+	// Rationale is an agent's reason for the command, at most RationaleMaxLength characters
+	// (ErrInvalidRationale beyond): what a person reads on the Proposal it makes (docs/SPEC.md §3.13).
+	// A run that makes no Proposal keeps none. A person's override of the outreach rules is not an
+	// option but the outreach input's own field (OutreachOverridden), recorded with its arguments.
+	Rationale string
 }
 
 // Result is what a run returns.
@@ -49,6 +55,7 @@ type Layer struct {
 	store    *store.Store
 	registry *Registry
 	checks   []Check
+	txChecks []TxCheck
 	now      func() time.Time
 	// dating: the clock dates runs of crmd itself (WithDatedClock); WithClock alone never does.
 	dating bool
@@ -181,6 +188,9 @@ func (l *Layer) prepare(ctx context.Context, actor *Actor, name string, input an
 	if opts.IdempotencyKey != "" && !validKey(opts.IdempotencyKey) {
 		return nil, nil, ErrInvalidIdempotencyKey
 	}
+	if !utf8.ValidString(opts.Rationale) || utf8.RuneCountInString(opts.Rationale) > RationaleMaxLength {
+		return nil, nil, ErrInvalidRationale
+	}
 	info := cmd.Info()
 	for _, check := range l.checks {
 		if err := check(ctx, actor.clone(), info, in); err != nil {
@@ -265,14 +275,18 @@ func (l *Layer) runTx(ctx context.Context, actor *Actor, cmd Command, in any, op
 }
 
 // inTx is the part of a run inside its transaction: the stored result under the idempotency key if
-// there is one; otherwise the handler, the dating of what it wrote (a dated run: Tx.now set), the event
-// and the key's result.
+// there is one; otherwise the in-transaction checks, the handler, the dating of what it wrote (a dated
+// run: Tx.now set), the event (with the outreach override the checks recorded) and the key's result.
 func (l *Layer) inTx(ctx context.Context, tx Tx, actor *Actor, cmd Command, in any, inputJSON []byte, key *keyParams) (Result, error) {
 	if key.key != "" {
 		stored, found, err := lookupKey(ctx, tx.Q, cmd, key)
 		if err != nil || found {
 			return stored, err
 		}
+	}
+	override, err := l.runTxChecks(ctx, tx, actor, cmd.Info(), in)
+	if err != nil {
+		return Result{}, err
 	}
 	out, refs, err := cmd.run(ctx, tx, actor, in)
 	if err != nil {
@@ -293,6 +307,14 @@ func (l *Layer) inTx(ctx context.Context, tx Tx, actor *Actor, cmd Command, in a
 	res := Result{Output: out, Entities: refs}
 	if res.EventID, err = writeEvent(ctx, tx, actor, cmd.Info().Name, rec, refs); err != nil {
 		return Result{}, err
+	}
+	if override != nil {
+		err = tx.Q.InsertEventOutreachOverride(ctx, db.InsertEventOutreachOverrideParams{
+			WorkspaceID: actor.Workspace, EventID: res.EventID, Reason: override.Reason, Rules: override.Rules,
+		})
+		if err != nil {
+			return Result{}, fmt.Errorf("write the event's outreach override: %w", err)
+		}
 	}
 	if key.key != "" {
 		if err := storeKey(ctx, tx.Q, key, cmd.Info().Name, res.EventID, rec); err != nil {

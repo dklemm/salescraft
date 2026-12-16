@@ -9,6 +9,7 @@ import (
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 
+	"github.com/chaordic-io/crm/server/internal/app"
 	"github.com/chaordic-io/crm/server/internal/command"
 )
 
@@ -17,7 +18,7 @@ func TestAllowedFollowsTheRoleTable(t *testing.T) {
 	all := []command.Permission{
 		command.PermBilling, command.PermMembers, command.PermAgents, command.PermSettings,
 		command.PermOutreachRules, command.PermData, command.PermOutreachOverride, command.PermReview,
-		command.PermAccount, command.PermOperator, command.PermIngest,
+		command.PermAccount, command.PermOperator, command.PermIngest, command.PermAgentAuth,
 	}
 	want := map[command.Permission]struct{ owner, admin, member, agent bool }{
 		command.PermBilling:          {true, false, false, false},
@@ -34,6 +35,8 @@ func TestAllowedFollowsTheRoleTable(t *testing.T) {
 		command.PermOperator: {false, false, false, false},
 		// Recording a product's event is for ingest keys (integrations) only (inbound/01).
 		command.PermIngest: {false, false, false, false},
+		// An agent's own credentials (oauth.token_issue), whatever its role; never a person's (agents/01).
+		command.PermAgentAuth: {false, false, false, true},
 	}
 	for _, p := range all {
 		w := want[p]
@@ -177,5 +180,42 @@ func TestRunsAreTraced(t *testing.T) {
 	}
 	if ended[2].Status().Code != codes.Error {
 		t.Errorf("failure span status %v, want an error", ended[2].Status())
+	}
+}
+
+// The policy table (docs/proposals/agents.md §3.1) is complete and has no strays: every data command of
+// the server's registry and every query has an entry, every entry names one of them, and a query's is
+// the category read. A new data command or query without a deliberate category fails here rather than
+// falling to the safe default unnoticed.
+func TestPolicyTableCoversTheServer(t *testing.T) {
+	table := command.PolicyTable()
+	known := map[string]bool{}
+	for _, c := range app.Commands(nil).All() {
+		info := c.Info()
+		if info.Permission != command.PermData {
+			if _, listed := table[info.Name]; listed {
+				t.Errorf("%s needs %q, which no agent's policy governs: remove it from the policy table", info.Name, info.Permission)
+			}
+			continue
+		}
+		known[info.Name] = true
+		cat, listed := table[info.Name]
+		switch {
+		case !listed:
+			t.Errorf("the data command %s has no category in the policy table (policy.go)", info.Name)
+		case cat == command.CategoryRead:
+			t.Errorf("the command %s is in the category read", info.Name)
+		}
+	}
+	for _, q := range app.Queries(nil, nil) {
+		known[q.ID] = true
+		if cat, listed := table[q.ID]; !listed || cat != command.CategoryRead {
+			t.Errorf("the query %s: category %q, want read", q.ID, cat)
+		}
+	}
+	for name := range table {
+		if !known[name] {
+			t.Errorf("the policy table names %s, which is no data command and no query of the server", name)
+		}
 	}
 }

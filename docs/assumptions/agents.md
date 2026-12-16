@@ -86,4 +86,32 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] agents only
   - [ ] Other:
 
+- [ ] **A13. Which category, and so which default policy, do the data commands get that spec §3.13's defaults don't name?** — built (task agents/01 · server/internal/command/policy.go (policyCategories); docs/SPEC.md §3.13 R-3.13.1 (marker docs/assumptions/agents.md#a13))
+  §3.13 names reads, notes, activities, lead creation, enrichment, moves, value changes, won/lost, conversions, merges and deletes. Everything else is placed on the safe side; per-agent overrides can change any of it.
+  - [x] deal.create, the restores (deal, person, organisation, lead), prospect_list.archive/unarchive and import.upload/run/discard are 'other' (propose); lead.qualify/disqualify/reopen are 'move' (propose); deal.reopen is 'close' (propose); the whole of deal.update is 'value' (propose); person/organisation create and update, links, relationship.create/update, deal.add/remove_person and the prospect-list member commands are 'enrich' (auto); touch.log and activity.restore are 'activity' (auto); note.restore is 'note' (auto); capture.submit is 'lead_create' (auto); relationship.delete is 'delete' (deny) _(recommended, built)_
+  - [ ] deal.create auto, like lead creation
+  - [ ] lead.qualify/disqualify auto, so triage agents run without approval
+  - [ ] Other:
+
+- [ ] **A14. Where does a person's outreach override travel: in the outreach input or in Options plus a CRM-Outreach-Override header?** — built (task agents/01 · server/internal/command/layer.go (Options), server/internal/command/txcheck.go; docs/SPEC.md R-3.12.3 (marker #a14))
+  inbound/01 already put the field in the API contract and left reconciling it to agents/01 and agents/05. One source avoids two carriers of the same reason; agents never override, so MCP needs neither.
+  - [x] The outreach input's own field outreachOverride {reason}, as inbound/01 built and published it; Options gains only Rationale _(recommended, built)_
+  - [ ] Options.OutreachOverride, filled from a CRM-Outreach-Override header, as the proposal wrote
+  - [ ] Both, with a rule for when both are sent
+  - [ ] Other:
+
+- [ ] **A15. Until the propose path exists (agents/03), what does a 'propose' policy do?** — built (task agents/01 · server/internal/command/policy.go (ErrProposeInstead); docs/SPEC.md R-3.13.2 and §5.3 (marker #a15))
+  agents/03 turns ErrProposeInstead into a Proposal (202). Until then, refusing is the safe side, and no agent actor exists before agents/02 anyway.
+  - [x] Refuse with 403 approval_required: "deal.move needs a person's approval for agent Triage (policy)" _(recommended, built)_
+  - [ ] Let the command run
+  - [ ] Deny it as agent_policy_denied
+  - [ ] Other:
+
+- [ ] **A16. How is an over-long or malformed rationale refused?** — built (task agents/01 · server/internal/command/txcheck.go (ErrInvalidRationale), layer.go prepare; docs/SPEC.md R-3.12.3 (marker #a16))
+  The proposal gives the 2,000-character limit but no code. Invalid UTF-8 would otherwise fail in Postgres as a 500 once agents/03 stores the rationale.
+  - [x] One code, 422 invalid_rationale, for more than 2,000 characters or invalid UTF-8, checked before anything runs _(recommended, built)_
+  - [ ] Separate codes for too long and invalid UTF-8
+  - [ ] Truncate silently
+  - [ ] Other:
+
 ## Settled

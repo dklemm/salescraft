@@ -349,11 +349,12 @@ func TestOnlyTheLayerWritesEvents(t *testing.T) {
 		ast.Inspect(f, func(n ast.Node) bool {
 			switch n := n.(type) {
 			case *ast.SelectorExpr:
-				if n.Sel.Name == "InsertEvent" && (!inCommand || !allowed[filepath.Base(path)]) {
+				if (n.Sel.Name == "InsertEvent" || n.Sel.Name == "InsertEventOutreachOverride") && (!inCommand || !allowed[filepath.Base(path)]) {
 					t.Errorf("%s calls InsertEvent: only the command layer writes events", path)
 				}
 			case *ast.BasicLit:
-				if n.Kind == token.STRING && strings.Contains(strings.ToLower(n.Value), "into events") {
+				if n.Kind == token.STRING && (strings.Contains(strings.ToLower(n.Value), "into events") ||
+					strings.Contains(strings.ToLower(n.Value), "into event_outreach_overrides")) {
 					t.Errorf("%s writes to the events table with its own SQL", path)
 				}
 			}

@@ -8,13 +8,18 @@ import (
 
 // Check is one step of authorisation: it returns an *Error (KindForbidden) to refuse the command, or
 // nil to let the next check decide. Checks run in order before the transaction starts; the first
-// refusal wins and nothing is written. The agent policy and the outreach rules join the chain as
-// further checks.
+// refusal wins and nothing is written. Checks see no database: one that decides on stored facts (the
+// outreach rules) is a TxCheck.
 type Check func(ctx context.Context, actor *Actor, info Info, in any) error
 
 // DefaultChecks are the checks every command passes: the role's permission, an integration's scope,
-// then business-line access.
+// then business-line access. An agent's autonomy policy (AutonomyPolicy) follows them once the propose
+// path exists (agents/03): until then no adapter builds an agent actor, and the feature packages'
+// tests still run agents without a policy.
 func DefaultChecks() []Check { return []Check{RolePermission, IntegrationScope, BusinessLineAccess} }
+
+// PolicyChecks are DefaultChecks followed by AutonomyPolicy: the chain agents/03 makes the default.
+func PolicyChecks() []Check { return append(DefaultChecks(), AutonomyPolicy) }
 
 // RolePermission refuses an actor whose role, or the agent denylist, does not grant the command's
 // permission (docs/SPEC.md §2).

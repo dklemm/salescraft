@@ -75,6 +75,9 @@ type Actor struct {
 	// Scope is the names of the commands an integration may run (integrations only, and never empty
 	// for one); the IntegrationScope check refuses every other command.
 	Scope []string
+	// Policy is an agent's autonomy policy, its overrides of the defaults (agents only; nil: the
+	// defaults). The AutonomyPolicy check reads it.
+	Policy *AgentPolicy
 }
 
 // HasAllLines reports whether the actor may work in every business line, including lines created
@@ -110,6 +113,7 @@ func (a *Actor) clone() *Actor {
 	c := *a
 	c.Lines.Lines = slices.Clone(a.Lines.Lines)
 	c.Scope = slices.Clone(a.Scope)
+	c.Policy = a.Policy.clone()
 	if a.ApprovedBy != nil {
 		approver := *a.ApprovedBy
 		c.ApprovedBy = &approver
@@ -129,6 +133,12 @@ func (a *Actor) validate() error {
 	}
 	if len(a.Scope) > 0 && a.Kind != ActorIntegration {
 		return fmt.Errorf("%w: only integrations have a scope", errInvalidActor)
+	}
+	if a.Policy != nil && a.Kind != ActorAgent {
+		return fmt.Errorf("%w: only agents have an autonomy policy", errInvalidActor)
+	}
+	if err := a.Policy.validate(); err != nil {
+		return err
 	}
 	switch a.Kind {
 	case ActorSystem:

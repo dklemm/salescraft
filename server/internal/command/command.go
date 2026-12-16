@@ -106,6 +106,9 @@ type Tx struct {
 
 	expectedVersion *int64
 	now             time.Time
+	// checking is set only on the Tx the layer hands its in-transaction checks: what they record for
+	// the event (an outreach override). Handlers get a Tx without it.
+	checking *checkState
 }
 
 // Now is the time the run is dated at: the layer's clock for a run of crmd itself (actor system) on
