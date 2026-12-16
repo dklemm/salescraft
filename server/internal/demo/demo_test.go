@@ -368,10 +368,15 @@ func checkDated(t *testing.T, e seedEnv, plan *demo.Plan) {
 		}
 	}
 	checkStageHistory(t, e, plan)
-	if n := e.count(t, "SELECT count(*) FROM deals WHERE won_at IS NOT NULL AND won_at > now() - interval '1 day'"); n != 0 {
+	// The same for wins: none after the plan's last step ("not in the last day" fails on a seed whose
+	// last win falls on the afternoon before).
+	if n := e.count(t, "SELECT count(*) FROM deals WHERE won_at > $1", plan.Steps[len(plan.Steps)-1].At); n != 0 {
 		t.Errorf("%d deals won today, want every win dated in the past", n)
 	}
-	if n := e.count(t, "SELECT count(*) FROM activities WHERE done_at > now() - interval '12 hours'"); n != 0 {
+	// Dated at its step, not at the seed's run: no activity is done after the plan's last step. (A fixed
+	// "not in the last 12 hours" failed between 00:00 and about 03:30 UTC, when the plan's last steps,
+	// on the afternoon before, are less than 12 hours old.)
+	if n := e.count(t, "SELECT count(*) FROM activities WHERE done_at > $1", plan.Steps[len(plan.Steps)-1].At); n != 0 {
 		t.Errorf("%d activities done in the last hours, want every one dated at its step", n)
 	}
 }
