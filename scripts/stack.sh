@@ -70,13 +70,15 @@ stack_up() {
 	compose up --detach --quiet-pull >"$stack_work/up" 2>&1 || fail "compose up: $(tail -20 "$stack_work/up")"
 }
 
-# stack_secrets_env <file>: the passwords and the session key deploy/compose.yml needs, random per run.
+# stack_secrets_env <file>: the passwords, the session key and the ingest key deploy/compose.yml needs,
+# random per run (the ingest key turns product ingest on, which the browser journeys use).
 stack_secrets_env() {
 	cat >>"$1" <<EOF
 POSTGRES_PASSWORD=$(openssl rand -hex 24)
 CRM_OWNER_PASSWORD=$(openssl rand -hex 24)
 CRM_APP_PASSWORD=$(openssl rand -hex 24)
 CRM_SESSION_KEY=$(openssl rand -base64 32)
+CRM_INGEST_KEY=$(openssl rand -base64 32)
 EOF
 }
 

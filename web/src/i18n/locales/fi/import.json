@@ -1,0 +1,180 @@
+{
+  "page": {
+    "title": "Tuo CSV-tiedosto",
+    "description": "Tuo henkilöitä, organisaatioita tai liidejä taulukosta. Näet ennen tuontia, mitä kullekin riville tapahtuu."
+  },
+  "steps": {
+    "label": "Tuonnin vaiheet",
+    "file": "Tiedosto",
+    "mapping": "Sarakkeet",
+    "preview": "Koeajo",
+    "result": "Tulos"
+  },
+  "loading": "Ladataan…",
+  "again": "Tuo toinen tiedosto",
+  "gone": {
+    "discarded": {
+      "title": "Tuonti hylättiin",
+      "text": "Tiedosto on poistettu. Lataa se uudelleen, jos haluat tuoda sen."
+    },
+    "expired": {
+      "title": "Lataus on vanhentunut",
+      "text": "Ladattu tiedosto säilytetään 7 päivää. Lataa se uudelleen, jos haluat tuoda sen."
+    }
+  },
+  "kind": {
+    "people": "Henkilöt",
+    "organisations": "Organisaatiot",
+    "leads": "Liidit"
+  },
+  "upload": {
+    "kind": "Tiedoston sisältö",
+    "line": "Liiketoiminta-alue",
+    "lineHint": "Valinnainen. Henkilöt ja organisaatiot saavat suhteen tähän alueeseen.",
+    "lineLeads": "Liidit menevät tämän alueen saapuneisiin.",
+    "lineRequired": "Valitse alue, jolle liidit menevät.",
+    "lineChoose": "Valitse alue",
+    "noLine": "Ei liiketoiminta-aluetta",
+    "drop": "Pudota CSV-tiedosto tähän",
+    "chosen": "{name} ({size})",
+    "choose": "Valitse tiedosto",
+    "chooseOther": "Valitse toinen tiedosto",
+    "fileHint": "Enintään 5 Mt ja 10 000 riviä. Ensimmäinen rivi nimeää sarakkeet; solut voi erottaa pilkulla, puolipisteellä tai sarkaimella.",
+    "fileRequired": "Valitse tuotava tiedosto.",
+    "submit": "Lataa ja yhdistä sarakkeet"
+  },
+  "mapping": {
+    "rows": "{rows, plural, one {# rivi} other {# riviä}}",
+    "caption": "Tiedoston sarakkeet",
+    "column": "Sarake",
+    "samples": "Esimerkkiarvot",
+    "noSamples": "Tyhjä ensimmäisillä riveillä",
+    "target": "Tuodaan kenttään",
+    "targetFor": "Sarakkeen {column} kenttä",
+    "ignore": "Älä tuo",
+    "required": {
+      "people": "Yhdistä vähintään henkilön sähköposti tai nimi. Tunnistetut sarakkeet on jo yhdistetty.",
+      "organisations": "Yhdistä vähintään organisaation nimi tai verkkotunnus. Tunnistetut sarakkeet on jo yhdistetty.",
+      "leads": "Yhdistä vähintään henkilön sähköposti tai nimi tai organisaation nimi tai verkkotunnus. Tunnistetut sarakkeet on jo yhdistetty."
+    },
+    "next": "Tee koeajo"
+  },
+  "discard": {
+    "open": "Hylkää",
+    "title": "Hylätäänkö tuonti?",
+    "text": "Ladattu tiedosto poistetaan, eikä mitään tuoda.",
+    "confirm": "Hylkää tuonti"
+  },
+  "counts": {
+    "create": "Uudet",
+    "update": "Päivitetyt",
+    "unchanged": "Ennallaan",
+    "skip": "Ohitetut",
+    "error": "Virheelliset"
+  },
+  "errorsTable": {
+    "caption": "Rivit, joita ei voi tuoda",
+    "row": "Rivi",
+    "column": "Sarake",
+    "wholeRow": "Koko rivi",
+    "problem": "Ongelma",
+    "withField": "{problem}: {field}"
+  },
+  "options": {
+    "duplicates": "Kun rivi vastaa olemassa olevaa tietuetta (henkilöt sähköpostin, organisaatiot verkkotunnuksen perusteella)",
+    "basis": "Yhteydenoton peruste",
+    "basisText": "Peruste kertoo, millä perusteella saat ottaa yhteyttä tiedoston henkilöihin. Valitse jotain lämpimämpää kuin Kylmäkontakti vain, jos se pätee jokaiseen riviin.",
+    "status": "Suhteen tila",
+    "statusHint": "Suhteille, jotka tuonti luo alueeseen."
+  },
+  "duplicates": {
+    "fill_empty": "Täydennä tyhjät kentät",
+    "skip": "Jätä ennalleen",
+    "overwrite": "Korvaa kentät rivin tiedoilla"
+  },
+  "preview": {
+    "title": "Mitä tuonti tekee",
+    "noErrors": "Yhdelläkään rivillä ei ole virheitä.",
+    "errorsFirst": "Virheet näytetään ensimmäisiltä {rows, number} riviltä.",
+    "back": "Takaisin sarakkeisiin",
+    "run": "Tuo {rows, plural, one {# rivi} other {# riviä}}"
+  },
+  "result": {
+    "title": "{name} on tuotu",
+    "people": "Uudet henkilöt",
+    "organisations": "Uudet organisaatiot",
+    "leads": "Uudet liidit",
+    "relationships": "Uudet suhteet",
+    "updated": "Päivitettiin {people, plural, =0 {ei yhtään henkilöä} one {# henkilö} other {# henkilöä}} ja {organisations, plural, =0 {ei yhtään organisaatiota} one {# organisaatio} other {# organisaatiota}}.",
+    "omitted": "{count, plural, one {# virhettä lisää ei näytetä.} other {# virhettä lisää ei näytetä.}}",
+    "open": {
+      "people": "Avaa henkilöt",
+      "organisations": "Avaa organisaatiot",
+      "leads": "Avaa tuodut liidit"
+    }
+  },
+  "entity": {
+    "person": "Henkilö",
+    "organisation": "Organisaatio",
+    "lead": "Liidi",
+    "relationship": "Suhde"
+  },
+  "target": {
+    "field": "{record}: {field}",
+    "custom": "{record}: {label}",
+    "customRequired": "{record}: {label} (pakollinen)"
+  },
+  "field": {
+    "person": {
+      "email": "Sähköposti",
+      "name": "Nimi",
+      "first_name": "Etunimi",
+      "last_name": "Sukunimi",
+      "phone": "Puhelin",
+      "title": "Tehtävänimike",
+      "country": "Maa"
+    },
+    "organisation": {
+      "name": "Nimi",
+      "domain": "Verkkotunnus",
+      "country": "Maa"
+    },
+    "lead": {
+      "title": "Otsikko",
+      "score": "Pisteet"
+    },
+    "relationship": {
+      "status": "Tila",
+      "tags": "Tunnisteet",
+      "contact_basis": "Yhteydenoton peruste"
+    }
+  },
+  "rowError": {
+    "invalid_email": "Ei sähköpostiosoite",
+    "invalid_domain": "Ei verkkotunnus",
+    "invalid_country": "Maata ei tunnistettu",
+    "invalid_phone": "Ei puhelinnumero",
+    "invalid_text": "Sisältää merkkejä, joita ei voi tallentaa",
+    "too_long": "Liian pitkä",
+    "invalid_score": "Ei pistemäärä väliltä 0–100",
+    "invalid_status": "Ei suhteen tila",
+    "invalid_contact_basis": "Ei yhteydenoton peruste",
+    "invalid_tags": "Tunnisteita ei voi tallentaa",
+    "missing_identity": "Ei sähköpostia eikä nimeä, josta selviäisi kuka on kyseessä",
+    "custom_field_invalid": "Kenttä ei hyväksy tätä arvoa",
+    "custom_field_required": "Pakollinen kenttä on tyhjä",
+    "person_deleted": "Vastaa poistettua henkilöä",
+    "organisation_deleted": "Vastaa poistettua organisaatiota"
+  },
+  "errors": {
+    "fileInvalid": "Tiedostoa ei voi lukea CSV-muodossa: se voi olla tyhjä, se ei ehkä ole tekstiä tai siinä on lainausmerkki väärässä kohdassa.",
+    "fileTooLarge": "Tiedosto on yli 5 Mt. Jaa se pienempiin tiedostoihin.",
+    "mappingInvalid": "Tätä yhdistämistä ei voi tuoda. Palaa takaisin ja tarkista, että jokainen kenttä on yhdistetty vain kerran ja pakolliset ovat mukana.",
+    "gone": "Tuontia ei enää ole, tai et näe sitä.",
+    "done": "Tuonti on jo ajettu.",
+    "discarded": "Tuonti hylättiin.",
+    "expired": "Lataus on vanhentunut. Lataa tiedosto uudelleen.",
+    "lineGone": "Liiketoiminta-aluetta ei enää ole, tai et voi työskennellä siinä.",
+    "lineArchived": "Liiketoiminta-alue on arkistoitu. Valitse toinen."
+  }
+}

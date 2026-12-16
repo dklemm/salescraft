@@ -29,6 +29,8 @@ features). Every write is a command; every tenant table has RLS and an isolation
 units + currency; national rules are data; 12 locales written for their market. Check every new
 dependency (maintained, licence allowed, pinned). Keep `make check` green; never weaken lint or lower
 coverage thresholds.
+- The People and Organisations headers link to the import wizard (/import, built by inbound/10),
+  for members who may import; left from inbound/10, which did not own web/src/features/contacts/.
 
 ## Tests
 

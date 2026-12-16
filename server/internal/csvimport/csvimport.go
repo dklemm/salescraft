@@ -63,6 +63,11 @@ const (
 	MaxFileBytes = 5 << 20
 	// MaxRows is the most data rows a file may have.
 	MaxRows = 10000
+	// MaxConcurrentRuns is the most import.run transactions at once in crmd: Postgres's shared lock
+	// table (deploy/compose.yml's max_locks_per_transaction) has room for this many of the largest
+	// import's advisory locks besides everything else, so a further run waits its turn rather than
+	// filling the table for every tenant (decision 2026-12-15-postgres-runs-with-max-locks-per-transaction-1024).
+	MaxConcurrentRuns = 2
 	// MaxColumns is the most columns a file may have.
 	MaxColumns = 200
 	// MaxFileName is the longest file name, in characters.

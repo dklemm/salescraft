@@ -65,5 +65,153 @@
     "lineArchived": "Forretningsområdet er arkiveret. Vælg et andet.",
     "lineGone": "Forretningsområdet findes ikke længere.",
     "gone": "Tokenet findes ikke længere."
+  },
+  "products": {
+    "title": "Produkter",
+    "description": "Et produkts backend sender brugernes hændelser signeret med en ingest-nøgle; produktets PQL-regler markerer de leads, hvis brug af produktet viser, at de er klar til at købe.",
+    "product": "Produkt",
+    "option": "{product} · {line}",
+    "archivedOption": "{label} (arkiveret)",
+    "emptyTitle": "Ingen produkter endnu",
+    "emptyText": "Tilføj først et produkt til et forretningsområde, og giv derefter dets backend en ingest-nøgle.",
+    "add": "Tilføj et produkt"
+  },
+  "keys": {
+    "title": "Ingest-nøgler til {product}",
+    "description": "Produktets backend signerer de hændelser, den sender til /ingest/v1/events, med en nøgle. To nøgler kan være aktive på samme tid, så du kan udskifte en uden afbrydelse.",
+    "new": "Ny ingest-nøgle",
+    "emptyTitle": "Ingen ingest-nøgler endnu",
+    "emptyText": "Opret en til produktets backend. Hver hændelse, den sender, lander så som et signal på brugerens lead.",
+    "archivedNote": "Produktet er arkiveret. Det kan ikke få nye nøgler, men du kan tilbagekalde dem, det allerede har.",
+    "columns": {
+      "name": "Navn",
+      "secret": "Hemmelighed",
+      "state": "Status",
+      "lastUsed": "Senest brugt",
+      "created": "Oprettet"
+    },
+    "form": {
+      "title": "Ny ingest-nøgle",
+      "description": "En nøgle, der signerer hændelserne fra backenden til {product}.",
+      "create": "Opret nøgle",
+      "name": "Navn",
+      "nameHint": "Hvor den bruges, fx Produktionsbackend."
+    },
+    "shown": {
+      "title": "{name} er klar",
+      "description": "Gem nøgle-id'et og hemmeligheden i produktets backend nu.",
+      "replayed": "Nøglen blev oprettet, men svaret indeholder ikke længere hemmeligheden. Tilbagekald den, og opret en ny.",
+      "warning": "Det er eneste gang, hemmeligheden vises. Når du lukker dette, kan den ikke vises igen.",
+      "keyId": "Nøgle-id",
+      "copyKeyId": "Kopiér nøgle-id",
+      "secret": "Hemmelighed",
+      "copySecret": "Kopiér hemmelighed",
+      "scheme": "Signér hver anmodning: X-CRM-Key-Id er nøgle-id'et, X-CRM-Timestamp tiden i Unix-sekunder, og X-CRM-Signature er v1= efterfulgt af hexadecimal HMAC-SHA256 af tidsstemplet, et punktum og den uændrede body, med hemmeligheden som nøgle. En anmodning, der afviger mere end 5 minutter fra serverens tid, afvises.",
+      "shell": "Eksempel i shell",
+      "copyShell": "Kopiér shell-eksemplet",
+      "node": "Eksempel i Node",
+      "copyNode": "Kopiér Node-eksemplet",
+      "exampleText": "Kør det fra produktets backend, aldrig i en browser. Giv hver hændelse sit eget id: En hændelse, der sendes igen med samme id, registreres kun én gang."
+    },
+    "revoke": {
+      "title": "Tilbagekald {name}?",
+      "text": "Hændelser, som produktet signerer med den, afvises fra nu af. Det kan ikke fortrydes.",
+      "confirm": "Tilbagekald nøgle",
+      "done": "{name} er tilbagekaldt."
+    },
+    "errors": {
+      "limit": "Produktet har allerede to aktive nøgler. Tilbagekald en først.",
+      "notConfigured": "Produktingest er ikke sat op på serveren endnu: Den, der driver den, skal først angive CRM_INGEST_KEY.",
+      "productArchived": "Produktet er arkiveret.",
+      "productGone": "Produktet findes ikke længere.",
+      "gone": "Nøglen findes ikke længere."
+    },
+    "state": {
+      "active": "Aktiv",
+      "revoked": "Tilbagekaldt"
+    },
+    "neverUsed": "Aldrig",
+    "revokeAction": "Tilbagekald"
+  },
+  "rules": {
+    "title": "PQL-regler for {product}",
+    "description": "En regel markerer et lead som produktkvalificeret med reglens point, når alle dens betingelser gælder for personens hændelser i produktet. Den ændrer ikke leadets status.",
+    "new": "Ny PQL-regel",
+    "emptyTitle": "Ingen PQL-regler endnu",
+    "emptyText": "Tilføj en, fx Aktiveret med mindst 3 pladser, så købeklare leads kommer øverst i indbakken.",
+    "archivedNote": "Produktet er arkiveret. Det kan ikke få nye regler, men du kan stadig redigere eller slette dem, det allerede har.",
+    "edit": "Redigér",
+    "delete": "Slet",
+    "active": "Aktiv",
+    "inactive": "Fra",
+    "columns": {
+      "name": "Navn",
+      "conditions": "Betingelser",
+      "score": "Point",
+      "state": "Status"
+    },
+    "summary": {
+      "event": "{type}",
+      "property": "{type} med {property} på mindst {value}",
+      "count": "{type} mindst {count, plural, one {# gang} other {# gange}} på {days, plural, one {# dag} other {# dage}}"
+    },
+    "kind": {
+      "event": "En hændelse er sket",
+      "property_at_least": "En egenskab har nået en værdi",
+      "count_at_least": "En hændelse er sket ofte"
+    },
+    "form": {
+      "newTitle": "Ny PQL-regel for {product}",
+      "editTitle": "Redigér {name}",
+      "description": "Et lead matcher, når alle betingelser gælder. De tjekkes, når en ny hændelse kommer ind.",
+      "save": "Gem regel",
+      "name": "Navn",
+      "nameHint": "Hvad den finder, fx Aktiveret team.",
+      "score": "Point",
+      "scoreHint": "1 til 100. Et lead, der matcher flere regler, får det højeste pointtal.",
+      "scoreInvalid": "Angiv et heltal fra 1 til 100.",
+      "active": "Aktiv: markér leads med denne regel",
+      "conditionsText": "Alle disse betingelser:",
+      "condition": "Betingelse {n}",
+      "remove": "Fjern betingelse {n}",
+      "removeShort": "Fjern",
+      "addCondition": "Tilføj betingelse",
+      "kind": "Type betingelse",
+      "type": "Hændelse",
+      "customType": "En anden hændelsestype",
+      "typeName": "Hændelsestype",
+      "typeNameHint": "Som dit produkt sender den, fx seat.added.",
+      "property": "Egenskab",
+      "value": "Mindst",
+      "count": "Mindst så mange gange",
+      "withinDays": "Inden for så mange dage",
+      "problem": {
+        "required": "Udfyld dette.",
+        "whole": "Angiv et heltal.",
+        "decimal": "Angiv et tal, fx 3 eller 12.5.",
+        "range": "Angiv et heltal fra {min, number} til {max, number}."
+      },
+      "preview": "Ville nu matche {matching, number} af {leads, plural, one {# nyt eller kvalificeret lead} other {# nye og kvalificerede leads}}."
+    },
+    "saved": "{name} er gemt. {changed, plural, =0 {Ingen leads blev ændret.} one {# lead blev ændret.} other {# leads blev ændret.}}",
+    "deleteTitle": "Slet {name}?",
+    "deleteText": "Leads, som reglen markerede, mister markeringen, medmindre en anden regel matcher dem. Det kan ikke fortrydes.",
+    "deleteConfirm": "Slet regel",
+    "deleted": "{name} er slettet.",
+    "errors": {
+      "invalid": "Tjek reglen: En betingelse, et tal eller pointtallet er ikke tilladt.",
+      "gone": "Reglen findes ikke længere.",
+      "conflict": "En anden har ændret reglen i mellemtiden. Luk dette, og prøv igen."
+    }
+  },
+  "signal": {
+    "signup": "Tilmeldte sig",
+    "activated": "Aktiverede",
+    "usage": "Brugte produktet",
+    "trial_started": "Startede en prøveperiode",
+    "trial_ending": "Prøveperioden udløber",
+    "subscribed": "Startede abonnement",
+    "cancelled": "Opsagde",
+    "custom": "»{type}«"
   }
 }

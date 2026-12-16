@@ -22,7 +22,9 @@ services:
     # holds an advisory lock per email address, domain and relationship it claims, up to 4 per row of a
     # 10000-row file. 1024 x the ~120 backends of the default max_connections (100) is about 120000 slots,
     # room for two such imports at once besides everything else; the stock 64 (about 7700) is not
-    # enough for one. server/internal/csvimport's TestLargestImportLocks measures it against this value.
+    # enough for one. crmd runs at most two imports at once (csvimport.MaxConcurrentRuns; a further one
+    # waits its turn), and server/internal/csvimport's TestLargestImportLocks measures both against
+    # this value.
     command: ["postgres", "-c", "max_locks_per_transaction=1024"]
     volumes:
       - pgdata:/var/lib/postgresql

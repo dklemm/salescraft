@@ -170,6 +170,16 @@ const screens: Screen[] = [
   { name: 'People', owner: true, show: (p) => heading(p, '/people', 'People') },
   { name: 'Organizations', owner: true, show: (p) => heading(p, '/organisations', 'Organizations') },
   { name: 'Settings', owner: true, show: (p) => heading(p, '/settings', 'Settings') },
+  // The inbound pages (inbound/10): their journeys check them with data, in one theme.
+  { name: 'Import', owner: true, show: (p) => heading(p, '/import', 'Import a CSV') },
+  {
+    name: 'Settings › Integrations',
+    owner: true,
+    show: async (p) => {
+      await p.goto('/settings/integrations');
+      await expect(p.getByRole('heading', { level: 2, name: 'Products' })).toBeVisible();
+    },
+  },
   { name: 'sign-in at phone width', owner: false, phone: true, show: (p) => heading(p, '/login', 'Sign in') },
   { name: 'Members at phone width', owner: true, phone: true, show: members },
   {

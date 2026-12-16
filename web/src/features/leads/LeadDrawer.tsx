@@ -1,23 +1,28 @@
 // A lead in the side drawer (docs/proposals/inbound.md §3 "Web", docs/SPEC.md R-5.1.18): its line and
 // status, its person and organisation (links to their pages), its score (editable), whether a PQL rule
-// matched it, a disqualification's reason and note, the deal it became, its tags, attribution and
-// consent as captured (data, shown as text), and the triage actions its status allows.
+// matched it and which, a disqualification's reason and note, the deal it became, its tags, attribution
+// and consent as captured, its product's signals (data, shown as text), and the triage actions its
+// status allows.
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useCommand } from '../../api/catalogue';
 import { useBusinessLines, useMembers } from '../../api/queries';
 import { Link } from '../../app/router';
+import { formatDateTime } from '../../i18n/format';
 import { useLocale } from '../../i18n/useLocale';
 import { Badge, Button, FormField, TextInput } from '../../ui/base';
+import { cx } from '../../ui/base/cx';
 import { DescriptionList, type Description } from '../../ui/data';
 import { ErrorMessage } from '../../ui/messages';
 import { Drawer, useToast } from '../../ui/overlay';
 import { displayName } from '../../ui/people';
 import { contactPath } from '../contacts/api';
 import { dealPath } from '../deals/api';
+import { useSignalTypeLabel } from '../integrations/labels';
+import { usePqlRules } from '../integrations/pql';
 import { LineName } from '../records/dialogs';
-import { leadChanges, useLead, type Lead } from './api';
+import { leadChanges, useLead, useLeadSignals, type Lead, type Signal } from './api';
 import styles from './Leads.module.css';
 import { statusTone, useLeadErrors, useLeadLabels } from './labels';
 
@@ -137,13 +142,7 @@ function LeadBody({ lead, actions }: { lead: Lead; actions: LeadActions }) {
       term: t('drawer.created'),
       details: new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(lead.createdAt)),
     },
-    {
-      key: 'pql',
-      term: t('drawer.pql'),
-      details: lead.pql
-        ? t('drawer.pqlMatched', { count: lead.pqlRuleIds.length, score: lead.pqlScore ?? 0 })
-        : t('drawer.pqlNone'),
-    },
+    { key: 'pql', term: t('drawer.pql'), details: <PqlMatch lead={lead} /> },
     ...(lead.tags.length > 0 ? [{ key: 'tags', term: t('drawer.tags'), details: lead.tags.join(', ') }] : []),
     ...(lead.disqualifyReason === undefined
       ? []
@@ -193,7 +192,73 @@ function LeadBody({ lead, actions }: { lead: Lead; actions: LeadActions }) {
       <DescriptionList items={items} />
       <ScoreField key={`${lead.id}-${String(lead.version)}`} lead={lead} />
       <Captured lead={lead} />
+      {lead.productId === undefined ? null : <Signals lead={lead} />}
     </div>
+  );
+}
+
+/** Whether PQL rules matched the lead: how many, its PQL score, and the rules' names (R-3.10.10). */
+function PqlMatch({ lead }: { lead: Lead }) {
+  const { t } = useTranslation('leads');
+  const { locale } = useLocale();
+  const rules = usePqlRules(lead.pql ? lead.productId : undefined);
+  if (!lead.pql) return <>{t('drawer.pqlNone')}</>;
+  const names = (rules.data ?? []).filter((r) => lead.pqlRuleIds.includes(r.id)).map((r) => r.name);
+  return (
+    <span className={styles['stack']}>
+      <span>{t('drawer.pqlMatched', { count: lead.pqlRuleIds.length, score: lead.pqlScore ?? 0 })}</span>
+      {names.length === 0 ? null : (
+        <span className={cx(styles['muted'], styles['data'])}>
+          {new Intl.ListFormat(locale, { type: 'conjunction' }).format(names)}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** A signal's properties as text: "plan: trial · seats: 3" (data, never markup or links). */
+export function propertiesText(properties: Signal['properties']): string {
+  return Object.entries(properties)
+    .map(([key, value]) => `${key}: ${typeof value === 'string' ? value : JSON.stringify(value)}`)
+    .join(' · ');
+}
+
+/**
+ * What the lead's person did in its product (R-3.10.7): the 50 newest signals, each with its type, when
+ * it happened and its properties, as the product sent them (shown as text).
+ */
+function Signals({ lead }: { lead: Lead }) {
+  const { t } = useTranslation('leads');
+  const { locale } = useLocale();
+  const signals = useLeadSignals(lead.id);
+  const typeLabel = useSignalTypeLabel();
+  const id = `${lead.id}-signals`;
+  return (
+    <section className={styles['section']} aria-labelledby={id}>
+      <h3 id={id} className={styles['sectionTitle']}>
+        {t('signals.title')}
+      </h3>
+      {signals.isError ? <ErrorMessage error={signals.error} /> : null}
+      {signals.data?.length === 0 ? <p className={styles['muted']}>{t('signals.none')}</p> : null}
+      {signals.data === undefined || signals.data.length === 0 ? null : (
+        <ol className={styles['signals']}>
+          {signals.data.map((s) => {
+            const properties = propertiesText(s.properties);
+            return (
+              <li key={s.id} className={styles['signal']}>
+                <span className={cx(styles['signalType'], styles['data'])}>{typeLabel(s.type)}</span>
+                <time dateTime={s.occurredAt} className={styles['muted']}>
+                  {formatDateTime(locale, s.occurredAt)}
+                </time>
+                {properties === '' ? null : (
+                  <span className={cx(styles['muted'], styles['data'])}>{properties}</span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </section>
   );
 }
 

@@ -201,5 +201,9 @@
     "pipeline": "Velg en salgsprosess som er i bruk i leadets forretningsområde.",
     "noPipeline": "Forretningsområdet har ingen salgsprosess å åpne salgsmuligheten i. En eier eller administrator kan opprette en i innstillingene.",
     "exists": "Personen har allerede et lead for dette produktet."
+  },
+  "signals": {
+    "title": "Aktivitet i produktet",
+    "none": "Ingen produkthendelser registrert ennå."
   }
 }

@@ -26,7 +26,7 @@ At the end: `make check`, `make smoke`, `make e2e`, local preview on 8081 with `
 
 ## In progress
 
-- Build loop relaunched after inbound/09 (056992b). Uncommitted files are its builders' work in flight. Follow-up: a 10k-row leads import takes ~43 s (rows one by one through crm-core).
+- inbound/10 failed verification (e2e stack had no CRM_INGEST_KEY): added to scripts/stack.sh stack_secrets_env, stale deploy/.env.example + README ingest text fixed, owns widened. Its work is in the tree (status building): verified by hand (`discipline tasks built inbound/10 --strict` passed); review over infra, web-e2e, web-i18n, web-inbound done (15 fixed, 3 rejected, 1 assumed: archived products in the integrations picker); now make check, `discipline build commit inbound/10`, relaunch. Follow-up for inbound/12 (People/Organisations headers link to /import) written into its brief. Follow-up: a 10k-row leads import takes ~43 s (rows one by one through crm-core).
 - Build loop over the v0.1.0 tasks (done: crm-core/*, design-system/*, inbound/01-09, 11,
   reports/01, 05). Preview on 8081 (crm-local). e2e flake fixed: runner without IPv6 (Chromium
   ERR_NETWORK_CHANGED during IPv6 DAD, decision); e2e output now ends with Playwright's summary (a

@@ -8,10 +8,10 @@ import { useTranslation } from 'react-i18next';
 
 import type { Me } from '../../api/client';
 import { useBusinessLines, useMembers } from '../../api/queries';
-import { Link, useSearchParams } from '../../app/router';
+import { Link, queryString, useSearchParams } from '../../app/router';
 import { hasRoute } from '../../app/routes';
 import { useLocale } from '../../i18n/useLocale';
-import { Badge, Button, FormField, Select, TextInput } from '../../ui/base';
+import { Badge, Button, buttonClass, FormField, Select, TextInput } from '../../ui/base';
 import { useRegisterCommands, type CommandItem } from '../../ui/command';
 import { EmptyState, PageHeader, Tab, TabList, TabPanel, Table, Tabs, type Column } from '../../ui/data';
 import { ErrorMessage } from '../../ui/messages';
@@ -46,6 +46,11 @@ const ANY = '-';
 
 /** Where an empty inbox leads besides "Add lead", once the app has those pages (steps 05 and 10). */
 export const IMPORT_PATH = '/import';
+
+/** The import of a leads file, into the line shown when there is one (R-5.1.20). */
+export function importLeadsPath(line: string | undefined): string {
+  return `${IMPORT_PATH}${queryString({ kind: 'leads', line })}`;
+}
 export const INTEGRATIONS_PATH = '/settings/integrations';
 
 /**
@@ -351,7 +356,7 @@ export function LeadsPage({ me }: { me: Me }) {
             <span className={styles['emptyActions']}>
               {addButton}
               {hasRoute(IMPORT_PATH) ? (
-                <Link to={IMPORT_PATH} className={styles['link']}>
+                <Link to={importLeadsPath(filters.businessLine)} className={styles['link']}>
                   {t('empty.import')}
                 </Link>
               ) : null}
@@ -370,7 +375,20 @@ export function LeadsPage({ me }: { me: Me }) {
 
   return (
     <>
-      <PageHeader title={t('page.title')} description={t('page.description')} actions={addButton} />
+      <PageHeader
+        title={t('page.title')}
+        description={t('page.description')}
+        actions={
+          <>
+            {hasRoute(IMPORT_PATH) ? (
+              <Link to={importLeadsPath(filters.businessLine)} className={buttonClass()}>
+                {t('empty.import')}
+              </Link>
+            ) : null}
+            {addButton}
+          </>
+        }
+      />
       <Tabs
         value={filters.tab}
         onValueChange={(tab) => {

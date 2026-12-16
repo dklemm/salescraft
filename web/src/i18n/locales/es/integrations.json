@@ -65,5 +65,153 @@
     "lineArchived": "Esa línea de negocio está archivada. Elige otra.",
     "lineGone": "Esa línea de negocio ya no existe.",
     "gone": "Ese token ya no existe."
+  },
+  "products": {
+    "title": "Productos",
+    "description": "El backend de un producto envía los eventos de sus usuarios firmados con una clave de ingesta; sus reglas PQL marcan los leads cuyo uso del producto indica que están listos para comprar.",
+    "product": "Producto",
+    "option": "{product} · {line}",
+    "archivedOption": "{label} (archivado)",
+    "emptyTitle": "Aún no hay productos",
+    "emptyText": "Primero añade un producto a una línea de negocio y después dale a su backend una clave de ingesta.",
+    "add": "Añadir un producto"
+  },
+  "keys": {
+    "title": "Claves de ingesta de {product}",
+    "description": "El backend del producto firma con una clave los eventos que envía a /ingest/v1/events. Puede haber dos claves en uso a la vez, para cambiar una sin cortes.",
+    "new": "Nueva clave de ingesta",
+    "emptyTitle": "Aún no hay claves de ingesta",
+    "emptyText": "Crea una para el backend del producto. Cada evento que envíe llegará como señal al lead del usuario.",
+    "archivedNote": "Este producto está archivado: ya no admite claves nuevas y solo puedes revocar las que tiene.",
+    "columns": {
+      "name": "Nombre",
+      "secret": "Secreto",
+      "state": "Estado",
+      "lastUsed": "Último uso",
+      "created": "Creada"
+    },
+    "form": {
+      "title": "Nueva clave de ingesta",
+      "description": "Una clave que firma los eventos del backend de {product}.",
+      "create": "Crear clave",
+      "name": "Nombre",
+      "nameHint": "Dónde se usa, por ejemplo Backend de producción."
+    },
+    "shown": {
+      "title": "{name} está lista",
+      "description": "Guarda ahora el ID de la clave y el secreto en el backend del producto.",
+      "replayed": "La clave se creó, pero esta respuesta ya no incluye su secreto. Revócala y crea otra.",
+      "warning": "Esta es la única vez que se muestra el secreto. Cuando cierres esto, ya no se podrá volver a mostrar.",
+      "keyId": "ID de la clave",
+      "copyKeyId": "Copiar ID de la clave",
+      "secret": "Secreto",
+      "copySecret": "Copiar secreto",
+      "scheme": "Firma cada petición: X-CRM-Key-Id es el ID de la clave, X-CRM-Timestamp la hora en segundos Unix y X-CRM-Signature es v1= seguido del HMAC-SHA256 en hexadecimal de la marca de tiempo, un punto y el cuerpo tal cual, con el secreto como clave. Se rechaza cualquier petición que se desvíe más de 5 minutos de la hora del servidor.",
+      "shell": "Ejemplo en shell",
+      "copyShell": "Copiar ejemplo en shell",
+      "node": "Ejemplo en Node",
+      "copyNode": "Copiar ejemplo en Node",
+      "exampleText": "Ejecútalo desde el backend del producto, nunca en un navegador. Da a cada evento un ID propio: si un evento se reenvía con el mismo ID, se registra una sola vez."
+    },
+    "revoke": {
+      "title": "¿Revocar {name}?",
+      "text": "A partir de ahora se rechazan los eventos que el producto firme con ella. No se puede deshacer.",
+      "confirm": "Revocar clave",
+      "done": "{name} revocada."
+    },
+    "errors": {
+      "limit": "Este producto ya tiene dos claves en uso. Revoca una primero.",
+      "notConfigured": "La ingesta de productos aún no está configurada en este servidor: quien lo administra tiene que definir antes CRM_INGEST_KEY.",
+      "productArchived": "Ese producto está archivado.",
+      "productGone": "Ese producto ya no existe.",
+      "gone": "Esa clave ya no existe."
+    },
+    "state": {
+      "active": "Activa",
+      "revoked": "Revocada"
+    },
+    "neverUsed": "Nunca",
+    "revokeAction": "Revocar"
+  },
+  "rules": {
+    "title": "Reglas PQL de {product}",
+    "description": "Una regla marca un lead como calificado por el producto, con la puntuación de la regla, cuando se cumplen todas sus condiciones en los eventos del producto de esa persona. No cambia el estado del lead.",
+    "new": "Nueva regla PQL",
+    "emptyTitle": "Aún no hay reglas PQL",
+    "emptyText": "Añade una, por ejemplo «Activado con al menos 3 puestos», para que los leads listos para comprar suban al principio de la bandeja de leads.",
+    "archivedNote": "Este producto está archivado: ya no admite reglas nuevas, pero puedes seguir editando o eliminando las que tiene.",
+    "edit": "Editar",
+    "delete": "Eliminar",
+    "active": "Activa",
+    "inactive": "Desactivada",
+    "columns": {
+      "name": "Nombre",
+      "conditions": "Condiciones",
+      "score": "Puntuación",
+      "state": "Estado"
+    },
+    "summary": {
+      "event": "{type}",
+      "property": "{type} con {property} de al menos {value}",
+      "count": "{type} al menos {count, plural, one {# vez} other {# veces}} en {days, plural, one {# día} other {# días}}"
+    },
+    "kind": {
+      "event": "Ocurrió un evento",
+      "property_at_least": "Una propiedad alcanzó un valor",
+      "count_at_least": "Un evento se repitió"
+    },
+    "form": {
+      "newTitle": "Nueva regla PQL para {product}",
+      "editTitle": "Editar {name}",
+      "description": "Un lead coincide cuando se cumplen todas las condiciones. Se comprueban cada vez que llega un evento nuevo.",
+      "save": "Guardar regla",
+      "name": "Nombre",
+      "nameHint": "Qué detecta, por ejemplo Equipo activado.",
+      "score": "Puntuación",
+      "scoreHint": "De 1 a 100. Un lead que coincide con varias reglas recibe la puntuación más alta.",
+      "scoreInvalid": "Escribe un número entero del 1 al 100.",
+      "active": "Activa: marcar leads con esta regla",
+      "conditionsText": "Todas estas condiciones:",
+      "condition": "Condición {n}",
+      "remove": "Quitar la condición {n}",
+      "removeShort": "Quitar",
+      "addCondition": "Añadir condición",
+      "kind": "Tipo de condición",
+      "type": "Evento",
+      "customType": "Otro tipo de evento",
+      "typeName": "Tipo de evento",
+      "typeNameHint": "Tal como lo envía tu producto, por ejemplo seat.added.",
+      "property": "Propiedad",
+      "value": "Al menos",
+      "count": "Al menos estas veces",
+      "withinDays": "En estos días",
+      "problem": {
+        "required": "Rellena este campo.",
+        "whole": "Escribe un número entero.",
+        "decimal": "Escribe un número, por ejemplo 3 o 12.5.",
+        "range": "Escribe un número entero del {min, number} al {max, number}."
+      },
+      "preview": "Ahora coincidiría con {matching, number} de {leads, plural, one {# lead nuevo o calificado} other {# leads nuevos y calificados}}."
+    },
+    "saved": "{name} guardada. {changed, plural, =0 {Ningún lead ha cambiado.} one {Ha cambiado # lead.} other {Han cambiado # leads.}}",
+    "deleteTitle": "¿Eliminar {name}?",
+    "deleteText": "Los leads que marcaba pierden la marca, salvo que coincidan con otra regla. No se puede deshacer.",
+    "deleteConfirm": "Eliminar regla",
+    "deleted": "{name} eliminada.",
+    "errors": {
+      "invalid": "Revisa la regla: alguna condición, algún número o la puntuación no se admiten.",
+      "gone": "Esa regla ya no existe.",
+      "conflict": "Otra persona ha cambiado esta regla mientras tanto. Cierra esto y vuelve a intentarlo."
+    }
+  },
+  "signal": {
+    "signup": "Se registró",
+    "activated": "Activó la cuenta",
+    "usage": "Usó el producto",
+    "trial_started": "Empezó una prueba",
+    "trial_ending": "Prueba a punto de acabar",
+    "subscribed": "Se suscribió",
+    "cancelled": "Canceló",
+    "custom": "«{type}»"
   }
 }

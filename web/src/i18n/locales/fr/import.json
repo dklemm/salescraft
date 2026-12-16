@@ -1,0 +1,180 @@
+{
+  "page": {
+    "title": "Importer un CSV",
+    "description": "Importez des personnes, des organisations ou des prospects depuis un tableur. Vous voyez ce que deviendra chaque ligne avant que rien ne soit importé."
+  },
+  "steps": {
+    "label": "Étapes de l’import",
+    "file": "Fichier",
+    "mapping": "Colonnes",
+    "preview": "Simulation",
+    "result": "Résultat"
+  },
+  "loading": "Chargement…",
+  "again": "Importer un autre fichier",
+  "gone": {
+    "discarded": {
+      "title": "Cet import a été abandonné",
+      "text": "Son fichier est supprimé. Téléversez-le à nouveau pour l’importer."
+    },
+    "expired": {
+      "title": "Ce téléversement a expiré",
+      "text": "Un fichier téléversé est conservé 7 jours. Téléversez-le à nouveau pour l’importer."
+    }
+  },
+  "kind": {
+    "people": "Personnes",
+    "organisations": "Organisations",
+    "leads": "Prospects"
+  },
+  "upload": {
+    "kind": "Le fichier contient",
+    "line": "Pôle d’activité",
+    "lineHint": "Facultatif. Les personnes et organisations reçoivent une relation avec ce pôle.",
+    "lineLeads": "Les prospects arrivent dans la liste des prospects de ce pôle.",
+    "lineRequired": "Choisissez le pôle qui recevra les prospects.",
+    "lineChoose": "Choisir un pôle",
+    "noLine": "Aucun pôle d’activité",
+    "drop": "Déposez un fichier CSV ici",
+    "chosen": "{name} ({size})",
+    "choose": "Choisir un fichier",
+    "chooseOther": "Choisir un autre fichier",
+    "fileHint": "Jusqu’à 5 Mo et 10 000 lignes. La première ligne nomme les colonnes ; virgules, points-virgules ou tabulations entre les cellules conviennent tous.",
+    "fileRequired": "Choisissez le fichier à importer.",
+    "submit": "Téléverser et associer les colonnes"
+  },
+  "mapping": {
+    "rows": "{rows, plural, one {# ligne} other {# lignes}}",
+    "caption": "Colonnes du fichier",
+    "column": "Colonne",
+    "samples": "Exemples de valeurs",
+    "noSamples": "Vide dans les premières lignes",
+    "target": "Importer comme",
+    "targetFor": "Importer {column} comme",
+    "ignore": "Ne pas importer",
+    "required": {
+      "people": "Associez au moins l’adresse e-mail ou le nom de la personne. Les colonnes reconnues sont déjà associées.",
+      "organisations": "Associez au moins le nom ou le domaine de l’organisation. Les colonnes reconnues sont déjà associées.",
+      "leads": "Associez au moins l’adresse e-mail ou le nom d’une personne, ou le nom ou le domaine d’une organisation. Les colonnes reconnues sont déjà associées."
+    },
+    "next": "Simuler l’import"
+  },
+  "discard": {
+    "open": "Abandonner",
+    "title": "Abandonner cet import ?",
+    "text": "Le fichier téléversé est supprimé et rien n’est importé.",
+    "confirm": "Abandonner l’import"
+  },
+  "counts": {
+    "create": "Nouvelles",
+    "update": "Mises à jour",
+    "unchanged": "Inchangées",
+    "skip": "Ignorées",
+    "error": "En erreur"
+  },
+  "errorsTable": {
+    "caption": "Lignes impossibles à importer",
+    "row": "Ligne",
+    "column": "Colonne",
+    "wholeRow": "Toute la ligne",
+    "problem": "Problème",
+    "withField": "{problem} : {field}"
+  },
+  "options": {
+    "duplicates": "Quand une ligne correspond à une fiche existante (personnes par e-mail, organisations par domaine)",
+    "basis": "Base de contact",
+    "basisText": "La base indique à quel titre vous pouvez contacter les personnes de ce fichier. Ne choisissez une base plus chaude que « Prospection à froid » que si elle vaut pour chaque ligne.",
+    "status": "Statut de la relation",
+    "statusHint": "Pour les relations que l’import crée avec le pôle."
+  },
+  "duplicates": {
+    "fill_empty": "Compléter ses champs vides",
+    "skip": "La laisser telle quelle",
+    "overwrite": "Remplacer ses champs par ceux de la ligne"
+  },
+  "preview": {
+    "title": "Ce que fera l’import",
+    "noErrors": "Aucune ligne n’est en erreur.",
+    "errorsFirst": "Les erreurs sont listées pour les {rows, number} premières lignes.",
+    "back": "Retour aux colonnes",
+    "run": "Importer {rows, plural, one {# ligne} other {# lignes}}"
+  },
+  "result": {
+    "title": "{name} est importé",
+    "people": "Personnes ajoutées",
+    "organisations": "Organisations ajoutées",
+    "leads": "Prospects ajoutés",
+    "relationships": "Relations ajoutées",
+    "updated": "{people, plural, =0 {Aucune personne} one {# personne} other {# personnes}} et {organisations, plural, =0 {aucune organisation} one {# organisation} other {# organisations}} mises à jour.",
+    "omitted": "{count, plural, one {# autre erreur n’est pas listée.} other {# autres erreurs ne sont pas listées.}}",
+    "open": {
+      "people": "Voir les personnes",
+      "organisations": "Voir les organisations",
+      "leads": "Voir les prospects importés"
+    }
+  },
+  "entity": {
+    "person": "Personne",
+    "organisation": "Organisation",
+    "lead": "Prospect",
+    "relationship": "Relation"
+  },
+  "target": {
+    "field": "{record} : {field}",
+    "custom": "{record} : {label}",
+    "customRequired": "{record} : {label} (obligatoire)"
+  },
+  "field": {
+    "person": {
+      "email": "E-mail",
+      "name": "Nom",
+      "first_name": "Prénom",
+      "last_name": "Nom de famille",
+      "phone": "Téléphone",
+      "title": "Fonction",
+      "country": "Pays"
+    },
+    "organisation": {
+      "name": "Nom",
+      "domain": "Domaine",
+      "country": "Pays"
+    },
+    "lead": {
+      "title": "Titre",
+      "score": "Note"
+    },
+    "relationship": {
+      "status": "Statut",
+      "tags": "Étiquettes",
+      "contact_basis": "Base de contact"
+    }
+  },
+  "rowError": {
+    "invalid_email": "Pas une adresse e-mail",
+    "invalid_domain": "Pas un domaine",
+    "invalid_country": "Pays non reconnu",
+    "invalid_phone": "Pas un numéro de téléphone",
+    "invalid_text": "Contient des caractères impossibles à enregistrer",
+    "too_long": "Trop long",
+    "invalid_score": "Pas une note de 0 à 100",
+    "invalid_status": "Pas un statut de relation",
+    "invalid_contact_basis": "Pas une base de contact",
+    "invalid_tags": "Étiquettes impossibles à enregistrer",
+    "missing_identity": "Ni e-mail ni nom pour savoir de qui il s’agit",
+    "custom_field_invalid": "Valeur refusée par ce champ",
+    "custom_field_required": "Un champ obligatoire est vide",
+    "person_deleted": "Correspond à une personne supprimée",
+    "organisation_deleted": "Correspond à une organisation supprimée"
+  },
+  "errors": {
+    "fileInvalid": "Ce fichier ne peut pas être lu comme un CSV : il est peut-être vide, n’est pas du texte ou contient un guillemet mal placé.",
+    "fileTooLarge": "Ce fichier dépasse 5 Mo. Divisez-le en fichiers plus petits.",
+    "mappingInvalid": "Cette association ne peut pas être importée. Revenez en arrière et vérifiez que chaque champ n’est associé qu’une fois et que les champs requis le sont.",
+    "gone": "Cet import n’existe plus, ou vous ne pouvez pas le voir.",
+    "done": "Cet import a déjà été effectué.",
+    "discarded": "Cet import a été abandonné.",
+    "expired": "Ce téléversement a expiré. Téléversez à nouveau le fichier.",
+    "lineGone": "Ce pôle d’activité n’existe plus, ou vous ne pouvez pas y travailler.",
+    "lineArchived": "Ce pôle d’activité est archivé. Choisissez-en un autre."
+  }
+}

@@ -1,0 +1,180 @@
+{
+  "page": {
+    "title": "CSV importieren",
+    "description": "Übernehmen Sie Personen, Organisationen oder Leads aus einer Tabelle. Bevor etwas importiert wird, sehen Sie, was mit jeder Zeile geschieht."
+  },
+  "steps": {
+    "label": "Importschritte",
+    "file": "Datei",
+    "mapping": "Spalten",
+    "preview": "Probelauf",
+    "result": "Ergebnis"
+  },
+  "loading": "Wird geladen …",
+  "again": "Weitere Datei importieren",
+  "gone": {
+    "discarded": {
+      "title": "Dieser Import wurde verworfen",
+      "text": "Die Datei ist gelöscht. Laden Sie sie erneut hoch, um sie zu importieren."
+    },
+    "expired": {
+      "title": "Dieser Upload ist abgelaufen",
+      "text": "Ein Upload wird 7 Tage aufbewahrt. Laden Sie die Datei erneut hoch, um sie zu importieren."
+    }
+  },
+  "kind": {
+    "people": "Personen",
+    "organisations": "Organisationen",
+    "leads": "Leads"
+  },
+  "upload": {
+    "kind": "Die Datei enthält",
+    "line": "Geschäftsbereich",
+    "lineHint": "Optional. Personen und Organisationen erhalten eine Beziehung zu diesem Bereich.",
+    "lineLeads": "Die Leads landen im Eingang dieses Bereichs.",
+    "lineRequired": "Wählen Sie den Bereich, in den die Leads gehen.",
+    "lineChoose": "Bereich wählen",
+    "noLine": "Kein Geschäftsbereich",
+    "drop": "CSV-Datei hier ablegen",
+    "chosen": "{name} ({size})",
+    "choose": "Datei auswählen",
+    "chooseOther": "Andere Datei auswählen",
+    "fileHint": "Bis 5 MB und 10’000 Zeilen. Die erste Zeile benennt die Spalten; Komma, Semikolon oder Tabulator als Trennzeichen funktionieren alle.",
+    "fileRequired": "Wählen Sie die Datei aus, die Sie importieren möchten.",
+    "submit": "Hochladen und Spalten zuordnen"
+  },
+  "mapping": {
+    "rows": "{rows, plural, one {# Zeile} other {# Zeilen}}",
+    "caption": "Spalten der Datei",
+    "column": "Spalte",
+    "samples": "Beispielwerte",
+    "noSamples": "In den ersten Zeilen leer",
+    "target": "Importieren als",
+    "targetFor": "{column} importieren als",
+    "ignore": "Nicht importieren",
+    "required": {
+      "people": "Ordnen Sie mindestens die E-Mail-Adresse oder den Namen der Person zu. Erkannte Spalten sind bereits zugeordnet.",
+      "organisations": "Ordnen Sie mindestens den Namen oder die Domain der Organisation zu. Erkannte Spalten sind bereits zugeordnet.",
+      "leads": "Ordnen Sie mindestens E-Mail-Adresse oder Namen einer Person oder Namen oder Domain einer Organisation zu. Erkannte Spalten sind bereits zugeordnet."
+    },
+    "next": "Import prüfen"
+  },
+  "discard": {
+    "open": "Verwerfen",
+    "title": "Diesen Import verwerfen?",
+    "text": "Die hochgeladene Datei wird gelöscht, und nichts wird importiert.",
+    "confirm": "Import verwerfen"
+  },
+  "counts": {
+    "create": "Neu",
+    "update": "Aktualisiert",
+    "unchanged": "Unverändert",
+    "skip": "Übersprungen",
+    "error": "Mit Fehlern"
+  },
+  "errorsTable": {
+    "caption": "Zeilen, die nicht importiert werden können",
+    "row": "Zeile",
+    "column": "Spalte",
+    "wholeRow": "Die ganze Zeile",
+    "problem": "Problem",
+    "withField": "{problem}: {field}"
+  },
+  "options": {
+    "duplicates": "Wenn eine Zeile zu einem vorhandenen Datensatz passt (Personen nach E-Mail, Organisationen nach Domain)",
+    "basis": "Kontaktgrundlage",
+    "basisText": "Die Grundlage hält fest, worauf gestützt Sie die Personen dieser Datei kontaktieren dürfen. Wählen Sie etwas Wärmeres als Kaltakquise nur, wenn es für jede Zeile zutrifft.",
+    "status": "Beziehungsstatus",
+    "statusHint": "Für die Beziehungen, die der Import mit dem Bereich anlegt."
+  },
+  "duplicates": {
+    "fill_empty": "Leere Felder ergänzen",
+    "skip": "Unverändert lassen",
+    "overwrite": "Felder mit denen der Zeile ersetzen"
+  },
+  "preview": {
+    "title": "Was der Import bewirkt",
+    "noErrors": "Keine Zeile enthält Fehler.",
+    "errorsFirst": "Fehler werden für die ersten {rows, number} Zeilen aufgeführt.",
+    "back": "Zurück zu den Spalten",
+    "run": "{rows, plural, one {# Zeile} other {# Zeilen}} importieren"
+  },
+  "result": {
+    "title": "{name} ist importiert",
+    "people": "Neue Personen",
+    "organisations": "Neue Organisationen",
+    "leads": "Neue Leads",
+    "relationships": "Neue Beziehungen",
+    "updated": "{people, plural, =0 {Keine Person} one {# Person} other {# Personen}} und {organisations, plural, =0 {keine Organisation} one {# Organisation} other {# Organisationen}} aktualisiert.",
+    "omitted": "{count, plural, one {# weiterer Fehler ist nicht aufgeführt.} other {# weitere Fehler sind nicht aufgeführt.}}",
+    "open": {
+      "people": "Personen öffnen",
+      "organisations": "Organisationen öffnen",
+      "leads": "Importierte Leads öffnen"
+    }
+  },
+  "entity": {
+    "person": "Person",
+    "organisation": "Organisation",
+    "lead": "Lead",
+    "relationship": "Beziehung"
+  },
+  "target": {
+    "field": "{record}: {field}",
+    "custom": "{record}: {label}",
+    "customRequired": "{record}: {label} (Pflichtfeld)"
+  },
+  "field": {
+    "person": {
+      "email": "E-Mail",
+      "name": "Name",
+      "first_name": "Vorname",
+      "last_name": "Nachname",
+      "phone": "Telefon",
+      "title": "Position",
+      "country": "Land"
+    },
+    "organisation": {
+      "name": "Name",
+      "domain": "Domain",
+      "country": "Land"
+    },
+    "lead": {
+      "title": "Titel",
+      "score": "Bewertung"
+    },
+    "relationship": {
+      "status": "Status",
+      "tags": "Schlagwörter",
+      "contact_basis": "Kontaktgrundlage"
+    }
+  },
+  "rowError": {
+    "invalid_email": "Keine E-Mail-Adresse",
+    "invalid_domain": "Keine Domain",
+    "invalid_country": "Kein Land, das wir kennen",
+    "invalid_phone": "Keine Telefonnummer",
+    "invalid_text": "Enthält Zeichen, die sich nicht speichern lassen",
+    "too_long": "Zu lang",
+    "invalid_score": "Keine Bewertung von 0 bis 100",
+    "invalid_status": "Kein Beziehungsstatus",
+    "invalid_contact_basis": "Keine Kontaktgrundlage",
+    "invalid_tags": "Schlagwörter, die sich nicht speichern lassen",
+    "missing_identity": "Weder E-Mail noch Name, um zu erkennen, wer es ist",
+    "custom_field_invalid": "Kein Wert, den dieses Feld annimmt",
+    "custom_field_required": "Ein Pflichtfeld ist leer",
+    "person_deleted": "Passt zu einer gelöschten Person",
+    "organisation_deleted": "Passt zu einer gelöschten Organisation"
+  },
+  "errors": {
+    "fileInvalid": "Diese Datei lässt sich nicht als CSV lesen: Sie ist vielleicht leer, kein Text oder enthält ein Anführungszeichen an falscher Stelle.",
+    "fileTooLarge": "Diese Datei ist grösser als 5 MB. Teilen Sie sie in kleinere Dateien auf.",
+    "mappingInvalid": "Diese Zuordnung lässt sich nicht importieren. Prüfen Sie, ob jedes Feld nur einmal und die Pflichtangaben zugeordnet sind.",
+    "gone": "Dieser Import existiert nicht mehr, oder Sie können ihn nicht sehen.",
+    "done": "Dieser Import ist bereits gelaufen.",
+    "discarded": "Dieser Import wurde verworfen.",
+    "expired": "Dieser Upload ist abgelaufen. Laden Sie die Datei erneut hoch.",
+    "lineGone": "Diesen Geschäftsbereich gibt es nicht mehr, oder Sie dürfen darin nicht arbeiten.",
+    "lineArchived": "Dieser Geschäftsbereich ist archiviert. Wählen Sie einen anderen."
+  }
+}

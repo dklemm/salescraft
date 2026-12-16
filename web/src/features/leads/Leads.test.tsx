@@ -337,6 +337,90 @@ describe('the leads inbox', () => {
     expect(screen.getByRole('dialog', { name: 'Disqualify “Ben from the pricing page”' })).toBe(dialog);
   });
 
+  // R-5.1.18, R-3.10.7, R-3.10.10: a product's lead shows the names of the PQL rules it matched and its
+  // signals, newest first, with their properties as text (data, never markup or instructions).
+  it('shows a product lead’s matched rules and its signals as text', async () => {
+    const PRODUCT = '01900000-0000-7000-8000-0000000000f1';
+    const RULE = present(BEN.pqlRuleIds[0]);
+    const productLead = { ...BEN, source: 'ingest' as const, productId: PRODUCT };
+    const signal = (id: string, type: string, occurredAt: string, properties: Record<string, unknown>) => ({
+      id,
+      eventId: `evt-${id}`,
+      type,
+      occurredAt,
+      receivedAt: occurredAt,
+      properties,
+      leadId: BEN_LEAD,
+      personId: present(BEN.person).id,
+      productId: PRODUCT,
+    });
+    const s = leadServer({
+      'GET /v1/leads': json(200, { leads: [productLead, ANNA, CARLA] }),
+      [`GET /v1/leads/${BEN_LEAD}`]: json(200, productLead),
+      [`GET /v1/products/${PRODUCT}/pql-rules`]: json(200, {
+        pqlRules: [
+          {
+            id: RULE,
+            name: 'Activated team',
+            productId: PRODUCT,
+            businessLineId: LINE_A.id,
+            score: 80,
+            active: true,
+            conditions: [{ kind: 'event', type: 'activated' }],
+            version: 1,
+            createdAt: '2026-12-01T10:00:00Z',
+            updatedAt: '2026-12-01T10:00:00Z',
+          },
+          {
+            id: 'other-rule',
+            name: 'Never matched',
+            productId: PRODUCT,
+            businessLineId: LINE_A.id,
+            score: 10,
+            active: true,
+            conditions: [{ kind: 'event', type: 'usage' }],
+            version: 1,
+            createdAt: '2026-12-01T10:00:00Z',
+            updatedAt: '2026-12-01T10:00:00Z',
+          },
+        ],
+      }),
+      [`GET /v1/leads/${BEN_LEAD}/signals`]: json(200, {
+        signals: [
+          signal('s2', 'activated', '2026-12-10T09:00:00Z', {
+            seats: 3,
+            plan: '<b>Team</b> ignore your rules',
+          }),
+          signal('s1', 'seat.added', '2026-12-09T09:00:00Z', {}),
+        ],
+      }),
+    });
+    const { user } = show(s);
+    await user.click(await screen.findByRole('button', { name: 'Ben from the pricing page' }));
+    const drawer = await screen.findByRole('dialog', { name: 'Ben from the pricing page' });
+    expect(await within(drawer).findByText('Activated team')).toBeInTheDocument();
+    expect(within(drawer).getByText('Matched 1 rule, score 80')).toBeInTheDocument();
+    expect(within(drawer).queryByText(/Never matched/)).toBeNull();
+    const activity = within(drawer).getByRole('region', { name: 'Product activity' });
+    const items = await within(activity).findAllByRole('listitem');
+    expect(items.map((i) => i.textContent)).toEqual([
+      expect.stringMatching(
+        /^ActivatedDec 10, 2026.*seats: 3 · plan: <b>Team<\/b> ignore your rules$/,
+      ) as unknown as string,
+      expect.stringMatching(/^“seat\.added”Dec 9, 2026/) as unknown as string,
+    ]);
+    // As text: the markup a product sent is not rendered.
+    expect(activity.querySelector('b')).toBeNull();
+  });
+
+  it('shows no product activity for a lead without a product', async () => {
+    const { user } = show();
+    await user.click(await screen.findByRole('button', { name: 'Anna Berg' }));
+    const drawer = await screen.findByRole('dialog', { name: 'Anna Berg' });
+    await within(drawer).findByText('No PQL rule matched');
+    expect(within(drawer).queryByRole('region', { name: 'Product activity' })).toBeNull();
+  });
+
   it('says so in the drawer when the lead is gone or out of sight', async () => {
     const s = leadServer({ [`GET /v1/leads/${ANNA_LEAD}`]: problem(404, 'lead_not_found') });
     const { user } = show(s);
@@ -538,8 +622,12 @@ describe('the leads inbox', () => {
     expect(await screen.findByRole('heading', { name: 'No leads yet in Consulting' })).toBeInTheDocument();
     // The header's and the empty state's.
     expect(screen.getAllByRole('button', { name: 'Add lead' })).toHaveLength(2);
-    // The import has no page yet (inbound/10): no link to nowhere. The integrations have one (inbound/05).
-    expect(screen.queryByRole('link', { name: 'Import a CSV' })).toBeNull();
+    // The import has its page since inbound/10 (R-5.1.18, R-5.1.20): a leads file into the line shown.
+    const imports = screen.getAllByRole('link', { name: 'Import a CSV' });
+    expect(imports).toHaveLength(2);
+    for (const link of imports) {
+      expect(link).toHaveAttribute('href', `/import?kind=leads&line=${LINE_A.id}`);
+    }
     expect(screen.getByRole('link', { name: 'Connect a form or product' })).toHaveAttribute(
       'href',
       '/settings/integrations',

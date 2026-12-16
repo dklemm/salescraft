@@ -611,8 +611,9 @@ func TestLargestImportLocks(t *testing.T) {
 		t.Fatalf("the run holds %d advisory locks after %d rows, not %d per row", locks, rows-1, perRow)
 	}
 	largest := perRow * csvimport.MaxRows
-	if slots := composeLocksPerTransaction(t) * defaultMaxConnections; 2*largest > slots {
-		t.Errorf("the largest import holds %d advisory locks; production's lock table has %d slots", largest, slots)
+	if slots := composeLocksPerTransaction(t) * defaultMaxConnections; csvimport.MaxConcurrentRuns*largest > slots {
+		t.Errorf("%d of the largest import hold %d advisory locks; production's lock table has %d slots",
+			csvimport.MaxConcurrentRuns, csvimport.MaxConcurrentRuns*largest, slots)
 	}
 }
 
@@ -639,5 +640,70 @@ func composeLocksPerTransaction(t *testing.T) int {
 func TestComposeLockTable(t *testing.T) {
 	if got := composeLocksPerTransaction(t); got != testutil.MaxLocksPerTransaction {
 		t.Errorf("deploy/compose.yml sets max_locks_per_transaction %d; the test container %d", got, testutil.MaxLocksPerTransaction)
+	}
+}
+
+// At most MaxConcurrentRuns import.run transactions run at once, whatever import or tenant they are of;
+// a further run waits for one to end, before its transaction begins, and then runs (docs/SPEC.md
+// R-3.9.10, §4.6; the lock table is sized for that many of the largest import). Three runs whose one row
+// needs an address a test transaction holds: two reach it and wait for it inside their transactions,
+// the third never begins, and all three import once it is released.
+func TestRunsAtOnceAreCapped(t *testing.T) {
+	e := newEnv(t)
+	tn := e.newTenant(t)
+	const address = "same@example.com"
+	const runs = csvimport.MaxConcurrentRuns + 1
+	ups := make([]csvimport.UploadedImport, runs)
+	for i := range ups {
+		ups[i] = e.upload(t, tn.owner, csvimport.KindPeople, &tn.line, "email,name\n"+address+",Same Person\n")
+	}
+
+	locked, release, held := make(chan struct{}), make(chan struct{}), make(chan error, 1)
+	go func() {
+		held <- e.store.WithTenant(t.Context(), tn.ws, func(q *db.Queries, _ pgx.Tx) error {
+			if err := q.LockContactKey(t.Context(), db.LockContactKeyParams{WorkspaceID: tn.ws, Key: "email:" + address}); err != nil {
+				return err
+			}
+			close(locked)
+			<-release
+			return nil
+		})
+	}()
+	<-locked
+	errs := make(chan error, runs)
+	for _, up := range ups {
+		go func() {
+			_, err := e.run(tn.owner, csvimport.RunCommand, csvimport.RunImportInput{ImportID: up.ID, Mapping: up.SuggestedMapping})
+			errs <- err
+		}()
+	}
+	waiting := func() int {
+		n := 0
+		e.query(t, tn.ws, func(_ *db.Queries, tx pgx.Tx) error {
+			return tx.QueryRow(t.Context(), "SELECT count(*) FROM pg_locks l JOIN pg_database d ON d.oid = l.database "+
+				"WHERE d.datname = current_database() AND l.locktype = 'advisory' AND NOT l.granted").Scan(&n)
+		})
+		return n
+	}
+	for deadline := time.Now().Add(time.Minute); waiting() < csvimport.MaxConcurrentRuns; time.Sleep(50 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			close(release)
+			t.Fatal("the runs never reached the address")
+		}
+	}
+	// Time for a third run to reach the address too, were it let in.
+	time.Sleep(time.Second)
+	got := waiting()
+	close(release)
+	if err := <-held; err != nil {
+		t.Fatal(err)
+	}
+	for range runs {
+		if err := <-errs; err != nil {
+			t.Errorf("a run: %v", err)
+		}
+	}
+	if got != csvimport.MaxConcurrentRuns {
+		t.Errorf("%d runs waited on the address at once, want %d", got, csvimport.MaxConcurrentRuns)
 	}
 }

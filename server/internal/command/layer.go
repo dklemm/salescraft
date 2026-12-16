@@ -131,6 +131,13 @@ func (l *Layer) Run(ctx context.Context, actor *Actor, name string, input any, o
 	if err != nil {
 		return Result{}, err
 	}
+	// A command with a limit (Def.MaxConcurrent) waits for a slot before its transaction begins, so a waiting run holds
+	// no connection and no lock.
+	release, err := cmd.slot(ctx)
+	if err != nil {
+		return Result{}, err
+	}
+	defer release()
 	// A run that loses the race for its idempotency key rolls back and runs once more, which then
 	// finds the winner's stored result. A run Postgres aborted to break a deadlock (or a serialization
 	// failure) rolled back everything it did, so it runs again from the start, up to transientRetries

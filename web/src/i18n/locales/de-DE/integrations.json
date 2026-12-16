@@ -65,5 +65,153 @@
     "lineArchived": "Dieser Geschäftsbereich ist archiviert. Wählen Sie einen anderen.",
     "lineGone": "Diesen Geschäftsbereich gibt es nicht mehr.",
     "gone": "Dieses Token gibt es nicht mehr."
+  },
+  "products": {
+    "title": "Produkte",
+    "description": "Das Backend eines Produkts sendet die Ereignisse seiner Nutzer, signiert mit einem Ingest-Schlüssel; seine PQL-Regeln markieren die Leads, deren Produktnutzung Kaufbereitschaft zeigt.",
+    "product": "Produkt",
+    "option": "{product} · {line}",
+    "archivedOption": "{label} (archiviert)",
+    "emptyTitle": "Noch keine Produkte",
+    "emptyText": "Legen Sie zuerst ein Produkt in einem Geschäftsbereich an und geben Sie dann seinem Backend einen Ingest-Schlüssel.",
+    "add": "Produkt anlegen"
+  },
+  "keys": {
+    "title": "Ingest-Schlüssel von {product}",
+    "description": "Das Backend des Produkts signiert die Ereignisse, die es an /ingest/v1/events sendet, mit einem Schlüssel. Zwei Schlüssel können gleichzeitig gelten, damit Sie einen ohne Unterbrechung ersetzen können.",
+    "new": "Neuer Ingest-Schlüssel",
+    "emptyTitle": "Noch keine Ingest-Schlüssel",
+    "emptyText": "Legen Sie einen für das Backend des Produkts an. Jedes Ereignis, das es sendet, landet dann als Signal beim Lead des Nutzers.",
+    "archivedNote": "Dieses Produkt ist archiviert. Neue Schlüssel lassen sich nicht mehr anlegen, vorhandene nur noch widerrufen.",
+    "columns": {
+      "name": "Bezeichnung",
+      "secret": "Geheimnis",
+      "state": "Status",
+      "lastUsed": "Zuletzt verwendet",
+      "created": "Angelegt"
+    },
+    "form": {
+      "title": "Neuer Ingest-Schlüssel",
+      "description": "Ein Schlüssel, der die Ereignisse aus dem Backend von {product} signiert.",
+      "create": "Schlüssel anlegen",
+      "name": "Bezeichnung",
+      "nameHint": "Wo er eingesetzt wird, etwa Produktiv-Backend."
+    },
+    "shown": {
+      "title": "{name} ist bereit",
+      "description": "Hinterlegen Sie Schlüssel-ID und Geheimnis jetzt im Backend des Produkts.",
+      "replayed": "Der Schlüssel wurde angelegt, aber diese Antwort enthält sein Geheimnis nicht mehr. Widerrufen Sie ihn und legen Sie einen neuen an.",
+      "warning": "Das Geheimnis wird nur dieses eine Mal angezeigt. Sobald Sie dieses Fenster schließen, lässt es sich nicht mehr anzeigen.",
+      "keyId": "Schlüssel-ID",
+      "copyKeyId": "Schlüssel-ID kopieren",
+      "secret": "Geheimnis",
+      "copySecret": "Geheimnis kopieren",
+      "scheme": "Signieren Sie jede Anfrage: X-CRM-Key-Id ist die Schlüssel-ID, X-CRM-Timestamp die Zeit in Unix-Sekunden und X-CRM-Signature v1= gefolgt vom hexadezimalen HMAC-SHA256 aus Zeitstempel, Punkt und unverändertem Body, mit dem Geheimnis als Schlüssel. Weicht eine Anfrage mehr als 5 Minuten von der Serverzeit ab, wird sie abgelehnt.",
+      "shell": "Shell-Beispiel",
+      "copyShell": "Shell-Beispiel kopieren",
+      "node": "Node-Beispiel",
+      "copyNode": "Node-Beispiel kopieren",
+      "exampleText": "Führen Sie es im Backend des Produkts aus, nie im Browser. Geben Sie jedem Ereignis eine eigene ID: Ein erneut gesendetes Ereignis mit derselben ID wird nur einmal erfasst."
+    },
+    "revoke": {
+      "title": "{name} widerrufen?",
+      "text": "Ereignisse, die das Produkt damit signiert, werden ab sofort abgelehnt. Das lässt sich nicht rückgängig machen.",
+      "confirm": "Schlüssel widerrufen",
+      "done": "{name} widerrufen."
+    },
+    "errors": {
+      "limit": "Für dieses Produkt gelten bereits zwei Schlüssel. Widerrufen Sie zuerst einen.",
+      "notConfigured": "Produkt-Ingest ist auf diesem Server noch nicht eingerichtet: Der Betreiber muss zuerst CRM_INGEST_KEY setzen.",
+      "productArchived": "Dieses Produkt ist archiviert.",
+      "productGone": "Dieses Produkt gibt es nicht mehr.",
+      "gone": "Diesen Schlüssel gibt es nicht mehr."
+    },
+    "state": {
+      "active": "Aktiv",
+      "revoked": "Widerrufen"
+    },
+    "neverUsed": "Noch nie",
+    "revokeAction": "Widerrufen"
+  },
+  "rules": {
+    "title": "PQL-Regeln von {product}",
+    "description": "Eine Regel markiert einen Lead mit ihrer Bewertung als produktqualifiziert, wenn alle ihre Bedingungen für die Produktereignisse der Person erfüllt sind. Den Status des Leads ändert sie nicht.",
+    "new": "Neue PQL-Regel",
+    "emptyTitle": "Noch keine PQL-Regeln",
+    "emptyText": "Legen Sie eine an, etwa Aktiviert mit mindestens 3 Plätzen, damit kaufbereite Leads oben im Eingang stehen.",
+    "archivedNote": "Dieses Produkt ist archiviert. Neue Regeln lassen sich nicht mehr anlegen, vorhandene können Sie aber weiterhin bearbeiten oder löschen.",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "active": "Aktiv",
+    "inactive": "Aus",
+    "columns": {
+      "name": "Bezeichnung",
+      "conditions": "Bedingungen",
+      "score": "Bewertung",
+      "state": "Status"
+    },
+    "summary": {
+      "event": "{type}",
+      "property": "{type} mit {property} von mindestens {value}",
+      "count": "{type} mindestens {count, plural, one {# Mal} other {# Mal}} in {days, plural, one {# Tag} other {# Tagen}}"
+    },
+    "kind": {
+      "event": "Ein Ereignis ist eingetreten",
+      "property_at_least": "Eine Eigenschaft hat einen Wert erreicht",
+      "count_at_least": "Ein Ereignis ist häufig eingetreten"
+    },
+    "form": {
+      "newTitle": "Neue PQL-Regel für {product}",
+      "editTitle": "{name} bearbeiten",
+      "description": "Ein Lead passt, wenn alle Bedingungen erfüllt sind. Geprüft wird, sobald ein neues Ereignis eintrifft.",
+      "save": "Regel speichern",
+      "name": "Bezeichnung",
+      "nameHint": "Was sie findet, etwa Aktiviertes Team.",
+      "score": "Bewertung",
+      "scoreHint": "1 bis 100. Ein Lead, der zu mehreren Regeln passt, erhält die höchste Bewertung.",
+      "scoreInvalid": "Geben Sie eine ganze Zahl von 1 bis 100 ein.",
+      "active": "Aktiv: Leads mit dieser Regel markieren",
+      "conditionsText": "Alle diese Bedingungen:",
+      "condition": "Bedingung {n}",
+      "remove": "Bedingung {n} entfernen",
+      "removeShort": "Entfernen",
+      "addCondition": "Bedingung hinzufügen",
+      "kind": "Bedingung",
+      "type": "Ereignis",
+      "customType": "Anderer Ereignistyp",
+      "typeName": "Ereignistyp",
+      "typeNameHint": "So, wie Ihr Produkt ihn sendet, etwa seat.added.",
+      "property": "Eigenschaft",
+      "value": "Mindestens",
+      "count": "Mindestens so oft",
+      "withinDays": "Innerhalb so vieler Tage",
+      "problem": {
+        "required": "Bitte ausfüllen.",
+        "whole": "Geben Sie eine ganze Zahl ein.",
+        "decimal": "Geben Sie eine Zahl ein, etwa 3 oder 12.5.",
+        "range": "Geben Sie eine ganze Zahl von {min, number} bis {max, number} ein."
+      },
+      "preview": "Würde jetzt {matching, number} von {leads, plural, one {# neuen oder qualifizierten Lead} other {# neuen und qualifizierten Leads}} erfassen."
+    },
+    "saved": "{name} gespeichert. {changed, plural, =0 {Kein Lead hat sich geändert.} one {# Lead hat sich geändert.} other {# Leads haben sich geändert.}}",
+    "deleteTitle": "{name} löschen?",
+    "deleteText": "Leads, die sie markiert hat, verlieren die Markierung, sofern keine andere Regel passt. Das lässt sich nicht rückgängig machen.",
+    "deleteConfirm": "Regel löschen",
+    "deleted": "{name} gelöscht.",
+    "errors": {
+      "invalid": "Prüfen Sie die Regel: Eine Bedingung, eine Zahl oder die Bewertung ist nicht zulässig.",
+      "gone": "Diese Regel gibt es nicht mehr.",
+      "conflict": "Jemand anderes hat diese Regel inzwischen geändert. Schließen Sie das Fenster und versuchen Sie es erneut."
+    }
+  },
+  "signal": {
+    "signup": "Registriert",
+    "activated": "Aktiviert",
+    "usage": "Produkt genutzt",
+    "trial_started": "Testphase begonnen",
+    "trial_ending": "Testphase endet",
+    "subscribed": "Abonniert",
+    "cancelled": "Gekündigt",
+    "custom": "„{type}“"
   }
 }

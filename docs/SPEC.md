@@ -863,7 +863,8 @@ through. Every update answers the field and `changes`, which its event keeps, as
   created and updated) and the first 1000 row errors (row, column, code) (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a114). An agent's run takes
   `cold` only and no basis column (`403 forbidden`: agents never warm a contact, §2) (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a110). An
   import that ran is `409 import_done`, one discarded `409 import_discarded`, one expired `409
-  import_expired`; two runs of one import take turns. `import.discard` (`importId`) deletes an upload's
+  import_expired`; two runs of one import take turns, and crmd runs at most two imports at once (any
+  further run waits for one to end; the lock table is sized for two, §4.6). `import.discard` (`importId`) deletes an upload's
   file (status `discarded`); discarding an import that ran, was discarded or expired changes nothing
   (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a116). An import of a line the caller may not work in is `404 import_not_found`.
 - **R-3.9.11 Queries and observability:** `GET /v1/imports` (`{imports}`, the last 20, newest
@@ -2268,8 +2269,14 @@ Modelled on Pipedrive:
     source, the day it was added, whether a PQL rule matched (how many rules, the PQL score), tags, a
     disqualification's reason and note, the converted deal ("Open deal"), the score (0–100 or empty for
     none, with who set it; one `lead.set_score`), and the attribution and consent as captured, shown as
-    text and never as links. Its history, notes, activities and signals are not shown yet
-    (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a58).
+    text and never as links. A lead a PQL rule matched also names the rules it matched (from `GET
+    /v1/products/{id}/pql-rules`). A lead of a product shows its "Product activity": its signals (`GET
+    /v1/leads/{id}/signals`, R-3.10.7), newest first, each with its type ("Signed up", a custom type in
+    quotes), when it happened, and its properties as text ("plan: trial · seats: 3"), never as markup or
+    links; "No product events recorded yet." without any. A lead without a product shows no product
+    activity (assumed 2026-12-16, not confirmed; docs/assumptions/inbound.md#a129). Its history, notes
+    and activities are not shown yet (assumed 2026-12-15, not confirmed;
+    docs/assumptions/inbound.md#a58).
   - "Convert to deal": the deal's title (the lead's), a pipeline of the lead's line (its target
     pipeline, else the first), a stage (the first), the line's deal fields and the value fields of the
     pipeline's motion type as "New deal" takes them, the value shown live (R-5.1.13); another pipeline
@@ -2282,7 +2289,9 @@ Modelled on Pipedrive:
   - An inbox without any lead says "No leads yet in <line>" with "Add lead", and "Import a CSV" and
     (owners and admins) "Connect a form or product" once the app has those pages (`/import`,
     `/settings/integrations`; assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a59). A tab without leads says so; filters that leave nothing offer
-    to clear them.
+    to clear them. The header offers "Import a CSV" next to "Add lead"; both links open the import
+    (R-5.1.20) for leads into the line shown (`/import?kind=leads&line=<id>`; under "All lines" the
+    line is left to choose; assumed 2026-12-16, not confirmed; docs/assumptions/inbound.md#a125).
   - The navigation's Leads carries the number of new leads in the line the switcher shows (every line
     under "All lines"), none at 0 or when the counts cannot be read; screen readers hear "Leads, 3 new"
     (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a60).
@@ -2317,6 +2326,75 @@ Modelled on Pipedrive:
     `web/src/features/integrations/api.property.test.ts` (the last day and the expiry round-trip on the
     reader's clock), and the journey `web/e2e/capture.spec.ts`, which captures a lead with the token from
     the copy field.
+
+  Below the capture tokens, "Products" (R-3.10.1): a product picked by name and line ("App · Line"),
+  kept in `?product=`, the first product in use by default; without any product, "No products yet"
+  links to Settings › Products (assumed 2026-12-16, not confirmed; docs/assumptions/inbound.md#a120).
+  For the product picked:
+  - "Ingest keys of <product>" (R-3.10.1 to R-3.10.4): a table of its keys, revoked ones too, in the
+    server's order: name, the secret's last 4 characters, status (Active, Revoked), when it was last used
+    or "Never", and the day it was created. A key in use offers "Revoke" in its row's menu. "New ingest
+    key" asks for a name (1–100) and sends one `ingest_key.create`; a product with two keys in use, or a
+    server without `CRM_INGEST_KEY`, is said in the dialog. Keys are not renamed (assumed 2026-12-16,
+    not confirmed; docs/assumptions/inbound.md#a130).
+  - The new key is then shown this once, as a capture token is: the warning, the key ID and the secret
+    in read-only fields with their copy buttons, how a request is signed (R-3.10.4), and a shell example
+    (`openssl` and `curl`) and a Node example (`node:crypto` and `fetch`) that sign and send one sample
+    `signup` event to `/ingest/v1/events` on the workspace's address, with the secret written into them
+    and the advice to run them from the product's backend and give each event its own id (assumed
+    2026-12-16, not confirmed; docs/assumptions/inbound.md#a121). "Revoke" asks first, then one
+    `ingest_key.revoke`, confirmed in a toast.
+  - "PQL rules of <product>" (R-3.10.8 to R-3.10.10): a table of its rules: name, its conditions as a
+    sentence ("Activated and Used the product at least 5 times in 7 days"), score, Active or Off; each
+    row offers "Edit" and "Delete" (asked first; one `pql_rule.delete`). "New PQL rule" and "Edit" open
+    one dialog: a name (1–100), a score (a whole number from 1 to 100), Active, and 1 to 10 conditions,
+    each a kind (an event happened; a property reached a value; an event happened at least n times in d
+    days) with an event type (the seven built-in types or another one typed in) and the fields its kind
+    takes. A new rule starts with one "Signed up" condition (assumed 2026-12-16, not confirmed;
+    docs/assumptions/inbound.md#a127). The score and the numbers are checked in the dialog (a whole
+    number; a property's value a decimal) and said at their fields once saving was tried; nothing is
+    sent then (assumed 2026-12-16, not confirmed; docs/assumptions/inbound.md#a128). While the
+    conditions are complete, the dialog says live how many of the product's new and qualified leads a
+    rule of them would match now (`GET …/pql-rules/preview`, asked 300 ms after the last change). Saving
+    sends one `pql_rule.create`, or one `pql_rule.update` with only what changed and the version read,
+    and a toast says how many leads changed.
+  - Tests: `web/src/features/integrations/IngestKeys.test.tsx`, `PqlRules.test.tsx`,
+    `pql.property.test.ts` (a condition's draft round-trips, and its problems), and the journey
+    `web/e2e/ingest.spec.ts`, which creates a key and a rule, sends an event signed with the key from the
+    copy fields, and finds the lead flagged as a PQL with its signal in the drawer.
+- **R-5.1.20** Import (`/import`, `/import/<id>`, `web/src/features/import/`), the CSV import of
+  R-3.9.8 to R-3.9.11 in four steps the page lists (File, Columns, Dry run, Result), the current one
+  marked:
+  - File: what the file holds (people, organisations or leads; `?kind=`), a business line (`?line=`,
+    else the switcher's; optional for people and organisations, required for leads), and the file,
+    dropped on the page or picked with "Choose a file". A file over 5 MB is refused in the page and not
+    sent (assumed 2026-12-16, not confirmed; docs/assumptions/inbound.md#a122). One `import.upload`
+    (the file in base64); the page then moves to `/import/<id>`, so a reload or a link comes back to
+    the import.
+  - Columns: the file's name and rows, and a table of its columns with up to three sample values each
+    (as text, never markup or links) and what each is imported as: the targets its kind takes, the
+    custom fields of the workspace and the line that can be imported (required ones marked), or "Don't
+    import"; the server's suggested mapping first. A target another column has is listed but cannot be chosen
+    (assumed 2026-12-16, not confirmed; docs/assumptions/inbound.md#a126). "Discard" asks first, then
+    one `import.discard`.
+  - Dry run (`GET /v1/imports/{id}/preview`, read again as the choices change): what to do with a row
+    that matches a record (fill in its empty fields, the default; leave it; replace its fields) and,
+    with a line, the contact basis (Cold by default, and why it matters) and the relationship status
+    (Prospect by default); then the rows to create, update, leave unchanged, skip or refuse, and the
+    refused rows with their column and why, for the first rows only, said so (assumed 2026-12-16, not
+    confirmed; docs/assumptions/inbound.md#a124). "Import <n> rows" sends one `import.run` with the
+    mapping and the choices.
+  - Result: what the run did (rows by outcome; people, organisations, leads and relationships added;
+    people and organisations updated), the refused rows and how many more were not listed, "Import
+    another file", and a link to what was imported (the line's imported leads, People or
+    Organisations). An import already discarded or expired says so and offers another. Tags for every
+    row and a list of earlier imports are not offered yet (assumed 2026-12-16, not confirmed;
+    docs/assumptions/inbound.md#a123).
+  - The server's refusals (a file that is no CSV, a mapping it refuses, an import that is gone) are
+    said in the step that sent them.
+  - Tests: `web/src/features/import/ImportWizard.test.tsx`, `api.property.test.ts` (the targets a kind
+    takes, base64, the starting mapping), and the journey `web/e2e/import.spec.ts`, which picks a file
+    through the browser's file chooser, checks the dry run and imports leads into a line.
 
 ### 5.2 Languages and formats
 

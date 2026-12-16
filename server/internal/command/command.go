@@ -233,6 +233,9 @@ type Command interface {
 	OutputType() reflect.Type
 
 	run(ctx context.Context, tx Tx, actor *Actor, in any) (any, []EntityRef, error)
+	// slot waits for one of the command's slots (Def.MaxConcurrent) and returns its release; no wait
+	// without a limit.
+	slot(ctx context.Context) (release func(), err error)
 }
 
 var namePattern = regexp.MustCompile(`^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$`)
@@ -241,6 +244,8 @@ var namePattern = regexp.MustCompile(`^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$`)
 type Def[In, Out any] struct {
 	info    Info
 	handler Handler[In, Out]
+	// slots holds a token per run under way (MaxConcurrent); nil without a limit.
+	slots chan struct{}
 }
 
 // Define defines a command. It panics on a malformed name, an unknown permission, a missing handler
@@ -263,6 +268,31 @@ func Define[In, Out any](info Info, handler Handler[In, Out]) *Def[In, Out] {
 		panic(fmt.Sprintf("command %s: input and output must be structs", info.Name))
 	}
 	return &Def[In, Out]{info: info, handler: handler}
+}
+
+// MaxConcurrent limits the command to n runs at once in the process (the one crmd of a deployment,
+// docs/SPEC.md §4.6) and returns it: a run past it waits, before its transaction begins, until another
+// ends or its own context is done. Only a command whose one transaction holds a resource the
+// deployment is sized for (import.run: advisory locks in Postgres's shared lock table) sets it. It
+// panics on n < 1, a programming error caught when the registry is built.
+func (d *Def[In, Out]) MaxConcurrent(n int) *Def[In, Out] {
+	if n < 1 {
+		panic(fmt.Sprintf("command %s: a concurrency limit below 1", d.info.Name))
+	}
+	d.slots = make(chan struct{}, n)
+	return d
+}
+
+func (d *Def[In, Out]) slot(ctx context.Context) (func(), error) {
+	if d.slots == nil {
+		return func() {}, nil
+	}
+	select {
+	case d.slots <- struct{}{}:
+		return func() { <-d.slots }, nil
+	case <-ctx.Done():
+		return nil, fmt.Errorf("command %s: wait for a run to end: %w", d.info.Name, context.Cause(ctx))
+	}
 }
 
 // Info describes the command.

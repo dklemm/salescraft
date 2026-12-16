@@ -1,0 +1,180 @@
+{
+  "page": {
+    "title": "Importér en CSV-fil",
+    "description": "Hent personer, organisationer eller leads ind fra et regneark. Du ser, hvad der sker med hver række, før noget bliver importeret."
+  },
+  "steps": {
+    "label": "Importens trin",
+    "file": "Fil",
+    "mapping": "Kolonner",
+    "preview": "Prøvekørsel",
+    "result": "Resultat"
+  },
+  "loading": "Indlæser …",
+  "again": "Importér en anden fil",
+  "gone": {
+    "discarded": {
+      "title": "Importen er kasseret",
+      "text": "Filen er slettet. Upload den igen for at importere den."
+    },
+    "expired": {
+      "title": "Uploaden er udløbet",
+      "text": "En uploadet fil gemmes i 7 dage. Upload den igen for at importere den."
+    }
+  },
+  "kind": {
+    "people": "Personer",
+    "organisations": "Organisationer",
+    "leads": "Leads"
+  },
+  "upload": {
+    "kind": "Filen indeholder",
+    "line": "Forretningsområde",
+    "lineHint": "Valgfrit. Personer og organisationer får en relation til området.",
+    "lineLeads": "Leadsene havner i områdets indbakke.",
+    "lineRequired": "Vælg, hvilket område leadsene skal til.",
+    "lineChoose": "Vælg et område",
+    "noLine": "Intet forretningsområde",
+    "drop": "Slip en CSV-fil her",
+    "chosen": "{name} ({size})",
+    "choose": "Vælg en fil",
+    "chooseOther": "Vælg en anden fil",
+    "fileHint": "Op til 5 MB og 10.000 rækker. Første række navngiver kolonnerne; komma, semikolon og tabulator mellem cellerne virker alle.",
+    "fileRequired": "Vælg den fil, du vil importere.",
+    "submit": "Upload og knyt kolonner"
+  },
+  "mapping": {
+    "rows": "{rows, plural, one {# række} other {# rækker}}",
+    "caption": "Filens kolonner",
+    "column": "Kolonne",
+    "samples": "Eksempelværdier",
+    "noSamples": "Tom i de første rækker",
+    "target": "Importér som",
+    "targetFor": "Importér {column} som",
+    "ignore": "Importér ikke",
+    "required": {
+      "people": "Knyt mindst personens e-mail eller navn. Kolonner, vi genkendte, er allerede knyttet.",
+      "organisations": "Knyt mindst organisationens navn eller domæne. Kolonner, vi genkendte, er allerede knyttet.",
+      "leads": "Knyt mindst en persons e-mail eller navn eller en organisations navn eller domæne. Kolonner, vi genkendte, er allerede knyttet."
+    },
+    "next": "Prøvekør importen"
+  },
+  "discard": {
+    "open": "Kassér",
+    "title": "Kassér importen?",
+    "text": "Den uploadede fil slettes, og intet bliver importeret.",
+    "confirm": "Kassér importen"
+  },
+  "counts": {
+    "create": "Nye",
+    "update": "Opdaterede",
+    "unchanged": "Uændrede",
+    "skip": "Sprunget over",
+    "error": "Med fejl"
+  },
+  "errorsTable": {
+    "caption": "Rækker, der ikke kan importeres",
+    "row": "Række",
+    "column": "Kolonne",
+    "wholeRow": "Hele rækken",
+    "problem": "Problem",
+    "withField": "{problem}: {field}"
+  },
+  "options": {
+    "duplicates": "Når en række matcher en post, du allerede har (personer efter e-mail, organisationer efter domæne)",
+    "basis": "Kontaktgrundlag",
+    "basisText": "Grundlaget viser, på hvilket grundlag du må kontakte personerne i filen. Vælg kun noget varmere end Kold kontakt, hvis det gælder for hver række.",
+    "status": "Relationsstatus",
+    "statusHint": "For de relationer, importen opretter med området."
+  },
+  "duplicates": {
+    "fill_empty": "Udfyld tomme felter",
+    "skip": "Lad den være",
+    "overwrite": "Erstat felterne med rækkens"
+  },
+  "preview": {
+    "title": "Hvad importen gør",
+    "noErrors": "Ingen rækker har fejl.",
+    "errorsFirst": "Fejl vises for de første {rows, number} rækker.",
+    "back": "Tilbage til kolonnerne",
+    "run": "Importér {rows, plural, one {# række} other {# rækker}}"
+  },
+  "result": {
+    "title": "{name} er importeret",
+    "people": "Nye personer",
+    "organisations": "Nye organisationer",
+    "leads": "Nye leads",
+    "relationships": "Nye relationer",
+    "updated": "{people, plural, =0 {Ingen personer} one {# person} other {# personer}} og {organisations, plural, =0 {ingen organisationer} one {# organisation} other {# organisationer}} blev opdateret.",
+    "omitted": "{count, plural, one {# fejl mere vises ikke.} other {# fejl mere vises ikke.}}",
+    "open": {
+      "people": "Vis personer",
+      "organisations": "Vis organisationer",
+      "leads": "Vis de importerede leads"
+    }
+  },
+  "entity": {
+    "person": "Person",
+    "organisation": "Organisation",
+    "lead": "Lead",
+    "relationship": "Relation"
+  },
+  "target": {
+    "field": "{record}: {field}",
+    "custom": "{record}: {label}",
+    "customRequired": "{record}: {label} (påkrævet)"
+  },
+  "field": {
+    "person": {
+      "email": "E-mail",
+      "name": "Navn",
+      "first_name": "Fornavn",
+      "last_name": "Efternavn",
+      "phone": "Telefon",
+      "title": "Stilling",
+      "country": "Land"
+    },
+    "organisation": {
+      "name": "Navn",
+      "domain": "Domæne",
+      "country": "Land"
+    },
+    "lead": {
+      "title": "Titel",
+      "score": "Point"
+    },
+    "relationship": {
+      "status": "Status",
+      "tags": "Mærker",
+      "contact_basis": "Kontaktgrundlag"
+    }
+  },
+  "rowError": {
+    "invalid_email": "Ikke en e-mailadresse",
+    "invalid_domain": "Ikke et domæne",
+    "invalid_country": "Ikke et land, vi genkender",
+    "invalid_phone": "Ikke et telefonnummer",
+    "invalid_text": "Indeholder tegn, der ikke kan gemmes",
+    "too_long": "For lang",
+    "invalid_score": "Ikke et pointtal fra 0 til 100",
+    "invalid_status": "Ikke en relationsstatus",
+    "invalid_contact_basis": "Ikke et kontaktgrundlag",
+    "invalid_tags": "Mærker, der ikke kan gemmes",
+    "missing_identity": "Hverken e-mail eller navn, der viser, hvem det er",
+    "custom_field_invalid": "Ikke en værdi, feltet accepterer",
+    "custom_field_required": "Et påkrævet felt er tomt",
+    "person_deleted": "Matcher en slettet person",
+    "organisation_deleted": "Matcher en slettet organisation"
+  },
+  "errors": {
+    "fileInvalid": "Filen kan ikke læses som CSV: Den er måske tom, ikke tekst eller har et anførselstegn det forkerte sted.",
+    "fileTooLarge": "Filen er større end 5 MB. Del den op i mindre filer.",
+    "mappingInvalid": "Tilknytningen kan ikke importeres. Gå tilbage, og tjek, at hvert felt kun er knyttet én gang, og at de påkrævede er med.",
+    "gone": "Importen findes ikke længere, eller du kan ikke se den.",
+    "done": "Importen er allerede kørt.",
+    "discarded": "Importen er kasseret.",
+    "expired": "Uploaden er udløbet. Upload filen igen.",
+    "lineGone": "Forretningsområdet findes ikke længere, eller du må ikke arbejde i det.",
+    "lineArchived": "Forretningsområdet er arkiveret. Vælg et andet."
+  }
+}

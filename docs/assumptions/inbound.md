@@ -785,4 +785,86 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "server/internal/csvimport/plan.go", "lens": "behaviour", "title": "An import adds a phone number past the 20 a person may have, after which person.update refuses the person's phones", "unit": "server-inbound"} -->
 
+- [ ] **A120. How does Settings › Integrations choose which product's ingest keys and PQL rules to show?** — built (task inbound/10 · web/src/features/integrations/Integrations.tsx; docs/SPEC.md R-5.1.19 (#a120))
+  The proposal shows keys and rules per product but doesn't say how a product is chosen.
+  - [x] A product picker kept in ?product=, defaulting to the first product in use; with no product, 'No products yet' links to Settings › Products _(recommended, built)_
+  - [ ] One section per product, all expanded
+  - [ ] Other:
+
+- [ ] **A121. What do the shown-once ingest key's signing examples contain?** — built (task inbound/10 · web/src/features/integrations/ingest.ts, IngestKeys.tsx; R-5.1.19 (#a121))
+  The capture token dialog shows a ready curl call with the token in it; this mirrors that.
+  - [x] A shell example (openssl + curl) and a Node example (node:crypto + fetch), with the secret written in and one sample signup event _(recommended, built)_
+  - [ ] Examples that read the key ID and secret from environment variables
+  - [ ] Only a description of the signing scheme
+  - [ ] Other:
+
+- [ ] **A122. Is a file over 5 MB refused before upload?** — built (task inbound/10 · web/src/features/import/UploadStep.tsx; R-5.1.20 (#a122))
+  The server limit is 5 MB; checking in the page saves uploading a file that will be refused.
+  - [x] Yes: the page says so and sends nothing _(recommended, built)_
+  - [ ] Send it and show the server's 413
+  - [ ] Other:
+
+- [ ] **A123. Are tags for every row and a list of earlier imports offered?** — built (task inbound/10 · web/src/features/import/; R-5.1.20 (#a123))
+  The server accepts tags for every row and lists imports; this step builds only the wizard's core flow.
+  - [x] Not yet _(recommended, built)_
+  - [ ] Offer them now
+  - [ ] Other:
+
+- [ ] **A124. How many refused rows does the dry run list?** — built (task inbound/10 · web/src/features/import/MappingStep.tsx; R-5.1.20 (#a124))
+  The preview endpoint answers the first 200 rows' plans plus the total counts.
+  - [x] Those among the first 200 rows the preview answers, with a note saying so _(recommended, built)_
+  - [ ] Fetch and list all of them
+  - [ ] Other:
+
+- [ ] **A125. Where is the import reached from?** — built (task inbound/10 · web/src/features/leads/LeadsPage.tsx; R-5.1.18 (#a125))
+  R-5.1.18 asked for the link once the page exists; other entry points are outside this task's paths.
+  - [x] The Leads header and the empty inbox (kind=leads, the line filled in); not from the People header (features/contacts isn't this task's) and not from the navigation _(recommended, built)_
+  - [ ] Also add it to the People and Organisations headers and the navigation
+  - [ ] Other:
+
+- [ ] **A126. Can two columns be mapped to the same target?** — built (task inbound/10 · web/src/features/import/MappingStep.tsx; R-5.1.20 (#a126))
+  The server refuses a mapping that uses a target twice.
+  - [x] No: a target another column has is listed but can't be chosen _(recommended, built)_
+  - [ ] Allow it and let the server refuse
+  - [ ] Other:
+
+- [ ] **A127. What does a new PQL rule start with?** — built (task inbound/10 · web/src/features/integrations/RuleDialog.tsx, pql.ts; R-5.1.19 (#a127))
+  A rule needs at least one condition; starting with a complete one shows the preview straight away.
+  - [x] One 'Signed up' condition, with its preview asked for at once _(recommended, built)_
+  - [ ] An empty condition with no preview until it is filled in
+  - [ ] Other:
+
+- [ ] **A128. Which values does the rule dialog check before sending?** — built (task inbound/10 · web/src/features/integrations/RuleDialog.tsx, pql.ts; R-5.1.19 (#a128))
+  The same limits the server enforces, so the person sees which field is wrong.
+  - [x] The score (a whole number 1–100) and the condition numbers (counts and days whole numbers, a property's value a decimal), said at the fields once saving was tried _(recommended, built)_
+  - [ ] Send everything and show the server's 422
+  - [ ] Other:
+
+- [ ] **A129. Which leads show product activity in the drawer?** — built (task inbound/10 · web/src/features/leads/LeadDrawer.tsx; R-5.1.18 (#a129))
+  Signals exist only for product leads.
+  - [x] Only leads with a product: their signals newest first, properties as 'key: value · …' text; other leads show none _(recommended, built)_
+  - [ ] Show the section, empty, on every lead
+  - [ ] Other:
+
+- [ ] **A130. Can ingest keys be renamed?** — built (task inbound/10 · web/src/features/integrations/IngestKeys.tsx; R-5.1.19 (#a130))
+  The server has no rename command for ingest keys.
+  - [x] No (as with capture tokens) _(recommended, built)_
+  - [ ] Add renaming
+  - [ ] Other:
+
+- [ ] **A131. How is the contact-basis choice explained in the dry run?** — built (task inbound/10 · web/src/i18n/locales/*/import.json options.basisText; R-5.1.20)
+  The import defaults to Cold, the basis the outreach rules allow least; warmer bases widen outreach for every row.
+  - [x] 'The basis records on what grounds you may contact the people in this file. Choose anything warmer than Cold only if it holds for every row.' _(recommended, built)_
+  - [ ] No explanation, only the choice
+  - [ ] Other:
+
+- [ ] **A132. Keys of an archived product still sign, but the page offers only products in use, so those keys can't be revoked** — built (web/src/features/integrations/Integrations.tsx:38)
+  Review (security): R-3.10.3 (#a25): 'A key of an archived product still signs.' ProductIntegrations lists `useProducts()`, and GET /v1/products returns archived products only with `archived=true`. Once a product is archived, its ingest keys disappear from Settings › Integrations. An owner who learns that such a key leaked has no screen to revoke it, while the key keeps creating leads and signals through /ingest/v1/events. R-5.1.19 says the picker defaults to 'the first product in use' but not whether archived products can be chosen at all.
+  - [x] Also offer archived products in the picker, marked 'archived' and after those in use (`useProducts` with archived=true), so their keys can be seen and revoked. It is the more restrictive choice and can be narrowed later. Record it in docs/assumptions/inbound.md. _(recommended, built)_
+  - [ ] Keep offering only products in use (current); an archived product's keys can be revoked only through the API
+  - [ ] Also offer archived products in the picker, marked 'archived' and after those in use, so their keys can be seen and revoked (no new keys, which the server refuses anyway)
+  - [ ] Revoke a product's keys when it is archived (server change)
+  - [ ] Other:
+  <!-- review: {"file": "web/src/features/integrations/Integrations.tsx", "lens": "security", "title": "Keys of an archived product still sign, but the page offers only products in use, so those keys can't be revoked", "unit": "web-inbound"} -->
+
 ## Settled

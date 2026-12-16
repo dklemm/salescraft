@@ -6,10 +6,9 @@ import type { Schemas } from '../../api/client';
 import { useAllBusinessLines } from '../../api/queries';
 import { useLocale } from '../../i18n/useLocale';
 import { formatDate, formatDateTime, formatDay, localDay } from '../../i18n/format';
-import { Badge, Button, Checkbox, FormField, Icon, Select, TextInput, type BadgeTone } from '../../ui/base';
+import { Badge, Button, Checkbox, FormField, Select, TextInput, type BadgeTone } from '../../ui/base';
 import { EmptyState, Table, type Column } from '../../ui/data';
 import { ErrorMessage, type Messages } from '../../ui/messages';
-import { Confirm, Dialog, DialogClose, useToast } from '../../ui/overlay';
 import { FormDialog, LineName, RowMenu, useDialog } from '../records/dialogs';
 import { Section } from '../settings/parts';
 import {
@@ -27,6 +26,7 @@ import {
 } from './api';
 import { CopyField } from './CopyField';
 import styles from './Integrations.module.css';
+import { RevokeConfirm, ShownOnce } from './ShownOnce';
 
 const stateTone: Record<TokenState, BadgeTone> = {
   active: 'success',
@@ -156,7 +156,7 @@ export function CaptureTokens() {
         }}
       />
       {created === null ? null : (
-        <ShownOnce
+        <ShownToken
           token={created}
           onClose={() => {
             setCreated(null);
@@ -271,34 +271,21 @@ function NewToken({
 
 /**
  * The new token, this once (R-3.9.1): in a copy field with a ready `curl` example, and the warning that
- * it will not be shown again (docs/assumptions/inbound.md#a82). Closed, it is gone from the page, so a
- * stray press outside leaves it open; Esc, the close button and "Done" close it (assumed, inbound.md#a82).
+ * it will not be shown again (docs/assumptions/inbound.md#a82).
  */
-function ShownOnce({ token, onClose }: { token: CreatedCaptureToken; onClose: () => void }) {
+function ShownToken({ token, onClose }: { token: CreatedCaptureToken; onClose: () => void }) {
   const { t } = useTranslation('integrations');
   const secret = token.token;
   return (
-    <Dialog
-      open
-      size="lg"
-      keepOnPressOutside
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
+    <ShownOnce
       title={t('shown.title', { name: token.name })}
-      description={secret === undefined ? t('shown.replayed') : t('shown.description')}
-      footer={
-        <DialogClose>
-          <Button variant="primary">{t('shown.done')}</Button>
-        </DialogClose>
-      }
+      description={t('shown.description')}
+      replayed={secret === undefined ? t('shown.replayed') : undefined}
+      warning={t('shown.warning')}
+      onClose={onClose}
     >
       {secret === undefined ? null : (
-        <div className={styles['shown']}>
-          <p className={styles['warning']}>
-            <Icon.CircleAlert size={16} />
-            <span>{t('shown.warning')}</span>
-          </p>
+        <>
           <CopyField label={t('shown.token')} copyLabel={t('shown.copyToken')} value={secret} />
           <CopyField
             multiline
@@ -307,9 +294,9 @@ function ShownOnce({ token, onClose }: { token: CreatedCaptureToken; onClose: ()
             value={curlExample(window.location.origin, secret, token.businessLineId)}
           />
           <p className={styles['muted']}>{t('shown.exampleText')}</p>
-        </div>
+        </>
       )}
-    </Dialog>
+    </ShownOnce>
   );
 }
 
@@ -325,22 +312,18 @@ function RevokeToken({
 }) {
   const { t } = useTranslation('integrations');
   const errors = useTokenErrors();
-  const toast = useToast();
   const revoke = useCommand('/v1/commands/capture_token.revoke', tokenChanges);
   return (
-    <Confirm
+    <RevokeConfirm
       open={open}
       onOpenChange={onOpenChange}
       title={t('revoke.title', { name: token.name })}
-      description={t('revoke.text')}
+      text={t('revoke.text')}
       confirmLabel={t('revoke.confirm')}
-      onConfirm={() =>
-        revoke.mutateAsync({ body: { tokenId: token.id } }).then(() => {
-          toast.success(t('revoke.done', { name: token.name }));
-        })
-      }
-    >
-      {revoke.isError ? <ErrorMessage error={revoke.error} messages={errors} /> : null}
-    </Confirm>
+      done={t('revoke.done', { name: token.name })}
+      revoke={() => revoke.mutateAsync({ body: { tokenId: token.id } })}
+      error={revoke.error}
+      errors={errors}
+    />
   );
 }

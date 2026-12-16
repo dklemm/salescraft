@@ -65,5 +65,153 @@
     "lineArchived": "Affärsområdet är arkiverat. Välj ett annat.",
     "lineGone": "Affärsområdet finns inte längre.",
     "gone": "Token finns inte längre."
+  },
+  "products": {
+    "title": "Produkter",
+    "description": "En produkts backend skickar användarnas händelser signerade med en ingest-nyckel; produktens PQL-regler flaggar leads vars användning visar att de är redo att köpa.",
+    "product": "Produkt",
+    "option": "{product} · {line}",
+    "archivedOption": "{label} (arkiverad)",
+    "emptyTitle": "Inga produkter än",
+    "emptyText": "Lägg först till en produkt i ett affärsområde och ge sedan dess backend en ingest-nyckel.",
+    "add": "Lägg till en produkt"
+  },
+  "keys": {
+    "title": "Ingest-nycklar för {product}",
+    "description": "Produktens backend signerar händelserna den skickar till /ingest/v1/events med en nyckel. Två nycklar kan vara aktiva samtidigt, så du kan byta ut en utan avbrott.",
+    "new": "Ny ingest-nyckel",
+    "emptyTitle": "Inga ingest-nycklar än",
+    "emptyText": "Skapa en för produktens backend. Varje händelse den skickar hamnar då som en signal på användarens lead.",
+    "archivedNote": "Produkten är arkiverad. Den kan inte få nya nycklar, men du kan återkalla de den redan har.",
+    "columns": {
+      "name": "Namn",
+      "secret": "Hemlighet",
+      "state": "Status",
+      "lastUsed": "Senast använd",
+      "created": "Skapad"
+    },
+    "form": {
+      "title": "Ny ingest-nyckel",
+      "description": "En nyckel som signerar händelserna från backend för {product}.",
+      "create": "Skapa nyckel",
+      "name": "Namn",
+      "nameHint": "Var den används, till exempel Produktionsbackend."
+    },
+    "shown": {
+      "title": "{name} är klar",
+      "description": "Spara nyckel-id och hemlighet i produktens backend nu.",
+      "replayed": "Nyckeln skapades, men svaret innehåller inte längre dess hemlighet. Återkalla den och skapa en ny.",
+      "warning": "Det här är enda gången hemligheten visas. När du har stängt det här kan den inte visas igen.",
+      "keyId": "Nyckel-id",
+      "copyKeyId": "Kopiera nyckel-id",
+      "secret": "Hemlighet",
+      "copySecret": "Kopiera hemlighet",
+      "scheme": "Signera varje anrop: X-CRM-Key-Id är nyckel-id, X-CRM-Timestamp tiden i Unix-sekunder och X-CRM-Signature är v1= följt av hex-HMAC-SHA256 av tidsstämpeln, en punkt och den oförändrade bodyn, med hemligheten som nyckel. Ett anrop som skiljer sig mer än 5 minuter från serverns tid avvisas.",
+      "shell": "Exempel i shell",
+      "copyShell": "Kopiera shell-exemplet",
+      "node": "Exempel i Node",
+      "copyNode": "Kopiera Node-exemplet",
+      "exampleText": "Kör det från produktens backend, aldrig i en webbläsare. Ge varje händelse ett eget id: en händelse som skickas igen med samma id registreras bara en gång."
+    },
+    "revoke": {
+      "title": "Återkalla {name}?",
+      "text": "Händelser som produkten signerar med den avvisas från och med nu. Det går inte att ångra.",
+      "confirm": "Återkalla nyckel",
+      "done": "{name} har återkallats."
+    },
+    "errors": {
+      "limit": "Produkten har redan två aktiva nycklar. Återkalla en först.",
+      "notConfigured": "Produktingest är inte konfigurerat på servern än: den som driftar den måste först ange CRM_INGEST_KEY.",
+      "productArchived": "Produkten är arkiverad.",
+      "productGone": "Produkten finns inte längre.",
+      "gone": "Nyckeln finns inte längre."
+    },
+    "state": {
+      "active": "Aktiv",
+      "revoked": "Återkallad"
+    },
+    "neverUsed": "Aldrig",
+    "revokeAction": "Återkalla"
+  },
+  "rules": {
+    "title": "PQL-regler för {product}",
+    "description": "En regel flaggar ett lead som produktkvalificerat, med regelns poäng, när alla dess villkor gäller för personens händelser i produkten. Den ändrar inte leadets status.",
+    "new": "Ny PQL-regel",
+    "emptyTitle": "Inga PQL-regler än",
+    "emptyText": "Lägg till en, till exempel Aktiverad med minst 3 platser, så hamnar köpredo leads överst i inkorgen.",
+    "archivedNote": "Produkten är arkiverad. Den kan inte få nya regler, men du kan fortfarande redigera eller ta bort de den redan har.",
+    "edit": "Redigera",
+    "delete": "Ta bort",
+    "active": "Aktiv",
+    "inactive": "Av",
+    "columns": {
+      "name": "Namn",
+      "conditions": "Villkor",
+      "score": "Poäng",
+      "state": "Status"
+    },
+    "summary": {
+      "event": "{type}",
+      "property": "{type} med {property} på minst {value}",
+      "count": "{type} minst {count, plural, one {# gång} other {# gånger}} på {days, plural, one {# dag} other {# dagar}}"
+    },
+    "kind": {
+      "event": "En händelse inträffade",
+      "property_at_least": "En egenskap nådde ett värde",
+      "count_at_least": "En händelse inträffade ofta"
+    },
+    "form": {
+      "newTitle": "Ny PQL-regel för {product}",
+      "editTitle": "Redigera {name}",
+      "description": "Ett lead matchar när alla villkor gäller. Villkoren kontrolleras när en ny händelse kommer in.",
+      "save": "Spara regel",
+      "name": "Namn",
+      "nameHint": "Vad den hittar, till exempel Aktiverat team.",
+      "score": "Poäng",
+      "scoreHint": "1 till 100. Ett lead som matchar flera regler får den högsta poängen.",
+      "scoreInvalid": "Ange ett heltal från 1 till 100.",
+      "active": "Aktiv: flagga leads med den här regeln",
+      "conditionsText": "Alla dessa villkor:",
+      "condition": "Villkor {n}",
+      "remove": "Ta bort villkor {n}",
+      "removeShort": "Ta bort",
+      "addCondition": "Lägg till villkor",
+      "kind": "Typ av villkor",
+      "type": "Händelse",
+      "customType": "En annan händelsetyp",
+      "typeName": "Händelsetyp",
+      "typeNameHint": "Som din produkt skickar den, till exempel seat.added.",
+      "property": "Egenskap",
+      "value": "Minst",
+      "count": "Minst så här många gånger",
+      "withinDays": "Inom så här många dagar",
+      "problem": {
+        "required": "Fyll i det här.",
+        "whole": "Ange ett heltal.",
+        "decimal": "Ange ett tal, till exempel 3 eller 12.5.",
+        "range": "Ange ett heltal från {min, number} till {max, number}."
+      },
+      "preview": "Skulle nu matcha {matching, number} av {leads, plural, one {# nytt eller kvalificerat lead} other {# nya och kvalificerade leads}}."
+    },
+    "saved": "{name} har sparats. {changed, plural, =0 {Inget lead ändrades.} one {# lead ändrades.} other {# leads ändrades.}}",
+    "deleteTitle": "Ta bort {name}?",
+    "deleteText": "Leads som regeln flaggade förlorar flaggan om ingen annan regel matchar dem. Det går inte att ångra.",
+    "deleteConfirm": "Ta bort regel",
+    "deleted": "{name} har tagits bort.",
+    "errors": {
+      "invalid": "Kontrollera regeln: ett villkor, ett tal eller poängen är inte tillåtet.",
+      "gone": "Regeln finns inte längre.",
+      "conflict": "Någon annan har ändrat regeln under tiden. Stäng det här och försök igen."
+    }
+  },
+  "signal": {
+    "signup": "Registrerade sig",
+    "activated": "Aktiverade",
+    "usage": "Använde produkten",
+    "trial_started": "Började en provperiod",
+    "trial_ending": "Provperioden tar slut",
+    "subscribed": "Började prenumerera",
+    "cancelled": "Sa upp",
+    "custom": "”{type}”"
   }
 }

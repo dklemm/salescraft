@@ -201,5 +201,9 @@
     "pipeline": "Elige un embudo activo de la línea de negocio de este lead.",
     "noPipeline": "Esta línea de negocio no tiene ningún embudo donde abrir el trato. Un propietario o administrador puede crearlo en los ajustes.",
     "exists": "Esta persona ya tiene un lead para este producto."
+  },
+  "signals": {
+    "title": "Actividad en el producto",
+    "none": "Aún no hay eventos del producto."
   }
 }

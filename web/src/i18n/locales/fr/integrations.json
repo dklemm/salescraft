@@ -65,5 +65,153 @@
     "lineArchived": "Ce pôle d’activité est archivé. Choisissez-en un autre.",
     "lineGone": "Ce pôle d’activité n’existe plus.",
     "gone": "Ce jeton n’existe plus."
+  },
+  "products": {
+    "title": "Produits",
+    "description": "Le backend d’un produit envoie les événements de ses utilisateurs, signés avec une clé d’ingestion ; ses règles PQL repèrent les prospects dont l’usage du produit montre qu’ils sont prêts à acheter.",
+    "product": "Produit",
+    "option": "{product} · {line}",
+    "archivedOption": "{label} (archivé)",
+    "emptyTitle": "Aucun produit pour l’instant",
+    "emptyText": "Ajoutez d’abord un produit à un pôle d’activité, puis donnez une clé d’ingestion à son backend.",
+    "add": "Ajouter un produit"
+  },
+  "keys": {
+    "title": "Clés d’ingestion de {product}",
+    "description": "Le backend du produit signe avec une clé les événements qu’il envoie à /ingest/v1/events. Deux clés peuvent être actives à la fois, pour en remplacer une sans interruption.",
+    "new": "Nouvelle clé d’ingestion",
+    "emptyTitle": "Aucune clé d’ingestion pour l’instant",
+    "emptyText": "Créez-en une pour le backend du produit. Chaque événement qu’il envoie arrive alors comme signal sur le prospect de l’utilisateur.",
+    "archivedNote": "Ce produit est archivé : impossible d’y ajouter une clé, vous pouvez seulement révoquer celles qu’il a déjà.",
+    "columns": {
+      "name": "Nom",
+      "secret": "Secret",
+      "state": "État",
+      "lastUsed": "Dernière utilisation",
+      "created": "Créée le"
+    },
+    "form": {
+      "title": "Nouvelle clé d’ingestion",
+      "description": "Une clé qui signe les événements du backend de {product}.",
+      "create": "Créer la clé",
+      "name": "Nom",
+      "nameHint": "Où elle sert, par exemple Backend de production."
+    },
+    "shown": {
+      "title": "{name} est prête",
+      "description": "Enregistrez dès maintenant l’identifiant de la clé et le secret dans le backend du produit.",
+      "replayed": "La clé a été créée, mais cette réponse ne contient plus son secret. Révoquez-la et créez-en une nouvelle.",
+      "warning": "Le secret n’est affiché qu’une seule fois. Une fois cette fenêtre fermée, il ne pourra plus être affiché.",
+      "keyId": "Identifiant de la clé",
+      "copyKeyId": "Copier l’identifiant",
+      "secret": "Secret",
+      "copySecret": "Copier le secret",
+      "scheme": "Signez chaque requête : X-CRM-Key-Id contient l’identifiant de la clé, X-CRM-Timestamp l’heure en secondes Unix, et X-CRM-Signature v1= suivi du HMAC-SHA256 hexadécimal de l’horodatage, d’un point et du corps brut, avec le secret pour clé. Une requête décalée de plus de 5 minutes par rapport à l’heure du serveur est refusée.",
+      "shell": "Exemple shell",
+      "copyShell": "Copier l’exemple shell",
+      "node": "Exemple Node",
+      "copyNode": "Copier l’exemple Node",
+      "exampleText": "Exécutez-le depuis le backend du produit, jamais dans un navigateur. Donnez à chaque événement son propre identifiant : un événement renvoyé avec le même identifiant n’est enregistré qu’une fois."
+    },
+    "revoke": {
+      "title": "Révoquer {name} ?",
+      "text": "Les événements que le produit signe avec elle sont refusés dès maintenant. Cette action est irréversible.",
+      "confirm": "Révoquer la clé",
+      "done": "{name} révoquée."
+    },
+    "errors": {
+      "limit": "Ce produit a déjà deux clés actives. Révoquez-en une d’abord.",
+      "notConfigured": "L’ingestion de produits n’est pas encore configurée sur ce serveur : son exploitant doit d’abord définir CRM_INGEST_KEY.",
+      "productArchived": "Ce produit est archivé.",
+      "productGone": "Ce produit n’existe plus.",
+      "gone": "Cette clé n’existe plus."
+    },
+    "state": {
+      "active": "Active",
+      "revoked": "Révoquée"
+    },
+    "neverUsed": "Jamais utilisée",
+    "revokeAction": "Révoquer"
+  },
+  "rules": {
+    "title": "Règles PQL de {product}",
+    "description": "Une règle signale un prospect comme qualifié par le produit, avec la note de la règle, quand toutes ses conditions sont réunies pour les événements produit de la personne. Elle ne change pas l’état du prospect.",
+    "new": "Nouvelle règle PQL",
+    "emptyTitle": "Aucune règle PQL pour l’instant",
+    "emptyText": "Ajoutez-en une, par exemple « Activé avec au moins 3 postes », pour faire remonter en tête de la liste des prospects ceux qui sont prêts à acheter.",
+    "archivedNote": "Ce produit est archivé : impossible d’y ajouter une règle, mais vous pouvez toujours modifier ou supprimer celles qu’il a déjà.",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "active": "Active",
+    "inactive": "Désactivée",
+    "columns": {
+      "name": "Nom",
+      "conditions": "Conditions",
+      "score": "Note",
+      "state": "État"
+    },
+    "summary": {
+      "event": "{type}",
+      "property": "{type} avec {property} d’au moins {value}",
+      "count": "{type} au moins {count, plural, one {# fois} other {# fois}} en {days, plural, one {# jour} other {# jours}}"
+    },
+    "kind": {
+      "event": "Un événement a eu lieu",
+      "property_at_least": "Une propriété a atteint une valeur",
+      "count_at_least": "Un événement s’est répété"
+    },
+    "form": {
+      "newTitle": "Nouvelle règle PQL pour {product}",
+      "editTitle": "Modifier {name}",
+      "description": "Un prospect correspond quand toutes les conditions sont réunies. Elles sont vérifiées à l’arrivée de chaque nouvel événement.",
+      "save": "Enregistrer la règle",
+      "name": "Nom",
+      "nameHint": "Ce qu’elle repère, par exemple Équipe activée.",
+      "score": "Note",
+      "scoreHint": "De 1 à 100. Un prospect qui correspond à plusieurs règles reçoit la note la plus haute.",
+      "scoreInvalid": "Saisissez un nombre entier de 1 à 100.",
+      "active": "Active : signaler les prospects avec cette règle",
+      "conditionsText": "Toutes ces conditions :",
+      "condition": "Condition {n}",
+      "remove": "Retirer la condition {n}",
+      "removeShort": "Retirer",
+      "addCondition": "Ajouter une condition",
+      "kind": "Type de condition",
+      "type": "Événement",
+      "customType": "Autre type d’événement",
+      "typeName": "Type d’événement",
+      "typeNameHint": "Tel que votre produit l’envoie, par exemple seat.added.",
+      "property": "Propriété",
+      "value": "Au moins",
+      "count": "Au moins ce nombre de fois",
+      "withinDays": "En ce nombre de jours",
+      "problem": {
+        "required": "Renseignez ce champ.",
+        "whole": "Saisissez un nombre entier.",
+        "decimal": "Saisissez un nombre, par exemple 3 ou 12.5.",
+        "range": "Saisissez un nombre entier de {min, number} à {max, number}."
+      },
+      "preview": "Correspondrait maintenant à {matching, number} sur {leads, plural, one {# prospect nouveau ou qualifié} other {# prospects nouveaux et qualifiés}}."
+    },
+    "saved": "{name} enregistrée. {changed, plural, =0 {Aucun prospect n’a changé.} one {# prospect a changé.} other {# prospects ont changé.}}",
+    "deleteTitle": "Supprimer {name} ?",
+    "deleteText": "Les prospects qu’elle signalait perdent ce signalement, sauf si une autre règle leur correspond. Cette action est irréversible.",
+    "deleteConfirm": "Supprimer la règle",
+    "deleted": "{name} supprimée.",
+    "errors": {
+      "invalid": "Vérifiez la règle : une condition, un nombre ou la note n’est pas accepté.",
+      "gone": "Cette règle n’existe plus.",
+      "conflict": "Quelqu’un d’autre a modifié cette règle entre-temps. Fermez cette fenêtre et réessayez."
+    }
+  },
+  "signal": {
+    "signup": "Inscription",
+    "activated": "Activation",
+    "usage": "Utilisation du produit",
+    "trial_started": "Début de l’essai",
+    "trial_ending": "Fin d’essai proche",
+    "subscribed": "Abonnement",
+    "cancelled": "Résiliation",
+    "custom": "« {type} »"
   }
 }

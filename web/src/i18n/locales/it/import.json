@@ -1,0 +1,180 @@
+{
+  "page": {
+    "title": "Importa un CSV",
+    "description": "Porta dentro persone, organizzazioni o lead da un foglio di calcolo. Prima di importare qualsiasi cosa vedi cosa succederà a ogni riga."
+  },
+  "steps": {
+    "label": "Passaggi dell’importazione",
+    "file": "File",
+    "mapping": "Colonne",
+    "preview": "Prova",
+    "result": "Risultato"
+  },
+  "loading": "Caricamento…",
+  "again": "Importa un altro file",
+  "gone": {
+    "discarded": {
+      "title": "Questa importazione è stata annullata",
+      "text": "Il file è stato eliminato. Caricalo di nuovo per importarlo."
+    },
+    "expired": {
+      "title": "Questo caricamento è scaduto",
+      "text": "Un file caricato resta disponibile per 7 giorni. Caricalo di nuovo per importarlo."
+    }
+  },
+  "kind": {
+    "people": "Persone",
+    "organisations": "Organizzazioni",
+    "leads": "Lead"
+  },
+  "upload": {
+    "kind": "Il file contiene",
+    "line": "Linea di business",
+    "lineHint": "Facoltativa. Persone e organizzazioni ricevono una relazione con questa linea.",
+    "lineLeads": "I lead finiscono tra i lead in arrivo di questa linea.",
+    "lineRequired": "Scegli la linea a cui vanno i lead.",
+    "lineChoose": "Scegli una linea",
+    "noLine": "Nessuna linea di business",
+    "drop": "Trascina qui un file CSV",
+    "chosen": "{name} ({size})",
+    "choose": "Scegli un file",
+    "chooseOther": "Scegli un altro file",
+    "fileHint": "Fino a 5 MB e 10.000 righe. La prima riga dà il nome alle colonne; tra le celle vanno bene virgole, punti e virgola o tabulazioni.",
+    "fileRequired": "Scegli il file da importare.",
+    "submit": "Carica e associa le colonne"
+  },
+  "mapping": {
+    "rows": "{rows, plural, one {# riga} other {# righe}}",
+    "caption": "Colonne del file",
+    "column": "Colonna",
+    "samples": "Valori di esempio",
+    "noSamples": "Vuota nelle prime righe",
+    "target": "Importa come",
+    "targetFor": "Importa {column} come",
+    "ignore": "Non importare",
+    "required": {
+      "people": "Associa almeno l’e-mail o il nome della persona. Le colonne che abbiamo riconosciuto sono già associate.",
+      "organisations": "Associa almeno il nome o il dominio dell’organizzazione. Le colonne che abbiamo riconosciuto sono già associate.",
+      "leads": "Associa almeno l’e-mail o il nome di una persona, oppure il nome o il dominio di un’organizzazione. Le colonne che abbiamo riconosciuto sono già associate."
+    },
+    "next": "Prova l’importazione"
+  },
+  "discard": {
+    "open": "Annulla",
+    "title": "Annullare questa importazione?",
+    "text": "Il file caricato viene eliminato e non si importa nulla.",
+    "confirm": "Annulla importazione"
+  },
+  "counts": {
+    "create": "Nuove",
+    "update": "Aggiornate",
+    "unchanged": "Invariate",
+    "skip": "Saltate",
+    "error": "Con errori"
+  },
+  "errorsTable": {
+    "caption": "Righe che non si possono importare",
+    "row": "Riga",
+    "column": "Colonna",
+    "wholeRow": "L’intera riga",
+    "problem": "Problema",
+    "withField": "{problem}: {field}"
+  },
+  "options": {
+    "duplicates": "Quando una riga corrisponde a un record che hai già (persone per e-mail, organizzazioni per dominio)",
+    "basis": "Base di contatto",
+    "basisText": "La base registra su quale presupposto puoi contattare le persone di questo file. Scegli qualcosa di più caldo di «A freddo» solo se vale per ogni riga.",
+    "status": "Stato della relazione",
+    "statusHint": "Per le relazioni che l’importazione crea con la linea."
+  },
+  "duplicates": {
+    "fill_empty": "Completa i campi vuoti",
+    "skip": "Lascialo com’è",
+    "overwrite": "Sostituisci i campi con quelli della riga"
+  },
+  "preview": {
+    "title": "Cosa farà l’importazione",
+    "noErrors": "Nessuna riga ha errori.",
+    "errorsFirst": "Gli errori sono elencati per le prime {rows, number} righe.",
+    "back": "Torna alle colonne",
+    "run": "Importa {rows, plural, one {# riga} other {# righe}}"
+  },
+  "result": {
+    "title": "{name} è stato importato",
+    "people": "Persone aggiunte",
+    "organisations": "Organizzazioni aggiunte",
+    "leads": "Lead aggiunti",
+    "relationships": "Relazioni aggiunte",
+    "updated": "Aggiornate {people, plural, =0 {nessuna persona} one {# persona} other {# persone}} e {organisations, plural, =0 {nessuna organizzazione} one {# organizzazione} other {# organizzazioni}}.",
+    "omitted": "{count, plural, one {C’è # altro errore non elencato.} other {Ci sono altri # errori non elencati.}}",
+    "open": {
+      "people": "Apri le persone",
+      "organisations": "Apri le organizzazioni",
+      "leads": "Apri i lead importati"
+    }
+  },
+  "entity": {
+    "person": "Persona",
+    "organisation": "Organizzazione",
+    "lead": "Lead",
+    "relationship": "Relazione"
+  },
+  "target": {
+    "field": "{record}: {field}",
+    "custom": "{record}: {label}",
+    "customRequired": "{record}: {label} (obbligatorio)"
+  },
+  "field": {
+    "person": {
+      "email": "E-mail",
+      "name": "Nome",
+      "first_name": "Nome di battesimo",
+      "last_name": "Cognome",
+      "phone": "Telefono",
+      "title": "Ruolo",
+      "country": "Paese"
+    },
+    "organisation": {
+      "name": "Nome",
+      "domain": "Dominio",
+      "country": "Paese"
+    },
+    "lead": {
+      "title": "Titolo",
+      "score": "Punteggio"
+    },
+    "relationship": {
+      "status": "Stato",
+      "tags": "Tag",
+      "contact_basis": "Base di contatto"
+    }
+  },
+  "rowError": {
+    "invalid_email": "Non è un indirizzo e-mail",
+    "invalid_domain": "Non è un dominio",
+    "invalid_country": "Paese non riconosciuto",
+    "invalid_phone": "Non è un numero di telefono",
+    "invalid_text": "Contiene caratteri che non si possono salvare",
+    "too_long": "Troppo lungo",
+    "invalid_score": "Non è un punteggio da 0 a 100",
+    "invalid_status": "Non è uno stato della relazione",
+    "invalid_contact_basis": "Non è una base di contatto",
+    "invalid_tags": "Tag che non si possono salvare",
+    "missing_identity": "Né e-mail né nome per capire di chi si tratta",
+    "custom_field_invalid": "Valore non accettato da questo campo",
+    "custom_field_required": "Un campo obbligatorio è vuoto",
+    "person_deleted": "Corrisponde a una persona eliminata",
+    "organisation_deleted": "Corrisponde a un’organizzazione eliminata"
+  },
+  "errors": {
+    "fileInvalid": "Questo file non si può leggere come CSV: forse è vuoto, non è testo o ha delle virgolette fuori posto.",
+    "fileTooLarge": "Questo file supera i 5 MB. Dividilo in file più piccoli.",
+    "mappingInvalid": "Questa associazione non si può importare. Torna indietro e verifica che ogni campo sia associato una sola volta e che ci siano quelli obbligatori.",
+    "gone": "Questa importazione non esiste più, oppure non puoi vederla.",
+    "done": "Questa importazione è già stata eseguita.",
+    "discarded": "Questa importazione è stata annullata.",
+    "expired": "Questo caricamento è scaduto. Carica di nuovo il file.",
+    "lineGone": "Quella linea di business non esiste più, oppure non puoi lavorarci.",
+    "lineArchived": "Quella linea di business è archiviata. Scegline un’altra."
+  }
+}

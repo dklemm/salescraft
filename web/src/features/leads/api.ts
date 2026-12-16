@@ -83,6 +83,7 @@ export const leadKeys = {
   lists: ['leads', 'list'] as const,
   list: (query: LeadQuery): QueryKey => ['leads', 'list', query],
   detail: (id: string): QueryKey => ['leads', 'detail', id],
+  signals: (id: string): QueryKey => ['leads', 'signals', id],
   counts: ['leads', 'counts'] as const,
 };
 
@@ -133,6 +134,19 @@ export function useLead(id: string | null, placeholder?: Lead) {
     enabled: id !== null,
     ...(placeholder !== undefined && { placeholderData: placeholder }),
     queryFn: () => call(api.GET('/v1/leads/{id}', { params: { path: { id: id ?? '' } } })),
+  });
+}
+
+export type Signal = Schemas['Signal'];
+
+/** A lead's product signals, the 50 newest by when they happened (R-3.10.7); none asked for without one. */
+export function useLeadSignals(id: string | null) {
+  const api = useApi();
+  return useQuery({
+    queryKey: leadKeys.signals(id ?? ''),
+    enabled: id !== null,
+    queryFn: async () =>
+      (await call(api.GET('/v1/leads/{id}/signals', { params: { path: { id: id ?? '' } } }))).signals,
   });
 }
 

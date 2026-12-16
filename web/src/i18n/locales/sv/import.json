@@ -1,0 +1,180 @@
+{
+  "page": {
+    "title": "Importera en CSV-fil",
+    "description": "Hämta in personer, organisationer eller leads från ett kalkylark. Du ser vad som händer med varje rad innan något importeras."
+  },
+  "steps": {
+    "label": "Importens steg",
+    "file": "Fil",
+    "mapping": "Kolumner",
+    "preview": "Provkörning",
+    "result": "Resultat"
+  },
+  "loading": "Laddar …",
+  "again": "Importera en till fil",
+  "gone": {
+    "discarded": {
+      "title": "Importen har slängts",
+      "text": "Filen är raderad. Ladda upp den igen för att importera den."
+    },
+    "expired": {
+      "title": "Uppladdningen har gått ut",
+      "text": "En uppladdad fil sparas i 7 dagar. Ladda upp den igen för att importera den."
+    }
+  },
+  "kind": {
+    "people": "Personer",
+    "organisations": "Organisationer",
+    "leads": "Leads"
+  },
+  "upload": {
+    "kind": "Filen innehåller",
+    "line": "Affärsområde",
+    "lineHint": "Valfritt. Personer och organisationer får en relation med området.",
+    "lineLeads": "Leadsen hamnar i områdets inkorg.",
+    "lineRequired": "Välj vilket område leadsen ska till.",
+    "lineChoose": "Välj ett område",
+    "noLine": "Inget affärsområde",
+    "drop": "Släpp en CSV-fil här",
+    "chosen": "{name} ({size})",
+    "choose": "Välj en fil",
+    "chooseOther": "Välj en annan fil",
+    "fileHint": "Upp till 5 MB och 10 000 rader. Första raden namnger kolumnerna; kommatecken, semikolon och tabbar mellan cellerna fungerar alla.",
+    "fileRequired": "Välj filen du vill importera.",
+    "submit": "Ladda upp och koppla kolumner"
+  },
+  "mapping": {
+    "rows": "{rows, plural, one {# rad} other {# rader}}",
+    "caption": "Filens kolumner",
+    "column": "Kolumn",
+    "samples": "Exempelvärden",
+    "noSamples": "Tom i de första raderna",
+    "target": "Importera som",
+    "targetFor": "Importera {column} som",
+    "ignore": "Importera inte",
+    "required": {
+      "people": "Koppla minst personens e-post eller namn. Kolumner vi kände igen är redan kopplade.",
+      "organisations": "Koppla minst organisationens namn eller domän. Kolumner vi kände igen är redan kopplade.",
+      "leads": "Koppla minst en persons e-post eller namn, eller en organisations namn eller domän. Kolumner vi kände igen är redan kopplade."
+    },
+    "next": "Provkör importen"
+  },
+  "discard": {
+    "open": "Släng",
+    "title": "Släng importen?",
+    "text": "Den uppladdade filen raderas och inget importeras.",
+    "confirm": "Släng importen"
+  },
+  "counts": {
+    "create": "Nya",
+    "update": "Uppdaterade",
+    "unchanged": "Oförändrade",
+    "skip": "Överhoppade",
+    "error": "Med fel"
+  },
+  "errorsTable": {
+    "caption": "Rader som inte kan importeras",
+    "row": "Rad",
+    "column": "Kolumn",
+    "wholeRow": "Hela raden",
+    "problem": "Problem",
+    "withField": "{problem}: {field}"
+  },
+  "options": {
+    "duplicates": "När en rad matchar en post du redan har (personer på e-post, organisationer på domän)",
+    "basis": "Kontaktgrund",
+    "basisText": "Grunden visar på vilken grund du får kontakta personerna i filen. Välj något varmare än Kall kontakt bara om det gäller för varje rad.",
+    "status": "Relationsstatus",
+    "statusHint": "För relationerna som importen skapar med området."
+  },
+  "duplicates": {
+    "fill_empty": "Fyll i tomma fält",
+    "skip": "Låt den vara",
+    "overwrite": "Ersätt fälten med radens"
+  },
+  "preview": {
+    "title": "Vad importen gör",
+    "noErrors": "Ingen rad har fel.",
+    "errorsFirst": "Fel visas för de första {rows, number} raderna.",
+    "back": "Tillbaka till kolumnerna",
+    "run": "Importera {rows, plural, one {# rad} other {# rader}}"
+  },
+  "result": {
+    "title": "{name} är importerad",
+    "people": "Nya personer",
+    "organisations": "Nya organisationer",
+    "leads": "Nya leads",
+    "relationships": "Nya relationer",
+    "updated": "{people, plural, =0 {Ingen person} one {# person} other {# personer}} och {organisations, plural, =0 {ingen organisation} one {# organisation} other {# organisationer}} uppdaterades.",
+    "omitted": "{count, plural, one {# fel till visas inte.} other {# fel till visas inte.}}",
+    "open": {
+      "people": "Visa personer",
+      "organisations": "Visa organisationer",
+      "leads": "Visa de importerade leadsen"
+    }
+  },
+  "entity": {
+    "person": "Person",
+    "organisation": "Organisation",
+    "lead": "Lead",
+    "relationship": "Relation"
+  },
+  "target": {
+    "field": "{record}: {field}",
+    "custom": "{record}: {label}",
+    "customRequired": "{record}: {label} (obligatoriskt)"
+  },
+  "field": {
+    "person": {
+      "email": "E-post",
+      "name": "Namn",
+      "first_name": "Förnamn",
+      "last_name": "Efternamn",
+      "phone": "Telefon",
+      "title": "Befattning",
+      "country": "Land"
+    },
+    "organisation": {
+      "name": "Namn",
+      "domain": "Domän",
+      "country": "Land"
+    },
+    "lead": {
+      "title": "Titel",
+      "score": "Poäng"
+    },
+    "relationship": {
+      "status": "Status",
+      "tags": "Taggar",
+      "contact_basis": "Kontaktgrund"
+    }
+  },
+  "rowError": {
+    "invalid_email": "Inte en e-postadress",
+    "invalid_domain": "Inte en domän",
+    "invalid_country": "Inte ett land vi känner igen",
+    "invalid_phone": "Inte ett telefonnummer",
+    "invalid_text": "Innehåller tecken som inte kan sparas",
+    "too_long": "För lång",
+    "invalid_score": "Inte en poäng från 0 till 100",
+    "invalid_status": "Inte en relationsstatus",
+    "invalid_contact_basis": "Inte en kontaktgrund",
+    "invalid_tags": "Taggar som inte kan sparas",
+    "missing_identity": "Varken e-post eller namn som visar vem det är",
+    "custom_field_invalid": "Inte ett värde fältet tar emot",
+    "custom_field_required": "Ett obligatoriskt fält är tomt",
+    "person_deleted": "Matchar en raderad person",
+    "organisation_deleted": "Matchar en raderad organisation"
+  },
+  "errors": {
+    "fileInvalid": "Filen kan inte läsas som CSV: den kan vara tom, inte vara text eller ha ett citattecken på fel ställe.",
+    "fileTooLarge": "Filen är större än 5 MB. Dela upp den i mindre filer.",
+    "mappingInvalid": "Kopplingen kan inte importeras. Gå tillbaka och kontrollera att varje fält bara är kopplat en gång och att de obligatoriska finns med.",
+    "gone": "Importen finns inte längre, eller så kan du inte se den.",
+    "done": "Importen har redan körts.",
+    "discarded": "Importen har slängts.",
+    "expired": "Uppladdningen har gått ut. Ladda upp filen igen.",
+    "lineGone": "Affärsområdet finns inte längre, eller så får du inte arbeta i det.",
+    "lineArchived": "Affärsområdet är arkiverat. Välj ett annat."
+  }
+}

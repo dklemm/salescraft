@@ -16,6 +16,7 @@ export const NAMESPACES = [
   'search',
   'leads',
   'integrations',
+  'import',
 ] as const;
 
 type Catalogue = Record<string, unknown>;

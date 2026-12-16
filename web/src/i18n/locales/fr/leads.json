@@ -201,5 +201,9 @@
     "pipeline": "Choisissez un pipeline en service du pôle d’activité de ce prospect.",
     "noPipeline": "Ce pôle d’activité n’a aucun pipeline où ouvrir l’affaire. Un propriétaire ou un administrateur peut en créer un dans les paramètres.",
     "exists": "Cette personne a déjà un prospect pour ce produit."
+  },
+  "signals": {
+    "title": "Activité dans le produit",
+    "none": "Aucun événement produit enregistré pour l’instant."
   }
 }

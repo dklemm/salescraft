@@ -65,5 +65,153 @@
     "lineArchived": "That business line is archived. Choose another one.",
     "lineGone": "That business line no longer exists.",
     "gone": "That token no longer exists."
+  },
+  "products": {
+    "title": "Products",
+    "description": "A product's backend sends its users' events signed with an ingest key; its PQL rules flag the leads whose use of the product says they're ready to buy.",
+    "product": "Product",
+    "option": "{product} · {line}",
+    "archivedOption": "{label} (archived)",
+    "emptyTitle": "No products yet",
+    "emptyText": "Add a product to a business line first, then give its backend an ingest key.",
+    "add": "Add a product"
+  },
+  "keys": {
+    "title": "Ingest keys of {product}",
+    "description": "The product's backend signs the events it sends to /ingest/v1/events with a key. Two keys can be in use at once, so you can replace one without a gap.",
+    "new": "New ingest key",
+    "emptyTitle": "No ingest keys yet",
+    "emptyText": "Create one for the product's backend. Each event it sends then lands as a signal on the user's lead.",
+    "archivedNote": "This product is archived, so it takes no new keys. You can still revoke the ones it has.",
+    "columns": {
+      "name": "Name",
+      "secret": "Secret",
+      "state": "Status",
+      "lastUsed": "Last used",
+      "created": "Created"
+    },
+    "form": {
+      "title": "New ingest key",
+      "description": "A key that signs the events of {product}'s backend.",
+      "create": "Create key",
+      "name": "Name",
+      "nameHint": "Where it's used, such as Production backend."
+    },
+    "shown": {
+      "title": "{name} is ready",
+      "description": "Store the key ID and the secret in the product's backend now.",
+      "replayed": "The key was created, but this answer doesn't include its secret any more. Revoke it and create a new one.",
+      "warning": "This is the only time the secret is shown. Once you close this, it can't be shown again.",
+      "keyId": "Key ID",
+      "copyKeyId": "Copy key ID",
+      "secret": "Secret",
+      "copySecret": "Copy secret",
+      "scheme": "Sign every request: X-CRM-Key-Id is the key ID, X-CRM-Timestamp the time in Unix seconds, and X-CRM-Signature is v1= followed by the hex HMAC-SHA256 of the timestamp, a dot and the raw body, with the secret as the key. A request more than 5 minutes off the server's time is refused.",
+      "shell": "Shell example",
+      "copyShell": "Copy shell example",
+      "node": "Node example",
+      "copyNode": "Copy Node example",
+      "exampleText": "Run it from the product's backend, never a browser. Give every event an id of its own: an event sent again with the same id is recorded once."
+    },
+    "revoke": {
+      "title": "Revoke {name}?",
+      "text": "Events the product signs with it are refused from now on. This can't be undone.",
+      "confirm": "Revoke key",
+      "done": "{name} revoked."
+    },
+    "errors": {
+      "limit": "This product already has two keys in use. Revoke one first.",
+      "notConfigured": "Product ingest isn't set up on this server yet: its operator has to set CRM_INGEST_KEY first.",
+      "productArchived": "That product is archived.",
+      "productGone": "That product no longer exists.",
+      "gone": "That key no longer exists."
+    },
+    "state": {
+      "active": "Active",
+      "revoked": "Revoked"
+    },
+    "neverUsed": "Never",
+    "revokeAction": "Revoke"
+  },
+  "rules": {
+    "title": "PQL rules of {product}",
+    "description": "A rule flags a lead as product-qualified, with the rule's score, when all its conditions hold for the person's events in the product. It doesn't change the lead's status.",
+    "new": "New PQL rule",
+    "emptyTitle": "No PQL rules yet",
+    "emptyText": "Add one, such as Activated with at least 3 seats, to bring the leads ready to buy to the top of the inbox.",
+    "archivedNote": "This product is archived, so it takes no new rules. You can still edit or delete the ones it has.",
+    "edit": "Edit",
+    "delete": "Delete",
+    "active": "Active",
+    "inactive": "Off",
+    "columns": {
+      "name": "Name",
+      "conditions": "Conditions",
+      "score": "Score",
+      "state": "Status"
+    },
+    "summary": {
+      "event": "{type}",
+      "property": "{type} with {property} of at least {value}",
+      "count": "{type} at least {count, plural, one {# time} other {# times}} in {days, plural, one {# day} other {# days}}"
+    },
+    "kind": {
+      "event": "An event happened",
+      "property_at_least": "A property reached a value",
+      "count_at_least": "An event happened often"
+    },
+    "form": {
+      "newTitle": "New PQL rule for {product}",
+      "editTitle": "Edit {name}",
+      "description": "A lead matches when all of the conditions hold. Conditions are checked when a new event arrives.",
+      "save": "Save rule",
+      "name": "Name",
+      "nameHint": "What it finds, such as Activated team.",
+      "score": "Score",
+      "scoreHint": "1 to 100. A lead that matches several rules gets the highest score.",
+      "scoreInvalid": "Enter a whole number from 1 to 100.",
+      "active": "Active: flag leads with this rule",
+      "conditionsText": "All of these conditions:",
+      "condition": "Condition {n}",
+      "remove": "Remove condition {n}",
+      "removeShort": "Remove",
+      "addCondition": "Add condition",
+      "kind": "Condition",
+      "type": "Event",
+      "customType": "Another event type",
+      "typeName": "Event type",
+      "typeNameHint": "As your product sends it, such as seat.added.",
+      "property": "Property",
+      "value": "At least",
+      "count": "At least this many times",
+      "withinDays": "Within this many days",
+      "problem": {
+        "required": "Fill this in.",
+        "whole": "Enter a whole number.",
+        "decimal": "Enter a number, such as 3 or 12.5.",
+        "range": "Enter a whole number from {min, number} to {max, number}."
+      },
+      "preview": "Would match {matching, number} of {leads, plural, one {# new or qualified lead} other {# new and qualified leads}} now."
+    },
+    "saved": "{name} saved. {changed, plural, =0 {No lead changed.} one {# lead changed.} other {# leads changed.}}",
+    "deleteTitle": "Delete {name}?",
+    "deleteText": "Leads it flagged lose the flag unless another rule matches them. This can't be undone.",
+    "deleteConfirm": "Delete rule",
+    "deleted": "{name} deleted.",
+    "errors": {
+      "invalid": "Check the rule: one of its conditions, numbers or its score isn't allowed.",
+      "gone": "That rule no longer exists.",
+      "conflict": "Someone else changed this rule in the meantime. Close this and try again."
+    }
+  },
+  "signal": {
+    "signup": "Signed up",
+    "activated": "Activated",
+    "usage": "Used the product",
+    "trial_started": "Started a trial",
+    "trial_ending": "Trial ending",
+    "subscribed": "Subscribed",
+    "cancelled": "Canceled",
+    "custom": "“{type}”"
   }
 }

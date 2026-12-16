@@ -201,5 +201,9 @@
     "pipeline": "Kies een verkooptrechter die in gebruik is bij het bedrijfsonderdeel van deze lead.",
     "noPipeline": "Dit bedrijfsonderdeel heeft geen verkooptrechter om de verkoopkans in te openen. Een eigenaar of beheerder kan er een aanmaken in de instellingen.",
     "exists": "Deze persoon heeft al een lead voor dit product."
+  },
+  "signals": {
+    "title": "Activiteit in het product",
+    "none": "Nog geen productgebeurtenissen vastgelegd."
   }
 }

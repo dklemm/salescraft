@@ -1,0 +1,180 @@
+{
+  "page": {
+    "title": "Importer en CSV-fil",
+    "description": "Hent inn personer, organisasjoner eller leads fra et regneark. Du ser hva som skjer med hver rad før noe importeres."
+  },
+  "steps": {
+    "label": "Trinn i importen",
+    "file": "Fil",
+    "mapping": "Kolonner",
+    "preview": "Prøvekjøring",
+    "result": "Resultat"
+  },
+  "loading": "Laster …",
+  "again": "Importer en ny fil",
+  "gone": {
+    "discarded": {
+      "title": "Importen er forkastet",
+      "text": "Filen er slettet. Last den opp på nytt for å importere den."
+    },
+    "expired": {
+      "title": "Opplastingen har utløpt",
+      "text": "En opplastet fil lagres i 7 dager. Last den opp på nytt for å importere den."
+    }
+  },
+  "kind": {
+    "people": "Personer",
+    "organisations": "Organisasjoner",
+    "leads": "Leads"
+  },
+  "upload": {
+    "kind": "Filen inneholder",
+    "line": "Forretningsområde",
+    "lineHint": "Valgfritt. Personer og organisasjoner får en relasjon til området.",
+    "lineLeads": "Leadsene havner i innboksen til området.",
+    "lineRequired": "Velg hvilket område leadsene skal til.",
+    "lineChoose": "Velg et område",
+    "noLine": "Uten forretningsområde",
+    "drop": "Slipp en CSV-fil her",
+    "chosen": "{name} ({size})",
+    "choose": "Velg en fil",
+    "chooseOther": "Velg en annen fil",
+    "fileHint": "Opptil 5 MB og 10 000 rader. Første rad navngir kolonnene; komma, semikolon og tabulator mellom cellene fungerer alle.",
+    "fileRequired": "Velg filen du vil importere.",
+    "submit": "Last opp og koble kolonner"
+  },
+  "mapping": {
+    "rows": "{rows, plural, one {# rad} other {# rader}}",
+    "caption": "Kolonnene i filen",
+    "column": "Kolonne",
+    "samples": "Eksempelverdier",
+    "noSamples": "Tom i de første radene",
+    "target": "Importer som",
+    "targetFor": "Importer {column} som",
+    "ignore": "Ikke importer",
+    "required": {
+      "people": "Koble minst personens e-post eller navn. Kolonner vi kjente igjen, er allerede koblet.",
+      "organisations": "Koble minst organisasjonens navn eller domene. Kolonner vi kjente igjen, er allerede koblet.",
+      "leads": "Koble minst en persons e-post eller navn, eller en organisasjons navn eller domene. Kolonner vi kjente igjen, er allerede koblet."
+    },
+    "next": "Prøvekjør importen"
+  },
+  "discard": {
+    "open": "Forkast",
+    "title": "Forkaste importen?",
+    "text": "Den opplastede filen slettes, og ingenting importeres.",
+    "confirm": "Forkast importen"
+  },
+  "counts": {
+    "create": "Nye",
+    "update": "Oppdaterte",
+    "unchanged": "Uendrede",
+    "skip": "Hoppet over",
+    "error": "Med feil"
+  },
+  "errorsTable": {
+    "caption": "Rader som ikke kan importeres",
+    "row": "Rad",
+    "column": "Kolonne",
+    "wholeRow": "Hele raden",
+    "problem": "Problem",
+    "withField": "{problem}: {field}"
+  },
+  "options": {
+    "duplicates": "Når en rad samsvarer med en post du allerede har (personer etter e-post, organisasjoner etter domene)",
+    "basis": "Kontaktgrunnlag",
+    "basisText": "Grunnlaget viser på hvilket grunnlag du kan kontakte personene i filen. Velg noe varmere enn Kald kontakt bare hvis det gjelder for hver rad.",
+    "status": "Relasjonsstatus",
+    "statusHint": "For relasjonene importen oppretter med området."
+  },
+  "duplicates": {
+    "fill_empty": "Fyll ut tomme felt",
+    "skip": "La den være som den er",
+    "overwrite": "Erstatt feltene med radens"
+  },
+  "preview": {
+    "title": "Hva importen gjør",
+    "noErrors": "Ingen rader har feil.",
+    "errorsFirst": "Feil vises for de første {rows, number} radene.",
+    "back": "Tilbake til kolonnene",
+    "run": "Importer {rows, plural, one {# rad} other {# rader}}"
+  },
+  "result": {
+    "title": "{name} er importert",
+    "people": "Nye personer",
+    "organisations": "Nye organisasjoner",
+    "leads": "Nye leads",
+    "relationships": "Nye relasjoner",
+    "updated": "{people, plural, =0 {Ingen personer} one {# person} other {# personer}} og {organisations, plural, =0 {ingen organisasjoner} one {# organisasjon} other {# organisasjoner}} ble oppdatert.",
+    "omitted": "{count, plural, one {# feil til vises ikke.} other {# feil til vises ikke.}}",
+    "open": {
+      "people": "Vis personer",
+      "organisations": "Vis organisasjoner",
+      "leads": "Vis de importerte leadsene"
+    }
+  },
+  "entity": {
+    "person": "Person",
+    "organisation": "Organisasjon",
+    "lead": "Lead",
+    "relationship": "Relasjon"
+  },
+  "target": {
+    "field": "{record}: {field}",
+    "custom": "{record}: {label}",
+    "customRequired": "{record}: {label} (påkrevd)"
+  },
+  "field": {
+    "person": {
+      "email": "E-post",
+      "name": "Navn",
+      "first_name": "Fornavn",
+      "last_name": "Etternavn",
+      "phone": "Telefon",
+      "title": "Stilling",
+      "country": "Land"
+    },
+    "organisation": {
+      "name": "Navn",
+      "domain": "Domene",
+      "country": "Land"
+    },
+    "lead": {
+      "title": "Tittel",
+      "score": "Poeng"
+    },
+    "relationship": {
+      "status": "Status",
+      "tags": "Etiketter",
+      "contact_basis": "Kontaktgrunnlag"
+    }
+  },
+  "rowError": {
+    "invalid_email": "Ikke en e-postadresse",
+    "invalid_domain": "Ikke et domene",
+    "invalid_country": "Ikke et land vi kjenner igjen",
+    "invalid_phone": "Ikke et telefonnummer",
+    "invalid_text": "Inneholder tegn som ikke kan lagres",
+    "too_long": "For lang",
+    "invalid_score": "Ikke en poengsum fra 0 til 100",
+    "invalid_status": "Ikke en relasjonsstatus",
+    "invalid_contact_basis": "Ikke et kontaktgrunnlag",
+    "invalid_tags": "Etiketter som ikke kan lagres",
+    "missing_identity": "Verken e-post eller navn som viser hvem det er",
+    "custom_field_invalid": "Ikke en verdi feltet godtar",
+    "custom_field_required": "Et påkrevd felt er tomt",
+    "person_deleted": "Samsvarer med en slettet person",
+    "organisation_deleted": "Samsvarer med en slettet organisasjon"
+  },
+  "errors": {
+    "fileInvalid": "Filen kan ikke leses som CSV: Den kan være tom, ikke være tekst eller ha et anførselstegn på feil sted.",
+    "fileTooLarge": "Filen er større enn 5 MB. Del den opp i mindre filer.",
+    "mappingInvalid": "Koblingen kan ikke importeres. Gå tilbake og sjekk at hvert felt bare er koblet én gang, og at de påkrevde er med.",
+    "gone": "Importen finnes ikke lenger, eller du kan ikke se den.",
+    "done": "Importen er allerede kjørt.",
+    "discarded": "Importen er forkastet.",
+    "expired": "Opplastingen har utløpt. Last opp filen på nytt.",
+    "lineGone": "Forretningsområdet finnes ikke lenger, eller du har ikke tilgang til å jobbe i det.",
+    "lineArchived": "Forretningsområdet er arkivert. Velg et annet."
+  }
+}

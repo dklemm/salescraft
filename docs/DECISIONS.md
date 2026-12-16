@@ -8,6 +8,7 @@ decisions that concern you with `discipline decisions list --area <area>` (or `-
 
 | Date | Decision | Kind | Decided by | Area | |
 |---|---|---|---|---|---|
+| 2026-12-16 | [The import picks its file through a transient file input, not a design-system control](decisions/2026-12-16-the-import-picks-its-file-through-a-transient-file-input-not.md) | technical | agent | web/inbound |  |
 | 2026-12-15 | [Web routes: path parameters in the small router, feature routes gathered from features/*/routes.tsx](decisions/2026-12-15-web-routes-path-parameters-in-the-small-router-feature-route.md) | technical | agent | web |  |
 | 2026-12-15 | [Web pages load lazily through a small lazyPage helper; locale catalogues and page-only libraries in chunks of their own](decisions/2026-12-15-web-pages-load-lazily-through-a-small-lazypage-helper-locale.md) | technical | agent | web |  |
 | 2026-12-15 | [Timeline read as one SQL union over notes, done activities and events](decisions/2026-12-15-timeline-read-as-one-sql-union-over-notes-done-activities-an.md) | technical | agent | server |  |

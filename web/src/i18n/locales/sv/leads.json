@@ -201,5 +201,9 @@
     "pipeline": "Välj en säljprocess som används i leadets affärsområde.",
     "noPipeline": "Affärsområdet har ingen säljprocess att öppna affären i. En ägare eller administratör kan skapa en i inställningarna.",
     "exists": "Personen har redan ett lead för den här produkten."
+  },
+  "signals": {
+    "title": "Aktivitet i produkten",
+    "none": "Inga produkthändelser registrerade än."
   }
 }

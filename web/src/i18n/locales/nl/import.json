@@ -1,0 +1,180 @@
+{
+  "page": {
+    "title": "Een CSV importeren",
+    "description": "Haal personen, organisaties of leads binnen uit een spreadsheet. Je ziet wat er met elke rij gebeurt voordat er iets wordt geïmporteerd."
+  },
+  "steps": {
+    "label": "Stappen van de import",
+    "file": "Bestand",
+    "mapping": "Kolommen",
+    "preview": "Proefrun",
+    "result": "Resultaat"
+  },
+  "loading": "Laden…",
+  "again": "Nog een bestand importeren",
+  "gone": {
+    "discarded": {
+      "title": "Deze import is weggegooid",
+      "text": "Het bestand is verwijderd. Upload het opnieuw om het te importeren."
+    },
+    "expired": {
+      "title": "Deze upload is verlopen",
+      "text": "Een geüpload bestand wordt 7 dagen bewaard. Upload het opnieuw om het te importeren."
+    }
+  },
+  "kind": {
+    "people": "Personen",
+    "organisations": "Organisaties",
+    "leads": "Leads"
+  },
+  "upload": {
+    "kind": "Het bestand bevat",
+    "line": "Bedrijfsonderdeel",
+    "lineHint": "Optioneel. Personen en organisaties krijgen een relatie met dit onderdeel.",
+    "lineLeads": "De leads komen in de inbox van dit onderdeel.",
+    "lineRequired": "Kies het onderdeel waar de leads naartoe gaan.",
+    "lineChoose": "Kies een onderdeel",
+    "noLine": "Geen bedrijfsonderdeel",
+    "drop": "Sleep een CSV-bestand hierheen",
+    "chosen": "{name} ({size})",
+    "choose": "Kies een bestand",
+    "chooseOther": "Kies een ander bestand",
+    "fileHint": "Tot 5 MB en 10.000 rijen. De eerste rij geeft de kolommen een naam; komma's, puntkomma's en tabs tussen de cellen werken allemaal.",
+    "fileRequired": "Kies het bestand dat je wilt importeren.",
+    "submit": "Uploaden en kolommen koppelen"
+  },
+  "mapping": {
+    "rows": "{rows, plural, one {# rij} other {# rijen}}",
+    "caption": "Kolommen van het bestand",
+    "column": "Kolom",
+    "samples": "Voorbeeldwaarden",
+    "noSamples": "Leeg in de eerste rijen",
+    "target": "Importeren als",
+    "targetFor": "{column} importeren als",
+    "ignore": "Niet importeren",
+    "required": {
+      "people": "Koppel minstens het e-mailadres of de naam van de persoon. Kolommen die we herkenden, zijn al gekoppeld.",
+      "organisations": "Koppel minstens de naam of het domein van de organisatie. Kolommen die we herkenden, zijn al gekoppeld.",
+      "leads": "Koppel minstens het e-mailadres of de naam van een persoon, of de naam of het domein van een organisatie. Kolommen die we herkenden, zijn al gekoppeld."
+    },
+    "next": "Import proefdraaien"
+  },
+  "discard": {
+    "open": "Weggooien",
+    "title": "Deze import weggooien?",
+    "text": "Het geüploade bestand wordt verwijderd en er wordt niets geïmporteerd.",
+    "confirm": "Import weggooien"
+  },
+  "counts": {
+    "create": "Nieuw",
+    "update": "Bijgewerkt",
+    "unchanged": "Ongewijzigd",
+    "skip": "Overgeslagen",
+    "error": "Met fouten"
+  },
+  "errorsTable": {
+    "caption": "Rijen die niet geïmporteerd kunnen worden",
+    "row": "Rij",
+    "column": "Kolom",
+    "wholeRow": "De hele rij",
+    "problem": "Probleem",
+    "withField": "{problem}: {field}"
+  },
+  "options": {
+    "duplicates": "Als een rij overeenkomt met een record dat je al hebt (personen op e-mail, organisaties op domein)",
+    "basis": "Contactgrondslag",
+    "basisText": "De grondslag legt vast op welke grond je de personen in dit bestand mag benaderen. Kies alleen iets warmers dan Koud contact als het voor elke rij klopt.",
+    "status": "Relatiestatus",
+    "statusHint": "Voor de relaties die de import met het onderdeel aanmaakt."
+  },
+  "duplicates": {
+    "fill_empty": "Lege velden aanvullen",
+    "skip": "Laten zoals het is",
+    "overwrite": "Velden vervangen door die van de rij"
+  },
+  "preview": {
+    "title": "Wat de import doet",
+    "noErrors": "Geen enkele rij bevat fouten.",
+    "errorsFirst": "Fouten worden getoond voor de eerste {rows, number} rijen.",
+    "back": "Terug naar de kolommen",
+    "run": "{rows, plural, one {# rij} other {# rijen}} importeren"
+  },
+  "result": {
+    "title": "{name} is geïmporteerd",
+    "people": "Nieuwe personen",
+    "organisations": "Nieuwe organisaties",
+    "leads": "Nieuwe leads",
+    "relationships": "Nieuwe relaties",
+    "updated": "{people, plural, =0 {Geen personen} one {# persoon} other {# personen}} en {organisations, plural, =0 {geen organisaties} one {# organisatie} other {# organisaties}} bijgewerkt.",
+    "omitted": "{count, plural, one {Nog # fout wordt niet getoond.} other {Nog # fouten worden niet getoond.}}",
+    "open": {
+      "people": "Personen openen",
+      "organisations": "Organisaties openen",
+      "leads": "Geïmporteerde leads openen"
+    }
+  },
+  "entity": {
+    "person": "Persoon",
+    "organisation": "Organisatie",
+    "lead": "Lead",
+    "relationship": "Relatie"
+  },
+  "target": {
+    "field": "{record}: {field}",
+    "custom": "{record}: {label}",
+    "customRequired": "{record}: {label} (verplicht)"
+  },
+  "field": {
+    "person": {
+      "email": "E-mail",
+      "name": "Naam",
+      "first_name": "Voornaam",
+      "last_name": "Achternaam",
+      "phone": "Telefoon",
+      "title": "Functie",
+      "country": "Land"
+    },
+    "organisation": {
+      "name": "Naam",
+      "domain": "Domein",
+      "country": "Land"
+    },
+    "lead": {
+      "title": "Titel",
+      "score": "Score"
+    },
+    "relationship": {
+      "status": "Status",
+      "tags": "Labels",
+      "contact_basis": "Contactgrondslag"
+    }
+  },
+  "rowError": {
+    "invalid_email": "Geen e-mailadres",
+    "invalid_domain": "Geen domein",
+    "invalid_country": "Geen land dat we herkennen",
+    "invalid_phone": "Geen telefoonnummer",
+    "invalid_text": "Bevat tekens die niet opgeslagen kunnen worden",
+    "too_long": "Te lang",
+    "invalid_score": "Geen score van 0 tot 100",
+    "invalid_status": "Geen relatiestatus",
+    "invalid_contact_basis": "Geen contactgrondslag",
+    "invalid_tags": "Labels die niet opgeslagen kunnen worden",
+    "missing_identity": "Geen e-mail of naam om te zien wie het is",
+    "custom_field_invalid": "Geen waarde die dit veld accepteert",
+    "custom_field_required": "Een verplicht veld is leeg",
+    "person_deleted": "Komt overeen met een verwijderde persoon",
+    "organisation_deleted": "Komt overeen met een verwijderde organisatie"
+  },
+  "errors": {
+    "fileInvalid": "Dit bestand kan niet als CSV worden gelezen: het is misschien leeg, geen tekst of het heeft een aanhalingsteken op de verkeerde plek.",
+    "fileTooLarge": "Dit bestand is groter dan 5 MB. Splits het in kleinere bestanden.",
+    "mappingInvalid": "Deze koppeling kan niet worden geïmporteerd. Ga terug en controleer of elk veld maar één keer gekoppeld is en de verplichte velden erbij zitten.",
+    "gone": "Deze import bestaat niet meer, of je kunt hem niet zien.",
+    "done": "Deze import is al uitgevoerd.",
+    "discarded": "Deze import is weggegooid.",
+    "expired": "Deze upload is verlopen. Upload het bestand opnieuw.",
+    "lineGone": "Dat bedrijfsonderdeel bestaat niet meer, of je mag er niet in werken.",
+    "lineArchived": "Dat bedrijfsonderdeel is gearchiveerd. Kies een ander."
+  }
+}

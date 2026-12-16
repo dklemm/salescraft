@@ -201,5 +201,9 @@
     "pipeline": "Choose a pipeline of this lead's business line that is in use.",
     "noPipeline": "This business line has no pipeline to open the deal in. An owner or admin can add one in the settings.",
     "exists": "This person already has a lead for this product."
+  },
+  "signals": {
+    "title": "Product activity",
+    "none": "No product events recorded yet."
   }
 }

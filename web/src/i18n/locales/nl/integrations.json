@@ -65,5 +65,153 @@
     "lineArchived": "Dat bedrijfsonderdeel is gearchiveerd. Kies een ander.",
     "lineGone": "Dat bedrijfsonderdeel bestaat niet meer.",
     "gone": "Dat token bestaat niet meer."
+  },
+  "products": {
+    "title": "Producten",
+    "description": "De backend van een product stuurt de gebeurtenissen van zijn gebruikers, ondertekend met een ingest-sleutel; de PQL-regels van het product markeren de leads bij wie het gebruik laat zien dat ze klaar zijn om te kopen.",
+    "product": "Product",
+    "option": "{product} · {line}",
+    "archivedOption": "{label} (gearchiveerd)",
+    "emptyTitle": "Nog geen producten",
+    "emptyText": "Voeg eerst een product toe aan een bedrijfsonderdeel en geef de backend daarna een ingest-sleutel.",
+    "add": "Een product toevoegen"
+  },
+  "keys": {
+    "title": "Ingest-sleutels van {product}",
+    "description": "De backend van het product ondertekent de gebeurtenissen die hij naar /ingest/v1/events stuurt met een sleutel. Er kunnen twee sleutels tegelijk actief zijn, zodat je er een kunt vervangen zonder onderbreking.",
+    "new": "Nieuwe ingest-sleutel",
+    "emptyTitle": "Nog geen ingest-sleutels",
+    "emptyText": "Maak er een aan voor de backend van het product. Elke gebeurtenis die hij stuurt, komt dan als signaal bij de lead van de gebruiker.",
+    "archivedNote": "Dit product is gearchiveerd. Je kunt er geen sleutels meer aan toevoegen, alleen de bestaande intrekken.",
+    "columns": {
+      "name": "Naam",
+      "secret": "Geheim",
+      "state": "Status",
+      "lastUsed": "Laatst gebruikt",
+      "created": "Aangemaakt"
+    },
+    "form": {
+      "title": "Nieuwe ingest-sleutel",
+      "description": "Een sleutel die de gebeurtenissen van de backend van {product} ondertekent.",
+      "create": "Sleutel aanmaken",
+      "name": "Naam",
+      "nameHint": "Waar hij gebruikt wordt, bijvoorbeeld Productiebackend."
+    },
+    "shown": {
+      "title": "{name} is klaar",
+      "description": "Sla de sleutel-ID en het geheim nu op in de backend van het product.",
+      "replayed": "De sleutel is aangemaakt, maar dit antwoord bevat het geheim niet meer. Trek hem in en maak een nieuwe aan.",
+      "warning": "Het geheim wordt alleen nu getoond. Zodra je dit sluit, kan het niet opnieuw worden getoond.",
+      "keyId": "Sleutel-ID",
+      "copyKeyId": "Sleutel-ID kopiëren",
+      "secret": "Geheim",
+      "copySecret": "Geheim kopiëren",
+      "scheme": "Onderteken elk verzoek: X-CRM-Key-Id is de sleutel-ID, X-CRM-Timestamp de tijd in Unix-seconden en X-CRM-Signature is v1= gevolgd door de hexadecimale HMAC-SHA256 van de tijdstempel, een punt en de ongewijzigde body, met het geheim als sleutel. Een verzoek dat meer dan 5 minuten van de servertijd afwijkt, wordt geweigerd.",
+      "shell": "Voorbeeld in shell",
+      "copyShell": "Shell-voorbeeld kopiëren",
+      "node": "Voorbeeld in Node",
+      "copyNode": "Node-voorbeeld kopiëren",
+      "exampleText": "Voer het uit vanaf de backend van het product, nooit in een browser. Geef elke gebeurtenis een eigen ID: een gebeurtenis die opnieuw met dezelfde ID wordt gestuurd, wordt maar één keer vastgelegd."
+    },
+    "revoke": {
+      "title": "{name} intrekken?",
+      "text": "Gebeurtenissen die het product ermee ondertekent, worden vanaf nu geweigerd. Dit kan niet ongedaan worden gemaakt.",
+      "confirm": "Sleutel intrekken",
+      "done": "{name} ingetrokken."
+    },
+    "errors": {
+      "limit": "Dit product heeft al twee actieve sleutels. Trek er eerst een in.",
+      "notConfigured": "Productingest is nog niet ingesteld op deze server: de beheerder moet eerst CRM_INGEST_KEY instellen.",
+      "productArchived": "Dat product is gearchiveerd.",
+      "productGone": "Dat product bestaat niet meer.",
+      "gone": "Die sleutel bestaat niet meer."
+    },
+    "state": {
+      "active": "Actief",
+      "revoked": "Ingetrokken"
+    },
+    "neverUsed": "Nooit",
+    "revokeAction": "Intrekken"
+  },
+  "rules": {
+    "title": "PQL-regels van {product}",
+    "description": "Een regel markeert een lead als productgekwalificeerd, met de score van de regel, als alle voorwaarden gelden voor de productgebeurtenissen van de persoon. De status van de lead verandert niet.",
+    "new": "Nieuwe PQL-regel",
+    "emptyTitle": "Nog geen PQL-regels",
+    "emptyText": "Voeg er een toe, zoals Geactiveerd met minstens 3 plekken, zodat leads die klaar zijn om te kopen bovenaan de inbox komen.",
+    "archivedNote": "Dit product is gearchiveerd. Je kunt er geen regels meer aan toevoegen, maar de bestaande kun je nog wel bewerken of verwijderen.",
+    "edit": "Bewerken",
+    "delete": "Verwijderen",
+    "active": "Actief",
+    "inactive": "Uit",
+    "columns": {
+      "name": "Naam",
+      "conditions": "Voorwaarden",
+      "score": "Score",
+      "state": "Status"
+    },
+    "summary": {
+      "event": "{type}",
+      "property": "{type} met {property} van minstens {value}",
+      "count": "{type} minstens {count, plural, one {# keer} other {# keer}} in {days, plural, one {# dag} other {# dagen}}"
+    },
+    "kind": {
+      "event": "Er is een gebeurtenis geweest",
+      "property_at_least": "Een eigenschap heeft een waarde bereikt",
+      "count_at_least": "Een gebeurtenis kwam vaak voor"
+    },
+    "form": {
+      "newTitle": "Nieuwe PQL-regel voor {product}",
+      "editTitle": "{name} bewerken",
+      "description": "Een lead voldoet als alle voorwaarden gelden. Ze worden gecontroleerd zodra er een nieuwe gebeurtenis binnenkomt.",
+      "save": "Regel opslaan",
+      "name": "Naam",
+      "nameHint": "Wat hij vindt, bijvoorbeeld Geactiveerd team.",
+      "score": "Score",
+      "scoreHint": "1 tot 100. Een lead die aan meerdere regels voldoet, krijgt de hoogste score.",
+      "scoreInvalid": "Vul een heel getal van 1 tot 100 in.",
+      "active": "Actief: leads markeren met deze regel",
+      "conditionsText": "Al deze voorwaarden:",
+      "condition": "Voorwaarde {n}",
+      "remove": "Voorwaarde {n} verwijderen",
+      "removeShort": "Verwijderen",
+      "addCondition": "Voorwaarde toevoegen",
+      "kind": "Soort voorwaarde",
+      "type": "Gebeurtenis",
+      "customType": "Ander gebeurtenistype",
+      "typeName": "Gebeurtenistype",
+      "typeNameHint": "Zoals je product het stuurt, bijvoorbeeld seat.added.",
+      "property": "Eigenschap",
+      "value": "Minstens",
+      "count": "Minstens zo vaak",
+      "withinDays": "Binnen zoveel dagen",
+      "problem": {
+        "required": "Vul dit in.",
+        "whole": "Vul een heel getal in.",
+        "decimal": "Vul een getal in, zoals 3 of 12.5.",
+        "range": "Vul een heel getal van {min, number} tot {max, number} in."
+      },
+      "preview": "Zou nu voor {matching, number} van {leads, plural, one {# nieuwe of gekwalificeerde lead} other {# nieuwe en gekwalificeerde leads}} gelden."
+    },
+    "saved": "{name} opgeslagen. {changed, plural, =0 {Geen enkele lead is veranderd.} one {# lead is veranderd.} other {# leads zijn veranderd.}}",
+    "deleteTitle": "{name} verwijderen?",
+    "deleteText": "Leads die hij markeerde, verliezen de markering tenzij een andere regel voor ze geldt. Dit kan niet ongedaan worden gemaakt.",
+    "deleteConfirm": "Regel verwijderen",
+    "deleted": "{name} verwijderd.",
+    "errors": {
+      "invalid": "Controleer de regel: een voorwaarde, een getal of de score is niet toegestaan.",
+      "gone": "Die regel bestaat niet meer.",
+      "conflict": "Iemand anders heeft deze regel intussen gewijzigd. Sluit dit en probeer het opnieuw."
+    }
+  },
+  "signal": {
+    "signup": "Aangemeld",
+    "activated": "Geactiveerd",
+    "usage": "Product gebruikt",
+    "trial_started": "Proefperiode gestart",
+    "trial_ending": "Proefperiode loopt af",
+    "subscribed": "Abonnement afgesloten",
+    "cancelled": "Opgezegd",
+    "custom": "‘{type}’"
   }
 }

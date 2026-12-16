@@ -65,5 +65,153 @@
     "lineArchived": "Liiketoiminta-alue on arkistoitu. Valitse toinen.",
     "lineGone": "Liiketoiminta-aluetta ei ole enää.",
     "gone": "Tunnusta ei ole enää."
+  },
+  "products": {
+    "title": "Tuotteet",
+    "description": "Tuotteen taustajärjestelmä lähettää käyttäjiensä tapahtumat tuontiavaimella allekirjoitettuina; tuotteen PQL-säännöt merkitsevät liidit, joiden tuotteen käyttö kertoo ostovalmiudesta.",
+    "product": "Tuote",
+    "option": "{product} · {line}",
+    "archivedOption": "{label} (arkistoitu)",
+    "emptyTitle": "Ei vielä tuotteita",
+    "emptyText": "Lisää ensin tuote liiketoiminta-alueelle ja anna sitten sen taustajärjestelmälle tuontiavain.",
+    "add": "Lisää tuote"
+  },
+  "keys": {
+    "title": "Tuotteen {product} tuontiavaimet",
+    "description": "Tuotteen taustajärjestelmä allekirjoittaa avaimella tapahtumat, jotka se lähettää osoitteeseen /ingest/v1/events. Käytössä voi olla kaksi avainta kerrallaan, joten voit vaihtaa avaimen ilman katkosta.",
+    "new": "Uusi tuontiavain",
+    "emptyTitle": "Ei vielä tuontiavaimia",
+    "emptyText": "Luo avain tuotteen taustajärjestelmälle. Jokainen sen lähettämä tapahtuma tulee signaaliksi käyttäjän liidiin.",
+    "archivedNote": "Tuote on arkistoitu. Sille ei voi enää luoda avaimia, mutta sen nykyiset avaimet voit perua.",
+    "columns": {
+      "name": "Nimi",
+      "secret": "Salaisuus",
+      "state": "Tila",
+      "lastUsed": "Viimeksi käytetty",
+      "created": "Luotu"
+    },
+    "form": {
+      "title": "Uusi tuontiavain",
+      "description": "Avain, joka allekirjoittaa tuotteen {product} taustajärjestelmän tapahtumat.",
+      "create": "Luo avain",
+      "name": "Nimi",
+      "nameHint": "Missä sitä käytetään, esimerkiksi Tuotantopalvelin."
+    },
+    "shown": {
+      "title": "{name} on valmis",
+      "description": "Tallenna avaimen tunnus ja salaisuus tuotteen taustajärjestelmään nyt.",
+      "replayed": "Avain luotiin, mutta tämä vastaus ei enää sisällä sen salaisuutta. Peru avain ja luo uusi.",
+      "warning": "Salaisuus näytetään vain tämän kerran. Kun suljet tämän, sitä ei voi enää näyttää.",
+      "keyId": "Avaimen tunnus",
+      "copyKeyId": "Kopioi avaimen tunnus",
+      "secret": "Salaisuus",
+      "copySecret": "Kopioi salaisuus",
+      "scheme": "Allekirjoita jokainen pyyntö: X-CRM-Key-Id on avaimen tunnus, X-CRM-Timestamp aika Unix-sekunteina ja X-CRM-Signature on v1= ja sen perään heksamuotoinen HMAC-SHA256 aikaleimasta, pisteestä ja muuttamattomasta rungosta, avaimena salaisuus. Pyyntö, joka poikkeaa palvelimen ajasta yli 5 minuuttia, hylätään.",
+      "shell": "Shell-esimerkki",
+      "copyShell": "Kopioi shell-esimerkki",
+      "node": "Node-esimerkki",
+      "copyNode": "Kopioi Node-esimerkki",
+      "exampleText": "Aja se tuotteen taustajärjestelmästä, ei koskaan selaimessa. Anna jokaiselle tapahtumalle oma tunnus: samalla tunnuksella uudelleen lähetetty tapahtuma kirjataan vain kerran."
+    },
+    "revoke": {
+      "title": "Perutaanko {name}?",
+      "text": "Tapahtumat, jotka tuote allekirjoittaa tällä avaimella, hylätään tästä lähtien. Tätä ei voi perua.",
+      "confirm": "Peru avain",
+      "done": "{name} peruttiin."
+    },
+    "errors": {
+      "limit": "Tuotteella on jo kaksi käytössä olevaa avainta. Peru ensin toinen niistä.",
+      "notConfigured": "Tuotetapahtumien tuontia ei ole vielä otettu käyttöön tällä palvelimella: ylläpitäjän on ensin asetettava CRM_INGEST_KEY.",
+      "productArchived": "Tuote on arkistoitu.",
+      "productGone": "Tuotetta ei enää ole.",
+      "gone": "Avainta ei enää ole."
+    },
+    "state": {
+      "active": "Käytössä",
+      "revoked": "Peruttu"
+    },
+    "neverUsed": "Ei vielä käytetty",
+    "revokeAction": "Peru"
+  },
+  "rules": {
+    "title": "Tuotteen {product} PQL-säännöt",
+    "description": "Sääntö merkitsee liidin tuotteen kvalifioimaksi säännön pisteillä, kun kaikki sen ehdot täyttyvät henkilön tuotetapahtumissa. Se ei muuta liidin tilaa.",
+    "new": "Uusi PQL-sääntö",
+    "emptyTitle": "Ei vielä PQL-sääntöjä",
+    "emptyText": "Lisää sääntö, esimerkiksi Aktivoitu ja vähintään 3 käyttäjäpaikkaa, niin ostovalmiit liidit nousevat saapuneiden kärkeen.",
+    "archivedNote": "Tuote on arkistoitu. Sille ei voi enää lisätä sääntöjä, mutta sen nykyisiä sääntöjä voit yhä muokata tai poistaa.",
+    "edit": "Muokkaa",
+    "delete": "Poista",
+    "active": "Käytössä",
+    "inactive": "Pois",
+    "columns": {
+      "name": "Nimi",
+      "conditions": "Ehdot",
+      "score": "Pisteet",
+      "state": "Tila"
+    },
+    "summary": {
+      "event": "{type}",
+      "property": "{type}, {property} vähintään {value}",
+      "count": "{type} vähintään {count, plural, one {# kerran} other {# kertaa}} {days, plural, one {# päivän} other {# päivän}} aikana"
+    },
+    "kind": {
+      "event": "Tapahtuma on sattunut",
+      "property_at_least": "Ominaisuus on saavuttanut arvon",
+      "count_at_least": "Tapahtuma on toistunut"
+    },
+    "form": {
+      "newTitle": "Uusi PQL-sääntö tuotteelle {product}",
+      "editTitle": "Muokkaa sääntöä {name}",
+      "description": "Liidi täyttää säännön, kun kaikki ehdot täyttyvät. Ehdot tarkistetaan, kun uusi tapahtuma saapuu.",
+      "save": "Tallenna sääntö",
+      "name": "Nimi",
+      "nameHint": "Mitä se löytää, esimerkiksi Aktivoitu tiimi.",
+      "score": "Pisteet",
+      "scoreHint": "1–100. Liidi, joka täyttää useita sääntöjä, saa korkeimmat pisteet.",
+      "scoreInvalid": "Anna kokonaisluku väliltä 1–100.",
+      "active": "Käytössä: merkitse liidit tällä säännöllä",
+      "conditionsText": "Kaikki nämä ehdot:",
+      "condition": "Ehto {n}",
+      "remove": "Poista ehto {n}",
+      "removeShort": "Poista",
+      "addCondition": "Lisää ehto",
+      "kind": "Ehdon tyyppi",
+      "type": "Tapahtuma",
+      "customType": "Muu tapahtumatyyppi",
+      "typeName": "Tapahtumatyyppi",
+      "typeNameHint": "Kuten tuotteesi sen lähettää, esimerkiksi seat.added.",
+      "property": "Ominaisuus",
+      "value": "Vähintään",
+      "count": "Vähintään näin monta kertaa",
+      "withinDays": "Näin monen päivän aikana",
+      "problem": {
+        "required": "Täytä tämä kenttä.",
+        "whole": "Anna kokonaisluku.",
+        "decimal": "Anna luku, esimerkiksi 3 tai 12.5.",
+        "range": "Anna kokonaisluku väliltä {min, number}–{max, number}."
+      },
+      "preview": "Sääntö osuisi nyt {matching, number} liidiin {leads, plural, one {# uudesta tai kvalifioidusta liidistä} other {# uudesta ja kvalifioidusta liidistä}}."
+    },
+    "saved": "{name} tallennettiin. {changed, plural, =0 {Yksikään liidi ei muuttunut.} one {# liidi muuttui.} other {# liidiä muuttui.}}",
+    "deleteTitle": "Poistetaanko {name}?",
+    "deleteText": "Säännön merkitsemät liidit menettävät merkinnän, jos mikään muu sääntö ei täyty niille. Tätä ei voi perua.",
+    "deleteConfirm": "Poista sääntö",
+    "deleted": "{name} poistettiin.",
+    "errors": {
+      "invalid": "Tarkista sääntö: jokin ehto, luku tai pistemäärä ei kelpaa.",
+      "gone": "Sääntöä ei enää ole.",
+      "conflict": "Joku muu muutti sääntöä sillä välin. Sulje tämä ja yritä uudelleen."
+    }
+  },
+  "signal": {
+    "signup": "Rekisteröityi",
+    "activated": "Aktivoi",
+    "usage": "Käytti tuotetta",
+    "trial_started": "Aloitti kokeilun",
+    "trial_ending": "Kokeilu päättymässä",
+    "subscribed": "Tilasi",
+    "cancelled": "Irtisanoi",
+    "custom": "”{type}”"
   }
 }

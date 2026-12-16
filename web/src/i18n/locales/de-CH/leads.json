@@ -201,5 +201,9 @@
     "pipeline": "Wählen Sie eine aktive Pipeline aus dem Geschäftsbereich dieses Leads.",
     "noPipeline": "Dieser Geschäftsbereich hat keine Pipeline für die Verkaufschance. Inhaber und Administratoren legen sie in den Einstellungen an.",
     "exists": "Diese Person hat für dieses Produkt schon einen Lead."
+  },
+  "signals": {
+    "title": "Produktaktivität",
+    "none": "Noch keine Produktereignisse erfasst."
   }
 }

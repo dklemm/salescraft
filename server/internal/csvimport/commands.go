@@ -186,7 +186,7 @@ func Commands() []command.Command {
 				"An import that is none, or of a line you may not work in, is 404 import_not_found; one that ran, was discarded or expired is 409 import_done, " +
 				"import_discarded or import_expired; a mapping the import cannot run with is 422 import_mapping_invalid; an agent's contactBasis other than cold, " +
 				"or a column mapped to relationship.contact_basis, is 403 forbidden.",
-		}, run),
+		}, run).MaxConcurrent(MaxConcurrentRuns),
 		command.Define(command.Info{
 			Name: DiscardCommand, Permission: command.PermData,
 			Summary: "Discard an uploaded CSV file",

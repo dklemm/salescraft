@@ -201,5 +201,9 @@
     "pipeline": "Vælg et salgsforløb, der er i brug i leadets forretningsområde.",
     "noPipeline": "Forretningsområdet har intet salgsforløb at åbne salgsmuligheden i. En ejer eller administrator kan oprette et i indstillingerne.",
     "exists": "Personen har allerede et lead for dette produkt."
+  },
+  "signals": {
+    "title": "Aktivitet i produktet",
+    "none": "Ingen produkthændelser registreret endnu."
   }
 }

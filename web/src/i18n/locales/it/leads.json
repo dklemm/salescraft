@@ -201,5 +201,9 @@
     "pipeline": "Scegli una pipeline attiva della linea di business di questo lead.",
     "noPipeline": "Questa linea di business non ha una pipeline in cui aprire la trattativa. Un proprietario o un amministratore può crearla nelle impostazioni.",
     "exists": "Questa persona ha già un lead per questo prodotto."
+  },
+  "signals": {
+    "title": "Attività nel prodotto",
+    "none": "Ancora nessun evento del prodotto."
   }
 }

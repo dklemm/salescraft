@@ -201,5 +201,9 @@
     "pipeline": "Valitse käytössä oleva myyntiputki liidin liiketoiminta-alueelta.",
     "noPipeline": "Tällä liiketoiminta-alueella ei ole myyntiputkea, johon kaupan voisi avata. Omistaja tai ylläpitäjä voi luoda sen asetuksissa.",
     "exists": "Henkilöllä on jo liidi tälle tuotteelle."
+  },
+  "signals": {
+    "title": "Toiminta tuotteessa",
+    "none": "Tuotetapahtumia ei ole vielä kirjattu."
   }
 }
