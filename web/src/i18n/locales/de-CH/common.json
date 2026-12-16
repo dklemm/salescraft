@@ -72,7 +72,8 @@
     "empty": "Nicht angegeben",
     "unknownRecord": "Nicht verfügbar",
     "field": {
-      "required": "Pflichtfeld"
+      "required": "Pflichtfeld",
+      "missing": "Bitte vor dem Speichern ausfüllen."
     },
     "money": {
       "currency": "Währung",

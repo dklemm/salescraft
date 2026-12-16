@@ -72,7 +72,8 @@
     "empty": "Ikke oppgitt",
     "unknownRecord": "Ikke tilgjengelig",
     "field": {
-      "required": "Påkrevd"
+      "required": "Påkrevd",
+      "missing": "Fyll ut feltet før du lagrer."
     },
     "money": {
       "currency": "Valuta",

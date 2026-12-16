@@ -179,6 +179,200 @@ describe('PersonDetail', () => {
     expect(screen.getByRole('link', { name: 'Back to people' })).toHaveAttribute('href', '/people');
   });
 
+  // inbound/14 (R-5.1.10, inbound#a146): ingest and capture.submit create people without the
+  // required person fields; the page says "Missing" beside each such field (an optional one stays
+  // "Not set"), and the editor names them and asks for them before it saves.
+  describe('a person missing required fields', () => {
+    const field = (key: string, label: string, required: boolean) => ({
+      id: `cf-${key}`,
+      entityType: 'person' as const,
+      key,
+      label,
+      type: 'text' as const,
+      options: [],
+      position: 1,
+      required,
+      version: 1,
+      createdAt: '2026-12-01T10:00:00Z',
+    });
+    const FIELDS = [
+      field('industry', 'Industry', true),
+      field('region', 'Sales region', true),
+      field('tier', 'Tier', false),
+    ];
+    const server = (custom: Record<string, unknown>) =>
+      contactServer({
+        [ANNA_PATH]: json(200, person({ custom })),
+        'GET /v1/custom-fields': (sent) =>
+          json(200, { customFields: sent.query.get('entityType') === 'person' ? FIELDS : [] }),
+        'POST /v1/commands/person.update': json(200, {
+          ...person({ custom: { industry: 'Retail', region: 'EMEA' } }),
+          changes: [],
+        }),
+      });
+    const detail = (term: string) =>
+      present(screen.getByText(term, { selector: 'dt' }).nextElementSibling as HTMLElement | null);
+
+    it('shows "Missing" beside each required field without a value', async () => {
+      show(server({ region: '  ' }));
+      await screen.findByRole('heading', { level: 1, name: 'Anna Berg' });
+      await waitFor(() => {
+        expect(detail('Industry')).toHaveTextContent('Missing');
+      });
+      expect(detail('Sales region')).toHaveTextContent('Missing');
+      expect(detail('Tier')).toHaveTextContent('Not set');
+      expect(within(detail('Tier')).queryByText('Missing')).not.toBeInTheDocument();
+    });
+
+    it('shows no "Missing" once the required fields hold values', async () => {
+      show(server({ industry: 'Retail', region: 'EMEA' }));
+      await waitFor(() => {
+        expect(detail('Industry')).toHaveTextContent('Retail');
+      });
+      expect(detail('Sales region')).toHaveTextContent('EMEA');
+      expect(screen.queryByText('Missing')).not.toBeInTheDocument();
+    });
+
+    it('names the missing fields in the editor, asks for them, and sends them', async () => {
+      const s = server({});
+      const { user } = show(s);
+      await waitFor(() => {
+        expect(detail('Industry')).toHaveTextContent('Missing');
+      });
+      await user.click(screen.getByRole('button', { name: 'Edit' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Edit Anna Berg' });
+      expect(
+        within(dialog).getByText(
+          'This record is missing required fields: Industry and Sales region. Please fill them in.',
+        ),
+      ).toBeInTheDocument();
+      const industry = within(dialog).getByRole('textbox', { name: 'Industry' });
+      expect(industry).toBeRequired();
+      expect(within(dialog).getByRole('textbox', { name: 'Sales region' })).toBeRequired();
+      expect(within(dialog).getByRole('textbox', { name: 'Tier' })).not.toBeRequired();
+      await user.type(industry, 'Retail');
+      await user.type(within(dialog).getByRole('textbox', { name: 'Sales region' }), 'EMEA');
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+      await waitFor(() => {
+        expect(s.to('POST /v1/commands/person.update')).toHaveLength(1);
+      });
+      expect(s.to('POST /v1/commands/person.update')[0]?.body).toEqual({
+        personId: ANNA_ID,
+        custom: { industry: 'Retail', region: 'EMEA' },
+      });
+    });
+
+    it('names a single missing field in the singular', async () => {
+      const { user } = show(server({ region: 'EMEA' }));
+      await waitFor(() => {
+        expect(detail('Industry')).toHaveTextContent('Missing');
+      });
+      await user.click(screen.getByRole('button', { name: 'Edit' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Edit Anna Berg' });
+      expect(
+        within(dialog).getByText('This record is missing a required field: Industry. Please fill it in.'),
+      ).toBeInTheDocument();
+    });
+
+    it('does not save other edits while a missing text field is still empty', async () => {
+      const s = server({ region: 'EMEA' });
+      const { user } = show(s);
+      await waitFor(() => {
+        expect(detail('Industry')).toHaveTextContent('Missing');
+      });
+      await user.click(screen.getByRole('button', { name: 'Edit' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Edit Anna Berg' });
+      await user.type(within(dialog).getByRole('textbox', { name: 'Tier' }), 'Gold');
+      await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+      expect(within(dialog).getByRole('textbox', { name: 'Industry' })).toBeInvalid();
+      expect(s.to('POST /v1/commands/person.update')).toHaveLength(0);
+      expect(screen.getByRole('dialog', { name: 'Edit Anna Berg' })).toBeInTheDocument();
+    });
+
+    // A select, a multi-select or a yes/no field carries no native `required`: the editor itself
+    // keeps the record from being saved without them (inbound#a152), and a yes/no box left as shown
+    // is saved as no.
+    describe('of other types', () => {
+      const typed = (key: string, label: string, type: 'single_select' | 'multi_select' | 'boolean') => ({
+        ...field(key, label, true),
+        type,
+        options:
+          type === 'boolean'
+            ? []
+            : [
+                { key: 'smb', label: 'SMB' },
+                { key: 'ent', label: 'Enterprise' },
+              ],
+      });
+      const typedServer = (f: ReturnType<typeof typed>) =>
+        contactServer({
+          [ANNA_PATH]: json(200, person({ custom: {} })),
+          'GET /v1/custom-fields': (sent) =>
+            json(200, {
+              customFields:
+                sent.query.get('entityType') === 'person' ? [f, field('tier', 'Tier', false)] : [],
+            }),
+          'POST /v1/commands/person.update': json(200, { ...person(), changes: [] }),
+        });
+      const openEditor = async (s: ReturnType<typeof typedServer>, label: string) => {
+        const { user } = show(s);
+        await waitFor(() => {
+          expect(detail(label)).toHaveTextContent('Missing');
+        });
+        await user.click(screen.getByRole('button', { name: 'Edit' }));
+        const dialog = await screen.findByRole('dialog', { name: 'Edit Anna Berg' });
+        await user.type(within(dialog).getByRole('textbox', { name: 'Tier' }), 'Gold');
+        await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+        return { user, dialog };
+      };
+
+      it('does not save while a missing single select is unchosen', async () => {
+        const s = typedServer(typed('segment', 'Segment', 'single_select'));
+        const { dialog } = await openEditor(s, 'Segment');
+        expect(within(dialog).getByText('Fill this in before saving.')).toBeInTheDocument();
+        expect(within(dialog).getByRole('combobox', { name: 'Segment' })).toBeInvalid();
+        expect(s.to('POST /v1/commands/person.update')).toHaveLength(0);
+      });
+
+      it('does not save while a missing multi-select has nothing ticked, then saves once it has', async () => {
+        const s = typedServer(typed('segments', 'Segments', 'multi_select'));
+        const { user, dialog } = await openEditor(s, 'Segments');
+        const group = within(dialog).getByRole('group', { name: 'Segments' });
+        expect(group).toHaveAccessibleDescription('Fill this in before saving.');
+        expect(s.to('POST /v1/commands/person.update')).toHaveLength(0);
+        await user.click(within(group).getByRole('checkbox', { name: 'SMB' }));
+        expect(within(dialog).queryByText('Fill this in before saving.')).not.toBeInTheDocument();
+        await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+        await waitFor(() => {
+          expect(s.to('POST /v1/commands/person.update')).toHaveLength(1);
+        });
+        expect(s.to('POST /v1/commands/person.update')[0]?.body).toEqual({
+          personId: ANNA_ID,
+          custom: { segments: ['smb'], tier: 'Gold' },
+        });
+      });
+
+      it('saves a missing yes/no field left unticked as no', async () => {
+        const s = typedServer(typed('consent', 'Consent', 'boolean'));
+        await openEditor(s, 'Consent');
+        await waitFor(() => {
+          expect(s.to('POST /v1/commands/person.update')).toHaveLength(1);
+        });
+        expect(s.to('POST /v1/commands/person.update')[0]?.body).toEqual({
+          personId: ANNA_ID,
+          custom: { consent: false, tier: 'Gold' },
+        });
+      });
+    });
+
+    it('says nothing in the editor when no required field is missing', async () => {
+      const { user } = show(server({ industry: 'Retail', region: 'EMEA' }));
+      await user.click(await screen.findByRole('button', { name: 'Edit' }));
+      const dialog = await screen.findByRole('dialog', { name: 'Edit Anna Berg' });
+      expect(within(dialog).queryByText(/missing required fields/)).not.toBeInTheDocument();
+    });
+  });
+
   it('edits only what changed, with the version read', async () => {
     const s = contactServer({
       [ANNA_PATH]: json(200, person()),

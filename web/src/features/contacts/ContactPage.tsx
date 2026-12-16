@@ -9,15 +9,16 @@ import { useCommand } from '../../api/catalogue';
 import type { Me } from '../../api/client';
 import { useMembers } from '../../api/queries';
 import { Link } from '../../app/router';
-import { countryName, formatDate } from '../../i18n/format';
+import { countryName, formatDate, formatList } from '../../i18n/format';
 import { useLocale } from '../../i18n/useLocale';
-import { Button, Card, Icon, IconButton } from '../../ui/base';
+import { Badge, Button, Card, Icon, IconButton } from '../../ui/base';
 import { DescriptionList, PageHeader, type Description } from '../../ui/data';
 import { ErrorMessage } from '../../ui/messages';
 import { Confirm, Menu, MenuItem, useToast } from '../../ui/overlay';
 import { displayName } from '../../ui/people';
 import { useCustomFields } from '../../api/catalogue';
 import { customFieldItems } from '../records/CustomFieldValue';
+import type { CustomField } from '../records/CustomFieldInput';
 import { FormDialog } from '../records/dialogs';
 import { Composer } from '../timeline/Composer';
 import { Timeline } from '../timeline/Timeline';
@@ -35,6 +36,7 @@ import {
 } from './drafts';
 import { useContactErrors } from './labels';
 import { MergeDialog } from './Merge';
+import { missingRequired, stillMissing, withMissingNo } from './missing';
 import { Relationships } from './Relationships';
 import { useDefaultCurrency } from './useDefaultCurrency';
 import { useInvalid } from '../records/useInvalid';
@@ -70,6 +72,9 @@ export function ContactPage({ kind, record, me, description, details, links }: C
   const deleted = record.deletedAt !== undefined;
   const ns = kind === 'person' ? 'person' : 'organisation';
   const owner = members.data?.find((m) => m.userId === record.ownerId);
+  // Required fields a record created by ingest or a form lacks (R-5.1.10): "Missing", not "Not set".
+  const missing = missingRequired(custom.data ?? [], record.custom);
+  const isMissing = (key: string) => missing.some((f) => f.key === key);
   const items: Description[] = [
     ...details,
     {
@@ -82,7 +87,11 @@ export function ContactPage({ kind, record, me, description, details, links }: C
       term: t('contacts.form.owner'),
       details: owner === undefined ? t('common:records.owner.none') : displayName(owner),
     },
-    ...customFieldItems(custom.data ?? [], record.custom),
+    ...customFieldItems(custom.data ?? [], record.custom).map((item) =>
+      isMissing(item.key)
+        ? { ...item, details: <Badge tone="warning">{t('contacts.page.fieldMissing')}</Badge> }
+        : item,
+    ),
   ];
   const subject = { type: kind, id: record.id };
   return (
@@ -160,6 +169,7 @@ export function ContactPage({ kind, record, me, description, details, links }: C
           key={editing.session}
           kind={kind}
           record={record}
+          missing={missing}
           open={editing.open}
           onOpenChange={(open) => {
             setEditing((e) => ({ ...e, open }));
@@ -250,23 +260,34 @@ function DeletedBanner({ kind, record }: { kind: ContactKind; record: Contact })
   );
 }
 
-/** The editor of a person's or an organisation's fields: sends only what changed, with the version. */
+/**
+ * The editor of a person's or an organisation's fields: sends only what changed, with the version. A
+ * record missing required fields says which, above the form, and is not saved until they hold values
+ * (R-5.1.10, inbound#a152): each one left empty says so. A missing yes/no field shows "no" and is
+ * saved as no.
+ */
 function EditContact({
   kind,
   record,
+  missing,
   open,
   onOpenChange,
 }: {
   kind: ContactKind;
   record: Contact;
+  /** The required custom fields the record has no value for. */
+  missing: readonly CustomField[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
   const { t } = useTranslation('shell');
+  const { locale } = useLocale();
   const errors = useContactErrors();
   const toast = useToast();
   const currency = useDefaultCurrency();
   const invalid = useInvalid();
+  // The required fields the form was last sent without; each says so while it is empty.
+  const [unfilled, setUnfilled] = useState<ReadonlySet<string>>(new Set());
   const updatePerson = useCommand('/v1/commands/person.update', contactChanges);
   const updateOrganisation = useCommand('/v1/commands/organisation.update', contactChanges);
   const update = kind === 'person' ? updatePerson : updateOrganisation;
@@ -289,31 +310,55 @@ function EditContact({
       onOpenChange={onOpenChange}
       size="lg"
       title={t('contacts.page.editTitle', { name: record.name })}
+      description={
+        missing.length === 0
+          ? undefined
+          : t('contacts.page.fillMissing', {
+              count: missing.length,
+              fields: formatList(
+                locale,
+                missing.map((f) => f.label),
+              ),
+            })
+      }
       submitLabel={t('common:save')}
       busy={update.isPending}
       error={update.error}
       errors={errors}
       onSubmit={() => {
         if (invalid.any) return;
+        const draft = person ?? organisation;
+        if (draft === null) return;
+        const left = stillMissing(missing, draft.custom);
+        setUnfilled(new Set(left.map((f) => f.key)));
+        if (left.length > 0) return;
+        const custom = withMissingNo(missing, draft.custom);
         if (person !== null && isPerson(record)) {
-          const body = personUpdateBody(record, person);
+          const body = personUpdateBody(record, { ...person, custom });
           if (body === null) onOpenChange(false);
           else updatePerson.mutate({ body, version: record.version }, done);
         } else if (organisation !== null && !isPerson(record)) {
-          const body = organisationUpdateBody(record, organisation);
+          const body = organisationUpdateBody(record, { ...organisation, custom });
           if (body === null) onOpenChange(false);
           else updateOrganisation.mutate({ body, version: record.version }, done);
         }
       }}
     >
       {person !== null ? (
-        <PersonFields draft={person} onChange={setPerson} onValidity={invalid.set} currency={currency} />
+        <PersonFields
+          draft={person}
+          onChange={setPerson}
+          onValidity={invalid.set}
+          currency={currency}
+          missing={unfilled}
+        />
       ) : organisation !== null ? (
         <OrganisationFields
           draft={organisation}
           onChange={setOrganisation}
           onValidity={invalid.set}
           currency={currency}
+          missing={unfilled}
         />
       ) : null}
     </FormDialog>

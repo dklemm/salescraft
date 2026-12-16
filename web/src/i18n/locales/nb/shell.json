@@ -285,6 +285,7 @@
   "contacts": {
     "deleted": "Slettet",
     "lineStatus": "{line}: {status}",
+    "missingFields": "{count, plural, one {Mangler: {fields}} other {Mangler: {fields}}}",
     "showMore": "Vis flere",
     "size": "{size} ansatte",
     "people": {
@@ -380,8 +381,10 @@
     },
     "page": {
       "details": "Opplysninger",
+      "fieldMissing": "Mangler",
       "edit": "Rediger",
       "editTitle": "Rediger {name}",
+      "fillMissing": "{count, plural, one {Et obligatorisk felt mangler: {fields}. Fyll det ut her.} other {Noen obligatoriske felt mangler: {fields}. Fyll dem ut her.}}",
       "saved": "Endringene er lagret",
       "more": "Flere handlinger",
       "merge": "Slå sammen med…",

@@ -72,7 +72,8 @@
     "empty": "Non renseigné",
     "unknownRecord": "Indisponible",
     "field": {
-      "required": "Obligatoire"
+      "required": "Obligatoire",
+      "missing": "Renseignez ce champ avant d’enregistrer."
     },
     "money": {
       "currency": "Devise",

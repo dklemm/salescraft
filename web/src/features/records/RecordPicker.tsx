@@ -19,6 +19,8 @@ interface RecordPickerProps {
   disabled?: boolean;
   /** A required choice cannot be cleared. */
   required?: boolean;
+  /** What is wrong with the choice (a required one left empty): said under it. */
+  error?: string | undefined;
 }
 
 /**
@@ -32,9 +34,11 @@ export function RecordPicker({
   onChange,
   disabled,
   required = false,
+  error,
 }: RecordPickerProps) {
   const { t } = useTranslation('common');
   const labelId = useId();
+  const errorId = useId();
   const [open, setOpen] = useState(false);
   const name = useRecordName(kind, value);
   // A reference that cannot be read (deleted since, or out of reach) is said to be not available.
@@ -58,6 +62,8 @@ export function RecordPicker({
               variant="secondary"
               className={styles['pickerButton']}
               aria-labelledby={`${labelId} ${labelId}-value`}
+              aria-describedby={error === undefined ? undefined : errorId}
+              aria-invalid={error === undefined ? undefined : true}
               disabled={disabled}
             >
               <span id={`${labelId}-value`} className={styles['pickerValue']}>
@@ -88,6 +94,11 @@ export function RecordPicker({
           </Button>
         ) : null}
       </div>
+      {error === undefined ? null : (
+        <p id={errorId} className={styles['error']}>
+          {error}
+        </p>
+      )}
     </div>
   );
 }

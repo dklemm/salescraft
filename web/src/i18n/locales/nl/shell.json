@@ -285,6 +285,7 @@
   "contacts": {
     "deleted": "Verwijderd",
     "lineStatus": "{line}: {status}",
+    "missingFields": "{count, plural, one {Ontbreekt: {fields}} other {Ontbreken: {fields}}}",
     "showMore": "Meer tonen",
     "size": "{size} medewerkers",
     "people": {
@@ -380,8 +381,10 @@
     },
     "page": {
       "details": "Gegevens",
+      "fieldMissing": "Ontbreekt",
       "edit": "Bewerken",
       "editTitle": "{name} bewerken",
+      "fillMissing": "{count, plural, one {Er ontbreekt nog een verplicht veld: {fields}. Vul het hier in.} other {Er ontbreken nog verplichte velden: {fields}. Vul ze hier in.}}",
       "saved": "Wijzigingen opgeslagen",
       "more": "Meer acties",
       "merge": "Samenvoegen met…",

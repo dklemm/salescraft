@@ -983,4 +983,38 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "api/openapi.yaml", "lens": "contracts", "title": "person.merge: notes and activities linked to a product lead it folds stay on the deleted merged lead, so the survivor's lead never shows them", "unit": "api-contract"} -->
 
+- [ ] **A150. Where does the people list show that a record is missing required fields?** — built (task inbound/14 · web/src/features/contacts/ContactList.tsx (MissingBadge); docs/SPEC.md R-5.1.10)
+  The brief asks for the field to show as missing in the list, but the list has no custom-field columns. A badge next to the name, like the existing "Deleted" badge, adds no column.
+  - [x] A warning badge "Missing: <field labels>" next to the name _(recommended, built)_
+  - [ ] A separate "Missing" column
+  - [ ] A column for each required custom field
+  - [ ] Other:
+
+- [ ] **A151. Do organisations created by ingest or capture also get the "Missing" marks?** — built (task inbound/14 · web/src/features/contacts/ContactPage.tsx, ContactList.tsx)
+  The brief names people, but inbound#a146 (SPEC R-3.9.3) exempts both people and organisations from required fields when ingest or capture creates them.
+  - [x] Yes: the page and list are shared by people and organisations, so both show them _(recommended, built)_
+  - [ ] People only
+  - [ ] Other:
+
+- [ ] **A152. How does the edit form ask for the missing fields?** — built (task inbound/14 · web/src/features/contacts/ContactPage.tsx (EditContact))
+  The server's update command does not demand fields that were never set (only a required field cannot be cleared). So the form is what asks for them: a member can't save other edits until they fill them in.
+  - [x] The dialog names them in its description, and their inputs are required, so the browser asks for them before saving _(recommended, built)_
+  - [ ] Only a description; saving without them is allowed
+  - [ ] A separate form for just the missing fields
+  - [ ] Other:
+
+- [ ] **A153. What does GET /v1/activities?lead= return for a lead whose line the reader may not see?** — built (task inbound/14 · server/internal/app/commands.go (ActivitiesInput.Lead))
+  The reader already enforces line access for every filter; the other record filters answer an empty list, not a 404.
+  - [x] An empty list, as the deal= filter does _(recommended, built)_
+  - [ ] 404 lead_not_found
+  - [ ] Other:
+
+- [ ] **A154. The editor asks only for missing text, url, number, date and money fields; a missing required select, multi-select or yes/no field can still be skipped on save** — built (web/src/features/contacts/ContactPage.tsx:308)
+  Review (behaviour): If a record lacks a required yes/no field, the editor shows an unchecked box, which reads as 'No'. Nothing in the spec says whether saving the editor should record that 'No' or make the member choose explicitly. A152 covers only the case where the editor refuses to save while fields are missing.
+  - [x] Save an untouched missing required yes/no field as false (No), which is what the box shows _(recommended, built)_
+  - [ ] Count an untouched box as still missing and block the save until the member makes an explicit yes/no choice (this needs a tri-state or yes/no control)
+  - [ ] Leave it unsent, so the record stays 'Missing'
+  - [ ] Other:
+  <!-- review: {"file": "web/src/features/contacts/ContactPage.tsx", "lens": "behaviour", "title": "The editor asks only for missing text, url, number, date and money fields; a missing required select, multi-select or yes/no field can still be skipped on save", "unit": "web-crm"} -->
+
 ## Settled

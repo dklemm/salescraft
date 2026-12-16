@@ -72,7 +72,8 @@
     "empty": "Niet ingevuld",
     "unknownRecord": "Niet beschikbaar",
     "field": {
-      "required": "Verplicht"
+      "required": "Verplicht",
+      "missing": "Vul dit veld in voordat je opslaat."
     },
     "money": {
       "currency": "Valuta",

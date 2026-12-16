@@ -285,6 +285,7 @@
   "contacts": {
     "deleted": "Deleted",
     "lineStatus": "{line}: {status}",
+    "missingFields": "{count, plural, one {Missing: {fields}} other {Missing: {fields}}}",
     "showMore": "Show more",
     "size": "{size} employees",
     "people": {
@@ -380,8 +381,10 @@
     },
     "page": {
       "details": "Details",
+      "fieldMissing": "Missing",
       "edit": "Edit",
       "editTitle": "Edit {name}",
+      "fillMissing": "{count, plural, one {This record is missing a required field: {fields}. Please fill it in.} other {This record is missing required fields: {fields}. Please fill them in.}}",
       "saved": "Changes saved",
       "more": "More actions",
       "merge": "Merge with…",

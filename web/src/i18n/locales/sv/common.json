@@ -72,7 +72,8 @@
     "empty": "Inte angivet",
     "unknownRecord": "Inte tillgänglig",
     "field": {
-      "required": "Obligatoriskt"
+      "required": "Obligatoriskt",
+      "missing": "Fyll i fältet innan du sparar."
     },
     "money": {
       "currency": "Valuta",

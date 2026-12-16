@@ -72,7 +72,8 @@
     "empty": "Ikke angivet",
     "unknownRecord": "Ikke tilgængelig",
     "field": {
-      "required": "Påkrævet"
+      "required": "Påkrævet",
+      "missing": "Udfyld feltet, før du gemmer."
     },
     "money": {
       "currency": "Valuta",

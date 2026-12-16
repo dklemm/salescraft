@@ -285,6 +285,7 @@
   "contacts": {
     "deleted": "Borttagen",
     "lineStatus": "{line}: {status}",
+    "missingFields": "{count, plural, one {Saknas: {fields}} other {Saknas: {fields}}}",
     "showMore": "Visa fler",
     "size": "{size} anställda",
     "people": {
@@ -380,8 +381,10 @@
     },
     "page": {
       "details": "Uppgifter",
+      "fieldMissing": "Saknas",
       "edit": "Redigera",
       "editTitle": "Redigera {name}",
+      "fillMissing": "{count, plural, one {Ett obligatoriskt fält saknas: {fields}. Fyll i det här.} other {Obligatoriska fält saknas: {fields}. Fyll i dem här.}}",
       "saved": "Ändringarna har sparats",
       "more": "Fler åtgärder",
       "merge": "Slå ihop med…",

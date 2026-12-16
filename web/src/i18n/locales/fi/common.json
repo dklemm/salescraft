@@ -72,7 +72,8 @@
     "empty": "Ei annettu",
     "unknownRecord": "Ei saatavilla",
     "field": {
-      "required": "Pakollinen"
+      "required": "Pakollinen",
+      "missing": "Täytä tämä ennen tallentamista."
     },
     "money": {
       "currency": "Valuutta",

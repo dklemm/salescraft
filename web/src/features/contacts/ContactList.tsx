@@ -5,11 +5,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { useCustomFields } from '../../api/catalogue';
 import type { Me, Schemas } from '../../api/client';
 import { useAllBusinessLines, useBusinessLines, useMembers } from '../../api/queries';
 import { Link, useSearchParams } from '../../app/router';
 import { hasRoute } from '../../app/routes';
-import { countryName } from '../../i18n/format';
+import { countryName, formatList } from '../../i18n/format';
 import { useLocale } from '../../i18n/useLocale';
 import {
   Avatar,
@@ -41,6 +42,7 @@ import {
 import { CountrySelect } from './ContactFields';
 import styles from './Contacts.module.css';
 import { useContactLabels } from './labels';
+import { missingRequired } from './missing';
 import { NewContact } from './NewContact';
 import { useDefaultCurrency } from './useDefaultCurrency';
 
@@ -136,6 +138,21 @@ export function RelationshipBadges({
   );
 }
 
+/**
+ * The required fields a record has no value for (ingest and forms create records without them,
+ * R-5.1.10), so members see whom to complete; nothing when none is missing.
+ */
+function MissingBadge({ labels }: { labels: readonly string[] }) {
+  const { t } = useTranslation('shell');
+  const { locale } = useLocale();
+  if (labels.length === 0) return null;
+  return (
+    <Badge tone="warning">
+      {t('contacts.missingFields', { count: labels.length, fields: formatList(locale, labels) })}
+    </Badge>
+  );
+}
+
 export function ContactList({ kind, me }: { kind: ContactKind; me: Me }) {
   const { t } = useTranslation('shell');
   const { locale } = useLocale();
@@ -147,6 +164,7 @@ export function ContactList({ kind, me }: { kind: ContactKind; me: Me }) {
   const lines = useBusinessLines();
   const allLines = useAllBusinessLines();
   const members = useMembers();
+  const custom = useCustomFields(kind);
   const currency = useDefaultCurrency();
   const [creating, setCreating] = useState({ open: false, session: 0 });
   const update = (next: Record<string, string | undefined>) => {
@@ -168,6 +186,7 @@ export function ContactList({ kind, me }: { kind: ContactKind; me: Me }) {
         {r.name}
       </Link>
       {r.deletedAt === undefined ? null : <Badge tone="warning">{t('contacts.deleted')}</Badge>}
+      <MissingBadge labels={missingRequired(custom.data ?? [], r.custom).map((f) => f.label)} />
     </span>
   );
   const columns: Column<Row>[] = [

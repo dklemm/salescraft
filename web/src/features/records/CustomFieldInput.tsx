@@ -45,6 +45,11 @@ interface CustomFieldInputProps {
    */
   currency: string;
   disabled?: boolean;
+  /**
+   * The field is required, has no value, and the form was sent without one (a record created without
+   * it, R-5.1.10): the input says it must be filled in and is marked invalid.
+   */
+  missing?: boolean;
 }
 
 /**
@@ -58,9 +63,11 @@ export function CustomFieldInput({
   onChange,
   currency,
   disabled = false,
+  missing = false,
 }: CustomFieldInputProps) {
   const { t } = useTranslation('common');
   const hint = field.required ? t('records.field.required') : undefined;
+  const error = missing ? t('records.field.missing') : undefined;
   const text = typeof value === 'string' ? value : '';
   const send = (next: string) => {
     onChange(next.trim() === '' ? null : next, true);
@@ -69,7 +76,7 @@ export function CustomFieldInput({
     case 'text':
     case 'url':
       return (
-        <FormField label={field.label} hint={hint}>
+        <FormField label={field.label} hint={hint} error={error}>
           <TextInput
             type={field.type === 'url' ? 'url' : 'text'}
             value={text}
@@ -84,7 +91,7 @@ export function CustomFieldInput({
       );
     case 'long_text':
       return (
-        <FormField label={field.label} hint={hint}>
+        <FormField label={field.label} hint={hint} error={error}>
           <Textarea
             value={text}
             disabled={disabled}
@@ -97,9 +104,18 @@ export function CustomFieldInput({
         </FormField>
       );
     case 'number':
-      return <NumberInput field={field} value={text} hint={hint} disabled={disabled} onChange={onChange} />;
+      return (
+        <NumberInput
+          field={field}
+          value={text}
+          hint={hint}
+          error={error}
+          disabled={disabled}
+          onChange={onChange}
+        />
+      );
     case 'date':
-      return <DateInput field={field} value={text} disabled={disabled} onChange={onChange} />;
+      return <DateInput field={field} value={text} error={error} disabled={disabled} onChange={onChange} />;
     case 'money':
       return (
         <MoneyInput
@@ -111,6 +127,7 @@ export function CustomFieldInput({
           negative
           required={field.required}
           disabled={disabled}
+          error={error}
           onChange={onChange}
         />
       );
@@ -126,12 +143,22 @@ export function CustomFieldInput({
         />
       );
     case 'single_select':
-      return <SingleSelect field={field} value={text} hint={hint} disabled={disabled} onChange={onChange} />;
+      return (
+        <SingleSelect
+          field={field}
+          value={text}
+          hint={hint}
+          error={error}
+          disabled={disabled}
+          onChange={onChange}
+        />
+      );
     case 'multi_select':
       return (
         <MultiSelect
           field={field}
           value={Array.isArray(value) ? value.filter((v) => typeof v === 'string') : []}
+          error={error}
           disabled={disabled}
           onChange={onChange}
         />
@@ -144,6 +171,7 @@ export function CustomFieldInput({
           label={field.label}
           value={text === '' ? null : text}
           required={field.required}
+          error={error}
           disabled={disabled}
           onChange={(id) => {
             onChange(id, true);
@@ -168,6 +196,8 @@ interface PartProps<V> {
   field: CustomField;
   value: V;
   hint?: string | undefined;
+  /** What is wrong besides the typed text (a required field left empty), or undefined. */
+  error?: string | undefined;
   disabled: boolean;
   onChange: (value: unknown, valid: boolean) => void;
 }
@@ -183,7 +213,7 @@ export const numberProblem = (problem: ParseProblem): NumberProblem =>
   problem === 'precision' ? 'precision' : 'invalid';
 
 /** A decimal typed in the locale, sent as the plain decimal string the API keeps ("1234.5"). */
-function NumberInput({ field, value, hint, disabled, onChange }: PartProps<string>) {
+function NumberInput({ field, value, hint, error, disabled, onChange }: PartProps<string>) {
   const { t } = useTranslation('common');
   const { locale } = useLocale();
   const [typed, setTyped] = useState<string | null>(null);
@@ -193,7 +223,7 @@ function NumberInput({ field, value, hint, disabled, onChange }: PartProps<strin
     <FormField
       label={field.label}
       hint={hint}
-      error={problem === null ? undefined : t(`records.number.${problem}`, { max: MAX_DECIMALS })}
+      error={problem === null ? error : t(`records.number.${problem}`, { max: MAX_DECIMALS })}
     >
       <TextInput
         inputMode="decimal"
@@ -219,7 +249,7 @@ function NumberInput({ field, value, hint, disabled, onChange }: PartProps<strin
 }
 
 /** A date as year-month-day, the API's form, checked to be a real date before it is sent. */
-function DateInput({ field, value, disabled, onChange }: PartProps<string>) {
+function DateInput({ field, value, error, disabled, onChange }: PartProps<string>) {
   const { t } = useTranslation('common');
   const [typed, setTyped] = useState<string | null>(null);
   const shown = typed ?? value;
@@ -230,7 +260,7 @@ function DateInput({ field, value, disabled, onChange }: PartProps<string>) {
       hint={
         field.required ? `${t('records.field.required')} · ${t('records.date.hint')}` : t('records.date.hint')
       }
-      error={wrong ? t('records.date.invalid') : undefined}
+      error={wrong ? t('records.date.invalid') : error}
     >
       <TextInput
         autoComplete="off"
@@ -254,7 +284,7 @@ function DateInput({ field, value, disabled, onChange }: PartProps<string>) {
  * One option. An archived option the record holds is shown as its value but cannot be chosen: the
  * server takes only options in use (R-3.8.6), so choosing it again would always be refused.
  */
-function SingleSelect({ field, value, hint, disabled, onChange }: PartProps<string>) {
+function SingleSelect({ field, value, hint, error, disabled, onChange }: PartProps<string>) {
   const { t } = useTranslation('common');
   const options = offeredOptions(field, value === '' ? [] : [value]).map((o) => ({
     value: o.key,
@@ -262,7 +292,7 @@ function SingleSelect({ field, value, hint, disabled, onChange }: PartProps<stri
     disabled: o.archived === true,
   }));
   return (
-    <FormField label={field.label} hint={hint}>
+    <FormField label={field.label} hint={hint} error={error}>
       <Select
         value={value === '' ? (field.required ? '' : NO_VALUE) : value}
         placeholder={t('records.option.choose')}
@@ -283,14 +313,20 @@ function SingleSelect({ field, value, hint, disabled, onChange }: PartProps<stri
  * archived option the record holds stays shown, but a changed value is sent without it: the server
  * takes only options in use (R-3.8.6), so keeping it would refuse every change; a hint says so.
  */
-function MultiSelect({ field, value, disabled, onChange }: PartProps<readonly string[]>) {
+function MultiSelect({ field, value, error, disabled, onChange }: PartProps<readonly string[]>) {
   const { t } = useTranslation('common');
   const labelId = useId();
+  const errorId = useId();
   const offered = offeredOptions(field, value);
   const inUse = offered.filter((o) => o.archived !== true);
   const holdsArchived = offered.length > inUse.length;
   return (
-    <div role="group" aria-labelledby={labelId} className={styles['group']}>
+    <div
+      role="group"
+      aria-labelledby={labelId}
+      aria-describedby={error === undefined ? undefined : errorId}
+      className={styles['group']}
+    >
       <span id={labelId} className={styles['pickerLabel']}>
         {field.label}
       </span>
@@ -310,6 +346,11 @@ function MultiSelect({ field, value, disabled, onChange }: PartProps<readonly st
         />
       ))}
       {holdsArchived ? <span className={styles['muted']}>{t('records.option.archivedDropped')}</span> : null}
+      {error === undefined ? null : (
+        <span id={errorId} className={styles['error']}>
+          {error}
+        </span>
+      )}
     </div>
   );
 }

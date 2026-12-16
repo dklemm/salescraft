@@ -105,3 +105,11 @@
   display: grid;
   gap: var(--space-4);
 }
+
+/* What is wrong with a group's or a picker's value (a required field left empty), as FormField says it. */
+.error {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}

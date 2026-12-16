@@ -285,6 +285,7 @@
   "contacts": {
     "deleted": "Poistettu",
     "lineStatus": "{line}: {status}",
+    "missingFields": "{count, plural, one {Puuttuu: {fields}} other {Puuttuu: {fields}}}",
     "showMore": "Näytä lisää",
     "size": "{size} työntekijää",
     "people": {
@@ -380,8 +381,10 @@
     },
     "page": {
       "details": "Tiedot",
+      "fieldMissing": "Puuttuu",
       "edit": "Muokkaa",
       "editTitle": "Muokkaa: {name}",
+      "fillMissing": "{count, plural, one {Pakollinen kenttä puuttuu: {fields}. Täytä se tässä.} other {Pakollisia kenttiä puuttuu: {fields}. Täytä ne tässä.}}",
       "saved": "Muutokset tallennettu",
       "more": "Lisää toimintoja",
       "merge": "Yhdistä…",

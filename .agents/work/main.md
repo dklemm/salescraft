@@ -26,7 +26,7 @@ At the end: `make check`, `make smoke`, `make e2e`, local preview on 8081 with `
 
 ## In progress
 
-- Build loop relaunched after inbound/13 (2b073e0). Uncommitted files are its builders' work in flight. New task inbound/14 (required custom fields shown missing; GET /v1/activities lead filter), left from inbound/13. For Wille: inbound#a43, #a44 superseded by inbound/13 (still open). Recurring: `discipline build commit` leaves out new test files outside owns -> check, then commit them separately with Task/Proposal trailers.
+- inbound/14 built, uncommitted; web-review stop: 9 lenses requeued, web review covered 9 lenses clean, recorded 0 -> marked by hand; now make check, `discipline build commit inbound/14`, relaunch. New task inbound/14 (required custom fields shown missing; GET /v1/activities lead filter), left from inbound/13. For Wille: inbound#a43, #a44 superseded by inbound/13 (still open). Recurring: `discipline build commit` leaves out new test files outside owns -> check, then commit them separately with Task/Proposal trailers.
 - Build loop over the v0.1.0 tasks (done: crm-core/*, design-system/*, inbound/01-13, agents/01,
   reports/01, 05). Preview on 8081 (crm-local). e2e flake fixed: runner without IPv6 (Chromium
   ERR_NETWORK_CHANGED during IPv6 DAD, decision); e2e output now ends with Playwright's summary (a

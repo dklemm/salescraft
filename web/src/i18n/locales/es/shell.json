@@ -285,6 +285,7 @@
   "contacts": {
     "deleted": "Eliminado",
     "lineStatus": "{line}: {status}",
+    "missingFields": "{count, plural, one {Sin completar: {fields}} other {Sin completar: {fields}}}",
     "showMore": "Mostrar más",
     "size": "{size} empleados",
     "people": {
@@ -380,8 +381,10 @@
     },
     "page": {
       "details": "Detalles",
+      "fieldMissing": "Sin completar",
       "edit": "Editar",
       "editTitle": "Editar {name}",
+      "fillMissing": "{count, plural, one {Falta un campo obligatorio por rellenar: {fields}. Complétalo aquí.} other {Faltan campos obligatorios por rellenar: {fields}. Complétalos aquí.}}",
       "saved": "Cambios guardados",
       "more": "Más acciones",
       "merge": "Fusionar con…",

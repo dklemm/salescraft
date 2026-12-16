@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"reflect"
 	"slices"
@@ -13,11 +14,13 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/chaordic-io/crm/server/internal/activity"
 	"github.com/chaordic-io/crm/server/internal/auth"
 	"github.com/chaordic-io/crm/server/internal/command"
 	"github.com/chaordic-io/crm/server/internal/contact"
 	"github.com/chaordic-io/crm/server/internal/customfield"
 	"github.com/chaordic-io/crm/server/internal/httpapi"
+	"github.com/chaordic-io/crm/server/internal/lead"
 	"github.com/chaordic-io/crm/server/internal/money"
 	"github.com/chaordic-io/crm/server/internal/pipeline"
 	"github.com/chaordic-io/crm/server/internal/store"
@@ -502,5 +505,72 @@ func TestStatusEnumTagsAreStatuses(t *testing.T) {
 	}
 	if found != 4 {
 		t.Errorf("%d Status fields, want 4", found)
+	}
+}
+
+// GET /v1/activities?lead= keeps the activities linked to that lead, with the usual line access: a
+// member who may not work in the lead's line gets none of them, while one who may gets them
+// (docs/SPEC.md R-3.7.7, R-3.7.10). A malformed lead id is 422 on query.lead.
+func TestActivitiesLeadFilterOverREST(t *testing.T) {
+	w := newMemberREST(t, func(_, outbound uuid.UUID) auth.InviteCreateInput {
+		return auth.InviteCreateInput{Email: "mo@example.com", Role: command.RoleMember, Lines: []uuid.UUID{outbound}}
+	}, nil)
+	run, get := w.run, w.get
+	ann, _ := run("lead.create", lead.CreateLeadInput{BusinessLineID: w.inbound, Person: &contact.CreatePersonInput{Name: "Ann"}}).(lead.Lead)
+	bob, _ := run("lead.create", lead.CreateLeadInput{BusinessLineID: w.outbound, Person: &contact.CreatePersonInput{Name: "Bob"}}).(lead.Lead)
+	for _, a := range []struct {
+		subject string
+		lead    uuid.UUID
+	}{{"Call Ann", ann.ID}, {"Mail Ann", ann.ID}, {"Call Bob", bob.ID}} {
+		run("activity.create", activity.CreateActivityInput{
+			ActivityFields: activity.ActivityFields{Type: "call", Subject: a.subject, DueDate: time.Now().UTC().AddDate(0, 0, 3).Format(time.DateOnly)},
+			Links:          activity.Links{LeadID: &a.lead},
+		})
+	}
+
+	subjects := func(path string, asOwner bool) []string {
+		t.Helper()
+		status, body := get(path, asOwner)
+		if status != http.StatusOK {
+			t.Fatalf("%s: %d %v", path, status, body)
+		}
+		got := []string{}
+		for _, r := range asList(body, "activities") {
+			m, _ := r.(map[string]any)
+			if m["leadId"] == nil {
+				t.Errorf("%s: %v carries no leadId", path, m)
+			}
+			s, _ := m["subject"].(string)
+			got = append(got, s)
+		}
+		slices.Sort(got)
+		return got
+	}
+	for _, c := range []struct {
+		who     string
+		asOwner bool
+		lead    uuid.UUID
+		want    []string
+	}{
+		{"owner", true, ann.ID, []string{"Call Ann", "Mail Ann"}},
+		{"owner", true, bob.ID, []string{"Call Bob"}},
+		{"member of Outbound", false, ann.ID, []string{}},
+		{"member of Outbound", false, bob.ID, []string{"Call Bob"}},
+		{"owner", true, uuid.New(), []string{}},
+	} {
+		path := "/v1/activities?lead=" + c.lead.String()
+		if got := subjects(path, c.asOwner); !slices.Equal(got, c.want) {
+			t.Errorf("%s, %s: %v, want %v", c.who, path, got, c.want)
+		}
+	}
+	if got := subjects("/v1/activities?due=upcoming&lead="+ann.ID.String(), true); !slices.Equal(got, []string{"Call Ann", "Mail Ann"}) {
+		t.Errorf("due=upcoming with the lead: %v", got)
+	}
+	if got := subjects("/v1/activities?due=done&lead="+ann.ID.String(), true); len(got) != 0 {
+		t.Errorf("due=done with the lead: %v, want none", got)
+	}
+	status, body := get("/v1/activities?lead=not-a-uuid", true)
+	if status != http.StatusUnprocessableEntity || !strings.Contains(fmt.Sprint(body), "query.lead") {
+		t.Errorf("a malformed lead: %d %v", status, body)
 	}
 }

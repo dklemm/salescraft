@@ -96,6 +96,50 @@ describe('People', () => {
     expect(s.to('GET /v1/people')[0]?.query.get('limit')).toBe('50');
   });
 
+  // inbound/14 (R-5.1.10, inbound#a146): a person ingest or a form created without the required
+  // person fields is marked in the list with what they miss; one who has them, or an optional field
+  // left empty, is not.
+  it('marks the people missing required fields, naming them', async () => {
+    const field = (key: string, label: string, required: boolean) => ({
+      id: `cf-${key}`,
+      entityType: 'person' as const,
+      key,
+      label,
+      type: 'text' as const,
+      options: [],
+      position: 1,
+      required,
+      version: 1,
+      createdAt: '2026-12-01T10:00:00Z',
+    });
+    const s = contactServer({
+      'GET /v1/people': json(200, {
+        people: [
+          person({ custom: { tier: 'gold' } }),
+          { ...BEN, custom: { industry: 'Retail', region: 'EMEA' } },
+        ],
+      }),
+      'GET /v1/custom-fields': (sent) =>
+        json(200, {
+          customFields:
+            sent.query.get('entityType') === 'person'
+              ? [
+                  field('industry', 'Industry', true),
+                  field('region', 'Sales region', true),
+                  field('tier', 'Tier', false),
+                ]
+              : [],
+        }),
+    });
+    show('person', s);
+    const row = (name: string) => screen.getByRole('link', { name }).closest('tr') as HTMLElement;
+    await screen.findByRole('link', { name: 'Anna Berg' });
+    expect(
+      await within(row('Anna Berg')).findByText('Missing: Industry and Sales region'),
+    ).toBeInTheDocument();
+    expect(within(row('Ben Ott')).queryByText(/^Missing/)).not.toBeInTheDocument();
+  });
+
   // R-5.1.9, R-5.1.12: a line in a table is shown with its colour; "do not contact" keeps its danger badge.
   it("shows each relationship in its line's colour", async () => {
     const anna = person({

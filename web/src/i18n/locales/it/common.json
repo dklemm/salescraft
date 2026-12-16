@@ -72,7 +72,8 @@
     "empty": "Non indicato",
     "unknownRecord": "Non disponibile",
     "field": {
-      "required": "Obbligatorio"
+      "required": "Obbligatorio",
+      "missing": "Compila questo campo prima di salvare."
     },
     "money": {
       "currency": "Valuta",

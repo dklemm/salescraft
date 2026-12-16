@@ -266,6 +266,7 @@ type ActivitiesInput struct {
 	Assignee     uuid.UUID `query:"assignee" doc:"Only those assigned to this member (a user id)"`
 	Due          deal.Due  `query:"due" enum:"overdue,today,upcoming,done" doc:"Only the open ones overdue, due today (not yet overdue) or later, by when due; or the done ones, the latest done first. Absent: all, by when due"`
 	Deal         uuid.UUID `query:"deal" doc:"Only those linked to this deal"`
+	Lead         uuid.UUID `query:"lead" doc:"Only those linked to this lead (none when its line is not one you may work in)"`
 	Person       uuid.UUID `query:"person" doc:"Only those linked to this person"`
 	Organisation uuid.UUID `query:"organisation" doc:"Only those linked to this organisation"`
 	BusinessLine uuid.UUID `query:"businessLine" doc:"Only those of this business line, and those of no line (linked to neither a deal nor a lead)"`
@@ -708,7 +709,7 @@ func listActivities(activities *activity.Reader) func(ctx context.Context, actor
 			return ActivitiesOutput{}, err
 		}
 		f := activity.Filter{
-			Assignee: in.Assignee, Deal: in.Deal, Person: in.Person, Organisation: in.Organisation, BusinessLine: in.BusinessLine, Due: in.Due,
+			Assignee: in.Assignee, Deal: in.Deal, Lead: in.Lead, Person: in.Person, Organisation: in.Organisation, BusinessLine: in.BusinessLine, Due: in.Due,
 		}
 		rows, err := activities.Activities(ctx, actor, loc, &f, after, in.Limit)
 		if err != nil {

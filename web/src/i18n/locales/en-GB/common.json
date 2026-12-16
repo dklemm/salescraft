@@ -72,7 +72,8 @@
     "empty": "Not set",
     "unknownRecord": "Not available",
     "field": {
-      "required": "Required"
+      "required": "Required",
+      "missing": "Fill this in before saving."
     },
     "money": {
       "currency": "Currency",

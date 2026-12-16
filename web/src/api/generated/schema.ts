@@ -7215,6 +7215,8 @@ export interface operations {
                 due?: "overdue" | "today" | "upcoming" | "done";
                 /** @description Only those linked to this deal */
                 deal?: string;
+                /** @description Only those linked to this lead (none when its line is not one you may work in) */
+                lead?: string;
                 /** @description Only those linked to this person */
                 person?: string;
                 /** @description Only those linked to this organisation */

@@ -21,6 +21,8 @@ interface MoneyInputProps {
   negative?: boolean;
   required?: boolean;
   disabled?: boolean;
+  /** What is wrong besides the typed text (a required amount left empty), or undefined. */
+  error?: string | undefined;
   /**
    * The amount typed so far, or null when the field is empty; `valid` is false while the text is no
    * amount of the currency (the field says why), so a form does not send a stale value.
@@ -41,6 +43,7 @@ export function MoneyInput({
   negative = false,
   required = false,
   disabled = false,
+  error: given,
   onChange,
 }: MoneyInputProps) {
   const { t } = useTranslation('common');
@@ -77,7 +80,7 @@ export function MoneyInput({
     ? errorText(currencies.error)
     : currencies.isSuccess && exponent === undefined
       ? t('records.money.unknownCurrency', { currency })
-      : undefined;
+      : given;
   const error =
     problem === null
       ? unreadable

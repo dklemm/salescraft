@@ -267,6 +267,29 @@ type tokensClient struct {
 
 func newTokensClient(t *testing.T) tokensClient {
 	t.Helper()
+	w := newMemberREST(t, func(_, _ uuid.UUID) auth.InviteCreateInput {
+		return auth.InviteCreateInput{Email: "mo@example.com", Role: command.RoleMember, AllLines: true}
+	}, WithStore)
+	tok, _ := w.run("capture_token.create", capture.CreateCaptureTokenInput{Name: "Form", BusinessLineID: w.inbound}).(capture.CreatedCaptureToken)
+	revoked, _ := w.run("capture_token.create", capture.CreateCaptureTokenInput{Name: "Old form", BusinessLineID: w.outbound}).(capture.CreatedCaptureToken)
+	w.run("capture_token.revoke", capture.RevokeCaptureTokenInput{TokenID: revoked.ID})
+	return tokensClient{line: w.inbound, other: w.outbound, token: tok, get: w.get}
+}
+
+// memberREST is a workspace on crmd's API with the owner and one invited member, Mo, signed in, and
+// two business lines, Inbound and Outbound.
+type memberREST struct {
+	inbound, outbound uuid.UUID
+	// run runs a command as the owner and returns its output, failing the test on an error.
+	run func(name string, in any) any
+	// get reads the path as the owner (asOwner true) or the member.
+	get func(path string, asOwner bool) (int, map[string]any)
+}
+
+// newMemberREST builds a memberREST; invite gives Mo's invite from the two lines' ids (its line
+// scope), and withStore, when set, mounts the API with the store (WithStore).
+func newMemberREST(t *testing.T, invite func(inbound, outbound uuid.UUID) auth.InviteCreateInput, withStore func(*store.Store) Option) memberREST {
+	t.Helper()
 	d := testutil.NewDB(t)
 	st := store.New(d.App)
 	mail := &mailbox{}
@@ -294,21 +317,23 @@ func newTokensClient(t *testing.T) tokensClient {
 		}
 		return res.Output
 	}
-	line, _ := run("business_line.create", workspace.CreateBusinessLineInput{Name: "Inbound"}).(workspace.BusinessLine)
-	other, _ := run("business_line.create", workspace.CreateBusinessLineInput{Name: "Outbound"}).(workspace.BusinessLine)
-	tok, _ := run("capture_token.create", capture.CreateCaptureTokenInput{Name: "Form", BusinessLineID: line.ID}).(capture.CreatedCaptureToken)
-	revoked, _ := run("capture_token.create", capture.CreateCaptureTokenInput{Name: "Old form", BusinessLineID: other.ID}).(capture.CreatedCaptureToken)
-	run("capture_token.revoke", capture.RevokeCaptureTokenInput{TokenID: revoked.ID})
+	inbound, _ := run("business_line.create", workspace.CreateBusinessLineInput{Name: "Inbound"}).(workspace.BusinessLine)
+	outbound, _ := run("business_line.create", workspace.CreateBusinessLineInput{Name: "Outbound"}).(workspace.BusinessLine)
 
-	run("invite.create", auth.InviteCreateInput{Email: "mo@example.com", Role: command.RoleMember, AllLines: true})
+	in := invite(inbound.ID, outbound.ID)
+	run("invite.create", in)
 	svc.Wait()
-	memberSession, err := svc.AcceptInvite(t.Context(), ws, mail.token(t, "mo@example.com"), "another long password", "Mo", "192.0.2.1")
+	memberSession, err := svc.AcceptInvite(t.Context(), ws, mail.token(t, in.Email), "another long password", "Mo", "192.0.2.1")
 	if err != nil {
 		t.Fatal(err)
 	}
 
+	var opts []Option
+	if withStore != nil {
+		opts = append(opts, withStore(st))
+	}
 	f := newFixture(t)
-	f.app.MountAPI(layer, svc, Queries(st, svc), WithStore(st))
+	f.app.MountAPI(layer, svc, Queries(st, svc), opts...)
 	srv := f.server(t)
 	host := out.Workspace.Slug + ".crm.test"
 	get := func(path string, asOwner bool) (int, map[string]any) {
@@ -332,7 +357,7 @@ func newTokensClient(t *testing.T) tokensClient {
 		_ = json.NewDecoder(resp.Body).Decode(&body) // an empty body leaves it nil
 		return resp.StatusCode, body
 	}
-	return tokensClient{line: line.ID, other: other.ID, token: tok, get: get}
+	return memberREST{inbound: inbound.ID, outbound: outbound.ID, run: run, get: get}
 }
 
 // mailbox is a mailer that keeps the messages it is given, so a test can follow an invite's link.

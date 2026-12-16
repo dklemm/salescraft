@@ -7,6 +7,7 @@ import { useCustomFields } from '../../api/catalogue';
 import { useLocale } from '../../i18n/useLocale';
 import { Button, FormField, Icon, IconButton, Select, TextInput } from '../../ui/base';
 import { CustomFieldInput } from '../records/CustomFieldInput';
+import { isEmptyValue } from '../records/CustomFieldValue';
 import { OwnerPicker } from '../records/OwnerPicker';
 import { SIZES } from './api';
 import styles from './Contacts.module.css';
@@ -169,10 +170,12 @@ interface CustomProps {
   values: Record<string, unknown>;
   onChange: (values: Record<string, unknown>, key: string, valid: boolean) => void;
   currency: string;
+  /** The keys of the required fields the form was sent without: each says so while it is empty. */
+  missing?: ReadonlySet<string> | undefined;
 }
 
 /** The custom fields of people, organisations or a line's relationships, in their order. */
-export function CustomInputs({ entity, line, values, onChange, currency }: CustomProps) {
+export function CustomInputs({ entity, line, values, onChange, currency, missing }: CustomProps) {
   const fields = useCustomFields(entity, line);
   return (
     <>
@@ -182,6 +185,7 @@ export function CustomInputs({ entity, line, values, onChange, currency }: Custo
           field={field}
           value={values[field.key] ?? null}
           currency={currency}
+          missing={missing?.has(field.key) === true && isEmptyValue(values[field.key])}
           onChange={(value, valid) => {
             onChange({ ...values, [field.key]: value }, field.key, valid);
           }}
@@ -198,10 +202,12 @@ interface FieldsProps<D> {
   onValidity: (key: string, valid: boolean) => void;
   /** The currency a new custom money value takes. */
   currency: string;
+  /** The keys of the required custom fields the form was sent without (an editor's, R-5.1.10). */
+  missing?: ReadonlySet<string> | undefined;
 }
 
 /** A person's fields. */
-export function PersonFields({ draft, onChange, onValidity, currency }: FieldsProps<PersonDraft>) {
+export function PersonFields({ draft, onChange, onValidity, currency, missing }: FieldsProps<PersonDraft>) {
   const { t } = useTranslation('shell');
   const set = <K extends keyof PersonDraft>(key: K, value: PersonDraft[K]) => {
     onChange({ ...draft, [key]: value });
@@ -262,6 +268,7 @@ export function PersonFields({ draft, onChange, onValidity, currency }: FieldsPr
         entity="person"
         values={draft.custom}
         currency={currency}
+        missing={missing}
         onChange={(custom, key, valid) => {
           set('custom', custom);
           onValidity(key, valid);
@@ -277,6 +284,7 @@ export function OrganisationFields({
   onChange,
   onValidity,
   currency,
+  missing,
 }: FieldsProps<OrganisationDraft>) {
   const { t } = useTranslation('shell');
   const labels = useContactLabels();
@@ -354,6 +362,7 @@ export function OrganisationFields({
         entity="organisation"
         values={draft.custom}
         currency={currency}
+        missing={missing}
         onChange={(custom, key, valid) => {
           set('custom', custom);
           onValidity(key, valid);

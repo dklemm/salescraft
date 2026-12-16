@@ -645,7 +645,7 @@ too (`leadId`; migration 22).
   or hidden record is `404 <entity>_not_found`. A lead's timeline holds the activities and notes linked
   to it and the events naming it (R-3.5.6).
 - **R-3.7.10 Activities.** `GET /v1/activities` (`{activities, nextCursor}`) lists the activities, not
-  deleted, by when due, a page at a time, narrowed by `assignee`, `deal`, `person`, `organisation`,
+  deleted, by when due, a page at a time, narrowed by `assignee`, `deal`, `lead`, `person`, `organisation`,
   `businessLine` (keeping those of no line) and `due` (`overdue`, `today` and `upcoming`: open
   ones; `done`: done ones, the latest done first). Every activity answered (here, on a timeline, in
   Today and by the commands) carries its `leadId` when linked to a lead and its `direction` when it has
@@ -2207,6 +2207,10 @@ Modelled on Pipedrive:
     changed. Each change sends the version read (`If-Match`).
   - The page's header offers "Log touch" (R-5.1.21) for the person or organisation; a deleted record's
     page does not.
+  - A required custom field a person or an organisation has no value for (ingest and `capture.submit`
+    create records without them, R-3.9.3, R-3.10.6; docs/assumptions/inbound.md#a146) is shown as "Missing" on the
+    page, the lists mark the record with the fields it misses, and the editor names them and asks for
+    them before it saves.
   - Delete asks first; a deleted record's page says so with Restore and changes nothing else; a merged
     one links to the record it went into instead (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a122).
   - "Merge with…" picks the other record by name, shows both side by side, lets the reader choose which

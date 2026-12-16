@@ -8111,6 +8111,13 @@ paths:
             description: Only those linked to this deal
             format: uuid
             type: string
+        - description: Only those linked to this lead (none when its line is not one you may work in)
+          in: query
+          name: lead
+          schema:
+            description: Only those linked to this lead (none when its line is not one you may work in)
+            format: uuid
+            type: string
         - description: Only those linked to this person
           in: query
           name: person
