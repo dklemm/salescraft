@@ -42,7 +42,8 @@ type Config struct {
 	// excluded (Excluded).
 	Registry *command.Registry
 	Queries  []httpapi.Query
-	// OpenAPI is the API's OpenAPI document of Registry and Queries (httpapi.Spec): the tools' schemas.
+	// OpenAPI is the API's OpenAPI document of Registry and Queries (httpapi.SpecJSON, or
+	// httpapi.Spec's YAML): the tools' schemas.
 	OpenAPI []byte
 	// REST serves the API's command and query routes (httpapi.Mount, httpapi.MountQueries) for the
 	// workspace in the request's context: every tool call runs through it.

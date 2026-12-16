@@ -89,19 +89,22 @@ func TestParityWithTheContract(t *testing.T) {
 		}
 	}
 
-	// The tools crmd builds from its live registry have exactly the schemas of the committed contract.
-	live, err := httpapi.Spec(app.Commands(nil), app.Queries(nil, nil)...)
-	if err != nil {
-		t.Fatal(err)
-	}
-	fromLive := catalogue(t, live).Tools()
-	if len(fromLive) != len(tools) {
-		t.Fatalf("%d tools from the live registry, %d from the contract", len(fromLive), len(tools))
-	}
-	for _, tool := range fromLive {
-		c := tools[tool.Operation]
-		if c == nil || !sameJSON(t, tool.SDK.InputSchema, c.SDK.InputSchema) || !sameJSON(t, tool.SDK.OutputSchema, c.SDK.OutputSchema) {
-			t.Errorf("%s: the schemas differ from the contract's", tool.Operation)
+	// The tools crmd builds from its live registry have exactly the schemas of the committed contract,
+	// read from the JSON document crmd builds them from (httpapi.SpecJSON) and from the YAML one.
+	for name, spec := range map[string]func(*command.Registry, ...httpapi.Query) ([]byte, error){"json": httpapi.SpecJSON, "yaml": httpapi.Spec} {
+		live, err := spec(app.Commands(nil), app.Queries(nil, nil)...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		fromLive := catalogue(t, live).Tools()
+		if len(fromLive) != len(tools) {
+			t.Fatalf("%s: %d tools from the live registry, %d from the contract", name, len(fromLive), len(tools))
+		}
+		for _, tool := range fromLive {
+			c := tools[tool.Operation]
+			if c == nil || !sameJSON(t, tool.SDK.InputSchema, c.SDK.InputSchema) || !sameJSON(t, tool.SDK.OutputSchema, c.SDK.OutputSchema) {
+				t.Errorf("%s: %s: the schemas differ from the contract's", name, tool.Operation)
+			}
 		}
 	}
 }

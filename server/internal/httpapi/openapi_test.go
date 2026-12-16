@@ -3,6 +3,7 @@ package httpapi_test
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -288,4 +289,41 @@ func TestIfMatchParameterFollowsTheCommand(t *testing.T) {
 	if d, ok := ifMatch("thing.reorder"); ok {
 		t.Errorf("thing.reorder offers If-Match %q", d)
 	}
+}
+
+// SpecJSON is Spec's document, as JSON: what the MCP tools are built from at start is the contract.
+func TestSpecJSONIsSpec(t *testing.T) {
+	reg, queries := app.Commands(nil), app.Queries(nil, nil)
+	asYAML, err := httpapi.Spec(reg, queries...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	asJSON, err := httpapi.SpecJSON(reg, queries...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fromYAML, fromJSON any
+	if err := yaml.Unmarshal(asYAML, &fromYAML); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(asJSON, &fromJSON); err != nil {
+		t.Fatal(err)
+	}
+	// Both through JSON, so numbers and maps compare alike.
+	if a, b := roundTrip(t, fromYAML), roundTrip(t, fromJSON); !reflect.DeepEqual(a, b) {
+		t.Error("SpecJSON describes another document than Spec")
+	}
+}
+
+func roundTrip(t *testing.T, v any) any {
+	t.Helper()
+	b, err := json.Marshal(v)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out any
+	if err := json.Unmarshal(b, &out); err != nil {
+		t.Fatal(err)
+	}
+	return out
 }

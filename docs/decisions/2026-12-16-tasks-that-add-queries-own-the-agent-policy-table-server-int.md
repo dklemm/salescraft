@@ -30,7 +30,9 @@ The same rule settles agents#a36: agents/05 wires its in-transaction outreach ch
 (app.NewLayer), so it owns server/internal/app/, and server/internal/demo/ for demo data the new check
 would refuse. And agents#a57: agents/08 adds the crm_query role (NOLOGIN, no RLS bypass) that its
 analytics views are granted to, so it owns server/internal/testutil/ (the test cluster's roles) and
-deploy/ (db-init and its README), where the cluster's roles are created.
+deploy/ (db-init and its README), where the cluster's roles are created. And agents#a71: agents/10 adds oauth_requests.get and
+oauth_grants.list, so it owns command/policy.go and server/internal/mcp/ (the parity test's tool
+catalogue and exclusions).
 
 ## Alternatives turned down
 

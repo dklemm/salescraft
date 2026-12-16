@@ -147,13 +147,16 @@ type located struct {
 
 // parseDocument reads the OpenAPI document (YAML), its schemas as JSON values.
 func parseDocument(spec []byte) (*document, error) {
-	var raw any
-	if err := yaml.Unmarshal(spec, &raw); err != nil {
-		return nil, fmt.Errorf("mcp: read the OpenAPI document: %w", err)
-	}
-	asJSON, err := json.Marshal(raw)
-	if err != nil {
-		return nil, fmt.Errorf("mcp: read the OpenAPI document: %w", err)
+	asJSON := spec
+	if !json.Valid(spec) { // YAML (api/openapi.yaml, httpapi.Spec): converted once
+		var raw any
+		if err := yaml.Unmarshal(spec, &raw); err != nil {
+			return nil, fmt.Errorf("mcp: read the OpenAPI document: %w", err)
+		}
+		var err error
+		if asJSON, err = json.Marshal(raw); err != nil {
+			return nil, fmt.Errorf("mcp: read the OpenAPI document: %w", err)
+		}
 	}
 	d := &document{}
 	if err := json.Unmarshal(asJSON, d); err != nil {

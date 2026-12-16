@@ -476,4 +476,25 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Yes: hide command tools from a token without crm:write
   - [ ] Other:
 
+- [ ] **A71. agents/10 has to add two queries, oauth_requests.get (what the consent page shows) and oauth_grants.list (the connected clients in proposal §3.2, needed by agents/11, which owns no server paths). Can its owns be widened to server/internal/command/policy.go so it can add their read entries, as decision 2026-12-16 'Tasks that add queries own the agent policy table' already says it should?** — built (task agents/10 · not blocking: a technical choice of paths, settled by the agent on 2026-12-16, docs/decisions/2026-12-16-tasks-that-add-queries-own-the-agent-policy-table-server-int.md; docs/tasks/agents/10-oauth-2-1.md (owns); server/internal/command/policy.go (policyCategories); server/internal/command/registry_test.go:190 (TestPolicyTableCoversTheServer); server/internal/mcp/parity_test.go (TestParityWithTheContract))
+  Two tests fail if the consent page's read is added without touching a file this task doesn't own. TestPolicyTableCoversTheServer fails on any query in app.Queries that has no entry in command/policy.go. The MCP parity test fails on any operation in api/openapi.yaml that is neither a tool nor in mcp's exclusion list. The web app may only use the generated client, so the read has to be in the OpenAPI document. This is the same paths question as agents#a17, #a18, #a36 and #a57, which were settled by widening owns. It is not a product question.
+  - [ ] Widen agents/10's owns to server/internal/command/policy.go, as the 2026-12-16 decision says. The task then adds oauth_requests.get (GET /v1/oauth/requests/{id}, permission agents: the client's name as the client gave it, how it registered, the redirect host and the scopes) and oauth_grants.list (GET /v1/agents/{id}/oauth-grants, permission agents), each with a CategoryRead entry. Recommended: it applies the rule already decided, and both become MCP tools that no agent can list, like agents.list. _(recommended, built)_
+  - [ ] Widen agents/10's owns to server/internal/mcp/catalogue.go instead. The consent read becomes a sign-in-style route outside app.Queries, listed in mcp's excludedOperations like auth.me. oauth_grants.list moves to a new task that owns server/internal/command/.
+  - [ ] Split the consent read and oauth_grants.list into a new task that owns server/internal/command/, and build the rest of agents/10 (metadata, CIMD/DCR, authorize, token, revoke, WWW-Authenticate) first. The consent page and its tests (Connect.test.tsx, e2e/oauth.spec.ts) wait for that task.
+  - [ ] Other:
+
+- [ ] **A72. How much of a proposed input does the list show in place of the input?** — built (task agents/13 · server/internal/proposal/summary.go (Summarize, SummaryMaxString, SummaryMaxItems); docs/SPEC.md R-3.13.7 (marker #a72); api/openapi.yaml ListedProposal)
+  The brief says "a size and a summary" without defining the summary. The limits are visible to users and agents and can be changed later. The spec marker cites agents#a72, which assumes that is the next free number; the workflow should check it when it adds the item.
+  - [x] The input's size in bytes of compact JSON (`inputBytes`) and the input with every string cut to 200 characters and every array to 20 items, all object keys kept (`inputSummary`) _(recommended, built)_
+  - [ ] Only the size, with no summary
+  - [ ] The input as the command's own event would keep it (its EventArguments), then shortened
+  - [ ] Other limits, e.g. 100 characters and 10 items
+  - [ ] Other:
+
+- [ ] **A73. Should the list also shorten each proposal's preview (the command's answer, e.g. a whole note), or show it whole?** — built (task agents/13 · server/internal/proposal/summary.go (ListedProposal.Preview))
+  A preview can echo a long input, for example a 50,000-character note body. The new list test leaves the preview out of its size check for this reason.
+  - [x] Show the preview whole, as before (the brief names only the input) _(recommended, built)_
+  - [ ] Shorten the preview's result in the list the same way as the input
+  - [ ] Other:
+
 ## Settled

@@ -141,6 +141,25 @@ type Describer func(api huma.API)
 
 // SpecWith is Spec with the operations of more endpoints: what `make gen` writes to api/openapi.yaml.
 func SpecWith(reg *command.Registry, queries []Query, more ...Describer) ([]byte, error) {
+	out, err := document(reg, queries, more).YAML()
+	if err != nil {
+		return nil, fmt.Errorf("httpapi: encode the OpenAPI document: %w", err)
+	}
+	return out, nil
+}
+
+// SpecJSON is Spec as JSON: the same document, for a reader in the server (the MCP tools' schemas),
+// which would otherwise spend most of the server's start encoding YAML and parsing it back.
+func SpecJSON(reg *command.Registry, queries ...Query) ([]byte, error) {
+	out, err := document(reg, queries, nil).MarshalJSON()
+	if err != nil {
+		return nil, fmt.Errorf("httpapi: encode the OpenAPI document: %w", err)
+	}
+	return out, nil
+}
+
+// document is the OpenAPI document of reg's exposed commands, queries and more.
+func document(reg *command.Registry, queries []Query, more []Describer) *huma.OpenAPI {
 	api := newAPI(chi.NewRouter())
 	for _, c := range reg.All() {
 		if Exposed(c) {
@@ -156,11 +175,7 @@ func SpecWith(reg *command.Registry, queries []Query, more ...Describer) ([]byte
 	}
 	describeClientErrors(api)
 	openResponseSchemas(api.OpenAPI())
-	out, err := api.OpenAPI().YAML()
-	if err != nil {
-		return nil, fmt.Errorf("httpapi: encode the OpenAPI document: %w", err)
-	}
-	return out, nil
+	return api.OpenAPI()
 }
 
 // Exposed reports whether REST has a route for the command: every command but those needing the

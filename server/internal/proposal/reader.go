@@ -49,7 +49,7 @@ type Cursor struct {
 }
 
 // CursorOf is the cursor after the proposal, in a walk ranked at at (Page.At).
-func CursorOf(p *command.Proposal, at time.Time) Cursor {
+func CursorOf(p *ListedProposal, at time.Time) Cursor {
 	c := Cursor{Rank: 1, CreatedAt: p.CreatedAt, ID: p.ID, At: at}
 	if liveAt(p, at) {
 		c.Rank = 0
@@ -58,16 +58,17 @@ func CursorOf(p *command.Proposal, at time.Time) Cursor {
 }
 
 // liveAt reports whether the proposal was pending and not expired at the instant: not decided by then.
-func liveAt(p *command.Proposal, at time.Time) bool {
+func liveAt(p *ListedProposal, at time.Time) bool {
 	if !at.Before(p.ExpiresAt) {
 		return false
 	}
 	return p.DecidedAt == nil || p.DecidedAt.After(at)
 }
 
-// Page is a page of proposals and the instant its walk ranks them at: the cursor carries it on.
+// Page is a page of proposals and the instant its walk ranks them at: the cursor carries it on. Its
+// proposals leave their inputs out (ListedProposal).
 type Page struct {
-	Proposals []command.Proposal
+	Proposals []ListedProposal
 	At        time.Time
 }
 
@@ -92,7 +93,10 @@ func (r *Reader) read(ctx context.Context, actor *command.Actor, fn func(q *db.Q
 
 // Proposals lists the proposals the actor may see: those live at the walk's instant first (the first
 // page's now, which the cursor carries), then the rest, each oldest first; at most limit+1 after the
-// cursor, so the caller knows whether more follow. A status shows as it is now.
+// cursor, so the caller knows whether more follow. A status shows as it is now. Each leaves its input
+// out, with its size and summary in its place (ListedProposal), so the answer never carries a page of
+// inputs of up to 1 MiB each. The rows are still read whole, inputs included (ListLiveProposals,
+// ListSettledProposals): reading only the size and a summary from the store is task agents/14.
 func (r *Reader) Proposals(ctx context.Context, actor *command.Actor, f *Filter, after *Cursor, limit int) (Page, error) {
 	if actor == nil || actor.Workspace == uuid.Nil {
 		return Page{}, errNoActor
@@ -108,13 +112,13 @@ func (r *Reader) Proposals(ctx context.Context, actor *command.Actor, f *Filter,
 		if err != nil {
 			return err
 		}
-		page.Proposals = make([]command.Proposal, 0, len(rows))
+		page.Proposals = make([]ListedProposal, 0, len(rows))
 		for i := range rows {
 			p, err := command.ProposalOf(&rows[i].Proposal, rows[i].AgentName, now)
 			if err != nil {
 				return err //nolint:wrapcheck // command says what failed
 			}
-			page.Proposals = append(page.Proposals, p)
+			page.Proposals = append(page.Proposals, listed(&p, Summarize(p.Input)))
 		}
 		return nil
 	})

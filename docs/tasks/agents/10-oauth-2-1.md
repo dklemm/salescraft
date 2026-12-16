@@ -2,12 +2,18 @@
 title: OAuth 2.1
 proposal: docs/proposals/agents.md
 status: ready                # draft | ready | building | built | blocked | dropped
-owns: [server/internal/oauth/, server/internal/app/, server/migrations/, server/internal/store/, web/src/features/connect/, web/src/app/, web/src/i18n/locales/, api/, web/e2e/, docs/SPEC.md, web/src/features/shell/, web/src/i18n/, web/src/api/generated/] # the paths this task changes; nobody else edits them meanwhile
+owns: [server/internal/oauth/, server/internal/app/, server/migrations/, server/internal/store/, web/src/features/connect/, web/src/app/, web/src/i18n/locales/, api/, web/e2e/, docs/SPEC.md, web/src/features/shell/, web/src/i18n/, web/src/api/generated/, server/internal/command/policy.go, server/internal/mcp/] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [agents/09, design-system/10] # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 spec: []                     # the docs/SPEC.md section(s)
 acceptance: [server/internal/oauth/flow_test.go, server/internal/oauth/cimd_test.go, server/internal/oauth/fuzz_test.go, web/src/features/connect/Connect.test.tsx, web/e2e/oauth.spec.ts] # the tests or spec rules that show it works
 tracker:                     # the issue in the team's tracker, if any (e.g. LIN-412)
+started: '2026-12-16T15:47:17.779Z'
+base: f804b88346bb4320628ed555d1a79738e64078cf
+built:
+built-tree:
+units: []
+blocked-by:
 ---
 
 ## Brief

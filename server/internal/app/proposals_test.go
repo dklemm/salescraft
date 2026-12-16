@@ -62,12 +62,17 @@ func TestAgentProposalOverREST(t *testing.T) {
 		t.Errorf("the deal moved before the approval: %v %v", still.StageID, err)
 	}
 
-	// The agent reads its proposal back.
+	// The agent reads its proposal back: the list with its input's size and summary in place of the
+	// input (agents/13), proposals.get with the input.
 	status, _, out := s.send(t, http.MethodGet, "/v1/proposals?status=pending", s.host, s.read, "")
-	if list, _ := out["proposals"].([]any); status != http.StatusOK || len(list) != 1 {
+	list, _ := out["proposals"].([]any)
+	if status != http.StatusOK || len(list) != 1 {
 		t.Fatalf("proposals: %d %v", status, out)
 	}
-	if status, _, out = s.send(t, http.MethodGet, "/v1/proposals/"+got.ID.String(), s.host, s.read, ""); status != http.StatusOK || out["status"] != "pending" {
+	if listed, _ := list[0].(map[string]any); listed["input"] != nil || listed["inputBytes"] != float64(len(got.Input)) || listed["inputSummary"] == nil {
+		t.Errorf("listed proposal %v", listed)
+	}
+	if status, _, out = s.send(t, http.MethodGet, "/v1/proposals/"+got.ID.String(), s.host, s.read, ""); status != http.StatusOK || out["status"] != "pending" || out["input"] == nil {
 		t.Errorf("proposal: %d %v", status, out)
 	}
 	// The agent cannot approve it itself.
@@ -104,7 +109,10 @@ func TestProposalStatusEnumsAreTheGoSet(t *testing.T) {
 		statuses = append(statuses, string(s))
 	}
 	want := strings.Join(statuses, ",")
-	for name, typ := range map[string]reflect.Type{"Proposal.Status": reflect.TypeFor[command.Proposal](), "ProposalsInput.Status": reflect.TypeFor[ProposalsInput]()} {
+	for name, typ := range map[string]reflect.Type{
+		"Proposal.Status": reflect.TypeFor[command.Proposal](), "ListedProposal.Status": reflect.TypeFor[proposal.ListedProposal](),
+		"ProposalsInput.Status": reflect.TypeFor[ProposalsInput](),
+	} {
 		f, ok := typ.FieldByName("Status")
 		if !ok {
 			t.Fatalf("%s: no field", name)

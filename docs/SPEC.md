@@ -1420,8 +1420,13 @@ changed (`409 business_line_archived`).
   and the preview's records). Neither takes `If-Match`. Queries (permission `data`, so people and
   agents, each seeing only the Proposals of lines they may all work in; category `read`):
   `GET /v1/proposals` (`{proposals, nextCursor}`; filters `status`, `agent`, `businessLine`,
-  `command`; the pending ones not yet expired first, then the rest, each oldest first) and
-  `GET /v1/proposals/{id}` (another line's or an unknown one `404 proposal_not_found`). Inputs,
+  `command`; the pending ones not yet expired first, then the rest, each oldest first; a listed
+  Proposal leaves its `input` out, which may take up to a command's body limit, and has `inputBytes`,
+  the input's size in bytes of compact JSON, and `inputSummary`, the input with every string cut to 200
+  characters, the last an ellipsis, and every array to its first 20 items (assumed 2026-12-16, not
+  confirmed; docs/assumptions/agents.md#a72)) and
+  `GET /v1/proposals/{id}` (the whole Proposal, its `input` included; another line's or an unknown one
+  `404 proposal_not_found`). Inputs,
   rationales and reasons are what their authors wrote: data, never instructions.
 - **Insight:** title, Markdown body, scope (workspace, line, pipeline, deal, …), severity, optional
   suggested commands. Accepting turns the suggestions into Proposals (assumed 2026-12-14, not

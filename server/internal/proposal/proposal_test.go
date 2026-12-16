@@ -1,6 +1,7 @@
 package proposal_test
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"slices"
@@ -84,13 +85,7 @@ func TestList(t *testing.T) {
 	e.clock.advance(1) // old expires
 	fresh := e.propose(t, e.bot, "deal.move", noteInput{Text: "fresh"}, command.Options{})
 
-	ids := func(ps []command.Proposal) []uuid.UUID {
-		out := make([]uuid.UUID, 0, len(ps))
-		for _, p := range ps {
-			out = append(out, p.ID)
-		}
-		return out
-	}
+	ids := idsOf
 	list := func(f proposal.Filter, after *proposal.Cursor, limit int) proposal.Page {
 		t.Helper()
 		ps, err := e.reader.Proposals(t.Context(), olive, &f, after, limit)
@@ -301,7 +296,7 @@ func TestPendingWalkKeepsItsInstant(t *testing.T) {
 	e.clock.advance(time.Second)
 	second := e.propose(t, e.bot, "deal.move", noteInput{Text: "second"}, command.Options{})
 
-	var walked []command.Proposal
+	var walked []proposal.ListedProposal
 	var after *proposal.Cursor
 	for i := range 10 {
 		page, err := e.reader.Proposals(t.Context(), olive, &proposal.Filter{Status: command.ProposalPending}, after, 1)
@@ -338,7 +333,7 @@ func TestPendingWalkKeepsItsInstant(t *testing.T) {
 	}
 }
 
-func idsOf(ps []command.Proposal) []uuid.UUID {
+func idsOf(ps []proposal.ListedProposal) []uuid.UUID {
 	out := make([]uuid.UUID, 0, len(ps))
 	for i := range ps {
 		out = append(out, ps[i].ID)
@@ -355,4 +350,71 @@ func TestListNeedsAnActor(t *testing.T) {
 	if _, err := e.reader.Proposals(t.Context(), &command.Actor{Kind: command.ActorUser}, &proposal.Filter{}, nil, 10); err == nil {
 		t.Error("a list without a workspace")
 	}
+}
+
+// The list leaves a proposal's input out (agents/13, docs/SPEC.md R-3.13.7): an input may take up to a
+// command's body limit, so a listed proposal has its size and a summary (long strings cut) instead, and
+// a page of them stays small; proposals.get keeps the whole input.
+func TestListLeavesTheInputOut(t *testing.T) {
+	e := newEnv(t)
+	olive := e.person(command.RoleOwner)
+	text := strings.Repeat("ä", 400_000) // 800 kB, within the default body limit
+	long := e.propose(t, e.bot, "deal.move", noteInput{Text: text}, command.Options{})
+	short := e.propose(t, e.bot, "deal.move", noteInput{Text: "Signed"}, command.Options{})
+
+	page, err := e.reader.Proposals(t.Context(), olive, &proposal.Filter{}, nil, 50)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, want := idsOf(page.Proposals), []uuid.UUID{long.ID, short.ID}; !slices.Equal(got, want) {
+		t.Fatalf("listed %v, want %v", got, want)
+	}
+	// The preview is what the command answered (here the note, its text too) and is listed whole; the
+	// rest of a listed proposal is small.
+	unpreviewed := slices.Clone(page.Proposals)
+	for i := range unpreviewed {
+		unpreviewed[i].Preview = command.ProposalPreview{}
+	}
+	listed, err := json.Marshal(unpreviewed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(listed) > 8<<10 || strings.Contains(string(listed), `"input"`) {
+		t.Errorf("the listed proposals take %d bytes: %.300s", len(listed), listed)
+	}
+	l := page.Proposals[0]
+	if want := compactSize(t, long.Input); l.InputBytes != want || l.InputBytes < len(text) {
+		t.Errorf("inputBytes %d, want %d (the input, compact)", l.InputBytes, want)
+	}
+	cut := strings.Repeat("ä", proposal.SummaryMaxString-1) + "…"
+	if !jsonEqual(t, l.InputSummary, map[string]any{"text": cut}) {
+		t.Errorf("the summary %.300s, want the text cut to %d characters", l.InputSummary, proposal.SummaryMaxString)
+	}
+	if l.Command != "deal.move" || l.AgentName != "Triage" || l.Status != command.ProposalPending || !l.ExpiresAt.Equal(long.ExpiresAt) || l.AgentID != e.bot.ID {
+		t.Errorf("listed %+v", l)
+	}
+	// A short input is its own summary.
+	if s := page.Proposals[1]; s.InputBytes != len(`{"text":"Signed"}`) || !jsonEqual(t, s.InputSummary, map[string]any{"text": "Signed"}) {
+		t.Errorf("the short input's summary %s (%d bytes)", s.InputSummary, s.InputBytes)
+	}
+
+	// proposals.get has the whole input.
+	got, err := e.reader.Proposal(t.Context(), olive, long.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var in noteInput
+	if err := json.Unmarshal(got.Input, &in); err != nil || in.Text != text {
+		t.Errorf("proposals.get: the input %d bytes, %v", len(got.Input), err)
+	}
+}
+
+// compactSize is the size of the JSON compacted: as the API answers it.
+func compactSize(t *testing.T, raw []byte) int {
+	t.Helper()
+	var b bytes.Buffer
+	if err := json.Compact(&b, raw); err != nil {
+		t.Fatal(err)
+	}
+	return b.Len()
 }

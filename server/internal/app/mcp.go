@@ -29,7 +29,7 @@ func (a *App) mountMCP(r chi.Router, run httpapi.Runner, queries []httpapi.Query
 	})
 	httpapi.Mount(rest, run, commandsAuth, a.log)
 	httpapi.MountQueries(rest, queries, queriesAuth, a.log)
-	spec, err := httpapi.Spec(run.Registry(), queries...)
+	spec, err := httpapi.SpecJSON(run.Registry(), queries...)
 	if err != nil {
 		panic(fmt.Sprintf("app: the MCP tools' OpenAPI document: %v", err))
 	}

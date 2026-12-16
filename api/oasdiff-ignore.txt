@@ -373,3 +373,6 @@ GET /v1/reports/pipeline the endpoint no longer allows anonymous access and now 
 GET /v1/search the endpoint no longer allows anonymous access and now only accepts `session`
 GET /v1/timeline the endpoint no longer allows anonymous access and now only accepts `session`
 GET /v1/today the endpoint no longer allows anonymous access and now only accepts `session`
+# Accepted on 2026-12-16 by task agents/13 (decision "proposals.list leaves out the proposed input"): a
+# listed proposal has inputBytes and inputSummary in place of its input; proposals.get keeps the input.
+GET /v1/proposals removed the required property `proposals/items/input` from the response with the `200` status
