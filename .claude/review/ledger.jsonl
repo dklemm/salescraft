@@ -2202,3 +2202,21 @@
 {"at": 1797432273357, "hash": "a8333c3ae81c06e2", "lens": "contracts", "unit": "api-contract"}
 {"at": 1797432273357, "hash": "a8333c3ae81c06e2", "lens": "architecture", "unit": "api-contract"}
 {"at": 1797432273357, "hash": "a8333c3ae81c06e2", "lens": "ai", "unit": "api-contract"}
+{"at": 1797432980523, "lens": "security", "requeue": "agents/08 is recorded as built after web's last mark; review web again so the task can finish", "unit": "web"}
+{"at": 1797432980565, "lens": "behaviour", "requeue": "agents/08 is recorded as built after web's last mark; review web again so the task can finish", "unit": "web"}
+{"at": 1797432980611, "lens": "tests", "requeue": "agents/08 is recorded as built after web's last mark; review web again so the task can finish", "unit": "web"}
+{"at": 1797432980655, "lens": "architecture", "requeue": "agents/08 is recorded as built after web's last mark; review web again so the task can finish", "unit": "web"}
+{"at": 1797432980698, "lens": "duplication", "requeue": "agents/08 is recorded as built after web's last mark; review web again so the task can finish", "unit": "web"}
+{"at": 1797432980742, "lens": "simplicity", "requeue": "agents/08 is recorded as built after web's last mark; review web again so the task can finish", "unit": "web"}
+{"at": 1797432980786, "lens": "performance", "requeue": "agents/08 is recorded as built after web's last mark; review web again so the task can finish", "unit": "web"}
+{"at": 1797432980828, "lens": "contracts", "requeue": "agents/08 is recorded as built after web's last mark; review web again so the task can finish", "unit": "web"}
+{"at": 1797432980872, "lens": "localisation", "requeue": "agents/08 is recorded as built after web's last mark; review web again so the task can finish", "unit": "web"}
+{"at": 1797433071008, "hash": "21719d3c4cb4a6b4", "lens": "security", "unit": "web"}
+{"at": 1797433071008, "hash": "21719d3c4cb4a6b4", "lens": "behaviour", "unit": "web"}
+{"at": 1797433071008, "hash": "21719d3c4cb4a6b4", "lens": "tests", "unit": "web"}
+{"at": 1797433071008, "hash": "21719d3c4cb4a6b4", "lens": "architecture", "unit": "web"}
+{"at": 1797433071008, "hash": "21719d3c4cb4a6b4", "lens": "duplication", "unit": "web"}
+{"at": 1797433071008, "hash": "21719d3c4cb4a6b4", "lens": "simplicity", "unit": "web"}
+{"at": 1797433071008, "hash": "21719d3c4cb4a6b4", "lens": "performance", "unit": "web"}
+{"at": 1797433071008, "hash": "1ac7c6ffb8b26d60", "lens": "contracts", "unit": "web"}
+{"at": 1797433071008, "hash": "21719d3c4cb4a6b4", "lens": "localisation", "unit": "web"}
