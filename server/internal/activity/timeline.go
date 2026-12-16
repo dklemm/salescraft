@@ -236,16 +236,11 @@ func items(ctx context.Context, q *db.Queries, actor *command.Actor, m *moment, 
 		byID[a.ID] = TimelineItem{Kind: KindActivity, Actor: actorOf(string(by.Kind), by.ID), Activity: &a}
 	}
 	for i := range events {
-		ev, err := eventFrom(&events[i])
+		ev, by, err := EventOf(&events[i])
 		if err != nil {
 			return nil, err
 		}
-		id := events[i].ActorID
-		var who *uuid.UUID
-		if events[i].ActorKind != string(command.ActorSystem) {
-			who = &id
-		}
-		byID[ev.ID] = TimelineItem{Kind: KindEvent, At: events[i].OccurredAt, Actor: actorOf(events[i].ActorKind, who), Event: &ev}
+		byID[ev.ID] = TimelineItem{Kind: KindEvent, At: events[i].OccurredAt, Actor: by, Event: &ev}
 	}
 	out := make([]TimelineItem, 0, len(rows))
 	for _, r := range rows {
@@ -258,26 +253,36 @@ func items(ctx context.Context, q *db.Queries, actor *command.Actor, m *moment, 
 		it.At = r.At
 		out = append(out, it)
 	}
-	if err := named(ctx, q, out); err != nil {
-		return nil, err
+	actors := make([]*Actor, 0, len(out))
+	var refs []*command.EntityRef
+	for i := range out {
+		actors = append(actors, &out[i].Actor)
+		if ev := out[i].Event; ev != nil {
+			for j := range ev.Entities {
+				refs = append(refs, &ev.Entities[j])
+			}
+		}
 	}
-	return out, recordsNamed(ctx, q, actor, out)
+	return out, Names(ctx, q, actor.Workspace, actors, refs)
 }
 
-// eventFrom is an event as the audit trail shows it: the changes an update answered, and its entities.
-func eventFrom(e *db.Event) (Event, error) {
+// EventOf is the event as the audit trail and the history (package analysis) show it, and who ran
+// it: crmd itself has no id.
+func EventOf(e *db.Event) (Event, Actor, error) {
 	var result struct {
 		Changes []command.Change `json:"changes"`
 	}
 	// Every output is a JSON object; one without changes has none.
 	if err := json.Unmarshal(e.Result, &result); err != nil {
-		return Event{}, fmt.Errorf("event %s: read its result: %w", e.ID, err)
+		return Event{}, Actor{}, fmt.Errorf("event %s: read its result: %w", e.ID, err)
 	}
 	var entities []command.EntityRef
 	if err := json.Unmarshal(e.Entities, &entities); err != nil {
-		return Event{}, fmt.Errorf("event %s: read its entities: %w", e.ID, err)
+		return Event{}, Actor{}, fmt.Errorf("event %s: read its entities: %w", e.ID, err)
 	}
-	return Event{ID: e.ID, Command: e.Command, Changes: command.NonNil(result.Changes), Entities: command.NonNil(entities), ApprovedBy: e.ApprovedBy}, nil
+	id := e.ActorID
+	ev := Event{ID: e.ID, Command: e.Command, Changes: command.NonNil(result.Changes), Entities: command.NonNil(entities), ApprovedBy: e.ApprovedBy}
+	return ev, actorOf(e.ActorKind, &id), nil
 }
 
 func actorOf(kind string, id *uuid.UUID) Actor {
@@ -287,55 +292,45 @@ func actorOf(kind string, id *uuid.UUID) Actor {
 	return Actor{Kind: command.ActorKind(kind), ID: id}
 }
 
-// named gives each user of the items their name.
-func named(ctx context.Context, q *db.Queries, items []TimelineItem) error {
+// Names gives each user among the actors their name, and each person and organisation among the refs
+// theirs as it is now, each kind read in one statement for the page, so a reader sees the names
+// without reading each record (R-3.7.9). The timeline and the history (package analysis) share it.
+func Names(ctx context.Context, q *db.Queries, workspace uuid.UUID, actors []*Actor, refs []*command.EntityRef) error {
 	var users []uuid.UUID
-	for _, it := range items {
-		if it.Actor.Kind == command.ActorUser && it.Actor.ID != nil {
-			users = append(users, *it.Actor.ID)
+	for _, a := range actors {
+		if a.Kind == command.ActorUser && a.ID != nil {
+			users = append(users, *a.ID)
 		}
 	}
-	if len(users) == 0 {
-		return nil
-	}
-	rows, err := q.UserNames(ctx, users)
-	if err != nil {
-		return fmt.Errorf("read the users' names: %w", err)
-	}
-	names := make(map[uuid.UUID]string, len(rows))
-	for _, r := range rows {
-		names[r.ID] = r.Name
-	}
-	for i := range items {
-		if a := &items[i].Actor; a.Kind == command.ActorUser && a.ID != nil {
-			a.Name = names[*a.ID]
+	if len(users) > 0 {
+		rows, err := q.UserNames(ctx, users)
+		if err != nil {
+			return fmt.Errorf("read the users' names: %w", err)
 		}
-	}
-	return nil
-}
-
-// recordsNamed gives each person and organisation the items' events named its name, read in one
-// statement for the page, so a reader sees the names without reading each record (R-3.7.9).
-func recordsNamed(ctx context.Context, q *db.Queries, actor *command.Actor, items []TimelineItem) error {
-	var people, orgs []uuid.UUID
-	for _, it := range items {
-		if it.Event == nil {
-			continue
+		names := make(map[uuid.UUID]string, len(rows))
+		for _, r := range rows {
+			names[r.ID] = r.Name
 		}
-		for _, e := range it.Event.Entities {
-			switch e.Type {
-			case string(EntityPerson):
-				people = append(people, e.ID)
-			case string(EntityOrganisation):
-				orgs = append(orgs, e.ID)
+		for _, a := range actors {
+			if a.Kind == command.ActorUser && a.ID != nil {
+				a.Name = names[*a.ID]
 			}
+		}
+	}
+	var people, orgs []uuid.UUID
+	for _, e := range refs {
+		switch e.Type {
+		case string(EntityPerson):
+			people = append(people, e.ID)
+		case string(EntityOrganisation):
+			orgs = append(orgs, e.ID)
 		}
 	}
 	if len(people) == 0 && len(orgs) == 0 {
 		return nil
 	}
 	rows, err := q.RecordNames(ctx, db.RecordNamesParams{
-		WorkspaceID: actor.Workspace, People: command.NonNil(people), Organisations: command.NonNil(orgs),
+		WorkspaceID: workspace, People: command.NonNil(people), Organisations: command.NonNil(orgs),
 	})
 	if err != nil {
 		return fmt.Errorf("read the names of the records the events named: %w", err)
@@ -348,14 +343,8 @@ func recordsNamed(ctx context.Context, q *db.Queries, actor *command.Actor, item
 	for _, r := range rows {
 		names[key{r.Type, r.ID}] = r.Name
 	}
-	for _, it := range items {
-		if it.Event == nil {
-			continue
-		}
-		for j := range it.Event.Entities {
-			e := &it.Event.Entities[j]
-			e.Name = names[key{e.Type, e.ID}]
-		}
+	for _, e := range refs {
+		e.Name = names[key{e.Type, e.ID}]
 	}
 	return nil
 }

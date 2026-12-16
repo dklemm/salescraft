@@ -53,10 +53,10 @@ func (in *FilterInput) applied() AppliedFilters {
 	return AppliedFilters{BusinessLine: opt(in.BusinessLine), Pipeline: opt(in.Pipeline), Owner: opt(in.Owner)}
 }
 
-// check refuses a filter naming a line or pipeline that does not exist or is hidden from the actor
+// Check refuses a filter naming a line or pipeline that does not exist or is hidden from the actor
 // (both answer the same 404, R-2.6), or an owner who is no member; it answers the pipeline filtered by,
-// if any.
-func (in *FilterInput) check(ctx context.Context, q *db.Queries, actor *command.Actor) (*db.ReportPipelinesRow, error) {
+// if any. The reports and the analysis tools (package analysis) share it, so they scope alike.
+func (in *FilterInput) Check(ctx context.Context, q *db.Queries, actor *command.Actor) (*db.ReportPipelinesRow, error) {
 	if in.BusinessLine != uuid.Nil {
 		lines, err := q.ReportBusinessLines(ctx, db.ReportBusinessLinesParams{WorkspaceID: actor.Workspace, Ids: []uuid.UUID{in.BusinessLine}})
 		if err != nil {
@@ -106,7 +106,7 @@ func invalid(param, reason string) *command.Error {
 type PeriodInput struct {
 	From string `query:"from" format:"date" doc:"The first day, in tz; with to. Absent with to: this quarter"`
 	To   string `query:"to" format:"date" doc:"The last day, included, in tz; with from, under 5 years after it"`
-	TZ   string `query:"tz" maxLength:"64" doc:"Your IANA time zone (e.g. Europe/Zurich): the days, today and the buckets are yours; absent: UTC"`
+	TZ   string `query:"tz" maxLength:"64" doc:"Your IANA time zone (e.g. Europe/Zurich): the period's days and today are read in it; absent: UTC"`
 }
 
 // Resolve is the period the input names, as of now: this quarter in the zone when neither date is

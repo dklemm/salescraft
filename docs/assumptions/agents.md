@@ -340,4 +340,46 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "server/internal/outreach/drafts.go", "lens": "behaviour", "title": "A draft whose list was archived, or whose member was removed, can never be marked sent, though the person already sent it", "unit": "server-agents"} -->
 
+- [ ] **A51. When does a deal's stay in a stage end, and what counts as a stay, for stage_durations?** — built (task agents/07 · docs/SPEC.md R-3.13.9 (marker #a51); server/internal/store/queries/analysis.sql (AnalysisStageStays); server/internal/analysis/durations.go)
+  The spec says only 'time spent in each stage'. A deal keeps a single won_at/lost_at, like the reports' 'counts once, at its latest close' answer (reports Q4).
+  - [x] A stay starts when the deal enters the stage and ends when it enters another stage or, for its last stay, at its latest win or loss. Time spent closed before a reopen counts inside the stay. Each visit to a stage is its own stay. Only stays that ended in the period count, and only for deals now in the pipeline and not deleted (built) _(recommended, built)_
+  - [ ] Only a stage move ends a stay; winning or losing doesn't
+  - [ ] Read closes and reopens from the event log, so time spent closed is left out
+  - [ ] Other:
+
+- [ ] **A52. What does stage_durations take as input, and how are the median and 75th percentile computed?** — built (task agents/07 · docs/SPEC.md R-3.13.9 (marker #a52); server/internal/analysis/durations.go)
+  The proposal says '(pipeline, period): per stage, median and p75 days spent' and gives no percentile method or rounding.
+  - [x] One pipeline (required), an optional owner, and the reports' period (from, to, tz; neither means this quarter). Both figures interpolate linearly between the two nearest values (as Postgres's percentile_cont), in 24-hour days rounded half to even to 1 place, as decimal strings; null when there are no stays (built) _(recommended, built)_
+  - [ ] Pipeline optional, answering every pipeline's stages
+  - [ ] Nearest-rank percentiles
+  - [ ] Other:
+
+- [ ] **A53. What counts as touching a customer relationship, so it isn't dormant?** — built (task agents/07 · docs/SPEC.md R-3.13.9 (marker #a53); server/internal/store/queries/analysis.sql (AnalysisDormantCustomers))
+  The proposal says 'no activity or deal change for N days (default 180)' without saying which activities or changes.
+  - [x] The relationship being created; an activity (not deleted) on its person or organisation, or on their deals in the relationship's line, being created or done; one of those deals being created, changing stage, being touched, won or lost. Notes don't count. Idle days are calendar days in the caller's time zone; the pipeline filter narrows only the deal lists (built) _(recommended, built)_
+  - [ ] Count notes too
+  - [ ] Count only activities that were completed
+  - [ ] Other:
+
+- [ ] **A54. How big can the stale_records lists get?** — built (task agents/07 · docs/SPEC.md R-3.13.9 (marker #a54); server/internal/analysis/stale.go)
+  The proposal doesn't say. The spec sizes a whole workspace at 5,000 open deals.
+  - [x] Each list holds at most limit records (1–500, default 100), with a flag saying more were left out; the deal lists are read from the 10,000 open deals untouched longest (built) _(recommended, built)_
+  - [ ] No limit
+  - [ ] A fixed 100, like Today
+  - [ ] Other:
+
+- [ ] **A55. What does history return, and what happens for a record the caller can't see?** — built (task agents/07 · docs/SPEC.md R-3.13.9 (marker #a55); server/internal/analysis/history.go)
+  The proposal leaves arguments out of the query views because they can hold what a person typed, and gives no shape for history.
+  - [x] The command, time, actor (with a user's name), who approved it, the fields it changed and the records it named (people and organisations with names), never the arguments. The time window is since/until as RFC 3339 instants; giving neither a record nor a window reads the whole log, paged. A hidden or unknown record gets an empty history, not a 404 (built) _(recommended, built)_
+  - [ ] Include the command's arguments
+  - [ ] Answer 404 for a hidden or unknown record, as the timeline does
+  - [ ] Other:
+
+- [ ] **A56. Who may read the event log through history?** — built (task agents/07 · docs/SPEC.md R-3.13.9 (marker #a56); server/internal/analysis/analysis.go (read))
+  The proposal says 'line-scoped like every reader'. Who may see other people's admin events is a permissions question, so it's Wille's call.
+  - [x] Everyone with the data permission (every member and agent) reads every event they can see by line, whoever ran it, including settings and admin commands (built) _(recommended, built)_
+  - [ ] Owners and admins only
+  - [ ] Members and agents see only events of data commands
+  - [ ] Other:
+
 ## Settled

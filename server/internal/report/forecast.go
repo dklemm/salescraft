@@ -101,7 +101,7 @@ func (r *Reader) Forecast(ctx context.Context, actor *command.Actor, in *Forecas
 	}
 	err = r.read(ctx, actor, func(q *db.Queries, asOf time.Time) error {
 		out.AsOf = asOf
-		if _, cerr := in.check(ctx, q, actor); cerr != nil {
+		if _, cerr := in.Check(ctx, q, actor); cerr != nil {
 			return cerr
 		}
 		params := in.params(actor, statusForecast)

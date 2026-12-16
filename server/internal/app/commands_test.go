@@ -121,7 +121,7 @@ func TestMountAPI(t *testing.T) {
 		t.Fatal(err)
 	}
 	f := newFixture(t)
-	f.app.MountAPI(command.NewLayer(st, Commands(svc)), svc, Queries(st, svc, f.reports...))
+	f.app.MountAPI(command.NewLayer(st, Commands(svc)), svc, Queries(st, svc, WithReports(f.reports...), WithAnalysis(f.analysis...)))
 	srv := f.server(t)
 	send := func(method, host, path string) (int, string) {
 		t.Helper()
@@ -196,7 +196,7 @@ func newSessionClient(t *testing.T, setup ...func(*fixture)) sessionClient {
 	for _, s := range setup {
 		s(&f)
 	}
-	f.app.MountAPI(command.NewLayer(st, Commands(svc)), svc, Queries(st, svc, f.reports...))
+	f.app.MountAPI(command.NewLayer(st, Commands(svc)), svc, Queries(st, svc, WithReports(f.reports...), WithAnalysis(f.analysis...)))
 	srv := f.server(t)
 	host := out.Workspace.Slug + ".crm.test"
 	send := func(method, path string, payload []byte, key string) (int, map[string]any) {
@@ -473,7 +473,7 @@ func TestQueriesShareTheirCommandsTags(t *testing.T) {
 	for _, c := range Commands(nil).All() {
 		tags[strings.SplitN(c.Info().Name, ".", 2)[0]] = true
 	}
-	withoutCommands := map[string]bool{"currency": true, "timeline": true, "search": true, "report": true}
+	withoutCommands := map[string]bool{"currency": true, "timeline": true, "search": true, "report": true, "analysis": true}
 	for _, q := range Queries(nil, nil) {
 		if !tags[q.Tag] && !withoutCommands[q.Tag] {
 			t.Errorf("%s is tagged %q, which no command uses", q.ID, q.Tag)

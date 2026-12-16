@@ -29,6 +29,8 @@ features). Every write is a command; every tenant table has RLS and an isolation
 units + currency; national rules are data; 12 locales written for their market. Check every new
 dependency (maintained, licence allowed, pinned). Keep `make check` green; never weaken lint or lower
 coverage thresholds.
+- Left from agents/07: crm-core's audit-trail view reads the same history query agents use
+  (analysis history, R-3.13.9), as the agents proposal says.
 
 ## Tests
 

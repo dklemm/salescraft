@@ -20,6 +20,7 @@ import (
 	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 	"pgregory.net/rapid"
 
+	"github.com/chaordic-io/crm/server/internal/analysis"
 	"github.com/chaordic-io/crm/server/internal/config"
 	"github.com/chaordic-io/crm/server/internal/httpapi"
 	"github.com/chaordic-io/crm/server/internal/report"
@@ -35,6 +36,8 @@ type fixture struct {
 	spans *tracetest.SpanRecorder
 	// reports are the options the session client's reports read with.
 	reports []report.Option
+	// analysis are the options the session client's analysis queries read with.
+	analysis []analysis.Option
 }
 
 func newFixture(t *testing.T, checks ...ReadinessCheck) fixture {

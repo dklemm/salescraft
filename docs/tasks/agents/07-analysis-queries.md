@@ -1,13 +1,19 @@
 ---
 title: Analysis queries
 proposal: docs/proposals/agents.md
-status: ready                # draft | ready | building | built | blocked | dropped
+status: built                # draft | ready | building | built | blocked | dropped
 owns: [server/internal/analysis/, server/internal/store/, server/internal/app/, api/, docs/SPEC.md, web/src/api/generated/, server/internal/command/policy.go] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [agents/02]      # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 spec: []                     # the docs/SPEC.md section(s)
 acceptance: [server/internal/analysis/history_test.go, server/internal/analysis/stale_test.go, server/internal/analysis/durations_test.go] # the tests or spec rules that show it works
 tracker:                     # the issue in the team's tracker, if any (e.g. LIN-412)
+started: '2026-12-16T11:44:01.105Z'
+base: 9256b7be2d05ded02321b6950638b9cd2dd20f11
+built: '2026-12-16T12:07:16.777Z'
+built-tree: ce809347ca4db08a4af7d311a15311e73f3c93d5
+units: [api-contract, server-agents, server-core, server-store, web]
+blocked-by:
 ---
 
 ## Brief
@@ -42,3 +48,15 @@ Plus the tests docs/proposals/agents.md §5 assigns to this step.
 
 <!-- Filled in while building: conventions taken without asking, and each assumption made where the
 spec was silent (its item in docs/assumptions/), so they can be confirmed or changed. -->
+
+- Package `server/internal/analysis` (reader, `history`, `stale_records`, `stage_durations`), queries in
+  `server/internal/store/queries/analysis.sql`, wired in `server/internal/app/analysis.go`
+  (`GET /v1/analysis/{history,stale-records,stage-durations}`, tag `analysis`, category `read` in
+  `command/policy.go`); spec R-3.13.9 and the `503 analysis_timeout` code.
+- Stage history from `deal_stage_changes` and the deals' close times, percentiles in Go integers:
+  docs/decisions/2026-12-16-stage-durations-reads-deal-stage-changes-and-the-deals-close.md.
+- Assumptions (spec markers agents.md#a51 to #a56): what a stay is and when it ends (a51); pipeline
+  required, percentile method and rounding (a52); what touches a customer relationship (a53); list
+  limits and the 10,000-deal read (a54); history's shape, no arguments, empty for hidden records (a55);
+  who reads the history (a56).
+- Not built here: crm-core's audit-trail view reading `history` (a web change outside this task's paths).

@@ -13,6 +13,7 @@ import (
 
 	"github.com/chaordic-io/crm/server/internal/activity"
 	"github.com/chaordic-io/crm/server/internal/agent"
+	"github.com/chaordic-io/crm/server/internal/analysis"
 	"github.com/chaordic-io/crm/server/internal/auth"
 	"github.com/chaordic-io/crm/server/internal/capture"
 	"github.com/chaordic-io/crm/server/internal/command"
@@ -463,10 +464,33 @@ func searchQuery(r *search.Reader) func(ctx context.Context, actor *command.Acto
 	}
 }
 
+// ReadOption configures the readers of the reports and the analysis queries (tests: a shorter
+// statement timeout).
+type ReadOption func(*readOptions)
+
+type readOptions struct {
+	reports  []report.Option
+	analysis []analysis.Option
+}
+
+// WithReports sets the options the reports read with.
+func WithReports(opts ...report.Option) ReadOption {
+	return func(o *readOptions) { o.reports = append(o.reports, opts...) }
+}
+
+// WithAnalysis sets the options the analysis queries read with.
+func WithAnalysis(opts ...analysis.Option) ReadOption {
+	return func(o *readOptions) { o.analysis = append(o.analysis, opts...) }
+}
+
 // Queries is every query the server offers, as GET /v1/<path>. st and svc may be nil where only the
-// definitions are needed (the OpenAPI document). The reports read with the options given (tests: a
-// shorter statement timeout).
-func Queries(st *store.Store, svc *auth.Service, reports ...report.Option) []httpapi.Query {
+// definitions are needed (the OpenAPI document). The reports and the analysis queries read with the
+// options given.
+func Queries(st *store.Store, svc *auth.Service, opts ...ReadOption) []httpapi.Query {
+	var ro readOptions
+	for _, o := range opts {
+		o(&ro)
+	}
 	reader := workspace.NewReader(st)
 	catalogue := pipeline.NewReader(st)
 	fields := customfield.NewReader(st)
@@ -726,7 +750,7 @@ func Queries(st *store.Store, svc *auth.Service, reports ...report.Option) []htt
 		}, func(context.Context, *command.Actor, httpapi.NoInput) (CurrenciesOutput, error) {
 			return CurrenciesOutput{Currencies: money.Currencies()}, nil
 		}),
-	}, slices.Concat(pqlQueries(st), importQueries(st), reportQueries(report.NewReader(st, reports...)), agentQueries(st), proposalQueries(st), outreachQueries(st), insightQueries(st))...)
+	}, slices.Concat(pqlQueries(st), importQueries(st), reportQueries(report.NewReader(st, ro.reports...)), agentQueries(st), proposalQueries(st), outreachQueries(st), insightQueries(st), analysisQueries(st, ro.analysis...))...)
 }
 
 // board answers a pipeline's board, each column cut to the limit with the cursor of its next cards. A

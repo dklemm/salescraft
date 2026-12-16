@@ -1474,17 +1474,59 @@ changed (`409 business_line_archived`).
     `GET /v1/insights` (`{insights, nextCursor}`, newest first; filters `status`, `severity`, `agent`,
     `businessLine`, `scopeType`, `scopeId`) and `GET /v1/insights/{id}` (another line's or an unknown
     one `404 insight_not_found`).
+- **R-3.13.9 Analysis queries** (package `server/internal/analysis`; permission `data`, so people and
+  agents; category `read`; tag `analysis`): each reads in one read-only transaction with a statement
+  timeout (past it, `503 analysis_timeout`), over the business lines the reader may see (R-2.6).
+  - `history` (`GET /v1/analysis/history`, `{events, nextCursor}`): the events, newest first, a page at
+    a time, narrowed by `entityType` with `entityId` (the events naming that record; one without the
+    other `422 invalid_input`), `since` and `until` (RFC 3339 instants, `[since, until)`; `until` not
+    after `since` `422 invalid_input`), `actorKind`, `actor` and `command`. Each answers its command,
+    when it occurred, its actor (a user with their name), who approved it, the fields it changed and
+    the records it named (people and organisations with their names), never its arguments. An event
+    naming a line the reader may not see is left out, so a hidden or unknown record has an empty
+    history, not a 404 (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a55). Every
+    reader with the data permission reads every event they may see, whoever ran it (assumed
+    2026-12-16, not confirmed; docs/assumptions/agents.md#a56).
+  - `stale_records` (`GET /v1/analysis/stale-records`): narrowed by `businessLine`, `pipeline` (the
+    deals only) and `owner` (a filter naming a hidden or unknown line or pipeline `404
+    business_line_not_found` / `pipeline_not_found`, an owner who is no member `404
+    member_not_found`), in the reader's zone `tz` (R-3.6.11): `rottingDeals`, the open deals (not
+    deleted) that rot (R-3.6.11), the longest idle first; `dealsWithoutNextActivity`, the open deals
+    without an open activity, the longest untouched first; `dormantCustomers`, the `customer`
+    relationships (not deleted, of a person or organisation not deleted) untouched for `dormantDays`
+    calendar days or more (1–3,650, default 180), the longest untouched first. A relationship is
+    touched when it is created, when an activity (not deleted) on its person or organisation, or on one
+    of their deals in its line, is created or done, and when one of those deals is created, changes
+    stage, is touched, won or lost; notes do not touch it (assumed 2026-12-16, not confirmed;
+    docs/assumptions/agents.md#a53). Each list holds at most `limit` records (1–500, default 100),
+    with `rottingDealsMore`, `dealsWithoutNextActivityMore` and `dormantCustomersMore` saying more were
+    left out; the deal lists are read from the 10,000 open deals untouched longest, and when more match
+    both deal flags are set, as the lists may then be incomplete (assumed 2026-12-16, not confirmed;
+    docs/assumptions/agents.md#a54).
+  - `stage_durations` (`GET /v1/analysis/stage-durations`): `pipeline` (required; hidden or unknown
+    `404 pipeline_not_found`), `owner`, and a period as the reports' (`from`, `to`, `tz`; neither: this
+    quarter; R-3.16.5). For every stage of the pipeline, in order: `stays`, the stays in it that ended
+    in the period, and their `medianDays` and `p75Days` (24-hour days, linear between the two nearest
+    stays as Postgres's `percentile_cont`, rounded half to even to 1 place, decimal strings; null
+    without stays) (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a52). The deals are
+    those now in the pipeline, not deleted, of the lines the reader may see (as the reports'). A stay
+    begins when the deal enters the stage (`deal_stage_changes`) and ends when it enters another stage
+    or, for its last stay, when it was last won or lost; time a deal spent closed before a reopen
+    counts in its stay, each visit to a stage is a stay of its own, and a deal still in a stage has not
+    ended its stay (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a51).
 - **Analysis tools**, besides one read tool per entity (with filters):
   - `pipeline_snapshot`: deals by stage, total and weighted values, by line/pipeline/owner (the query
     `pipeline.snapshot`, R-3.16.7, REST `GET /v1/reports/pipeline`).
-  - `stage_durations`: time spent in each stage, from the event log.
+  - `stage_durations`: time spent in each stage, from the stage history (R-3.13.9, REST
+    `GET /v1/analysis/stage-durations`).
   - `conversion_rates`: stage-to-stage and lead-to-deal, over a period.
   - `win_loss`: won/lost counts, values and reasons over a period (the query `win_loss`, R-3.16.10,
     REST `GET /v1/reports/win-loss`).
   - `forecast`: won and weighted open value by expected close week, month or quarter, overdue and
     undated apart (the query `forecast`, R-3.16.9, REST `GET /v1/reports/forecast`).
-  - `stale_records`: rotting deals, open deals with no next activity, dormant customer relationships.
-  - `history`: events for an entity or a period.
+  - `stale_records`: rotting deals, open deals with no next activity, dormant customer relationships
+    (R-3.13.9, REST `GET /v1/analysis/stale-records`).
+  - `history`: events for an entity or a period (R-3.13.9, REST `GET /v1/analysis/history`).
   - `query`: read-only SQL over curated views, as a restricted database role under the same row-level
     security, with a statement timeout and a row limit (D12).
 - **Stored text is data:** text in the CRM (form fields, notes, signal properties) is returned to agents
@@ -2986,7 +3028,8 @@ Modelled on Pipedrive:
   and one every member may call (the members and business-line lists) has none. Each operation is
   tagged with its resource as the command names give it (`membership`, `business_line`, `invite`,
   `product`, `pipeline`, `stage`, `lost_reason`, `custom_field`, `person`, `organisation`, `relationship`, `deal`, `ingest_key`, `capture_token`, `capture`, `pql_rule`, `import`, `agent`, `agent_token`, `proposal`, `outreach`, `outreach_draft`; the ingest endpoint `ingest`); a
-  resource no command changes is tagged with its own name in the singular (`currency`).
+  resource no command changes is tagged with its own name in the singular (`currency`; the analysis
+  queries of §3.13 `analysis`).
 - **Problem body:** `type` (`about:blank`), `title` (the status text), `status`, `code`, `detail` (for
   a person; omitted when there is nothing to say), `traceId`. Statuses and codes:
 
@@ -3003,9 +3046,9 @@ Modelled on Pipedrive:
   | 429 | too many attempts | `too_many_attempts` (sign-in, invite acceptance, password set; R-4.5.7; a bearer token over its rate, R-3.9.2; an agent over its rate, R-3.13.6), `ingest_rate_limited` (R-3.10.3) |
   | 499 | the client abandoned the request (closed the connection) before the answer, and the work was cancelled with it | none: no body is written; the status is for the trace, metrics and access log; a debug record, never an error log |
   | 500 | the server failed | `internal` (no detail; logged once at error level with the trace id) |
-  | 503 | the server cannot do this now | `not_ready` (`/readyz`), `ingest_unavailable` (R-3.10.2), `report_timeout` (a report past its time limit, R-3.16.6; logged once at error level with the trace id, as a 500 is) |
+  | 503 | the server cannot do this now | `not_ready` (`/readyz`), `ingest_unavailable` (R-3.10.2), `report_timeout` (a report past its time limit, R-3.16.6), `analysis_timeout` (an analysis query past its time limit, R-3.13.9); both logged once at error level with the trace id, as a 500 is |
 
-  Only 500 and `503 report_timeout` are logged at error level; every other status is an expected outcome (CLAUDE.md "Observable,
+  Only 500, `503 report_timeout` and `503 analysis_timeout` are logged at error level; every other status is an expected outcome (CLAUDE.md "Observable,
   with quiet logs"). Invalid input is 422 and a malformed request 400 (assumed 2026-12-14, not
   confirmed; docs/assumptions/foundation.md#a16).
 

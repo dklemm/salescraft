@@ -70,7 +70,7 @@ func (r *Reader) Pipeline(ctx context.Context, actor *command.Actor, in *Pipelin
 	out := PipelineReport{Filters: in.applied(), GroupBy: groupBy, Rows: []PipelineRow{}}
 	err = r.read(ctx, actor, func(q *db.Queries, asOf time.Time) error {
 		out.AsOf = asOf
-		p, cerr := in.check(ctx, q, actor)
+		p, cerr := in.Check(ctx, q, actor)
 		if cerr != nil {
 			return cerr
 		}

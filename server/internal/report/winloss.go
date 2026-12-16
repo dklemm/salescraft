@@ -124,7 +124,7 @@ func (r *Reader) WinLoss(ctx context.Context, actor *command.Actor, in *WinLossI
 	out := WinLossReport{Filters: in.applied(), Period: pc.applied(), Interval: in.Interval, GroupBy: groupBy}
 	err = r.read(ctx, actor, func(q *db.Queries, asOf time.Time) error {
 		out.AsOf = asOf
-		if _, cerr := in.check(ctx, q, actor); cerr != nil {
+		if _, cerr := in.Check(ctx, q, actor); cerr != nil {
 			return cerr
 		}
 		params := in.params(actor, statusClosed)
@@ -335,6 +335,14 @@ func moneyOf(k valueKey, won, lost *amounts) (WinLossMoney, error) {
 // microsPerDay is a day of 24 hours in microseconds.
 const microsPerDay = 86_400_000_000
 
+// DaysOf is micros / divisor microseconds in days (24 hours), rounded half to even to 1 place, as a
+// decimal string (divisor > 0): the one rule for a duration in days (docs/SPEC.md), shared by win_loss's
+// sales cycle and stage_durations (package analysis). Exact: integer arithmetic only.
+func DaysOf(micros *big.Int, divisor int64) string {
+	num := new(big.Int).Mul(micros, big.NewInt(10))
+	return decimal(roundDiv(num, new(big.Int).Mul(big.NewInt(divisor), big.NewInt(microsPerDay))), 1)
+}
+
 // cycleOf is the sales cycle of a grouping set's won deals (nil: none).
 func cycleOf(c *db.ReportSalesCyclesRow) (SalesCycle, error) {
 	if c == nil || c.Deals == 0 {
@@ -344,8 +352,8 @@ func cycleOf(c *db.ReportSalesCyclesRow) (SalesCycle, error) {
 	if !ok {
 		return SalesCycle{}, fmt.Errorf("report: the sum of sales cycles %q is not an integer", c.SumMicros)
 	}
-	// Days to 1 place: micros × 10 / microsPerDay. The median is (lower + upper) / 2, the mean sum / n.
-	median := decimal(roundDiv(new(big.Int).Mul(new(big.Int).Add(big.NewInt(c.LowerMicros), big.NewInt(c.UpperMicros)), big.NewInt(10)), big.NewInt(2*microsPerDay)), 1)
-	mean := decimal(roundDiv(new(big.Int).Mul(sum, big.NewInt(10)), new(big.Int).Mul(big.NewInt(c.Deals), big.NewInt(microsPerDay))), 1)
+	// The median is (lower + upper) / 2, the mean sum / n.
+	median := DaysOf(new(big.Int).Add(big.NewInt(c.LowerMicros), big.NewInt(c.UpperMicros)), 2)
+	mean := DaysOf(sum, c.Deals)
 	return SalesCycle{Deals: int(c.Deals), Median: &median, Mean: &mean}, nil
 }
