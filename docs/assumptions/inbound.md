@@ -687,4 +687,102 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Both for owners and admins only
   - [ ] Other:
 
+- [ ] **A104. Does a leads import open a second lead for someone who already has an open lead in the line?** — built (task inbound/09 · server/internal/csvimport/plan.go (lead plan); docs/SPEC.md R-3.9.9 #a104)
+  The proposal says rows that only match existing people still get a lead, but says nothing about people who already have an open lead.
+  - [x] No: a person (or, without one, an organisation) with an open lead in the line gets none; that row is update or unchanged, as capture does (#a68) _(recommended, built)_
+  - [ ] Yes: every row opens a new lead
+  - [ ] Other:
+
+- [ ] **A105. Does an import change the status or contact basis of an existing relationship?** — built (task inbound/09 · server/internal/csvimport/plan.go (relationships); docs/SPEC.md R-3.9.9 #a105)
+  Q12 settles fields of people and organisations, not relationships; changing a basis by import could warm a contact.
+  - [x] No: an existing relationship only gets the import's and the row's tags added, even with overwrite _(recommended, built)_
+  - [ ] Overwrite also replaces status and basis with the row's or the import's
+  - [ ] Other:
+
+- [ ] **A106. With overwrite, do empty cells clear fields, and are phones replaced?** — built (task inbound/09 · server/internal/csvimport/plan.go; docs/SPEC.md R-3.9.9 #a106)
+  Spreadsheet exports often leave cells empty that were never meant as deletions.
+  - [x] No: an empty cell never clears a field, and a phone number is added after the person's existing ones, never replacing them _(recommended, built)_
+  - [ ] Empty cells clear fields and the phone replaces the existing ones
+  - [ ] Other:
+
+- [ ] **A107. How are organisations without a domain matched?** — built (task inbound/09 · server/internal/csvimport/plan.go; docs/SPEC.md R-3.9.9 #a107)
+  crm-core matches organisations by domain only; matching by name could merge different companies.
+  - [x] Rows of one file share them by name; they are never matched to existing workspace organisations by name (only by domain) _(recommended, built)_
+  - [ ] Also match existing organisations by name
+  - [ ] Other:
+
+- [ ] **A108. Which record do a row's relationship status and basis columns apply to?** — built (task inbound/09 · server/internal/csvimport/plan.go; docs/SPEC.md R-3.9.9 #a108)
+  A people row also creates the organisation's relationship; a person's consent is not the organisation's.
+  - [x] The row's own subject (its person, or its organisation in an organisations import); other records of the row get the import's choices _(recommended, built)_
+  - [ ] Every record of the row
+  - [ ] Other:
+
+- [ ] **A109. Do people and organisations imports without a business line create relationships?** — built (task inbound/09 · server/internal/csvimport/mapping.go; docs/SPEC.md R-3.9.9 #a109)
+  The proposal requires a line only for leads imports.
+  - [x] No: without a line there are no relationships, and relationship columns are refused _(recommended, built)_
+  - [ ] Require a line for every import
+  - [ ] Other:
+
+- [ ] **A110. What may an agent import?** — built (task inbound/09 · server/internal/csvimport/commands.go (checkAgent); docs/SPEC.md R-3.9.10 #a110)
+  Section 2 says agents never set a basis other than cold.
+  - [x] Cold basis only and no basis column (403 forbidden otherwise), since agents never warm a contact _(recommended, built)_
+  - [ ] Agents may choose any basis
+  - [ ] Other:
+
+- [ ] **A111. Who may read imports and previews?** — built (task inbound/09 · server/internal/csvimport/queries.go; docs/SPEC.md R-3.9.11 #a111)
+  While an upload keeps its file, the sample holds personal data.
+  - [x] Anyone with permission data who may work in the import's line; an import without a line is readable by every such member _(recommended, built)_
+  - [ ] Only whoever uploaded it, plus owners and admins
+  - [ ] Other:
+
+- [ ] **A112. Which custom field types can be imported?** — built (task inbound/09 · server/internal/csvimport/mapping.go (importable); docs/SPEC.md R-3.9.9 #a112)
+  Money needs a currency, and references need ids a CSV rarely has.
+  - [x] All except money and person or organisation references _(recommended, built)_
+  - [ ] All, with money parsed from amount plus currency and references by id
+  - [ ] Other:
+
+- [ ] **A113. Which cell formats are accepted?** — built (task inbound/09 · server/internal/csvimport/cells.go, country.go; docs/SPEC.md R-3.9.9 #a113)
+  Exports from other CRMs use labels and localised country names.
+  - [x] Booleans true/false/yes/no/1/0; select options by key or label; lists split at , ; |; countries as codes or names in 10 languages _(recommended, built)_
+  - [ ] Keys and codes only
+  - [ ] Other:
+
+- [ ] **A114. How are rows numbered, and how many errors are kept?** — built (task inbound/09 · server/internal/csvimport/sniff.go, commands.go (resultOf); docs/SPEC.md R-3.9.7, R-3.9.10 #a114)
+  A person fixing the file looks for the line in their editor.
+  - [x] The file line a record starts on; the first 1000 row errors are kept and the rest counted _(recommended, built)_
+  - [ ] Data row index; all errors kept
+  - [ ] Other:
+
+- [ ] **A115. How is a quote out of place handled?** — built (task inbound/09 · server/internal/csvimport/sniff.go; docs/SPEC.md R-3.9.7 #a115)
+  Lenient reading shifts cells silently.
+  - [x] The whole file is refused (import_file_invalid) with the line it fails on _(recommended, built)_
+  - [ ] Read leniently (LazyQuotes)
+  - [ ] Other:
+
+- [ ] **A116. What does import.discard do to an import that already ran, was discarded or expired?** — built (task inbound/09 · server/internal/csvimport/commands.go (discard); docs/SPEC.md R-3.9.10 #a116)
+  Discarding is idempotent cleanup from the wizard.
+  - [x] Nothing: it answers the import unchanged _(recommended, built)_
+  - [ ] 409 like import.run
+  - [ ] Other:
+
+- [ ] **A117. How long does an upload keep its file?** — built (task inbound/09 · server/internal/csvimport/record.go (Lifetime), commands.go (upload); docs/SPEC.md R-3.9.8 #a117)
+  The proposal keeps the upload so a reload resumes, but sets no lifetime.
+  - [x] 7 days; once past it reads as expired and is refused, and its file is deleted on the workspace's next upload _(recommended, built)_
+  - [ ] A shorter lifetime with a cleanup job
+  - [ ] Other:
+
+- [ ] **A118. Do the import's tags also go on the leads it creates?** — built (task inbound/09 · server/internal/csvimport/plan.go (lead plan); docs/SPEC.md R-3.9.9 #a118)
+  The proposal gives tags for every row without saying which record carries them.
+  - [x] Yes: the lead gets the same tags as the relationship _(recommended, built)_
+  - [ ] Relationship only
+  - [ ] Other:
+
+- [ ] **A119. An import adds a phone number past the 20 a person may have, after which person.update refuses the person's phones** — built (server/internal/csvimport/plan.go:590)
+  Review (behaviour): With duplicates=overwrite (or fill_empty for a person with no phone), what a row does when its phone number is new to a matched person who already has contact.MaxPhones (20) numbers. The spec says a number is only ever added (a106) and that a person has at most 20, but not what happens when the two meet.
+  - [x] Leave the number out of the plan silently: the person stays at 20 and the row's other changes still apply _(recommended, built)_
+  - [ ] Report it as a row error with a new code (e.g. too_many_phones), so the row is an error
+  - [ ] Keep the number and drop the person's oldest one
+  - [ ] Other:
+  <!-- review: {"file": "server/internal/csvimport/plan.go", "lens": "behaviour", "title": "An import adds a phone number past the 20 a person may have, after which person.update refuses the person's phones", "unit": "server-inbound"} -->
+
 ## Settled

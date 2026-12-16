@@ -189,6 +189,29 @@ type IdempotencyKey struct {
 	ExpiresAt   time.Time
 }
 
+type Import struct {
+	WorkspaceID    uuid.UUID
+	ID             uuid.UUID
+	Kind           string
+	BusinessLineID *uuid.UUID
+	FileName       string
+	Content        []byte
+	ContentSha256  []byte
+	SizeBytes      int32
+	Encoding       string
+	Delimiter      string
+	Header         []string
+	RowCount       int32
+	Status         string
+	Result         []byte
+	CreatedByKind  string
+	CreatedByID    *uuid.UUID
+	CreatedAt      time.Time
+	ExpiresAt      time.Time
+	UpdatedAt      time.Time
+	Version        int64
+}
+
 type IngestKey struct {
 	WorkspaceID   uuid.UUID
 	ID            uuid.UUID

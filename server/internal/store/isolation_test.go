@@ -167,6 +167,18 @@ var fixtures = map[string]fixture{
 			return err
 		},
 	},
+	"imports": {
+		parents: lineParent,
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			line := p["business_lines"]
+			_, err := q.CreateImport(ctx, db.CreateImportParams{
+				WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), Kind: "leads", BusinessLineID: &line, FileName: "leads.csv",
+				Content: []byte("email\nada@example.com\n"), ContentSha256: randomHash(), SizeBytes: 24, Encoding: "utf-8", Delimiter: ",",
+				Header: []string{"email"}, RowCount: 1, CreatedByKind: "system", ExpiresAt: time.Now().Add(time.Hour),
+			})
+			return err
+		},
+	},
 	"pipelines": {
 		parents: lineParent,
 		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
@@ -834,6 +846,7 @@ func TestTenantIsolation(t *testing.T) {
 	for name, cols := range map[string][]string{
 		"ingest_keys": {"revoked_at", "last_used_at"}, "capture_tokens": {"name", "revoked_at", "last_used_at"}, "product_users": {"person_id"},
 		"signals": {"person_id"}, "pql_rules": {"name", "score", "conditions", "active", "version", "updated_at", "deleted_at"},
+		"imports": {"content", "status", "result", "updated_at", "version"},
 	} {
 		if col := updatableColumn(t, d, table{name: name, key: "workspace_id"}); !slices.Contains(cols, col) {
 			t.Errorf("%s: probed through column %q, want one of %v", name, col, cols)

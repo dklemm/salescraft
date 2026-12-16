@@ -298,7 +298,7 @@ func MountAuth(r chi.Router, svc *auth.Service, logger *slog.Logger) {
 			var in any
 			if rt.in != nil {
 				var err error
-				if in, err = decodeInput(w, req, a.registry, schema, rt.in); err != nil {
+				if in, err = decodeInput(w, req, a.registry, schema, rt.in, MaxBodyBytes); err != nil {
 					a.fail(w, req, rt.op.OperationID, err)
 					return
 				}

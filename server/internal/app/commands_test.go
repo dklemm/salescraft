@@ -77,6 +77,7 @@ func TestCommandsHoldTheWorkspaceCommands(t *testing.T) {
 		"custom_field.archive", "custom_field.create", "custom_field.reorder", "custom_field.update",
 		"deal.add_person", "deal.create", "deal.delete", "deal.lose", "deal.move", "deal.remove_person",
 		"deal.reopen", "deal.restore", "deal.update", "deal.win",
+		"import.discard", "import.run", "import.upload",
 		"ingest.record", "ingest_key.create", "ingest_key.revoke",
 		"invite.create", "invite.revoke",
 		"lead.convert", "lead.create", "lead.delete", "lead.disqualify", "lead.qualify", "lead.reopen", "lead.restore",
@@ -159,6 +160,8 @@ type sessionClient struct {
 	query func(path string) (int, map[string]any)
 	// post runs the command with the body as the signed-in owner (the session cookie and its CSRF token).
 	post func(command string, body any) (int, map[string]any)
+	// postKeyed is post with an Idempotency-Key.
+	postKeyed func(command, key string, body any) (int, map[string]any)
 	// f is the app's fixture: the spans and logs the requests leave.
 	f fixture
 }
@@ -186,13 +189,16 @@ func newSessionClient(t *testing.T, setup ...func(*fixture)) sessionClient {
 	f.app.MountAPI(command.NewLayer(st, Commands(svc)), svc, Queries(st, svc))
 	srv := f.server(t)
 	host := out.Workspace.Slug + ".crm.test"
-	send := func(method, path string, payload []byte) (int, map[string]any) {
+	send := func(method, path string, payload []byte, key string) (int, map[string]any) {
 		t.Helper()
 		req, err := http.NewRequestWithContext(t.Context(), method, srv.URL+path, bytes.NewReader(payload))
 		if err != nil {
 			t.Fatal(err)
 		}
 		req.Host = host
+		if key != "" {
+			req.Header.Set(httpapi.HeaderIdempotencyKey, key)
+		}
 		req.AddCookie(svc.Cookies().Session(signed.Token, signed.Session.ExpiresAt, time.Now()))
 		if method != http.MethodGet {
 			req.Header.Set("Content-Type", "application/json")
@@ -209,17 +215,21 @@ func newSessionClient(t *testing.T, setup ...func(*fixture)) sessionClient {
 	}
 	query := func(path string) (int, map[string]any) {
 		t.Helper()
-		return send(http.MethodGet, path, nil)
+		return send(http.MethodGet, path, nil, "")
 	}
-	post := func(name string, body any) (int, map[string]any) {
+	postKeyed := func(name, key string, body any) (int, map[string]any) {
 		t.Helper()
 		b, err := json.Marshal(body)
 		if err != nil {
 			t.Fatal(err)
 		}
-		return send(http.MethodPost, "/v1/commands/"+name, b)
+		return send(http.MethodPost, "/v1/commands/"+name, b, key)
 	}
-	return sessionClient{st: st, svc: svc, out: out, query: query, post: post, f: f}
+	post := func(name string, body any) (int, map[string]any) {
+		t.Helper()
+		return postKeyed(name, "", body)
+	}
+	return sessionClient{st: st, svc: svc, out: out, query: query, post: post, postKeyed: postKeyed, f: f}
 }
 
 // The server's queries over REST with a session: every member reads the members and their own lines;

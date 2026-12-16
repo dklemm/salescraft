@@ -14,6 +14,7 @@ import (
 	"github.com/chaordic-io/crm/server/internal/capture"
 	"github.com/chaordic-io/crm/server/internal/command"
 	"github.com/chaordic-io/crm/server/internal/contact"
+	"github.com/chaordic-io/crm/server/internal/csvimport"
 	"github.com/chaordic-io/crm/server/internal/customfield"
 	"github.com/chaordic-io/crm/server/internal/deal"
 	"github.com/chaordic-io/crm/server/internal/httpapi"
@@ -88,6 +89,7 @@ func Commands(authSvc *auth.Service, opts ...Option) *command.Registry {
 	cmds = append(cmds, lead.Commands()...)
 	cmds = append(cmds, capture.Commands()...)
 	cmds = append(cmds, pql.Commands()...)
+	cmds = append(cmds, csvimport.Commands()...)
 	return command.MustRegistry(cmds...)
 }
 
@@ -653,7 +655,7 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 		}, func(context.Context, *command.Actor, httpapi.NoInput) (CurrenciesOutput, error) {
 			return CurrenciesOutput{Currencies: money.Currencies()}, nil
 		}),
-	}, pqlQueries(st)...)
+	}, append(pqlQueries(st), importQueries(st)...)...)
 }
 
 // board answers a pipeline's board, each column cut to the limit with the cursor of its next cards. A
@@ -806,7 +808,7 @@ func (a *App) MountAPI(run httpapi.Runner, svc *auth.Service, queries []httpapi.
 				Prefix: capture.TokenPrefix, Verify: capture.NewAuthenticator(o.store, o.now).Verify, Rate: httpapi.Rate{PerMinute: capture.RequestsPerMinute, Burst: capture.RequestBurst},
 			})
 		}
-		httpapi.Mount(r, meterCaptures(run, a.tel.MeterProvider), httpapi.WithBearers(authn, o.now, bearers...), a.log)
+		httpapi.Mount(r, meterImports(meterCaptures(run, a.tel.MeterProvider), a.tel.MeterProvider), httpapi.WithBearers(authn, o.now, bearers...), a.log)
 		httpapi.MountQueries(r, queries, authn, a.log)
 		httpapi.MountAuth(r, svc, a.log)
 		httpapi.MountClientErrors(r, auth.NewLimiter(auth.ClientErrorsPerIP, time.Now), a.log)

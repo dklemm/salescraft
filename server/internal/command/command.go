@@ -196,6 +196,21 @@ type Info struct {
 	// Summary is one line for the API reference; Description may say more.
 	Summary     string
 	Description string
+	// MaxBody is the largest input, in bytes, an adapter reads for the command; 0 is DefaultMaxBody. Only
+	// a command that takes a file (import.upload) needs more.
+	MaxBody int64
+}
+
+// DefaultMaxBody is the largest input of a command whose Info sets no MaxBody: 1 MiB (docs/SPEC.md §5.3).
+const DefaultMaxBody = 1 << 20
+
+// BodyLimit is the largest input, in bytes, an adapter reads for the command: MaxBody, or
+// DefaultMaxBody when it sets none.
+func (i *Info) BodyLimit() int64 {
+	if i.MaxBody > 0 {
+		return i.MaxBody
+	}
+	return DefaultMaxBody
 }
 
 // VersionOwner is implemented by inputs that say whose version If-Match carries, so the contract can
@@ -240,6 +255,9 @@ func Define[In, Out any](info Info, handler Handler[In, Out]) *Def[In, Out] {
 	}
 	if handler == nil {
 		panic(fmt.Sprintf("command %s: no handler", info.Name))
+	}
+	if info.MaxBody < 0 {
+		panic(fmt.Sprintf("command %s: a negative body limit", info.Name))
 	}
 	if reflect.TypeFor[In]().Kind() != reflect.Struct || reflect.TypeFor[Out]().Kind() != reflect.Struct {
 		panic(fmt.Sprintf("command %s: input and output must be structs", info.Name))

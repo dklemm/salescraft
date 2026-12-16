@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"net"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -91,6 +92,18 @@ func TestContainerName(t *testing.T) {
 	}
 	if withRyuk == withoutRyuk || len(withRyuk) <= len(withoutRyuk) {
 		t.Errorf("name with Ryuk = %q, want one per test session", withRyuk)
+	}
+}
+
+// A container reused from before the lock table's setting changed is refused, naming itself; one with
+// the setting is used.
+func TestLockSettingError(t *testing.T) {
+	if err := testutil.LockSettingError(strconv.Itoa(testutil.MaxLocksPerTransaction), "c"); err != nil {
+		t.Errorf("the setting itself: %v", err)
+	}
+	err := testutil.LockSettingError("64", "crm-test-postgres-x")
+	if err == nil || !strings.Contains(err.Error(), "docker rm -f crm-test-postgres-x") {
+		t.Errorf("the stock setting: %v", err)
 	}
 }
 

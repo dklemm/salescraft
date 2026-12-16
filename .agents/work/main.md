@@ -26,7 +26,7 @@ At the end: `make check`, `make smoke`, `make e2e`, local preview on 8081 with `
 
 ## In progress
 
-- Build loop relaunched after inbound/08 (93d3e95). Uncommitted files are its builders' work in flight. inbound/13 brief now carries inbound/07's two leftovers (merge moves product users/signals/product leads; required custom fields vs machine sources). 
+- inbound/09 (CSV import server) built, uncommitted; same web-review stop: 9 lenses requeued, web review done (marked 9; fixed 2 crm-core findings in contact/); go mod tidy done (x/text direct; go.mod, contact/, testutil/, deploy/compose.yml (max_locks_per_transaction=1024 for the 10k-row import) added to inbound/09 owns); make check running. Then make check (rc 0), `discipline build commit inbound/09`, relaunch. Follow-up: 10k-row leads import takes ~43 s (rows one by one through crm-core). inbound/13 brief now carries inbound/07's two leftovers (merge moves product users/signals/product leads; required custom fields vs machine sources). 
 - Build loop over the v0.1.0 tasks (done: crm-core/*, design-system/*, inbound/01-08, 11,
   reports/01, 05). Preview on 8081 (crm-local). e2e flake fixed: runner without IPv6 (Chromium
   ERR_NETWORK_CHANGED during IPv6 DAD, decision); e2e output now ends with Playwright's summary (a

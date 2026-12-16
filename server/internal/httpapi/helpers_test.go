@@ -75,7 +75,27 @@ var resetCounters = command.Define(command.Info{Name: "counter.reset_all", Permi
 		return emptyOutput{}, nil, nil
 	})
 
-func testRegistry() *command.Registry { return command.MustRegistry(bumpCounter, resetCounters) }
+// loadInput carries a file, as import.upload does.
+type loadInput struct {
+	Data []byte `json:"data" doc:"The file, base64-encoded"`
+}
+
+type loadOutput struct {
+	Bytes int `json:"bytes"`
+}
+
+// loadLimit is counter.load's body limit: above the default 1 MiB.
+const loadLimit = 2 << 20
+
+// loadFile takes a body of up to 2 MiB (command.Info.MaxBody) and answers the size of its file.
+var loadFile = command.Define(command.Info{Name: "counter.load", Permission: command.PermData, Summary: "Load a file", MaxBody: loadLimit},
+	func(_ context.Context, _ command.Tx, _ *command.Actor, in loadInput) (loadOutput, []command.EntityRef, error) {
+		return loadOutput{Bytes: len(in.Data)}, nil, nil
+	})
+
+func testRegistry() *command.Registry {
+	return command.MustRegistry(bumpCounter, resetCounters, loadFile)
+}
 
 // actorHeader names the test actor a request is made as; without it the request is unauthenticated.
 const actorHeader = "X-Test-Actor"

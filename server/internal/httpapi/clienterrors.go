@@ -85,7 +85,7 @@ func serveClientError(w http.ResponseWriter, r *http.Request, registry huma.Regi
 		fail(err)
 		return
 	}
-	in, err := decodeInput(w, r, registry, schema, reflect.TypeFor[ClientErrorInput]())
+	in, err := decodeInput(w, r, registry, schema, reflect.TypeFor[ClientErrorInput](), MaxBodyBytes)
 	if err != nil {
 		fail(err)
 		return

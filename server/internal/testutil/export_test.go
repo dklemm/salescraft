@@ -11,10 +11,11 @@ import (
 
 // Unexported helpers, exposed to the package's external tests.
 var (
-	ContainerName = containerName
-	FirstDialable = firstDialable
-	PinReaper     = pinReaper
-	ReaperRefs    = reaperRefs
+	ContainerName    = containerName
+	FirstDialable    = firstDialable
+	LockSettingError = lockSettingError
+	PinReaper        = pinReaper
+	ReaperRefs       = reaperRefs
 )
 
 // BuildTemplate builds a migrated template under a name of its own and returns a database cloned from

@@ -27,8 +27,8 @@ import (
 // CommandPathPrefix is where commands are exposed: POST /v1/commands/<name>.
 const CommandPathPrefix = "/v1/commands/"
 
-// MaxBodyBytes is the largest command input accepted.
-const MaxBodyBytes = 1 << 20
+// MaxBodyBytes is the largest input of a command whose Info sets no MaxBody (command.Info.BodyLimit).
+const MaxBodyBytes = command.DefaultMaxBody
 
 // Request headers a command takes.
 const (
@@ -230,7 +230,7 @@ func describe(api huma.API, c command.Command) *huma.Operation {
 			"403": problem("The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid)."),
 			"404": problem("The host names no workspace (workspace_not_found), or a record the input names does not exist."),
 			"409": problem("A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken)."),
-			"413": problem("The input is larger than 1 MiB."),
+			"413": problem("The input is larger than " + sizeText(info.BodyLimit()) + " (body_too_large)."),
 			"415": problem("The body is not sent as application/json."),
 			"422": {Description: "The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).", Content: map[string]*huma.MediaType{
 				ProblemContentType: {Schema: reg.Schema(reflect.TypeFor[ValidationProblem](), true, "")},
@@ -275,7 +275,8 @@ func (h *commandHandler) serve(w http.ResponseWriter, r *http.Request) {
 		h.fail(w, r, err)
 		return
 	}
-	in, err := decodeInput(w, r, h.registry, h.schema, h.cmd.InputType())
+	info := h.cmd.Info()
+	in, err := decodeInput(w, r, h.registry, h.schema, h.cmd.InputType(), info.BodyLimit())
 	if err != nil {
 		h.fail(w, r, err)
 		return
@@ -377,14 +378,14 @@ func JSONContentType(v string) bool {
 // of typ (returned as a pointer). A request that does not declare its body as JSON is refused before
 // it is read: a browser sends text/plain and form bodies across origins without asking first, and
 // those must never run a command.
-func decodeInput(w http.ResponseWriter, r *http.Request, registry huma.Registry, schema *huma.Schema, typ reflect.Type) (any, error) {
+func decodeInput(w http.ResponseWriter, r *http.Request, registry huma.Registry, schema *huma.Schema, typ reflect.Type, limit int64) (any, error) {
 	if !JSONContentType(r.Header.Get("Content-Type")) {
 		return nil, &badRequestError{http.StatusUnsupportedMediaType, "unsupported_media_type", "send the input as application/json"}
 	}
-	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, MaxBodyBytes))
+	body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, limit))
 	if err != nil {
 		if _, tooLarge := errors.AsType[*http.MaxBytesError](err); tooLarge {
-			return nil, &badRequestError{http.StatusRequestEntityTooLarge, "body_too_large", "the input is larger than 1 MiB"}
+			return nil, &badRequestError{http.StatusRequestEntityTooLarge, "body_too_large", "the input is larger than " + sizeText(limit)}
 		}
 		return nil, &badRequestError{http.StatusBadRequest, "unreadable_body", "the request body could not be read"}
 	}
@@ -414,6 +415,15 @@ func decodeInput(w http.ResponseWriter, r *http.Request, registry huma.Registry,
 		return nil, &invalidInputError{errs: []FieldError{{Location: "body", Message: err.Error()}}}
 	}
 	return in.Interface(), nil
+}
+
+// sizeText is a body limit as a person reads it: whole MiB ("1 MiB"), else bytes.
+func sizeText(n int64) string {
+	const mib = 1 << 20
+	if n%mib == 0 {
+		return strconv.FormatInt(n/mib, 10) + " MiB"
+	}
+	return strconv.FormatInt(n, 10) + " bytes"
 }
 
 // statusOf is the HTTP status of an expected outcome.

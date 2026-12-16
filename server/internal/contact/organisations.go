@@ -261,16 +261,27 @@ var UpdateOrganisation = command.Define(command.Info{
 }, updateOrganisation)
 
 func updateOrganisation(ctx context.Context, tx command.Tx, actor *command.Actor, in UpdateOrganisationInput) (UpdatedOrganisation, []command.EntityRef, error) { //nolint:gocritic // hugeParam: command.Handler takes the input by value
-	domains, err := normaliseDomainList(in.Domains)
+	o, changes, err := changeOrganisation(ctx, tx, actor, &in)
 	if err != nil {
 		return UpdatedOrganisation{}, nil, err
+	}
+	return updatedOrganisation(ctx, tx, actor, &o, changes)
+}
+
+// changeOrganisation applies organisation.update's input: it locks the organisation (not deleted),
+// writes its row when a field changed and touches it (a new version) when only its domains changed.
+// It answers the organisation as stored and the changes; nothing is read back.
+func changeOrganisation(ctx context.Context, tx command.Tx, actor *command.Actor, in *UpdateOrganisationInput) (db.Organisation, []command.Change, error) {
+	domains, err := normaliseDomainList(in.Domains)
+	if err != nil {
+		return db.Organisation{}, nil, err
 	}
 	o, err := lockOrganisation(ctx, tx, actor, in.OrganisationID)
 	if err != nil {
-		return UpdatedOrganisation{}, nil, err
+		return db.Organisation{}, nil, err
 	}
 	if o.DeletedAt != nil {
-		return UpdatedOrganisation{}, nil, ErrOrganisationDeleted
+		return db.Organisation{}, nil, ErrOrganisationDeleted
 	}
 	next := db.UpdateOrganisationParams{
 		WorkspaceID: actor.Workspace, ID: o.ID, Name: o.Name, Street: o.Street, PostalCode: o.PostalCode, City: o.City, Region: o.Region,
@@ -299,16 +310,16 @@ func updateOrganisation(ctx context.Context, tx command.Tx, actor *command.Actor
 	}
 	if in.OwnerID != nil {
 		if next.OwnerID, err = OwnerOf(ctx, tx, actor, in.OwnerID, nil, false); err != nil {
-			return UpdatedOrganisation{}, nil, err
+			return db.Organisation{}, nil, err
 		}
 		changes = ownerChange(changes, o.OwnerID, next.OwnerID)
 	}
 	if next.Custom, changes, err = UpdateCustom(ctx, tx, actor, customfield.EntityOrganisation, nil, o.ID, o.Custom, in.Custom, changes); err != nil {
-		return UpdatedOrganisation{}, nil, err
+		return db.Organisation{}, nil, err
 	}
 	fieldsChanged := len(changes) > 0
 	if changes, err = replaceDomains(ctx, tx, actor, o.ID, domains, changes); err != nil {
-		return UpdatedOrganisation{}, nil, err
+		return db.Organisation{}, nil, err
 	}
 	switch {
 	case fieldsChanged:
@@ -317,12 +328,12 @@ func updateOrganisation(ctx context.Context, tx command.Tx, actor *command.Actor
 		o, err = tx.Q.TouchOrganisation(ctx, db.TouchOrganisationParams{WorkspaceID: actor.Workspace, ID: o.ID})
 	}
 	if store.ForeignKeyViolation(err, "") {
-		return UpdatedOrganisation{}, nil, ErrOwnerNotMember // the owner left the workspace meanwhile
+		return db.Organisation{}, nil, ErrOwnerNotMember // the owner left the workspace meanwhile
 	}
 	if err != nil {
-		return UpdatedOrganisation{}, nil, fmt.Errorf("update the organisation: %w", err)
+		return db.Organisation{}, nil, fmt.Errorf("update the organisation: %w", err)
 	}
-	return updatedOrganisation(ctx, tx, actor, &o, changes)
+	return o, changes, nil
 }
 
 // replaceDomains gives the organisation exactly the domains (nil: leaves them), appending the change.

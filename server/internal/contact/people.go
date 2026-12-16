@@ -281,6 +281,19 @@ func updatePerson(ctx context.Context, tx command.Tx, actor *command.Actor, in U
 	if p.DeletedAt != nil {
 		return UpdatedPerson{}, nil, ErrPersonDeleted
 	}
+	p, changes, err := changePerson(ctx, tx, actor, p, &in, emails, phones, false)
+	if err != nil {
+		return UpdatedPerson{}, nil, err
+	}
+	return updatedPerson(ctx, tx, actor, &p, changes)
+}
+
+// changePerson applies person.update's input to p, locked by the caller and not deleted, with emails
+// and phones normalised: the row is written when a field changed, and touched (a new version) when
+// only the lists changed or touch says something else of the person did. It answers the person as
+// stored and the changes.
+func changePerson(ctx context.Context, tx command.Tx, actor *command.Actor, p db.Person, in *UpdatePersonInput, emails []string, phones []Phone, touch bool) (db.Person, []command.Change, error) { //nolint:gocritic // hugeParam: the locked row, answered changed
+	var err error
 	next := db.UpdatePersonParams{
 		WorkspaceID: actor.Workspace, ID: p.ID, Name: p.Name, Title: p.Title, Country: p.Country, OwnerID: p.OwnerID, Custom: p.Custom,
 	}
@@ -299,33 +312,33 @@ func updatePerson(ctx context.Context, tx command.Tx, actor *command.Actor, in U
 	}
 	if in.OwnerID != nil {
 		if next.OwnerID, err = OwnerOf(ctx, tx, actor, in.OwnerID, nil, false); err != nil {
-			return UpdatedPerson{}, nil, err
+			return db.Person{}, nil, err
 		}
 		changes = ownerChange(changes, p.OwnerID, next.OwnerID)
 	}
 	if next.Custom, changes, err = UpdateCustom(ctx, tx, actor, customfield.EntityPerson, nil, p.ID, p.Custom, in.Custom, changes); err != nil {
-		return UpdatedPerson{}, nil, err
+		return db.Person{}, nil, err
 	}
 	fieldsChanged := len(changes) > 0
 	if changes, err = replaceEmails(ctx, tx, actor, p.ID, emails, changes); err != nil {
-		return UpdatedPerson{}, nil, err
+		return db.Person{}, nil, err
 	}
 	if changes, err = replacePhones(ctx, tx, actor, p.ID, phones, changes); err != nil {
-		return UpdatedPerson{}, nil, err
+		return db.Person{}, nil, err
 	}
 	switch {
 	case fieldsChanged:
 		p, err = tx.Q.UpdatePerson(ctx, next)
-	case len(changes) > 0:
+	case len(changes) > 0 || touch:
 		p, err = tx.Q.TouchPerson(ctx, db.TouchPersonParams{WorkspaceID: actor.Workspace, ID: p.ID})
 	}
 	if store.ForeignKeyViolation(err, "") {
-		return UpdatedPerson{}, nil, ErrOwnerNotMember // the owner left the workspace meanwhile
+		return db.Person{}, nil, ErrOwnerNotMember // the owner left the workspace meanwhile
 	}
 	if err != nil {
-		return UpdatedPerson{}, nil, fmt.Errorf("update the person: %w", err)
+		return db.Person{}, nil, fmt.Errorf("update the person: %w", err)
 	}
-	return updatedPerson(ctx, tx, actor, &p, changes)
+	return p, changes, nil
 }
 
 // UpdateCustom applies a write's custom values to a record's, appending their changes.
@@ -498,19 +511,28 @@ func linkOrganisation(ctx context.Context, tx command.Tx, actor *command.Actor, 
 	if err != nil {
 		return UpdatedPerson{}, nil, err
 	}
-	link := db.UpsertPersonOrganisationParams{WorkspaceID: actor.Workspace, PersonID: p.ID, OrganisationID: in.OrganisationID}
-	existing, err := tx.Q.GetPersonOrganisation(ctx, db.GetPersonOrganisationParams{WorkspaceID: actor.Workspace, PersonID: p.ID, OrganisationID: in.OrganisationID})
+	if err := writeLink(ctx, tx, actor, &in); err != nil {
+		return UpdatedPerson{}, nil, err
+	}
+	return organisationsChanged(ctx, tx, actor, &p, before, in.OrganisationID)
+}
+
+// writeLink links in's person, locked by the caller, to in's organisation, share-locked by the caller,
+// or changes the link, as person.link_organisation does.
+func writeLink(ctx context.Context, tx command.Tx, actor *command.Actor, in *LinkOrganisationInput) error {
+	link := db.UpsertPersonOrganisationParams{WorkspaceID: actor.Workspace, PersonID: in.PersonID, OrganisationID: in.OrganisationID}
+	existing, err := tx.Q.GetPersonOrganisation(ctx, db.GetPersonOrganisationParams{WorkspaceID: actor.Workspace, PersonID: in.PersonID, OrganisationID: in.OrganisationID})
 	switch {
 	case err == nil:
 		link.JobTitle, link.IsPrimary = existing.JobTitle, existing.IsPrimary
 	case errors.Is(err, pgx.ErrNoRows):
-		n, cerr := tx.Q.CountPersonOrganisations(ctx, db.CountPersonOrganisationsParams{WorkspaceID: actor.Workspace, PersonID: p.ID})
+		n, cerr := tx.Q.CountPersonOrganisations(ctx, db.CountPersonOrganisationsParams{WorkspaceID: actor.Workspace, PersonID: in.PersonID})
 		if cerr != nil {
-			return UpdatedPerson{}, nil, fmt.Errorf("count the links: %w", cerr)
+			return fmt.Errorf("count the links: %w", cerr)
 		}
 		link.IsPrimary = n == 0
 	default:
-		return UpdatedPerson{}, nil, fmt.Errorf("read the link: %w", err)
+		return fmt.Errorf("read the link: %w", err)
 	}
 	if in.JobTitle != nil {
 		link.JobTitle = strings.TrimSpace(*in.JobTitle)
@@ -519,15 +541,15 @@ func linkOrganisation(ctx context.Context, tx command.Tx, actor *command.Actor, 
 		link.IsPrimary = *in.Primary
 	}
 	if link.IsPrimary {
-		err = tx.Q.ClearPrimaryOrganisation(ctx, db.ClearPrimaryOrganisationParams{WorkspaceID: actor.Workspace, PersonID: p.ID, OrganisationID: in.OrganisationID})
+		err = tx.Q.ClearPrimaryOrganisation(ctx, db.ClearPrimaryOrganisationParams{WorkspaceID: actor.Workspace, PersonID: in.PersonID, OrganisationID: in.OrganisationID})
 		if err != nil {
-			return UpdatedPerson{}, nil, fmt.Errorf("clear the main organisation: %w", err)
+			return fmt.Errorf("clear the main organisation: %w", err)
 		}
 	}
 	if _, err = tx.Q.UpsertPersonOrganisation(ctx, link); err != nil {
-		return UpdatedPerson{}, nil, fmt.Errorf("link the organisation: %w", err)
+		return fmt.Errorf("link the organisation: %w", err)
 	}
-	return organisationsChanged(ctx, tx, actor, &p, before, in.OrganisationID)
+	return nil
 }
 
 // UnlinkOrganisationInput is the input of person.unlink_organisation.

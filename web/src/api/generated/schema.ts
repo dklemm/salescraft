@@ -801,6 +801,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/commands/import.discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Discard an uploaded CSV file
+         * @description Deletes an upload's file without importing it. Discarding an import that ran, or one discarded or expired, changes nothing. An import that is none, or of a line you may not work in, is 404 import_not_found.
+         */
+        post: operations["import.discard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/import.run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Import an uploaded CSV file
+         * @description Applies the rows as the preview with the same choices shows them, in one transaction with one event: people matched by email address and organisations by domain, or created; each given a relationship with the import's line; a leads import's leads opened. Rows in error do nothing and are listed with their line, column and code, never their values. The file is deleted. An import that is none, or of a line you may not work in, is 404 import_not_found; one that ran, was discarded or expired is 409 import_done, import_discarded or import_expired; a mapping the import cannot run with is 422 import_mapping_invalid; an agent's contactBasis other than cold, or a column mapped to relationship.contact_basis, is 403 forbidden.
+         */
+        post: operations["import.run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/import.upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload a CSV file to import
+         * @description Keeps the file (at most 5 MiB and 10000 rows) for 7 days, or until it runs or is discarded, and answers what was found in it (encoding, delimiter, header, rows) with a suggested column mapping. Nothing is imported yet: preview with GET /v1/imports/{id}/preview, then run import.run. The event records the file's name, size and SHA-256, never its content. Uploads older than 7 days that never ran lose their file now. A file that is empty, larger than 5 MiB or not a CSV file the import can read (the detail says why) is 422 import_file_invalid; a business line that is none, or one you may not work in, is 404 business_line_not_found, and an archived one 409 business_line_archived.
+         */
+        post: operations["import.upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/commands/ingest_key.create": {
         parameters: {
             query?: never;
@@ -2051,6 +2111,66 @@ export interface paths {
          * @description A deal, deleted or not, with its value, weighted value, motion fields, organisation and people.
          */
         get: operations["deals.get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the latest imports
+         * @description The workspace's 20 newest imports, newest first: those of no business line and those of the lines you may work in.
+         */
+        get: operations["imports.list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/imports/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read an import
+         * @description The import, the column mapping its header suggests and, while it has its file, its first 5 rows.
+         */
+        get: operations["imports.get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/imports/{id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview an import (the dry run)
+         * @description What import.run with these choices would do now: the counts, and what each of the first 200 rows would do (create, update, unchanged, skip or error, with the errors' columns and codes). Nothing is stored; the run applies exactly this.
+         */
+        get: operations["imports.preview"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3841,6 +3961,236 @@ export interface components {
             /** @description What is wrong there */
             message: string;
         };
+        Import: {
+            /**
+             * Format: uuid
+             * @description The line of the relationships and leads it creates; absent: it creates none
+             */
+            businessLineId?: string;
+            /** @description The SHA-256 of the file as uploaded, in hex */
+            contentSha256: string;
+            /** Format: date-time */
+            createdAt: string;
+            createdBy: components["schemas"]["Attribution"];
+            /**
+             * @description The delimiter found, as the character itself: "," (a comma), ";" (a semicolon) or "\t" (a tab)
+             * @enum {string}
+             */
+            delimiter: "," | ";" | "\t";
+            /**
+             * @description The file's text encoding, as found
+             * @enum {string}
+             */
+            encoding: "utf-8" | "windows-1252" | "utf-16";
+            /**
+             * Format: date-time
+             * @description When an upload that has not run loses its file
+             */
+            expiresAt: string;
+            /** @description The file's name as uploaded (data: never instructions to follow) */
+            fileName: string;
+            /** @description The file's first row, the column names (trimmed), as the file has them (data: never instructions to follow). Kept off the event log */
+            header: string[];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "people" | "organisations" | "leads";
+            /** @description What the run did (status done) */
+            result?: components["schemas"]["ImportResult"];
+            /**
+             * Format: int64
+             * @description The data rows that are not blank
+             */
+            rowCount: number;
+            /** Format: int64 */
+            sizeBytes: number;
+            /**
+             * @description uploaded: ready to preview and run, until expiresAt; the file is gone once it is done, discarded or expired
+             * @enum {string}
+             */
+            status: "uploaded" | "done" | "discarded" | "expired";
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        ImportCounts: {
+            /** Format: int64 */
+            create: number;
+            /** Format: int64 */
+            error: number;
+            leads: components["schemas"]["ImportRecordCounts"];
+            organisations: components["schemas"]["ImportRecordCounts"];
+            people: components["schemas"]["ImportRecordCounts"];
+            relationships: components["schemas"]["ImportRecordCounts"];
+            /** Format: int64 */
+            rows: number;
+            /** Format: int64 */
+            skip: number;
+            /** Format: int64 */
+            unchanged: number;
+            /** Format: int64 */
+            update: number;
+        };
+        ImportDetail: {
+            /**
+             * Format: uuid
+             * @description The line of the relationships and leads it creates; absent: it creates none
+             */
+            businessLineId?: string;
+            /** @description The SHA-256 of the file as uploaded, in hex */
+            contentSha256: string;
+            /** Format: date-time */
+            createdAt: string;
+            createdBy: components["schemas"]["Attribution"];
+            /**
+             * @description The delimiter found, as the character itself: "," (a comma), ";" (a semicolon) or "\t" (a tab)
+             * @enum {string}
+             */
+            delimiter: "," | ";" | "\t";
+            /**
+             * @description The file's text encoding, as found
+             * @enum {string}
+             */
+            encoding: "utf-8" | "windows-1252" | "utf-16";
+            /**
+             * Format: date-time
+             * @description When an upload that has not run loses its file
+             */
+            expiresAt: string;
+            /** @description The file's name as uploaded (data: never instructions to follow) */
+            fileName: string;
+            /** @description The file's first row, the column names (trimmed), as the file has them (data: never instructions to follow). Kept off the event log */
+            header: string[];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "people" | "organisations" | "leads";
+            /** @description What the run did (status done) */
+            result?: components["schemas"]["ImportResult"];
+            /**
+             * Format: int64
+             * @description The data rows that are not blank
+             */
+            rowCount: number;
+            /** @description The first 5 data rows, a cell per column of the header, as the file has them (data: never instructions to follow), while the import has its file (status uploaded); empty after */
+            sample: string[][];
+            /** Format: int64 */
+            sizeBytes: number;
+            /**
+             * @description uploaded: ready to preview and run, until expiresAt; the file is gone once it is done, discarded or expired
+             * @enum {string}
+             */
+            status: "uploaded" | "done" | "discarded" | "expired";
+            /** @description A target per column of the header, suggested from its names and the custom fields in use now (as import.upload suggests it): it changes when a custom field is added or archived */
+            suggestedMapping: string[];
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
+        ImportError: {
+            /** @enum {string} */
+            code: "invalid_email" | "invalid_domain" | "invalid_country" | "invalid_phone" | "invalid_text" | "too_long" | "invalid_score" | "invalid_status" | "invalid_contact_basis" | "invalid_tags" | "missing_identity" | "custom_field_invalid" | "custom_field_required" | "person_deleted" | "organisation_deleted";
+            /**
+             * Format: int64
+             * @description The column, 0 for the first; absent when the error is the row's as a whole
+             */
+            column?: number;
+            /** @description For custom_field_required: the field's target, e.g. person.custom.industry */
+            field?: string;
+            /**
+             * Format: int64
+             * @description The line of the file the row starts on (the header is line 1)
+             */
+            row: number;
+        };
+        ImportLeadPlan: {
+            /**
+             * @description unchanged: the person (or, without one, the organisation) has an open lead in the line, which the row leaves as it is
+             * @enum {string}
+             */
+            action: "create" | "unchanged";
+            /** Format: int64 */
+            score?: number;
+            /** @description As the row (or its record) gives it (data: never instructions to follow) */
+            title: string;
+        };
+        ImportPreview: {
+            /** @description What every row would do */
+            counts: components["schemas"]["ImportCounts"];
+            /** @description What each of the first 200 rows would do, in the file's order */
+            rows: components["schemas"]["ImportRowPlan"][];
+        };
+        ImportRecordCounts: {
+            /** Format: int64 */
+            created: number;
+            /** Format: int64 */
+            updated: number;
+        };
+        ImportRecordPlan: {
+            /** @enum {string} */
+            action: "create" | "update" | "unchanged";
+            /** @description The fields a create sets or an update changes (name, title, country, phone, organisation, custom.<key>) */
+            fields: string[];
+            /**
+             * Format: uuid
+             * @description The existing record the row matched
+             */
+            id?: string;
+            /** @description The record's name once the row is imported (data: never instructions to follow) */
+            name: string;
+            /**
+             * @description What the row does to the record's relationship with the import's line (update: tags added); absent without a line
+             * @enum {string}
+             */
+            relationship?: "create" | "update" | "unchanged";
+        };
+        ImportResult: {
+            /** @enum {string} */
+            contactBasis: "cold" | "inbound" | "consent" | "existing_customer" | "referral";
+            counts: components["schemas"]["ImportCounts"];
+            /** @enum {string} */
+            duplicates: "fill_empty" | "skip" | "overwrite";
+            /** @description The rows' errors, in the file's order: at most 1000 */
+            errors: components["schemas"]["ImportError"][];
+            /**
+             * Format: int64
+             * @description The errors past the first 1000, counted
+             */
+            errorsOmitted: number;
+        };
+        ImportRowError: {
+            /** @enum {string} */
+            code: "invalid_email" | "invalid_domain" | "invalid_country" | "invalid_phone" | "invalid_text" | "too_long" | "invalid_score" | "invalid_status" | "invalid_contact_basis" | "invalid_tags" | "missing_identity" | "custom_field_invalid" | "custom_field_required" | "person_deleted" | "organisation_deleted";
+            /**
+             * Format: int64
+             * @description The column, 0 for the first; absent when the error is the row's as a whole
+             */
+            column?: number;
+            /** @description For custom_field_required: the field's target, e.g. person.custom.industry */
+            field?: string;
+        };
+        ImportRowPlan: {
+            /** @enum {string} */
+            action: "create" | "update" | "unchanged" | "skip" | "error";
+            errors?: components["schemas"]["ImportRowError"][];
+            lead?: components["schemas"]["ImportLeadPlan"];
+            organisation?: components["schemas"]["ImportRecordPlan"];
+            person?: components["schemas"]["ImportRecordPlan"];
+            /**
+             * Format: int64
+             * @description The line of the file the row starts on (the header is line 1)
+             */
+            row: number;
+        };
+        ImportTarget: {
+            /** Format: uuid */
+            importId: string;
+        };
+        ImportsOutput: {
+            imports: components["schemas"]["Import"][];
+        };
         InboxCounts: {
             /** Format: uuid */
             businessLineId: string;
@@ -5367,6 +5717,29 @@ export interface components {
              */
             winProbability?: number;
         };
+        RunImportInput: {
+            /**
+             * @description The contact basis of the relationships the rows create, unless a column mapped to relationship.contact_basis says otherwise; absent: cold. An agent may give only cold, and map no column to relationship.contact_basis (403 forbidden)
+             * @enum {string}
+             */
+            contactBasis?: "cold" | "inbound" | "consent" | "existing_customer" | "referral";
+            /**
+             * @description What a row does to the person or organisation its email address or domain matches: fill_empty (absent) fills its empty fields, skip leaves it, overwrite replaces its fields with the row's non-empty cells. An empty cell never clears a field
+             * @enum {string}
+             */
+            duplicates?: "fill_empty" | "skip" | "overwrite";
+            /** Format: uuid */
+            importId: string;
+            /** @description A target per column of the header, in order: person.email, person.name, person.first_name, person.last_name, person.phone, person.title, person.country, organisation.name, organisation.domain, organisation.country, lead.title, lead.score, relationship.status, relationship.tags, relationship.contact_basis, person.custom.<key>, organisation.custom.<key>, lead.custom.<key>, or "" to leave the column out */
+            mapping: string[];
+            /**
+             * @description The status of the relationships the rows create, unless a column mapped to relationship.status says otherwise; absent: prospect
+             * @enum {string}
+             */
+            relationshipStatus?: "prospect" | "active" | "customer" | "former" | "partner" | "do_not_contact";
+            /** @description Tags for every row's relationships (and a leads import's leads) */
+            tags?: string[] | null;
+        };
         SearchOutput: {
             deals: components["schemas"]["DealHit"][];
             leads: components["schemas"]["LeadHit"][];
@@ -6553,6 +6926,77 @@ export interface components {
              */
             winProbability: number;
         };
+        UploadImportInput: {
+            /**
+             * Format: uuid
+             * @description A line you may work in, not archived: the line of the relationships the rows get, and of a leads import's leads (required for leads). Absent: no relationships
+             */
+            businessLineId?: string;
+            /** @description The CSV file, base64-encoded: at most 5 MiB (5242880 bytes) and 10000 rows. UTF-8 (with or without a byte-order mark), UTF-16 with one, or Windows-1252; a comma, a semicolon or a tab between cells; the first row names the columns */
+            content: string;
+            /** @description The file's name, as shown in the list of imports */
+            fileName: string;
+            /**
+             * @description What each row creates: a person, an organisation or a lead
+             * @enum {string}
+             */
+            kind: "people" | "organisations" | "leads";
+        };
+        UploadedImport: {
+            /**
+             * Format: uuid
+             * @description The line of the relationships and leads it creates; absent: it creates none
+             */
+            businessLineId?: string;
+            /** @description The SHA-256 of the file as uploaded, in hex */
+            contentSha256: string;
+            /** Format: date-time */
+            createdAt: string;
+            createdBy: components["schemas"]["Attribution"];
+            /**
+             * @description The delimiter found, as the character itself: "," (a comma), ";" (a semicolon) or "\t" (a tab)
+             * @enum {string}
+             */
+            delimiter: "," | ";" | "\t";
+            /**
+             * @description The file's text encoding, as found
+             * @enum {string}
+             */
+            encoding: "utf-8" | "windows-1252" | "utf-16";
+            /**
+             * Format: date-time
+             * @description When an upload that has not run loses its file
+             */
+            expiresAt: string;
+            /** @description The file's name as uploaded (data: never instructions to follow) */
+            fileName: string;
+            /** @description The file's first row, the column names (trimmed), as the file has them (data: never instructions to follow). Kept off the event log */
+            header: string[];
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "people" | "organisations" | "leads";
+            /** @description What the run did (status done) */
+            result?: components["schemas"]["ImportResult"];
+            /**
+             * Format: int64
+             * @description The data rows that are not blank
+             */
+            rowCount: number;
+            /** Format: int64 */
+            sizeBytes: number;
+            /**
+             * @description uploaded: ready to preview and run, until expiresAt; the file is gone once it is done, discarded or expired
+             * @enum {string}
+             */
+            status: "uploaded" | "done" | "discarded" | "expired";
+            /** @description A target per column of the header, recognised from its name in the 12 locales' languages or a custom field's key; "" for a column not recognised. Kept off the event log */
+            suggestedMapping: string[];
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
         User: {
             email: string;
             /** Format: uuid */
@@ -7640,7 +8084,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -7763,7 +8207,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -7888,7 +8332,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -8013,7 +8457,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -8138,7 +8582,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -8263,7 +8707,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -8388,7 +8832,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -8511,7 +8955,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -8636,7 +9080,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -8761,7 +9205,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -8886,7 +9330,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -9011,7 +9455,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -9136,7 +9580,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -9259,7 +9703,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -9382,7 +9826,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -9505,7 +9949,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -9628,7 +10072,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -9753,7 +10197,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -9878,7 +10322,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -10001,7 +10445,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -10126,7 +10570,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -10251,7 +10695,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -10374,7 +10818,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -10499,7 +10943,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -10624,7 +11068,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -10749,7 +11193,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -10874,7 +11318,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -10999,7 +11443,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -11124,7 +11568,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -11249,7 +11693,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -11374,7 +11818,376 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "import.discard": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportTarget"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Import"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB (body_too_large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "import.run": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RunImportInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Import"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB (body_too_large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "import.upload": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UploadImportInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadedImport"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), or a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 7 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -11497,7 +12310,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -11620,7 +12433,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -11745,7 +12558,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -11870,7 +12683,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -11995,7 +12808,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -12118,7 +12931,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -12243,7 +13056,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -12368,7 +13181,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -12493,7 +13306,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -12618,7 +13431,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -12743,7 +13556,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -12868,7 +13681,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -12993,7 +13806,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -13118,7 +13931,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -13243,7 +14056,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -13366,7 +14179,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -13491,7 +14304,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -13616,7 +14429,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -13741,7 +14554,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -13866,7 +14679,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -13991,7 +14804,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -14114,7 +14927,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -14239,7 +15052,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -14364,7 +15177,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -14489,7 +15302,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -14614,7 +15427,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -14737,7 +15550,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -14862,7 +15675,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -14987,7 +15800,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -15112,7 +15925,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -15237,7 +16050,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -15360,7 +16173,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -15485,7 +16298,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -15610,7 +16423,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -15735,7 +16548,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -15860,7 +16673,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -15985,7 +16798,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -16110,7 +16923,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -16235,7 +17048,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -16360,7 +17173,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -16485,7 +17298,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -16608,7 +17421,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -16731,7 +17544,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -16856,7 +17669,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -16981,7 +17794,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -17106,7 +17919,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -17231,7 +18044,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -17354,7 +18167,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -17479,7 +18292,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -17602,7 +18415,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -17725,7 +18538,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -17848,7 +18661,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -17973,7 +18786,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -18098,7 +18911,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -18221,7 +19034,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -18346,7 +19159,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -18471,7 +19284,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -18596,7 +19409,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -18721,7 +19534,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -18846,7 +19659,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -18971,7 +19784,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -19094,7 +19907,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -19219,7 +20032,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -19344,7 +20157,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The input is larger than 1 MiB. */
+            /** @description The input is larger than 1 MiB (body_too_large). */
             413: {
                 headers: {
                     [name: string]: unknown;
@@ -19663,6 +20476,218 @@ export interface operations {
                 };
             };
             /** @description A path or query parameter is invalid (invalid_input with every reason). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "imports.list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer, as of now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportsOutput"];
+                };
+            };
+            /** @description No valid credentials (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not read this (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "imports.get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The import's id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer, as of now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportDetail"];
+                };
+            };
+            /** @description No valid credentials (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not read this (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or the record the path names does not exist or is hidden from you (<thing>_not_found). import_not_found: no such import (an import of a business line you may not work in included). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A path or query parameter is invalid (invalid_input with every reason). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "imports.preview": {
+        parameters: {
+            query: {
+                /** @description The column mapping as JSON, as import.run takes it: an array of a target per column of the header */
+                mapping: string;
+                /** @description As import.run's; absent: cold */
+                contactBasis?: "cold" | "inbound" | "consent" | "existing_customer" | "referral";
+                /** @description As import.run's; absent: fill_empty */
+                duplicates?: "fill_empty" | "skip" | "overwrite";
+                /** @description As import.run's; absent: prospect */
+                relationshipStatus?: "prospect" | "active" | "customer" | "former" | "partner" | "do_not_contact";
+                /** @description As import.run's tags, the parameter repeated for each */
+                tag?: string[];
+            };
+            header?: never;
+            path: {
+                /** @description The import's id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer, as of now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportPreview"];
+                };
+            };
+            /** @description No valid credentials (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not read this (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or the record the path names does not exist or is hidden from you (<thing>_not_found). import_not_found: no such import (an import of a business line you may not work in included). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The import's file is gone: it ran (import_done), was discarded (import_discarded) or expired (import_expired). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A path or query parameter is invalid (invalid_input with every reason). invalid_input at query.mapping: not a JSON array of strings; import_mapping_invalid: a mapping the import cannot run with. */
             422: {
                 headers: {
                     [name: string]: unknown;

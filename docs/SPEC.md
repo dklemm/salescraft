@@ -795,6 +795,87 @@ through. Every update answers the field and `changes`, which its event keeps, as
   2026-12-15, not confirmed; docs/assumptions/inbound.md#a81). Refusals and rate limits are expected outcomes, never logged at error
   level.
 
+**CSV import** (package `server/internal/csvimport`; tests in `server/internal/csvimport/*_test.go`,
+`server/internal/app/imports_test.go`):
+
+- **R-3.9.7 Reading the file** (`csvimport.Sniff`, pure, fuzzed): the encoding is UTF-16 (LE or BE,
+  by its byte order mark), UTF-8 (with or without a BOM) or else Windows-1252; the delimiter is `,`, `;`
+  or tab, whichever splits the first 50 records into the most columns consistently. The first non-blank
+  record is the header (1–200 columns, none blank); blank records are skipped; cells beyond the header
+  are dropped and missing ones are empty; line ends may be CRLF, LF or CR. A file is at most 5 MiB and
+  10,000 data rows. Quotes follow RFC 4180: a file with a quote out of place is refused whole, naming
+  the line, rather than read leniently (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a115). An empty file, one with NUL bytes, invalid UTF-8 after
+  a UTF-8 BOM or an odd UTF-16 length is `422 import_file_invalid`. A row is numbered by the file line
+  it starts on (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a114).
+- **R-3.9.8 `import.upload`** (permission `data`; `kind`: `people`, `organisations` or `leads`;
+  `businessLineId`, required for `leads`, a line the caller may work in; `fileName` 1–255, one line;
+  `content`, the file base64-encoded) reads the file and keeps it with its encoding, delimiter, header
+  and row count, status `uploaded`, for 7 days; it answers the import and a suggested mapping
+  (`SuggestMapping`: a target per column from a synonym table in data, in the 12 locales' languages,
+  whatever the case, accents and punctuation; custom fields by key; `name` and `country` are the
+  organisation's in an organisations import, else the person's; each target to its first column; only
+  targets the run takes from the caller: no `relationship.*` without a line, no
+  `relationship.contact_basis` for an agent). Its
+  body limit is 7 MiB (`command.Info.MaxBody`, which the REST adapter honours; every other command keeps
+  1 MiB). Its event keeps the file's name, size and SHA-256 and the import without its header, never the
+  content, which holds personal data the append-only log could not erase (§3.15). An upload past its 7
+  days reads as `expired`, is refused, and loses its file when the workspace next uploads one (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a117).
+- **R-3.9.9 The plan** (`csvimport.Plan(rows, mapping, options, lookups)`, pure, property-tested; the
+  preview and the run use it alike, so the preview is what the run does). Mapping targets:
+  `person.email`, `person.name`, `person.first_name`, `person.last_name`, `person.phone`,
+  `person.title`, `person.country`; `organisation.name`, `organisation.domain`, `organisation.country`;
+  `lead.title`, `lead.score` (leads imports); `relationship.status`, `relationship.tags`,
+  `relationship.contact_basis` (with a line); `person.custom.<key>`, `organisation.custom.<key>`,
+  `lead.custom.<key>` (fields not archived, of the workspace or the import's line; money and record
+  references are not importable (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a112)); `""` ignores the column. A mapping needs an identity: a
+  person's email or name (a people import), an organisation's name or domain (an organisations import),
+  either (a leads import); one with too many columns, a target twice, an unknown or misplaced target is
+  `422 import_mapping_invalid`. Per row: `create`, `update`, `unchanged`, `skip` (it repeats an earlier
+  row's person by email, or organisation by domain: the first wins) or `error`, with each bad cell's
+  column and code (`invalid_email`, `invalid_domain`, `invalid_country`, `invalid_phone`,
+  `invalid_text`, `too_long`, `invalid_score`, `invalid_status`, `invalid_contact_basis`,
+  `invalid_tags`, `missing_identity`, `custom_field_invalid`, `custom_field_required`,
+  `person_deleted`, `organisation_deleted`), never its value. People match by email, organisations by
+  domain; rows of one file share an organisation by domain, else by name, which matches no existing
+  organisation (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a107); a person gets the row's organisation (the main one when they have none). A
+  matched record, by `duplicates` (docs/assumptions/inbound.md#a12): `fill_empty` (the default) fills
+  its empty fields, `overwrite` replaces its fields with the row's non-empty cells, `skip` leaves it as
+  it is; an empty cell never clears a field, and a phone number is added, never replaced (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a106).
+  Countries are ISO codes (alpha-2 or alpha-3) or names in the 12 locales' languages; booleans
+  `true`/`false`/`yes`/`no`/`1`/`0`; a select's option by key or label; lists (tags, multi-selects)
+  split at `,` `;` or `|` (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a113). With a line, each person and organisation of a row gets a
+  relationship with it when they have none: status and basis the row's columns for the row's own subject
+  (its person, or its organisation in an organisations import), else the import's choices (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a108);
+  an existing relationship only gets the tags added, never its status or basis (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a105). An import
+  without a line creates no relationships (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a109). A leads import opens a lead per row (title the
+  column, else the person's name, else the organisation's; score 0–100; tags as the relationship's
+  (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a118)), source `import`, also for rows that match existing people, but a person (or, without one,
+  an organisation) with an open lead in the line gets none: that row is an `update` or `unchanged`
+  (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a104).
+- **R-3.9.10 `import.run`** (permission `data`; `importId`, `mapping`, `contactBasis` (default `cold`,
+  docs/assumptions/inbound.md#a11), `duplicates`, `relationshipStatus` (default `prospect`), `tags`
+  for every row) plans the rows again against the workspace as it is and applies the plan in one
+  transaction with one event (the import, its result, every record it created or changed), through
+  the same entry points as `person.create`, `organisation.create` and `lead.create`, and for matched
+  records `person.update`, `organisation.update` and `person.link_organisation` (their rules and limits,
+  read under the record's lock). It deletes the
+  file and keeps the result: the counts (rows by action; people, organisations, relationships and leads
+  created and updated) and the first 1000 row errors (row, column, code) (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a114). An agent's run takes
+  `cold` only and no basis column (`403 forbidden`: agents never warm a contact, §2) (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a110). An
+  import that ran is `409 import_done`, one discarded `409 import_discarded`, one expired `409
+  import_expired`; two runs of one import take turns. `import.discard` (`importId`) deletes an upload's
+  file (status `discarded`); discarding an import that ran, was discarded or expired changes nothing
+  (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a116). An import of a line the caller may not work in is `404 import_not_found`.
+- **R-3.9.11 Queries and observability:** `GET /v1/imports` (`{imports}`, the last 20, newest
+  first), `GET /v1/imports/{id}` (the import, its mapping suggested as the upload's is, from the custom
+  fields as they are now, and, while it has its file, its first 5 rows) and `GET /v1/imports/{id}/preview?mapping=<JSON array>&contactBasis=&duplicates=&relationshipStatus=&tag=`
+  (the dry run: the counts and the first 200 row plans; a mapping that is no JSON array of strings is
+  `422 invalid_input` at `query.mapping`), for anyone with permission `data` who may work in the
+  import's line; an import without a line is every such member's (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a111). The imports table is a tenant
+  table (migration 20): the app role may change an import's content, status, result, `updated_at` and
+  `version` only, and delete none. `crm_import_rows_total{outcome}` counts the rows of the runs by
+  action (an idempotent replay counts none).
+
 ### 3.10 Product-led ingest
 
 - Each Product has **ingest keys**. The product's backend sends HMAC-signed events to
@@ -1536,6 +1617,11 @@ so open source, open core or closed all remain possible.
   user, the person it is) and `signals` (append-only but for their person, which `person.merge` moves; the event id unique per
   product), indexed for a
   lead's signals and for PQL evaluation by person, product, type and time.
+- **Imports** (migration 20; R-3.9.8 to R-3.9.11): `imports` (`kind`; `business_line_id`, required for
+  leads; `file_name`; `content`, the file, present exactly while the status is `uploaded`;
+  `content_sha256`, `size_bytes`, `encoding`, `delimiter`, `header`, `row_count`; `status` `uploaded`,
+  `done`, `discarded` or `expired`; `result`, present exactly when `done`; `created_*`, `expires_at`,
+  `updated_at`, `version`), indexed by creation for the list and by expiry for the uploads that expire.
 - **PQL rules** (migration 19; R-3.10.8): `pql_rules` (`business_line_id` and `product_id`, the
   product of that line by a composite key; `name`; `score` 1–100; `conditions`, a JSON array of 1–10,
   at most 8 KiB, whose schema Go checks; `active`; `version`; `created_*`; `updated_at`; `deleted_at`).
@@ -1697,7 +1783,8 @@ so open source, open core or closed all remain possible.
   `crmd`, command `serve`. Base images are pinned by digest, at the Node and Go versions of `mise.toml`.
   CI builds it on every push (publishing to GHCR comes with the first release).
 - **Compose** (`deploy/compose.yml`, settings in `deploy/.env`, names in `deploy/.env.example`):
-  `postgres` (pinned, data in a volume, health-checked); `db-init`, run at every start, which creates
+  `postgres` (pinned, data in a volume, health-checked, `max_locks_per_transaction` 1024: the largest
+  import's one transaction holds an advisory lock per address, domain and relationship it claims); `db-init`, run at every start, which creates
   the migration owner `crm_owner`, the app role `crm_app` (§4.4) and the database `crm`, and sets the
   roles' passwords from the settings; `crmd`, started after it, joined to the external network of the
   shared Caddy (`edge`, or `CRM_EDGE_NETWORK`) under an alias of its deployment's own
@@ -2263,7 +2350,7 @@ Modelled on Pipedrive:
   outreach rule that denied a command).
 - **REST shape:** every command is `POST /v1/commands/<name>` (e.g. `/v1/commands/workspace.rename`)
   with its input as the JSON body and its output as the `200` body; queries are resource-style
-  `GET` routes under `/v1` (`/v1/members`, `/v1/business-lines`, `/v1/invites`, §2, `/v1/currencies`, §4.4, `/v1/people`, `/v1/organisations`, R-3.3.6, `/v1/deals`, `/v1/pipelines/{id}/board`, R-3.6.8, `/v1/activity-types`, R-3.7.1, `/v1/today`, R-3.7.8, `/v1/timeline`, R-3.7.9, `/v1/activities`, R-3.7.10, `/v1/search`, R-3.3.9, `/v1/leads`, `/v1/leads/counts`, `/v1/leads/{id}`, R-3.5.6, `/v1/leads/{id}/signals`, R-3.10.7, `/v1/products/{id}/ingest-keys`, R-3.10.1, `/v1/products/{id}/pql-rules`, `/v1/products/{id}/pql-rules/preview`, R-3.10.10, `/v1/capture-tokens`, R-3.9.1). Commands
+  `GET` routes under `/v1` (`/v1/members`, `/v1/business-lines`, `/v1/invites`, §2, `/v1/currencies`, §4.4, `/v1/people`, `/v1/organisations`, R-3.3.6, `/v1/deals`, `/v1/pipelines/{id}/board`, R-3.6.8, `/v1/activity-types`, R-3.7.1, `/v1/today`, R-3.7.8, `/v1/timeline`, R-3.7.9, `/v1/activities`, R-3.7.10, `/v1/search`, R-3.3.9, `/v1/leads`, `/v1/leads/counts`, `/v1/leads/{id}`, R-3.5.6, `/v1/leads/{id}/signals`, R-3.10.7, `/v1/products/{id}/ingest-keys`, R-3.10.1, `/v1/products/{id}/pql-rules`, `/v1/products/{id}/pql-rules/preview`, R-3.10.10, `/v1/capture-tokens`, R-3.9.1, `/v1/imports`, `/v1/imports/{id}`, `/v1/imports/{id}/preview`, R-3.9.11). Commands
   needing the permission `operator` or `ingest` have no REST route and are not in the contract; product
   events come in through `POST /ingest/v1/events` (R-3.10.3), outside `/v1`, versioned on its own.
   A query's input is its path parameters (a record's id: `/v1/<things>/{id}`) and query parameters, each
@@ -2279,7 +2366,7 @@ Modelled on Pipedrive:
   command registry and the queries; an operation that needs a permission names it in `x-permission`,
   and one every member may call (the members and business-line lists) has none. Each operation is
   tagged with its resource as the command names give it (`membership`, `business_line`, `invite`,
-  `product`, `pipeline`, `stage`, `lost_reason`, `custom_field`, `person`, `organisation`, `relationship`, `deal`, `ingest_key`, `capture_token`, `capture`, `pql_rule`; the ingest endpoint `ingest`); a
+  `product`, `pipeline`, `stage`, `lost_reason`, `custom_field`, `person`, `organisation`, `relationship`, `deal`, `ingest_key`, `capture_token`, `capture`, `pql_rule`, `import`; the ingest endpoint `ingest`); a
   resource no command changes is tagged with its own name in the singular (`currency`).
 - **Problem body:** `type` (`about:blank`), `title` (the status text), `status`, `code`, `detail` (for
   a person; omitted when there is nothing to say), `traceId`. Statuses and codes:
@@ -2289,11 +2376,11 @@ Modelled on Pipedrive:
   | 400 | malformed request | `malformed_json`, `invalid_if_match`, `unreadable_body` |
   | 401 | no valid credentials | `unauthenticated` (also a bearer token that is malformed, unknown, revoked or expired, R-3.9.2), `invalid_credentials` (sign-in), `ingest_signature_invalid`, `ingest_timestamp_out_of_window` (ingest, R-3.10.3) |
   | 403 | refused by authorisation | `forbidden` (role or agent denylist), `business_line_forbidden`, `csrf_token_invalid` |
-  | 404 | a record the input names does not exist | per command (`<thing>_not_found`: `membership_not_found`, `business_line_not_found`, `workspace_not_found`, `invite_not_found`, `product_not_found`, `pipeline_not_found`, `stage_not_found`, `lost_reason_not_found`, `custom_field_not_found`, `person_not_found`, `organisation_not_found`, `relationship_not_found`, `deal_not_found`, `activity_type_not_found`, `activity_not_found`, `note_not_found`, `ingest_key_not_found`, `capture_token_not_found`, `pql_rule_not_found`), `password_link_invalid` |
-  | 409 | conflict | `version_conflict`, `idempotency_key_reused`, `last_owner`, `business_line_name_taken`, `workspace_slug_taken`, `already_member`, `invite_accepted`, `invite_revoked`, `invite_expired`, `business_line_archived`, `product_name_taken`, `product_archived`, `pipeline_name_taken`, `pipeline_archived`, `stage_name_taken`, `stage_has_deals`, `lost_reason_label_taken`, `lost_reason_archived`, `custom_field_key_taken`, `custom_field_label_taken`, `custom_field_archived`, `person_deleted`, `person_email_taken`, `person_merged`, `organisation_deleted`, `organisation_domain_taken`, `organisation_merged`, `relationship_exists`, `deal_deleted`, `deal_closed`, `activity_type_key_taken`, `activity_type_label_taken`, `activity_type_archived`, `activity_deleted`, `note_deleted`, `ingest_key_limit`, `ingest_not_configured`, `pql_rule_deleted` |
-  | 413 | input over 1 MiB | `body_too_large` |
+  | 404 | a record the input names does not exist | per command (`<thing>_not_found`: `membership_not_found`, `business_line_not_found`, `workspace_not_found`, `invite_not_found`, `product_not_found`, `pipeline_not_found`, `stage_not_found`, `lost_reason_not_found`, `custom_field_not_found`, `person_not_found`, `organisation_not_found`, `relationship_not_found`, `deal_not_found`, `activity_type_not_found`, `activity_not_found`, `note_not_found`, `ingest_key_not_found`, `capture_token_not_found`, `pql_rule_not_found`, `import_not_found`), `password_link_invalid` |
+  | 409 | conflict | `version_conflict`, `idempotency_key_reused`, `last_owner`, `business_line_name_taken`, `workspace_slug_taken`, `already_member`, `invite_accepted`, `invite_revoked`, `invite_expired`, `business_line_archived`, `product_name_taken`, `product_archived`, `pipeline_name_taken`, `pipeline_archived`, `stage_name_taken`, `stage_has_deals`, `lost_reason_label_taken`, `lost_reason_archived`, `custom_field_key_taken`, `custom_field_label_taken`, `custom_field_archived`, `person_deleted`, `person_email_taken`, `person_merged`, `organisation_deleted`, `organisation_domain_taken`, `organisation_merged`, `relationship_exists`, `deal_deleted`, `deal_closed`, `activity_type_key_taken`, `activity_type_label_taken`, `activity_type_archived`, `activity_deleted`, `note_deleted`, `ingest_key_limit`, `ingest_not_configured`, `pql_rule_deleted`, `import_done`, `import_discarded`, `import_expired` |
+  | 413 | input over the command's body limit: 1 MiB, `import.upload` 7 MiB (R-3.9.8) | `body_too_large` |
   | 415 | the body is not sent as JSON (`application/json` or `application/*+json`) | `unsupported_media_type` |
-  | 422 | invalid input | `invalid_input` (with `errors: [{location, message}]`, every reason), `invalid_idempotency_key`, per command (`access_fixed_for_role`, `unknown_currency`, `owner_not_member`, `owner_no_line_access`, `pipeline_motion_mismatch`, `amount_out_of_range`, `capture_pipeline_other_line`) |
+  | 422 | invalid input | `invalid_input` (with `errors: [{location, message}]`, every reason), `invalid_idempotency_key`, per command (`access_fixed_for_role`, `unknown_currency`, `owner_not_member`, `owner_no_line_access`, `pipeline_motion_mismatch`, `amount_out_of_range`, `capture_pipeline_other_line`, `import_file_invalid`, `import_mapping_invalid`) |
   | 429 | too many attempts | `too_many_attempts` (sign-in, invite acceptance, password set; R-4.5.7; a bearer token over its rate, R-3.9.2), `ingest_rate_limited` (R-3.10.3) |
   | 499 | the client abandoned the request (closed the connection) before the answer, and the work was cancelled with it | none: no body is written; the status is for the trace, metrics and access log; a debug record, never an error log |
   | 500 | the server failed | `internal` (no detail; logged once at error level with the trace id) |

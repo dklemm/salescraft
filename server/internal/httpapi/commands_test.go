@@ -263,3 +263,34 @@ func FuzzParseVersionTag(f *testing.F) {
 		}
 	})
 }
+
+// A command whose Info sets MaxBody takes a body up to it (import.upload's file); every other command
+// keeps the 1 MiB limit, and the contract says each one's (docs/SPEC.md §5.3).
+func TestCommandBodyLimit(t *testing.T) {
+	e := newAPIEnv(t)
+	body := func(fileBytes int) string {
+		t.Helper()
+		data, _ := json.Marshal(loadInput{Data: bytes.Repeat([]byte("x"), fileBytes)})
+		return string(data)
+	}
+	under := body(loadLimit/4*3 - 1024) // base64 is 4/3 of the file: just under 2 MiB in all
+	if len(under) <= httpapi.MaxBodyBytes || len(under) > loadLimit {
+		t.Fatalf("a body of %d bytes tests nothing", len(under))
+	}
+	if r := e.post(t, "counter.load", "member", under); r.status != http.StatusOK || !strings.Contains(string(r.body), `"bytes":`) {
+		t.Fatalf("a body over 1 MiB to counter.load: %d %s", r.status, r.body)
+	}
+	p := e.post(t, "counter.load", "member", body(loadLimit/4*3+1024)).problem(t, http.StatusRequestEntityTooLarge, "body_too_large")
+	if p.Detail != "the input is larger than 2 MiB" {
+		t.Errorf("detail %q", p.Detail)
+	}
+	e.post(t, "counter.bump", "member", `{"name":"`+strings.Repeat("a", httpapi.MaxBodyBytes)+`"}`).problem(t, http.StatusRequestEntityTooLarge, "body_too_large")
+
+	spec, err := httpapi.Spec(testRegistry())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(spec, []byte("The input is larger than 2 MiB (body_too_large).")) || !bytes.Contains(spec, []byte("The input is larger than 1 MiB (body_too_large).")) {
+		t.Error("the contract does not give each command's body limit")
+	}
+}

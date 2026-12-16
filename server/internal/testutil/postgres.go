@@ -172,9 +172,11 @@ func startServer(ctx context.Context) (*server, error) {
 			tcpostgres.WithPassword(superPassword),
 			tcpostgres.BasicWaitStrategies(),
 			testcontainers.WithReuseByName(containerName(os.Getenv)),
-			// Durability is not needed for a throwaway database; speed is.
+			// Durability is not needed for a throwaway database; speed is. The lock table is
+			// deploy/compose.yml's (MaxLocksPerTransaction).
 			testcontainers.WithCmdArgs("-c", "fsync=off", "-c", "synchronous_commit=off",
-				"-c", "full_page_writes=off", "-c", "max_connections=500"),
+				"-c", "full_page_writes=off", "-c", "max_connections=500",
+				"-c", "max_locks_per_transaction="+strconv.Itoa(MaxLocksPerTransaction)),
 		)
 	}, nil) // shared by name: never removed between attempts
 	if err != nil {
@@ -188,11 +190,40 @@ func startServer(ctx context.Context) (*server, error) {
 	if srv.admin, err = pgxpool.New(ctx, srv.url(superUser, superPassword, "postgres")); err != nil {
 		return nil, fmt.Errorf("connect as superuser: %w", err)
 	}
+	if err := srv.checkSettings(ctx); err != nil {
+		srv.admin.Close()
+		return nil, err
+	}
 	if err := srv.createRoles(ctx); err != nil {
 		srv.admin.Close()
 		return nil, err
 	}
 	return srv, nil
+}
+
+// MaxLocksPerTransaction is the lock table's size per backend, as deploy/compose.yml sets it for
+// production (TestComposeLockTable in server/internal/csvimport pins the two together).
+const MaxLocksPerTransaction = 1024
+
+// checkSettings refuses a container started with other server settings than startServer gives: one
+// reused by name (without Ryuk, the name is per image) from before a setting changed keeps its old
+// ones, which only a new container takes.
+func (s *server) checkSettings(ctx context.Context) error {
+	var locks string
+	if err := s.admin.QueryRow(ctx, "SHOW max_locks_per_transaction").Scan(&locks); err != nil {
+		return fmt.Errorf("read the settings: %w", err)
+	}
+	return lockSettingError(locks, containerName(os.Getenv))
+}
+
+// lockSettingError is why a container whose max_locks_per_transaction is locks cannot be used (nil:
+// it can).
+func lockSettingError(locks, container string) error {
+	if locks != strconv.Itoa(MaxLocksPerTransaction) {
+		return fmt.Errorf("the test container runs with max_locks_per_transaction %s, not %d: it was started before the setting changed; remove it (docker rm -f %s)",
+			locks, MaxLocksPerTransaction, container)
+	}
+	return nil
 }
 
 // ryukDisabled reports whether testcontainers runs without its reaper (TESTCONTAINERS_RYUK_DISABLED).

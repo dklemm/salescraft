@@ -574,3 +574,20 @@ func define[In any](path string) httpapi.Query {
 	return httpapi.DefineQuery(&httpapi.QueryInfo{ID: "x.get", Path: path, Tag: "x"},
 		func(context.Context, *command.Actor, In) (namesOutput, error) { return namesOutput{}, nil })
 }
+
+// A query that sets Conflict answers 409 with that description; one that does not has no 409.
+func TestQueryConflictIsDescribed(t *testing.T) {
+	gone := httpapi.DefineQuery(&httpapi.QueryInfo{ID: "gone.get", Path: "gone", Summary: "Gone", Conflict: "The thing is gone (thing_gone)."},
+		func(context.Context, *command.Actor, httpapi.NoInput) (namesOutput, error) { return namesOutput{}, nil })
+	data, err := httpapi.Spec(command.MustRegistry(), append(paramQueries(nil), gone)...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := parseSpec(t, data)
+	if d := doc.Paths["/v1/gone"]["get"].Responses["409"].Description; d != "The thing is gone (thing_gone)." {
+		t.Errorf("409: %q", d)
+	}
+	if _, ok := doc.Paths["/v1/thing-by-name"]["get"].Responses["409"]; ok {
+		t.Error("a query without Conflict answers 409")
+	}
+}
