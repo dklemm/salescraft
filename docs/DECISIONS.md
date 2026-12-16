@@ -8,6 +8,7 @@ decisions that concern you with `discipline decisions list --area <area>` (or `-
 
 | Date | Decision | Kind | Decided by | Area | |
 |---|---|---|---|---|---|
+| 2026-12-16 | [The list page reads its list from GET /v1/prospect-lists, and bulk member commands go in batches of 500](decisions/2026-12-16-the-list-page-reads-its-list-from-get-v1-prospect-lists-and-.md) | technical | agent | web, inbound |  |
 | 2026-12-16 | [The import picks its file through a transient file input, not a design-system control](decisions/2026-12-16-the-import-picks-its-file-through-a-transient-file-input-not.md) | technical | agent | web/inbound |  |
 | 2026-12-16 | [Outreach overrides recorded beside the event in event_outreach_overrides, from in-transaction checks; the override stays the input's field](decisions/2026-12-16-outreach-overrides-recorded-beside-the-event-in-event-outrea.md) | technical | agent | agents, architecture |  |
 | 2026-12-16 | [Autonomy policy: one category table in policy.go, the AutonomyPolicy check joins the default chain with the propose path](decisions/2026-12-16-autonomy-policy-one-category-table-in-policy-go-the-autonomy.md) | technical | agent | agents, architecture |  |

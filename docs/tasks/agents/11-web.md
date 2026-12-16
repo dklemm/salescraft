@@ -6,7 +6,7 @@ owns: [web/src/features/agents/, web/src/features/approvals/, web/src/features/t
 depends-on: [agents/10, crm-core/12] # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 spec: []                     # the docs/SPEC.md section(s)
-acceptance: [web/src/features/agents/Agents.test.tsx, web/src/features/approvals/Approvals.test.tsx, e2e/agents.spec.ts] # the tests or spec rules that show it works
+acceptance: [web/src/features/agents/Agents.test.tsx, web/src/features/approvals/Approvals.test.tsx, web/e2e/agents.spec.ts] # the tests or spec rules that show it works
 tracker:                     # the issue in the team's tracker, if any (e.g. LIN-412)
 ---
 

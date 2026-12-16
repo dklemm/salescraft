@@ -100,6 +100,11 @@
   padding: var(--space-4) var(--space-5);
 }
 
+/* A scrolling body is a Tab stop (Dialog.tsx): its ring sits inside it, clear of header and footer. */
+.body:focus-visible {
+  outline-offset: calc(-1 * var(--focus-ring-width));
+}
+
 .body:empty {
   padding: var(--space-2) 0 0;
 }

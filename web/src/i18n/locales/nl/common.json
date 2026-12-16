@@ -3,6 +3,9 @@
   "loading": "Laden…",
   "save": "Opslaan",
   "cancel": "Annuleren",
+  "actions": {
+    "importCsv": "Een CSV-bestand importeren"
+  },
   "errors": {
     "generic": "Er is iets misgegaan. Probeer het opnieuw.",
     "genericWithReference": "Er is iets misgegaan. Probeer het opnieuw. Referentie: {traceId}",

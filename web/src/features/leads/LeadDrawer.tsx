@@ -1,8 +1,8 @@
 // A lead in the side drawer (docs/proposals/inbound.md §3 "Web", docs/SPEC.md R-5.1.18): its line and
 // status, its person and organisation (links to their pages), its score (editable), whether a PQL rule
 // matched it and which, a disqualification's reason and note, the deal it became, its tags, attribution
-// and consent as captured, its product's signals (data, shown as text), and the triage actions its
-// status allows.
+// and consent as captured, its product's signals (data, shown as text), the triage actions its
+// status allows, and "Log touch" for its person (else its organisation) in its line (R-5.1.21).
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -21,6 +21,7 @@ import { contactPath } from '../contacts/api';
 import { dealPath } from '../deals/api';
 import { useSignalTypeLabel } from '../integrations/labels';
 import { usePqlRules } from '../integrations/pql';
+import { LogTouchButton } from '../lists/LogTouch';
 import { LineName } from '../records/dialogs';
 import { leadChanges, useLead, useLeadSignals, type Lead, type Signal } from './api';
 import styles from './Leads.module.css';
@@ -103,6 +104,13 @@ function LeadBody({ lead, actions }: { lead: Lead; actions: LeadActions }) {
   const main = can.qualify ? 'qualify' : can.convert ? 'convert' : undefined;
   const owner = members.data?.find((m) => m.userId === lead.ownerId);
   const dash = <span className={styles['muted']}>{t('drawer.none')}</span>;
+  // Whom a touch for the lead reaches: its person, else its organisation.
+  const reached =
+    lead.person === undefined
+      ? lead.organisation === undefined
+        ? undefined
+        : { kind: 'organisation' as const, ...lead.organisation, deleted: lead.organisation.deleted === true }
+      : { kind: 'person' as const, ...lead.person, deleted: lead.person.deleted === true };
   const contact = (kind: 'person' | 'organisation'): ReactNode => {
     const c = kind === 'person' ? lead.person : lead.organisation;
     if (c === undefined) return dash;
@@ -188,6 +196,14 @@ function LeadBody({ lead, actions }: { lead: Lead; actions: LeadActions }) {
             {t(`actions.${action}`)}
           </Button>
         ))}
+        {reached === undefined ? null : (
+          <LogTouchButton
+            variant="ghost"
+            target={reached}
+            line={lead.businessLineId}
+            disabled={lead.deletedAt !== undefined || reached.deleted}
+          />
+        )}
       </div>
       <DescriptionList items={items} />
       <ScoreField key={`${lead.id}-${String(lead.version)}`} lead={lead} />

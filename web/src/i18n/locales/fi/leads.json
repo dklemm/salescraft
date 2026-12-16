@@ -64,7 +64,6 @@
     "none": "Ei vielä liidejä",
     "noneIn": "Alueella {line} ei ole vielä liidejä",
     "noneText": "Lisää liidi käsin tai tuo liidit taulukosta, lomakkeesta tai tuotteestasi.",
-    "import": "Tuo CSV-tiedosto",
     "connect": "Yhdistä lomake tai tuote",
     "tab": {
       "new": "Ei uusia liidejä",

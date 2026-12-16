@@ -7,7 +7,9 @@
 #
 # Steps: build the image; validate the Caddy site block; start Compose; create workspace A with
 # `crmd admin create-workspace`; set the owner's password through the printed link and sign in; create
-# two business lines; invite a member restricted to one of them and accept through the link in
+# two business lines; create a capture token and capture a lead with it as a form's backend would, create
+# a product and an ingest key and send a signed product event, and find both leads in GET /v1/leads
+# (docs/proposals/inbound.md §5 "Smoke"); invite a member restricted to one of them and accept through the link in
 # Mailpit; check the member sees only that line; create workspace B, fill it with the demo data
 # (`crmd admin seed-demo`) and check a board answers cards; check B's session is refused on A; back
 # up, restore and check the data is back. Exits non-zero at the first failed step and names it.
@@ -64,14 +66,17 @@ done
 # req <method> <host> <path> [json]: a request to crmd as <host>, with the cookies in $cookie and the
 # CSRF token in $csrf when set. Leaves the status in $status, the body in $work/body and the response
 # headers in $work/headers.
+# $headers holds more request headers for the next requests (a bearer token, an ingest signature).
 cookie=""
 csrf=""
 status=""
+headers=()
 req() {
 	local method=$1 host=$2 path=$3 data=${4-}
 	local args=(-sS --max-time 30 -o "$work/body" -D "$work/headers" -w '%{http_code}' -X "$method" -H "Host: $host")
 	if [[ -n $cookie ]]; then args+=(-H "Cookie: $cookie"); fi
 	if [[ -n $csrf ]]; then args+=(-H "X-CSRF-Token: $csrf"); fi
+	for h in ${headers[@]+"${headers[@]}"}; do args+=(-H "$h"); done
 	if [[ -n $data ]]; then args+=(-H 'Content-Type: application/json' --data-binary "$data"); fi
 	status=$(curl "${args[@]}" "http://$crmd$path") || fail "$method $path: no answer from crmd"
 }
@@ -218,6 +223,50 @@ expect 200
 req GET "$host_a" /v1/business-lines
 expect 200
 [[ $(line_names) == "Consulting,SaaS" ]] || fail "the owner sees lines $(line_names), not Consulting,SaaS"
+
+step "the owner creates a capture token; a form's backend captures a lead with it"
+req POST "$host_a" /v1/commands/capture_token.create "$(jq -nc --arg l "$line_consulting" '{name: "Smoke signup form", businessLineId: $l}')"
+expect 200
+capture_token=$(jq -er .token "$work/body") || fail "capture_token.create answered no token"
+captured_email=captured@smoke.example.com
+cookie="" csrf=""
+headers=("Authorization: Bearer $capture_token" "Idempotency-Key: smoke-form-1")
+req POST "$host_a" /v1/commands/capture.submit "$(jq -nc --arg l "$line_consulting" --arg e "$captured_email" '{businessLineId: $l, person: {email: $e, name: "Cara Captured"}, attribution: {utmSource: "smoke"}}')"
+expect 200
+[[ $(jq -r .created "$work/body") == true ]] || fail "capture.submit created nothing: $(body)"
+headers=()
+cookie=$owner_cookie csrf=$owner_csrf
+
+step "the owner creates a product and its ingest key; the product sends a signed event"
+req POST "$host_a" /v1/commands/product.create "$(jq -nc --arg l "$line_consulting" '{businessLineId: $l, name: "Smoke App"}')"
+expect 200
+product=$(jq -er .id "$work/body") || fail "product.create answered no id"
+req POST "$host_a" /v1/commands/ingest_key.create "$(jq -nc --arg p "$product" '{productId: $p, name: "Smoke backend"}')"
+expect 200
+key_id=$(jq -er .id "$work/body") || fail "ingest_key.create answered no id"
+key_secret=$(jq -er .secret "$work/body") || fail "ingest_key.create answered no secret"
+ingested_email=ingested@smoke.example.com
+event=$(jq -nc --arg e "$ingested_email" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+	'{events: [{id: "smoke-evt-1", type: "signup", occurredAt: $at, user: {externalId: "smoke-user-1", email: $e, name: "Ian Ingested"}}]}')
+timestamp=$(date +%s)
+# R-3.10.4: v1=hex(HMAC-SHA256(secret, "<timestamp>.<body>")), the body exactly as sent.
+signature=$(printf '%s.%s' "$timestamp" "$event" | openssl dgst -sha256 -hmac "$key_secret" -r | cut -d' ' -f1)
+cookie="" csrf=""
+headers=("X-CRM-Key-Id: $key_id" "X-CRM-Timestamp: $timestamp" "X-CRM-Signature: v1=$signature")
+req POST "$host_a" /ingest/v1/events "$event"
+expect 200
+[[ $(jq -r '.results[0].status' "$work/body") == created ]] || fail "the signed event was not taken: $(body)"
+headers=("X-CRM-Key-Id: $key_id" "X-CRM-Timestamp: $timestamp" "X-CRM-Signature: v1=${signature}0")
+req POST "$host_a" /ingest/v1/events "$event"
+expect 401
+headers=()
+cookie=$owner_cookie csrf=$owner_csrf
+
+step "both leads are in the Consulting line's inbox"
+req GET "$host_a" "/v1/leads?businessLine=$line_consulting"
+expect 200
+emails=$(jq -r '[.leads[].person.email // empty] | sort | join(",")' "$work/body")
+[[ $emails == "$captured_email,$ingested_email" ]] || fail "the line's leads are for '$emails', not the captured and the ingested person"
 
 step "the owner invites a member restricted to the Consulting line"
 req POST "$host_a" /v1/commands/invite.create "$(jq -nc --arg e "$member" --arg l "$line_consulting" '{email: $e, role: "member", allLines: false, businessLines: [$l]}')"

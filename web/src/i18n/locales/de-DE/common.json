@@ -3,6 +3,9 @@
   "loading": "Wird geladen …",
   "save": "Speichern",
   "cancel": "Abbrechen",
+  "actions": {
+    "importCsv": "CSV-Datei importieren"
+  },
   "errors": {
     "generic": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
     "genericWithReference": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut. Referenz: {traceId}",

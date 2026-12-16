@@ -1,0 +1,146 @@
+{
+  "page": {
+    "title": "Lists",
+    "description": "People and organisations to reach out to, per business line, with where each one stands.",
+    "showArchived": "Show archived lists",
+    "missing": "This list isn't available",
+    "missingText": "It may be in a business line you don't work in, or the link may be wrong.",
+    "toLists": "Back to lists",
+    "workedOn": "Channel: {channel}",
+    "archivedText": "This list is archived. It keeps its members but takes no changes until you restore it."
+  },
+  "archived": "Archived",
+  "columns": {
+    "name": "List",
+    "line": "Business line",
+    "channel": "Channel",
+    "total": "Total"
+  },
+  "actions": {
+    "archive": "Archive",
+    "unarchive": "Restore",
+    "archived": "{name} archived",
+    "unarchived": "{name} restored"
+  },
+  "empty": {
+    "none": "No lists yet",
+    "noneIn": "No lists yet in {line}",
+    "text": "Gather the people and organisations you want to reach, then log each email, call or message as you go."
+  },
+  "new": {
+    "open": "New list",
+    "title": "New list",
+    "description": "A list belongs to one business line and is worked on one channel.",
+    "submit": "Create list",
+    "done": "{name} created",
+    "name": "Name",
+    "nameRequired": "Give the list a name.",
+    "line": "Business line",
+    "channel": "Channel",
+    "channelHint": "How you'll reach its members. You can still log touches on other channels.",
+    "descriptionLabel": "Description (optional)"
+  },
+  "status": {
+    "to_contact": "To contact",
+    "contacted": "Contacted",
+    "replied": "Replied",
+    "converted": "Converted",
+    "excluded": "Excluded"
+  },
+  "channel": {
+    "email": "Email",
+    "phone": "Phone",
+    "linkedin": "LinkedIn",
+    "sms": "SMS"
+  },
+  "kind": {
+    "person": "Person",
+    "organisation": "Organisation"
+  },
+  "members": {
+    "name": "Name",
+    "kind": "Type",
+    "status": "Status",
+    "added": "Added",
+    "deleted": "Deleted",
+    "changeStatus": "Change status",
+    "remove": "Remove from list",
+    "tabs": "Member status",
+    "all": "All",
+    "caption": "Members of {name}",
+    "empty": "No one on this list yet",
+    "emptyText": "Add people and organisations to start working through it.",
+    "emptyTab": "No members with the status {status}",
+    "more": "Show more"
+  },
+  "bulk": {
+    "label": "Selected members",
+    "chosen": "{count, plural, one {# selected} other {# selected}}",
+    "title": "{count, plural, one {Change the status of # member} other {Change the status of # members}}",
+    "description": "On {name}. Statuses change only when you set them, apart from a logged touch moving someone from To contact to Contacted.",
+    "submit": "Change status",
+    "done": "{count, plural, =0 {No member changed: they all had the status {status} already.} one {# member now has the status {status}.} other {# members now have the status {status}.}}",
+    "status": "New status",
+    "statusChoose": "Choose a status",
+    "statusRequired": "Choose a status.",
+    "reason": "Why are they excluded?",
+    "reasonHint": "One line, up to 500 characters.",
+    "reasonRequired": "Say why they are excluded."
+  },
+  "add": {
+    "open": "Add members",
+    "title": "Add to {name}",
+    "description": "Find people and organisations by name, email or domain. Anyone already on the list stays as they are.",
+    "submit": "{count, plural, =0 {Add} one {Add # member} other {Add # members}}",
+    "done": "{added, plural, one {# member added} other {# members added}}{already, plural, =0 {} one {, # was on the list already} other {, # were on the list already}}",
+    "person": "Person",
+    "organisation": "Organisation",
+    "none": "No one chosen yet.",
+    "chosen": "Chosen to add",
+    "unchoose": "Don't add {name}",
+    "required": "Choose at least one person or organisation.",
+    "tooMany": "You can add up to {max} at a time."
+  },
+  "remove": {
+    "title": "{count, plural, one {Remove # member from {name}?} other {Remove # members from {name}?}}",
+    "text": "The people and organisations themselves stay in the CRM, and the list's history keeps who was on it.",
+    "confirm": "Remove from list",
+    "done": "{count, plural, one {# member removed} other {# members removed}}"
+  },
+  "touch": {
+    "open": "Log touch",
+    "title": "Log a touch with {name}",
+    "description": "Record an email, call or message you sent. It's saved as a completed activity.",
+    "submit": "Log touch",
+    "done": "Touch with {name} logged",
+    "doneMoved": "Touch with {name} logged. They're now Contacted on the list.",
+    "line": "Business line",
+    "noLine": "You have no business line to log this in. Ask an admin to give you access to one.",
+    "list": "List",
+    "listHint": "If they're on one of this line's lists and still to be contacted, they move to Contacted.",
+    "noList": "No list",
+    "channel": "Channel",
+    "summary": "What was said or sent",
+    "summaryHint": "The first line becomes the activity's subject.",
+    "problem": {
+      "required": "Say what was said or sent.",
+      "tooLong": "Keep it to {max} characters.",
+      "control": "Remove the invisible control characters, such as ones pasted from another app."
+    }
+  },
+  "errors": {
+    "listGone": "This list isn't available any more.",
+    "nameTaken": "This business line already has a list with that name, archived lists included.",
+    "archived": "This list is archived. Restore it before changing it.",
+    "notMember": "They're not on that list. Log the touch without a list, or add them to it first.",
+    "memberGone": "One of these members is no longer on the list. Reload the page and try again.",
+    "otherLine": "That list belongs to another business line.",
+    "channelChanged": "The list's channel was just changed. Reload the page and try again.",
+    "lineArchived": "This business line is archived, so it takes no changes.",
+    "lineGone": "This business line isn't available.",
+    "contactGone": "That person or organisation isn't available any more.",
+    "contactDeleted": "That person or organisation was deleted. Restore them first.",
+    "typeLabelTaken": "Activity types named {label} and {label} ({key}) are already in use. Ask an admin to rename or archive one in Settings › Activity types.",
+    "conflict": "Someone else changed this list just now. Reload the page and try again."
+  }
+}

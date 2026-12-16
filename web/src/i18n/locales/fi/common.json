@@ -3,6 +3,9 @@
   "loading": "Ladataan…",
   "save": "Tallenna",
   "cancel": "Peruuta",
+  "actions": {
+    "importCsv": "Tuo CSV-tiedosto"
+  },
   "errors": {
     "generic": "Jokin meni vikaan. Yritä uudelleen.",
     "genericWithReference": "Jokin meni vikaan. Yritä uudelleen. Viitetunnus: {traceId}",

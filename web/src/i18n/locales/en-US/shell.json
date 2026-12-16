@@ -30,6 +30,7 @@
     "deals": "Deals",
     "people": "People",
     "organisations": "Organizations",
+    "lists": "Lists",
     "settings": "Settings"
   },
   "commands": {

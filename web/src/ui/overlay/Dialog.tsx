@@ -1,5 +1,5 @@
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { type ReactElement, type ReactNode } from 'react';
+import { useId, type ReactElement, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { IconButton } from '../base';
@@ -8,6 +8,7 @@ import { CloseGlyph } from './CloseGlyph';
 import styles from './Dialog.module.css';
 import type { OpenStateProps } from './useOpenState';
 import { useReturnFocus } from './useReturnFocus';
+import { useScrolls } from './useScrolls';
 
 export type DialogSize = 'sm' | 'md' | 'lg';
 export type DrawerSide = 'right' | 'left';
@@ -49,6 +50,8 @@ type SheetProps = PanelProps & {
  * A modal panel (Radix Dialog): the focus moves in, stays in (Tab wraps) and returns to what opened it;
  * Esc, the close button and a click outside close it (without a trigger, the focus returns to what had
  * it when the dialog opened), unless `keepOnPressOutside`; the page behind is inert and does not scroll.
+ * A body taller than its room scrolls and is then a Tab stop of its own, after the close button and
+ * named by the title, so the keyboard can scroll it even when it holds only text (WCAG 2.1.1).
  */
 function Sheet({
   open,
@@ -65,6 +68,8 @@ function Sheet({
 }: SheetProps) {
   const { t } = useTranslation('common');
   const returnFocus = useReturnFocus(trigger);
+  const titleId = useId();
+  const [bodyRef, bodyScrolls] = useScrolls();
   return (
     <DialogPrimitive.Root
       {...(open !== undefined && { open })}
@@ -88,7 +93,9 @@ function Sheet({
           {...(description === undefined && { 'aria-describedby': undefined })}
         >
           <div className={styles['header']}>
-            <DialogPrimitive.Title className={styles['title']}>{title}</DialogPrimitive.Title>
+            <DialogPrimitive.Title id={titleId} className={styles['title']}>
+              {title}
+            </DialogPrimitive.Title>
             <DialogPrimitive.Close asChild>
               <IconButton size="sm" label={t('ui.close')} icon={<CloseGlyph />} />
             </DialogPrimitive.Close>
@@ -98,7 +105,17 @@ function Sheet({
               {description}
             </DialogPrimitive.Description>
           )}
-          <div className={styles['body']}>{children}</div>
+          <div
+            ref={bodyRef}
+            className={styles['body']}
+            {...(bodyScrolls && {
+              tabIndex: 0,
+              role: 'region',
+              'aria-labelledby': titleId,
+            })}
+          >
+            {children}
+          </div>
           {footer ? <div className={styles['footer']}>{footer}</div> : null}
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>

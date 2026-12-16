@@ -3,6 +3,9 @@
   "loading": "Cargando…",
   "save": "Guardar",
   "cancel": "Cancelar",
+  "actions": {
+    "importCsv": "Importar un CSV"
+  },
   "errors": {
     "generic": "Algo ha salido mal. Inténtalo de nuevo.",
     "genericWithReference": "Algo ha salido mal. Inténtalo de nuevo. Referencia: {traceId}",

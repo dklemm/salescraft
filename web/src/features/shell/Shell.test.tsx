@@ -70,13 +70,15 @@ describe('Shell', () => {
     // Organisations come from features/contacts/routes.tsx (crm-core/10), Deals from
     // features/deals/routes.tsx (crm-core/11). Today, the home page, from features/today/routes.tsx
     // (crm-core/12, R-5.1.15), named Today. Leads, the inbox, from features/leads/routes.tsx (inbound/03,
-    // R-5.1.18), after Today.
+    // R-5.1.18), after Today. Lists from features/lists/routes.tsx (inbound/12, R-5.1.21), after
+    // Organizations.
     expect(links.map((l) => l.textContent)).toEqual([
       'Today',
       'Leads',
       'Deals',
       'People',
       'Organizations',
+      'Lists',
       'Members',
       'Settings',
     ]);
@@ -86,6 +88,7 @@ describe('Shell', () => {
       '/deals',
       '/people',
       '/organisations',
+      '/lists',
       '/members',
       '/settings',
     ]);
@@ -220,6 +223,7 @@ describe('Shell', () => {
       'Go to DealsGthenD',
       'Go to PeopleGthenP',
       'Go to OrganizationsGthenO',
+      'Go to ListsGthenI',
       'Go to MembersGthenM',
       'Go to SettingsGthenS',
     ]);
@@ -447,6 +451,7 @@ describe('nav', () => {
       '/deals',
       '/people',
       '/organisations',
+      '/lists',
       '/members',
       '/settings',
     ]);
@@ -466,7 +471,7 @@ describe('nav', () => {
       within(nav)
         .getAllByRole('link')
         .map((l) => l.textContent),
-    ).toEqual(['Today', 'Leads', 'Deals', 'People', 'Organizations', 'Members']);
+    ).toEqual(['Today', 'Leads', 'Deals', 'People', 'Organizations', 'Lists', 'Members']);
     const user = userEvent.setup();
     await user.keyboard('gs');
     expect(window.location.pathname).toBe('/');

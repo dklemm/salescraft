@@ -64,7 +64,6 @@
     "none": "Nog geen leads",
     "noneIn": "Nog geen leads in {line}",
     "noneText": "Voeg er een handmatig toe, of haal ze binnen uit een spreadsheet, een formulier of je product.",
-    "import": "Een CSV-bestand importeren",
     "connect": "Een formulier of product koppelen",
     "tab": {
       "new": "Geen nieuwe leads",

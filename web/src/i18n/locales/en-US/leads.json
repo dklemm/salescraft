@@ -64,7 +64,6 @@
     "none": "No leads yet",
     "noneIn": "No leads yet in {line}",
     "noneText": "Add one by hand, or bring them in from a spreadsheet, a form or your product.",
-    "import": "Import a CSV",
     "connect": "Connect a form or product",
     "tab": {
       "new": "No new leads",

@@ -3,9 +3,9 @@ import { useTranslation } from 'react-i18next';
 
 import { cx } from '../../ui/base/cx';
 import styles from './Import.module.css';
+import { IMPORT_PATH } from './links';
 
-/** The wizard's start: a new file. */
-export const IMPORT_PATH = '/import';
+export { IMPORT_PATH };
 
 /** The wizard at an upload's mapping (or its result, once it ran). */
 export function importPath(id: string): string {

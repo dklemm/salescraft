@@ -1,0 +1,146 @@
+{
+  "page": {
+    "title": "Liste",
+    "description": "Persone e organizzazioni da contattare, per linea di business, con il punto in cui si trova ciascuna.",
+    "showArchived": "Mostra le liste archiviate",
+    "missing": "Questa lista non è disponibile",
+    "missingText": "Forse appartiene a una linea di business in cui non lavori, oppure il link è sbagliato.",
+    "toLists": "Torna alle liste",
+    "workedOn": "Canale: {channel}",
+    "archivedText": "Questa lista è archiviata: mantiene i suoi membri, ma non accetta modifiche finché non la ripristini."
+  },
+  "archived": "Archiviata",
+  "columns": {
+    "name": "Lista",
+    "line": "Linea di business",
+    "channel": "Canale",
+    "total": "Totale"
+  },
+  "actions": {
+    "archive": "Archivia",
+    "unarchive": "Ripristina",
+    "archived": "{name} archiviata",
+    "unarchived": "{name} ripristinata"
+  },
+  "empty": {
+    "none": "Ancora nessuna lista",
+    "noneIn": "Ancora nessuna lista in {line}",
+    "text": "Raccogli le persone e le organizzazioni che vuoi raggiungere, poi registra ogni e-mail, telefonata o messaggio man mano che procedi."
+  },
+  "new": {
+    "open": "Nuova lista",
+    "title": "Nuova lista",
+    "description": "Una lista appartiene a una linea di business e si lavora su un solo canale.",
+    "submit": "Crea lista",
+    "done": "{name} creata",
+    "name": "Nome",
+    "nameRequired": "Dai un nome alla lista.",
+    "line": "Linea di business",
+    "channel": "Canale",
+    "channelHint": "Il canale con cui raggiungerai i membri. Puoi comunque registrare contatti su altri canali.",
+    "descriptionLabel": "Descrizione (facoltativa)"
+  },
+  "status": {
+    "to_contact": "Da contattare",
+    "contacted": "Contattato",
+    "replied": "Ha risposto",
+    "converted": "Convertito",
+    "excluded": "Escluso"
+  },
+  "channel": {
+    "email": "E-mail",
+    "phone": "Telefono",
+    "linkedin": "LinkedIn",
+    "sms": "SMS"
+  },
+  "kind": {
+    "person": "Persona",
+    "organisation": "Organizzazione"
+  },
+  "members": {
+    "name": "Nome",
+    "kind": "Tipo",
+    "status": "Stato",
+    "added": "Aggiunto il",
+    "deleted": "Eliminato",
+    "changeStatus": "Cambia stato",
+    "remove": "Rimuovi dalla lista",
+    "tabs": "Stato dei membri",
+    "all": "Tutti",
+    "caption": "Membri di {name}",
+    "empty": "Ancora nessuno in questa lista",
+    "emptyText": "Aggiungi persone e organizzazioni per iniziare a lavorarla.",
+    "emptyTab": "Nessun membro con stato {status}",
+    "more": "Mostra altro"
+  },
+  "bulk": {
+    "label": "Membri selezionati",
+    "chosen": "{count, plural, one {# selezionato} other {# selezionati}}",
+    "title": "{count, plural, one {Cambia lo stato di # membro} other {Cambia lo stato di # membri}}",
+    "description": "In {name}. Gli stati cambiano solo quando li modifichi tu, tranne quando un contatto registrato sposta qualcuno da «Da contattare» a «Contattato».",
+    "submit": "Cambia stato",
+    "done": "{count, plural, =0 {Nessun membro modificato: avevano già tutti lo stato «{status}».} one {# membro ora ha lo stato «{status}».} other {# membri ora hanno lo stato «{status}».}}",
+    "status": "Nuovo stato",
+    "statusChoose": "Scegli uno stato",
+    "statusRequired": "Scegli uno stato.",
+    "reason": "Perché vengono esclusi?",
+    "reasonHint": "Una riga, al massimo 500 caratteri.",
+    "reasonRequired": "Indica perché vengono esclusi."
+  },
+  "add": {
+    "open": "Aggiungi membri",
+    "title": "Aggiungi a {name}",
+    "description": "Cerca persone e organizzazioni per nome, e-mail o dominio. Chi è già nella lista resta com’è.",
+    "submit": "{count, plural, =0 {Aggiungi} one {Aggiungi # membro} other {Aggiungi # membri}}",
+    "done": "{added, plural, one {# membro aggiunto} other {# membri aggiunti}}{already, plural, =0 {} one {, # era già nella lista} other {, # erano già nella lista}}",
+    "person": "Persona",
+    "organisation": "Organizzazione",
+    "none": "Non hai ancora scelto nessuno.",
+    "chosen": "Scelti da aggiungere",
+    "unchoose": "Non aggiungere {name}",
+    "required": "Scegli almeno una persona o un’organizzazione.",
+    "tooMany": "Puoi aggiungerne al massimo {max} alla volta."
+  },
+  "remove": {
+    "title": "{count, plural, one {Rimuovere # membro da {name}?} other {Rimuovere # membri da {name}?}}",
+    "text": "Le persone e le organizzazioni restano nel CRM e lo storico della lista conserva chi ne faceva parte.",
+    "confirm": "Rimuovi dalla lista",
+    "done": "{count, plural, one {# membro rimosso} other {# membri rimossi}}"
+  },
+  "touch": {
+    "open": "Registra contatto",
+    "title": "Registra un contatto con {name}",
+    "description": "Annota un’e-mail, una telefonata o un messaggio. Viene salvato come attività completata.",
+    "submit": "Registra contatto",
+    "done": "Contatto con {name} registrato",
+    "doneMoved": "Contatto con {name} registrato. Nella lista passa a «Contattato».",
+    "line": "Linea di business",
+    "noLine": "Non hai una linea di business in cui registrarlo. Chiedi a un amministratore di darti accesso a una.",
+    "list": "Lista",
+    "listHint": "Se è in una lista di questa linea ed è ancora da contattare, passa a «Contattato».",
+    "noList": "Nessuna lista",
+    "channel": "Canale",
+    "summary": "Cosa è stato detto o inviato",
+    "summaryHint": "La prima riga diventa l’oggetto dell’attività.",
+    "problem": {
+      "required": "Indica cosa è stato detto o inviato.",
+      "tooLong": "Al massimo {max} caratteri.",
+      "control": "Togli i caratteri di controllo invisibili, ad esempio quelli incollati da un’altra app."
+    }
+  },
+  "errors": {
+    "listGone": "Questa lista non è più disponibile.",
+    "nameTaken": "Questa linea di business ha già una lista con questo nome, comprese quelle archiviate.",
+    "archived": "Questa lista è archiviata. Ripristinala prima di modificarla.",
+    "notMember": "Non è in quella lista. Registra il contatto senza lista oppure aggiungilo prima alla lista.",
+    "memberGone": "Uno di questi membri non è più nella lista. Ricarica la pagina e riprova.",
+    "otherLine": "Quella lista appartiene a un’altra linea di business.",
+    "channelChanged": "Il canale della lista è appena cambiato. Ricarica la pagina e riprova.",
+    "lineArchived": "Questa linea di business è archiviata e non accetta modifiche.",
+    "lineGone": "Questa linea di business non è disponibile.",
+    "contactGone": "Questa persona o organizzazione non è più disponibile.",
+    "contactDeleted": "Questa persona o organizzazione è stata eliminata. Ripristinala prima.",
+    "typeLabelTaken": "I tipi di attività {label} e {label} ({key}) esistono già. Chiedi a un amministratore di rinominarne o archiviarne uno in Impostazioni › Tipi di attività.",
+    "conflict": "Qualcuno ha appena modificato questa lista. Ricarica la pagina e riprova."
+  }
+}

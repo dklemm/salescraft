@@ -1,0 +1,146 @@
+{
+  "page": {
+    "title": "Lister",
+    "description": "Personer og organisationer, du vil nå ud til, opdelt efter forretningsområde – og hvor hver enkelt står.",
+    "showArchived": "Vis arkiverede lister",
+    "missing": "Listen er ikke tilgængelig",
+    "missingText": "Den hører måske til et forretningsområde, du ikke arbejder i, eller også er linket forkert.",
+    "toLists": "Tilbage til listerne",
+    "workedOn": "Kanal: {channel}",
+    "archivedText": "Listen er arkiveret. Den beholder sine medlemmer, men kan ikke ændres, før du gendanner den."
+  },
+  "archived": "Arkiveret",
+  "columns": {
+    "name": "Liste",
+    "line": "Forretningsområde",
+    "channel": "Kanal",
+    "total": "I alt"
+  },
+  "actions": {
+    "archive": "Arkivér",
+    "unarchive": "Gendan",
+    "archived": "{name} er arkiveret",
+    "unarchived": "{name} er gendannet"
+  },
+  "empty": {
+    "none": "Ingen lister endnu",
+    "noneIn": "Ingen lister endnu i {line}",
+    "text": "Saml de personer og organisationer, du vil nå ud til, og registrér så hver mail, opringning og besked, efterhånden som du kommer i gang."
+  },
+  "new": {
+    "open": "Ny liste",
+    "title": "Ny liste",
+    "description": "En liste hører til ét forretningsområde og bearbejdes via én kanal.",
+    "submit": "Opret liste",
+    "done": "{name} er oprettet",
+    "name": "Navn",
+    "nameRequired": "Giv listen et navn.",
+    "line": "Forretningsområde",
+    "channel": "Kanal",
+    "channelHint": "Sådan når du medlemmerne. Du kan stadig registrere kontakt via andre kanaler.",
+    "descriptionLabel": "Beskrivelse (valgfri)"
+  },
+  "status": {
+    "to_contact": "Skal kontaktes",
+    "contacted": "Kontaktet",
+    "replied": "Har svaret",
+    "converted": "Omdannet",
+    "excluded": "Udelukket"
+  },
+  "channel": {
+    "email": "E-mail",
+    "phone": "Telefon",
+    "linkedin": "LinkedIn",
+    "sms": "SMS"
+  },
+  "kind": {
+    "person": "Person",
+    "organisation": "Organisation"
+  },
+  "members": {
+    "name": "Navn",
+    "kind": "Type",
+    "status": "Status",
+    "added": "Tilføjet",
+    "deleted": "Slettet",
+    "changeStatus": "Skift status",
+    "remove": "Fjern fra listen",
+    "tabs": "Medlemsstatus",
+    "all": "Alle",
+    "caption": "Medlemmer af {name}",
+    "empty": "Ingen på listen endnu",
+    "emptyText": "Tilføj personer og organisationer for at gå i gang med den.",
+    "emptyTab": "Ingen medlemmer med status {status}",
+    "more": "Vis flere"
+  },
+  "bulk": {
+    "label": "Valgte medlemmer",
+    "chosen": "{count, plural, one {# valgt} other {# valgt}}",
+    "title": "{count, plural, one {Skift status for # medlem} other {Skift status for # medlemmer}}",
+    "description": "På {name}. Status skifter kun, når du ændrer den – bortset fra at en registreret kontakt flytter nogen fra »Skal kontaktes« til »Kontaktet«.",
+    "submit": "Skift status",
+    "done": "{count, plural, =0 {Ingen medlemmer blev ændret – alle havde allerede status {status}.} one {# medlem har nu status {status}.} other {# medlemmer har nu status {status}.}}",
+    "status": "Ny status",
+    "statusChoose": "Vælg en status",
+    "statusRequired": "Vælg en status.",
+    "reason": "Hvorfor udelukkes de?",
+    "reasonHint": "Én linje, højst 500 tegn.",
+    "reasonRequired": "Skriv, hvorfor de udelukkes."
+  },
+  "add": {
+    "open": "Tilføj medlemmer",
+    "title": "Tilføj til {name}",
+    "description": "Søg efter personer og organisationer på navn, e-mail eller domæne. De, der allerede er på listen, forbliver uændrede.",
+    "submit": "{count, plural, =0 {Tilføj} one {Tilføj # medlem} other {Tilføj # medlemmer}}",
+    "done": "{added, plural, one {# medlem tilføjet} other {# medlemmer tilføjet}}{already, plural, =0 {} one {, # var allerede på listen} other {, # var allerede på listen}}",
+    "person": "Person",
+    "organisation": "Organisation",
+    "none": "Ingen valgt endnu.",
+    "chosen": "Valgt til at blive tilføjet",
+    "unchoose": "Tilføj ikke {name}",
+    "required": "Vælg mindst én person eller organisation.",
+    "tooMany": "Du kan højst tilføje {max} ad gangen."
+  },
+  "remove": {
+    "title": "{count, plural, one {Fjern # medlem fra {name}?} other {Fjern # medlemmer fra {name}?}}",
+    "text": "Personerne og organisationerne bliver i CRM’et, og listens historik viser, hvem der var på den.",
+    "confirm": "Fjern fra listen",
+    "done": "{count, plural, one {# medlem fjernet} other {# medlemmer fjernet}}"
+  },
+  "touch": {
+    "open": "Registrér kontakt",
+    "title": "Registrér kontakt med {name}",
+    "description": "Registrér en mail, en opringning eller en besked. Den gemmes som en fuldført aktivitet.",
+    "submit": "Registrér kontakt",
+    "done": "Kontakt med {name} er registreret",
+    "doneMoved": "Kontakt med {name} er registreret og står nu som Kontaktet på listen.",
+    "line": "Forretningsområde",
+    "noLine": "Du har intet forretningsområde at registrere det i. Bed en administrator om adgang til et.",
+    "list": "Liste",
+    "listHint": "Er de på en af områdets lister og skal stadig kontaktes, flyttes de til Kontaktet.",
+    "noList": "Ingen liste",
+    "channel": "Kanal",
+    "summary": "Hvad der blev sagt eller sendt",
+    "summaryHint": "Første linje bliver aktivitetens emne.",
+    "problem": {
+      "required": "Skriv, hvad der blev sagt eller sendt.",
+      "tooLong": "Højst {max} tegn.",
+      "control": "Fjern de usynlige kontroltegn, fx dem, der er sat ind fra en anden app."
+    }
+  },
+  "errors": {
+    "listGone": "Listen er ikke længere tilgængelig.",
+    "nameTaken": "Forretningsområdet har allerede en liste med det navn, arkiverede lister medregnet.",
+    "archived": "Listen er arkiveret. Gendan den, før du ændrer den.",
+    "notMember": "De er ikke på den liste. Registrér kontakten uden liste, eller tilføj dem først.",
+    "memberGone": "Et af medlemmerne er ikke længere på listen. Genindlæs siden, og prøv igen.",
+    "otherLine": "Listen hører til et andet forretningsområde.",
+    "channelChanged": "Listens kanal er lige blevet ændret. Genindlæs siden, og prøv igen.",
+    "lineArchived": "Forretningsområdet er arkiveret og kan ikke ændres.",
+    "lineGone": "Forretningsområdet er ikke tilgængeligt.",
+    "contactGone": "Personen eller organisationen er ikke længere tilgængelig.",
+    "contactDeleted": "Personen eller organisationen er slettet. Gendan den først.",
+    "typeLabelTaken": "Aktivitetstyperne {label} og {label} ({key}) findes allerede. Bed en administrator om at omdøbe eller arkivere en af dem under Indstillinger › Aktivitetstyper.",
+    "conflict": "Nogen har lige ændret listen. Genindlæs siden, og prøv igen."
+  }
+}

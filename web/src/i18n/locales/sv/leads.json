@@ -64,7 +64,6 @@
     "none": "Inga leads än",
     "noneIn": "Inga leads i {line} än",
     "noneText": "Lägg till ett för hand, eller hämta in dem från ett kalkylark, ett formulär eller din produkt.",
-    "import": "Importera en CSV-fil",
     "connect": "Koppla ett formulär eller en produkt",
     "tab": {
       "new": "Inga nya leads",

@@ -3,6 +3,9 @@
   "loading": "Caricamento…",
   "save": "Salva",
   "cancel": "Annulla",
+  "actions": {
+    "importCsv": "Importa un CSV"
+  },
   "errors": {
     "generic": "Si è verificato un problema. Riprova.",
     "genericWithReference": "Si è verificato un problema. Riprova. Codice di riferimento: {traceId}",

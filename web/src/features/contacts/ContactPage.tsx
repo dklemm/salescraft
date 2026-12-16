@@ -1,5 +1,5 @@
 // A person's or an organisation's page (docs/proposals/crm-core.md §3.5, docs/SPEC.md R-5.1.10): the
-// header with Edit and a menu (Merge with…, Delete); a deleted record says so, with Restore unless it
+// header with "Log touch" (R-3.11.4, R-5.1.21), Edit and a menu (Merge with…, Delete); a deleted record says so, with Restore unless it
 // was merged (then it links to the record it became); beside the main column its details, who works
 // where, its relationships per line and its deals; in the main column the composer and the timeline.
 import { useState, type ReactNode } from 'react';
@@ -38,6 +38,7 @@ import { MergeDialog } from './Merge';
 import { Relationships } from './Relationships';
 import { useDefaultCurrency } from './useDefaultCurrency';
 import { useInvalid } from '../records/useInvalid';
+import { LogTouchButton } from '../lists/LogTouch';
 
 type Contact = Person | Organisation;
 
@@ -92,6 +93,7 @@ export function ContactPage({ kind, record, me, description, details, links }: C
         actions={
           deleted ? undefined : (
             <>
+              <LogTouchButton target={{ kind, id: record.id, name: record.name }} />
               <Button
                 onClick={() => {
                   setEditing((e) => ({ open: true, session: e.session + 1 }));

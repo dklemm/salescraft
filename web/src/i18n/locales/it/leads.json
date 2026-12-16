@@ -64,7 +64,6 @@
     "none": "Ancora nessun lead",
     "noneIn": "Ancora nessun lead in {line}",
     "noneText": "Aggiungine uno a mano oppure importali da un foglio di calcolo, da un modulo o dal tuo prodotto.",
-    "import": "Importa un CSV",
     "connect": "Collega un modulo o un prodotto",
     "tab": {
       "new": "Nessun lead nuovo",

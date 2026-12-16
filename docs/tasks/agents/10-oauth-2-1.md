@@ -6,7 +6,7 @@ owns: [server/internal/oauth/, server/internal/app/, server/migrations/, server/
 depends-on: [agents/09, design-system/10] # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 spec: []                     # the docs/SPEC.md section(s)
-acceptance: [server/internal/oauth/flow_test.go, server/internal/oauth/cimd_test.go, server/internal/oauth/fuzz_test.go, web/src/features/connect/Connect.test.tsx, e2e/oauth.spec.ts] # the tests or spec rules that show it works
+acceptance: [server/internal/oauth/flow_test.go, server/internal/oauth/cimd_test.go, server/internal/oauth/fuzz_test.go, web/src/features/connect/Connect.test.tsx, web/e2e/oauth.spec.ts] # the tests or spec rules that show it works
 tracker:                     # the issue in the team's tracker, if any (e.g. LIN-412)
 ---
 

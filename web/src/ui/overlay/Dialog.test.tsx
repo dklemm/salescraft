@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 
@@ -176,5 +176,167 @@ describe('Dialog', () => {
     await user.keyboard('{Escape}');
     await act(() => Promise.resolve());
     expect(scrollLockStyle()).toBeUndefined();
+  });
+  describe('a body taller than its room', () => {
+    // jsdom lays nothing out: a body "scrolls" here when it holds more than `rows` paragraphs.
+    function layOut(rows: number) {
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(100);
+      vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(function (this: HTMLElement) {
+        return this.querySelectorAll(':scope > p').length > rows ? 400 : 100;
+      });
+    }
+
+    // The setup's ResizeObserver does nothing; this one hands its callback to the test, to fire.
+    function captureResize() {
+      let report: ResizeObserverCallback = () => undefined;
+      const original = globalThis.ResizeObserver;
+      globalThis.ResizeObserver = class {
+        constructor(callback: ResizeObserverCallback) {
+          report = callback;
+        }
+        observe() {
+          return undefined;
+        }
+        unobserve() {
+          return undefined;
+        }
+        disconnect() {
+          return undefined;
+        }
+      };
+      return {
+        fire: () => {
+          act(() => {
+            report([], {} as ResizeObserver);
+          });
+        },
+        restore: () => {
+          globalThis.ResizeObserver = original;
+        },
+      };
+    }
+
+    function Notes({ count }: { count: number }) {
+      return (
+        <Dialog open title="Shortcuts">
+          {Array.from({ length: count }, (_, i) => (
+            <p key={i}>Note {i}</p>
+          ))}
+        </Dialog>
+      );
+    }
+
+    it('is a Tab stop named by the title, after the close button, which keeps the first focus', async () => {
+      // Regression: the `?` shortcuts dialog held only text and overflowed, so the keyboard could
+      // not scroll it (axe scrollable-region-focusable).
+      layOut(3);
+      const user = userEvent.setup();
+      renderUi(<Notes count={10} />);
+      const region = screen.getByRole('region', { name: 'Shortcuts' });
+      expect(region).toHaveAttribute('tabindex', '0');
+      expect(region).toHaveTextContent('Note 9');
+      expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+      await user.tab();
+      expect(region).toHaveFocus();
+      expect(screen.getByRole('dialog', { name: 'Shortcuts' })).toBeInTheDocument();
+    });
+
+    it('is no Tab stop while its content fits, and becomes one when the content grows', async () => {
+      layOut(3);
+      const user = userEvent.setup();
+      function Growing() {
+        const [count, setCount] = useState(2);
+        return (
+          <Dialog open title="Shortcuts">
+            <Button
+              onClick={() => {
+                setCount(5);
+              }}
+            >
+              More
+            </Button>
+            {Array.from({ length: count }, (_, i) => (
+              <p key={i}>Note {i}</p>
+            ))}
+          </Dialog>
+        );
+      }
+      renderUi(<Growing />);
+      expect(screen.queryByRole('region')).not.toBeInTheDocument();
+      expect(screen.getByText('Note 0').parentElement).not.toHaveAttribute('tabindex');
+      await user.click(screen.getByRole('button', { name: 'More' }));
+      expect(await screen.findByRole('region', { name: 'Shortcuts' })).toHaveAttribute('tabindex', '0');
+    });
+
+    function Shrinking({ from }: { from: number }) {
+      const [count, setCount] = useState(from);
+      return (
+        <Dialog open title="Shortcuts">
+          <Button
+            onClick={() => {
+              setCount(2);
+            }}
+          >
+            Fewer
+          </Button>
+          {Array.from({ length: count }, (_, i) => (
+            <p key={i}>Note {i}</p>
+          ))}
+        </Dialog>
+      );
+    }
+
+    it('stops being a Tab stop once its content fits again', async () => {
+      layOut(3);
+      const user = userEvent.setup();
+      renderUi(<Shrinking from={6} />);
+      expect(screen.getByRole('region', { name: 'Shortcuts' })).toHaveAttribute('tabindex', '0');
+      await user.click(screen.getByRole('button', { name: 'Fewer' }));
+      await waitFor(() => {
+        expect(screen.queryByRole('region')).not.toBeInTheDocument();
+      });
+      expect(screen.getByText('Note 0').parentElement).not.toHaveAttribute('tabindex');
+    });
+
+    it('keeps the focus inside while it holds it and its content comes to fit, then stops being a Tab stop', async () => {
+      // Regression (review web-ui#1): dropping the tabindex of the focused body sent the focus to the
+      // document's body, out of the dialog.
+      let fits = false;
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(100);
+      vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockImplementation(() => (fits ? 100 : 400));
+      const resize = captureResize();
+      try {
+        const user = userEvent.setup();
+        renderUi(<Notes count={1} />);
+        const region = screen.getByRole('region', { name: 'Shortcuts' });
+        await user.tab();
+        expect(region).toHaveFocus();
+        fits = true;
+        resize.fire();
+        expect(region).toHaveAttribute('tabindex', '0');
+        expect(region).toHaveFocus();
+        await user.tab();
+        expect(screen.getByRole('button', { name: 'Close' })).toHaveFocus();
+        expect(screen.queryByRole('region')).not.toBeInTheDocument();
+      } finally {
+        resize.restore();
+      }
+    });
+
+    it('becomes a Tab stop when a resize leaves its content less room', () => {
+      let room = 400;
+      vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(() => room);
+      vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(300);
+      const resize = captureResize();
+      try {
+        renderUi(<Notes count={2} />);
+        expect(screen.queryByRole('region')).not.toBeInTheDocument();
+        room = 100;
+        resize.fire();
+        expect(screen.getByRole('region', { name: 'Shortcuts' })).toHaveAttribute('tabindex', '0');
+      } finally {
+        resize.restore();
+      }
+    });
   });
 });

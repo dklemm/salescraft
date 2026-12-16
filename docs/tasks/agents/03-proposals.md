@@ -2,7 +2,7 @@
 title: Proposals
 proposal: docs/proposals/agents.md
 status: ready                # draft | ready | building | built | blocked | dropped
-owns: [server/internal/proposal/, server/internal/command/, server/internal/httpapi/, server/internal/app/, server/migrations/, server/internal/store/, api/, docs/SPEC.md, web/src/api/generated/] # the paths this task changes; nobody else edits them meanwhile
+owns: [server/internal/proposal/, server/internal/command/, server/internal/httpapi/, server/internal/app/, server/migrations/, server/internal/store/, api/, docs/SPEC.md, web/src/api/generated/, server/internal/deal/deal_test.go, server/internal/workspace/access_test.go] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [agents/02]      # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 spec: []                     # the docs/SPEC.md section(s)
@@ -29,6 +29,12 @@ features). Every write is a command; every tenant table has RLS and an isolation
 units + currency; national rules are data; 12 locales written for their market. Check every new
 dependency (maintained, licence allowed, pinned). Keep `make check` green; never weaken lint or lower
 coverage thresholds.
+
+- Make the agent policy check part of the default check chain (left from agents/01: `command.PolicyChecks()`
+  is built and tested but not in `DefaultChecks`). Turning it on breaks tests whose agents run commands
+  without a policy: server/internal/deal/deal_test.go (TestAgentsOwnNothingAndConcurrentCreatesRankApart,
+  TestStageChangesAtTheRunsTime) and server/internal/workspace/access_test.go (TestLineAccessProperty).
+  Give those tests' agents explicit policy overrides; the expectations stay as they are.
 
 ## Tests
 

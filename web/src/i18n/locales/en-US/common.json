@@ -3,6 +3,9 @@
   "loading": "Loading…",
   "save": "Save",
   "cancel": "Cancel",
+  "actions": {
+    "importCsv": "Import a CSV"
+  },
   "errors": {
     "generic": "Something went wrong. Please try again.",
     "genericWithReference": "Something went wrong. Please try again. Reference: {traceId}",

@@ -1,0 +1,146 @@
+{
+  "page": {
+    "title": "Listor",
+    "description": "Personer och organisationer du vill nå, per affärsområde, och var var och en står.",
+    "showArchived": "Visa arkiverade listor",
+    "missing": "Listan är inte tillgänglig",
+    "missingText": "Den kanske hör till ett affärsområde du inte arbetar i, eller så är länken fel.",
+    "toLists": "Tillbaka till listorna",
+    "workedOn": "Kanal: {channel}",
+    "archivedText": "Listan är arkiverad. Den behåller sina medlemmar men kan inte ändras förrän du återställer den."
+  },
+  "archived": "Arkiverad",
+  "columns": {
+    "name": "Lista",
+    "line": "Affärsområde",
+    "channel": "Kanal",
+    "total": "Totalt"
+  },
+  "actions": {
+    "archive": "Arkivera",
+    "unarchive": "Återställ",
+    "archived": "{name} har arkiverats",
+    "unarchived": "{name} har återställts"
+  },
+  "empty": {
+    "none": "Inga listor ännu",
+    "noneIn": "Inga listor ännu i {line}",
+    "text": "Samla de personer och organisationer du vill nå och logga sedan varje mejl, samtal och meddelande efter hand."
+  },
+  "new": {
+    "open": "Ny lista",
+    "title": "Ny lista",
+    "description": "En lista hör till ett affärsområde och bearbetas i en kanal.",
+    "submit": "Skapa lista",
+    "done": "{name} har skapats",
+    "name": "Namn",
+    "nameRequired": "Ge listan ett namn.",
+    "line": "Affärsområde",
+    "channel": "Kanal",
+    "channelHint": "Hur du når medlemmarna. Du kan ändå logga kontakter i andra kanaler.",
+    "descriptionLabel": "Beskrivning (valfritt)"
+  },
+  "status": {
+    "to_contact": "Att kontakta",
+    "contacted": "Kontaktad",
+    "replied": "Har svarat",
+    "converted": "Omvandlad",
+    "excluded": "Utesluten"
+  },
+  "channel": {
+    "email": "E-post",
+    "phone": "Telefon",
+    "linkedin": "LinkedIn",
+    "sms": "Sms"
+  },
+  "kind": {
+    "person": "Person",
+    "organisation": "Organisation"
+  },
+  "members": {
+    "name": "Namn",
+    "kind": "Typ",
+    "status": "Status",
+    "added": "Tillagd",
+    "deleted": "Borttagen",
+    "changeStatus": "Ändra status",
+    "remove": "Ta bort från listan",
+    "tabs": "Medlemsstatus",
+    "all": "Alla",
+    "caption": "Medlemmar i {name}",
+    "empty": "Ingen på listan ännu",
+    "emptyText": "Lägg till personer och organisationer för att börja bearbeta den.",
+    "emptyTab": "Inga medlemmar med status {status}",
+    "more": "Visa fler"
+  },
+  "bulk": {
+    "label": "Valda medlemmar",
+    "chosen": "{count, plural, one {# vald} other {# valda}}",
+    "title": "{count, plural, one {Ändra status för # medlem} other {Ändra status för # medlemmar}}",
+    "description": "I {name}. Status ändras bara när du ändrar den, förutom att en loggad kontakt flyttar någon från ”Att kontakta” till ”Kontaktad”.",
+    "submit": "Ändra status",
+    "done": "{count, plural, =0 {Ingen medlem ändrades – alla hade redan status {status}.} one {# medlem har nu status {status}.} other {# medlemmar har nu status {status}.}}",
+    "status": "Ny status",
+    "statusChoose": "Välj en status",
+    "statusRequired": "Välj en status.",
+    "reason": "Varför utesluts de?",
+    "reasonHint": "En rad, högst 500 tecken.",
+    "reasonRequired": "Ange varför de utesluts."
+  },
+  "add": {
+    "open": "Lägg till medlemmar",
+    "title": "Lägg till i {name}",
+    "description": "Sök personer och organisationer på namn, e-post eller domän. De som redan finns på listan lämnas som de är.",
+    "submit": "{count, plural, =0 {Lägg till} one {Lägg till # medlem} other {Lägg till # medlemmar}}",
+    "done": "{added, plural, one {# medlem tillagd} other {# medlemmar tillagda}}{already, plural, =0 {} one {, # fanns redan på listan} other {, # fanns redan på listan}}",
+    "person": "Person",
+    "organisation": "Organisation",
+    "none": "Ingen vald ännu.",
+    "chosen": "Valda att lägga till",
+    "unchoose": "Lägg inte till {name}",
+    "required": "Välj minst en person eller organisation.",
+    "tooMany": "Du kan lägga till högst {max} åt gången."
+  },
+  "remove": {
+    "title": "{count, plural, one {Ta bort # medlem från {name}?} other {Ta bort # medlemmar från {name}?}}",
+    "text": "Personerna och organisationerna finns kvar i CRM:et, och listans historik visar vilka som var med.",
+    "confirm": "Ta bort från listan",
+    "done": "{count, plural, one {# medlem borttagen} other {# medlemmar borttagna}}"
+  },
+  "touch": {
+    "open": "Logga kontakt",
+    "title": "Logga en kontakt med {name}",
+    "description": "Registrera ett mejl, ett samtal eller ett meddelande. Det sparas som en avklarad aktivitet.",
+    "submit": "Logga kontakt",
+    "done": "Kontakten med {name} har loggats",
+    "doneMoved": "Kontakten med {name} har loggats och står nu som Kontaktad på listan.",
+    "line": "Affärsområde",
+    "noLine": "Du har inget affärsområde att logga det i. Be en administratör om åtkomst till ett.",
+    "list": "Lista",
+    "listHint": "Om de finns på en av områdets listor och ännu inte har kontaktats flyttas de till Kontaktad.",
+    "noList": "Ingen lista",
+    "channel": "Kanal",
+    "summary": "Vad som sades eller skickades",
+    "summaryHint": "Första raden blir aktivitetens ämne.",
+    "problem": {
+      "required": "Skriv vad som sades eller skickades.",
+      "tooLong": "Högst {max} tecken.",
+      "control": "Ta bort de osynliga styrtecknen, till exempel sådana som klistrats in från en annan app."
+    }
+  },
+  "errors": {
+    "listGone": "Listan är inte längre tillgänglig.",
+    "nameTaken": "Affärsområdet har redan en lista med det namnet, arkiverade listor inräknade.",
+    "archived": "Listan är arkiverad. Återställ den innan du ändrar den.",
+    "notMember": "De finns inte på den listan. Logga kontakten utan lista eller lägg först till dem.",
+    "memberGone": "En av medlemmarna finns inte längre på listan. Ladda om sidan och försök igen.",
+    "otherLine": "Listan hör till ett annat affärsområde.",
+    "channelChanged": "Listans kanal har just ändrats. Ladda om sidan och försök igen.",
+    "lineArchived": "Affärsområdet är arkiverat och kan inte ändras.",
+    "lineGone": "Affärsområdet är inte tillgängligt.",
+    "contactGone": "Personen eller organisationen är inte längre tillgänglig.",
+    "contactDeleted": "Personen eller organisationen har tagits bort. Återställ den först.",
+    "typeLabelTaken": "Aktivitetstyperna {label} och {label} ({key}) finns redan. Be en administratör att byta namn på eller arkivera en av dem under Inställningar › Aktivitetstyper.",
+    "conflict": "Någon ändrade just listan. Ladda om sidan och försök igen."
+  }
+}

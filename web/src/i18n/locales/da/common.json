@@ -3,6 +3,9 @@
   "loading": "Indlæser …",
   "save": "Gem",
   "cancel": "Annuller",
+  "actions": {
+    "importCsv": "Importér en CSV-fil"
+  },
   "errors": {
     "generic": "Noget gik galt. Prøv igen.",
     "genericWithReference": "Noget gik galt. Prøv igen. Reference: {traceId}",

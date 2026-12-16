@@ -3,6 +3,9 @@
   "loading": "Laster inn …",
   "save": "Lagre",
   "cancel": "Avbryt",
+  "actions": {
+    "importCsv": "Importer en CSV-fil"
+  },
   "errors": {
     "generic": "Noe gikk galt. Prøv igjen.",
     "genericWithReference": "Noe gikk galt. Prøv igjen. Referanse: {traceId}",

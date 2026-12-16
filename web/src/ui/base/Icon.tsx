@@ -10,6 +10,7 @@ export {
   Ellipsis,
   Eye,
   EyeOff,
+  ListChecks,
   LoaderCircle,
   Minus,
   User,

@@ -1,7 +1,7 @@
 // The pages of the sidebar's navigation, in order (docs/SPEC.md R-5.1.2). The list names every page the
 // CRM has or will have soon; the sidebar and the palette show a page once the app has a route for it
 // (app/routes.tsx), so a screen's own task makes it appear. Today is the home page (`/`); Leads, the
-// inbox, shows a badge of its new leads (inbound/03); agents Approvals and Insights; reports Reports. Each page is also a palette command
+// inbox, shows a badge of its new leads (inbound/03); Lists, the prospect lists, follows Organisations (inbound/12); agents Approvals and Insights; reports Reports. Each page is also a palette command
 // ("Go to …") with its `g` shortcut (R-5.1.5).
 import type { Role } from '../../api/client';
 import { Icon } from '../../ui/base';
@@ -25,6 +25,7 @@ export interface NavPage {
     | 'nav.deals'
     | 'nav.people'
     | 'nav.organisations'
+    | 'nav.lists'
     | 'nav.members'
     | 'nav.settings';
   icon: Glyph;
@@ -40,6 +41,7 @@ export const NAV: readonly NavPage[] = [
   { to: '/deals', label: 'nav.deals', icon: DealsGlyph, key: 'd' },
   { to: '/people', label: 'nav.people', icon: Icon.User, key: 'p' },
   { to: '/organisations', label: 'nav.organisations', icon: OrganisationsGlyph, key: 'o' },
+  { to: '/lists', label: 'nav.lists', icon: Icon.ListChecks, key: 'i' },
   { to: '/members', label: 'nav.members', icon: MembersGlyph, key: 'm' },
   { to: '/settings', label: 'nav.settings', icon: SettingsGlyph, key: 's', roles: ['owner', 'admin'] },
 ];

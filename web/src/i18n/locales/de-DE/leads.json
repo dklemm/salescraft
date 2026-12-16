@@ -64,7 +64,6 @@
     "none": "Noch keine Leads",
     "noneIn": "Noch keine Leads in {line}",
     "noneText": "Erfassen Sie einen von Hand, oder holen Sie Leads aus einer Tabelle, einem Formular oder Ihrem Produkt.",
-    "import": "CSV-Datei importieren",
     "connect": "Formular oder Produkt anbinden",
     "tab": {
       "new": "Keine neuen Leads",

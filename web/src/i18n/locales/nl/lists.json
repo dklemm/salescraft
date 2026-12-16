@@ -1,0 +1,146 @@
+{
+  "page": {
+    "title": "Lijsten",
+    "description": "Personen en organisaties die je wilt benaderen, per bedrijfsonderdeel, met hoe ver je bij elk bent.",
+    "showArchived": "Gearchiveerde lijsten tonen",
+    "missing": "Deze lijst is niet beschikbaar",
+    "missingText": "Misschien hoort hij bij een bedrijfsonderdeel waarin je niet werkt, of klopt de link niet.",
+    "toLists": "Terug naar de lijsten",
+    "workedOn": "Kanaal: {channel}",
+    "archivedText": "Deze lijst is gearchiveerd. De leden blijven bewaard, maar je kunt niets wijzigen tot je de lijst terugzet."
+  },
+  "archived": "Gearchiveerd",
+  "columns": {
+    "name": "Lijst",
+    "line": "Bedrijfsonderdeel",
+    "channel": "Kanaal",
+    "total": "Totaal"
+  },
+  "actions": {
+    "archive": "Archiveren",
+    "unarchive": "Terugzetten",
+    "archived": "{name} gearchiveerd",
+    "unarchived": "{name} teruggezet"
+  },
+  "empty": {
+    "none": "Nog geen lijsten",
+    "noneIn": "Nog geen lijsten in {line}",
+    "text": "Verzamel de personen en organisaties die je wilt bereiken en leg daarna elke e-mail, elk gesprek en elk bericht vast."
+  },
+  "new": {
+    "open": "Nieuwe lijst",
+    "title": "Nieuwe lijst",
+    "description": "Een lijst hoort bij één bedrijfsonderdeel en wordt via één kanaal bewerkt.",
+    "submit": "Lijst maken",
+    "done": "{name} gemaakt",
+    "name": "Naam",
+    "nameRequired": "Geef de lijst een naam.",
+    "line": "Bedrijfsonderdeel",
+    "channel": "Kanaal",
+    "channelHint": "Hoe je de leden bereikt. Contactmomenten via andere kanalen kun je nog steeds vastleggen.",
+    "descriptionLabel": "Beschrijving (optioneel)"
+  },
+  "status": {
+    "to_contact": "Te benaderen",
+    "contacted": "Benaderd",
+    "replied": "Heeft gereageerd",
+    "converted": "Omgezet",
+    "excluded": "Uitgesloten"
+  },
+  "channel": {
+    "email": "E-mail",
+    "phone": "Telefoon",
+    "linkedin": "LinkedIn",
+    "sms": "Sms"
+  },
+  "kind": {
+    "person": "Persoon",
+    "organisation": "Organisatie"
+  },
+  "members": {
+    "name": "Naam",
+    "kind": "Type",
+    "status": "Status",
+    "added": "Toegevoegd",
+    "deleted": "Verwijderd",
+    "changeStatus": "Status wijzigen",
+    "remove": "Van de lijst halen",
+    "tabs": "Status van de leden",
+    "all": "Alle",
+    "caption": "Leden van {name}",
+    "empty": "Nog niemand op deze lijst",
+    "emptyText": "Voeg personen en organisaties toe om ermee aan de slag te gaan.",
+    "emptyTab": "Geen leden met de status {status}",
+    "more": "Meer tonen"
+  },
+  "bulk": {
+    "label": "Geselecteerde leden",
+    "chosen": "{count, plural, one {# geselecteerd} other {# geselecteerd}}",
+    "title": "{count, plural, one {Status van # lid wijzigen} other {Status van # leden wijzigen}}",
+    "description": "Op {name}. Een status verandert alleen als jij hem wijzigt, behalve dat een vastgelegd contactmoment iemand van „Te benaderen” naar „Benaderd” zet.",
+    "submit": "Status wijzigen",
+    "done": "{count, plural, =0 {Geen leden gewijzigd: ze hadden de status {status} al.} one {# lid heeft nu de status {status}.} other {# leden hebben nu de status {status}.}}",
+    "status": "Nieuwe status",
+    "statusChoose": "Kies een status",
+    "statusRequired": "Kies een status.",
+    "reason": "Waarom worden ze uitgesloten?",
+    "reasonHint": "Eén regel, hooguit 500 tekens.",
+    "reasonRequired": "Geef aan waarom ze worden uitgesloten."
+  },
+  "add": {
+    "open": "Leden toevoegen",
+    "title": "Toevoegen aan {name}",
+    "description": "Zoek personen en organisaties op naam, e-mailadres of domein. Wie al op de lijst staat, blijft ongewijzigd.",
+    "submit": "{count, plural, =0 {Toevoegen} one {# lid toevoegen} other {# leden toevoegen}}",
+    "done": "{added, plural, one {# lid toegevoegd} other {# leden toegevoegd}}{already, plural, =0 {} one {, # stond al op de lijst} other {, # stonden al op de lijst}}",
+    "person": "Persoon",
+    "organisation": "Organisatie",
+    "none": "Nog niemand gekozen.",
+    "chosen": "Gekozen om toe te voegen",
+    "unchoose": "{name} niet toevoegen",
+    "required": "Kies minstens één persoon of organisatie.",
+    "tooMany": "Je kunt er hooguit {max} tegelijk toevoegen."
+  },
+  "remove": {
+    "title": "{count, plural, one {# lid van {name} halen?} other {# leden van {name} halen?}}",
+    "text": "De personen en organisaties blijven in het CRM, en de geschiedenis van de lijst laat zien wie erop stond.",
+    "confirm": "Van de lijst halen",
+    "done": "{count, plural, one {# lid van de lijst gehaald} other {# leden van de lijst gehaald}}"
+  },
+  "touch": {
+    "open": "Contactmoment vastleggen",
+    "title": "Contactmoment met {name} vastleggen",
+    "description": "Leg een e-mail, telefoongesprek of bericht vast. Het wordt opgeslagen als afgeronde activiteit.",
+    "submit": "Vastleggen",
+    "done": "Contactmoment met {name} vastgelegd",
+    "doneMoved": "Contactmoment met {name} vastgelegd. Status op de lijst: Benaderd.",
+    "line": "Bedrijfsonderdeel",
+    "noLine": "Je hebt geen bedrijfsonderdeel om dit in vast te leggen. Vraag een beheerder je toegang tot een te geven.",
+    "list": "Lijst",
+    "listHint": "Staat de persoon of organisatie op een lijst van dit onderdeel en moet die nog benaderd worden, dan wordt de status Benaderd.",
+    "noList": "Geen lijst",
+    "channel": "Kanaal",
+    "summary": "Wat er is gezegd of verstuurd",
+    "summaryHint": "De eerste regel wordt het onderwerp van de activiteit.",
+    "problem": {
+      "required": "Beschrijf wat er is gezegd of verstuurd.",
+      "tooLong": "Hooguit {max} tekens.",
+      "control": "Verwijder de onzichtbare stuurtekens, bijvoorbeeld uit tekst die je uit een andere app hebt geplakt."
+    }
+  },
+  "errors": {
+    "listGone": "Deze lijst is niet meer beschikbaar.",
+    "nameTaken": "Dit bedrijfsonderdeel heeft al een lijst met die naam, gearchiveerde lijsten meegerekend.",
+    "archived": "Deze lijst is gearchiveerd. Zet hem terug voordat je hem wijzigt.",
+    "notMember": "Die staat niet op deze lijst. Leg het contactmoment vast zonder lijst, of voeg hem eerst toe.",
+    "memberGone": "Een van deze leden staat niet meer op de lijst. Laad de pagina opnieuw en probeer het nog eens.",
+    "otherLine": "Die lijst hoort bij een ander bedrijfsonderdeel.",
+    "channelChanged": "Het kanaal van de lijst is net gewijzigd. Laad de pagina opnieuw en probeer het nog eens.",
+    "lineArchived": "Dit bedrijfsonderdeel is gearchiveerd en kan niet worden gewijzigd.",
+    "lineGone": "Dit bedrijfsonderdeel is niet beschikbaar.",
+    "contactGone": "Die persoon of organisatie is niet meer beschikbaar.",
+    "contactDeleted": "Die persoon of organisatie is verwijderd. Zet hem eerst terug.",
+    "typeLabelTaken": "De activiteitstypen {label} en {label} ({key}) bestaan al. Vraag een beheerder er een te hernoemen of te archiveren via Instellingen › Activiteitstypen.",
+    "conflict": "Iemand heeft deze lijst net gewijzigd. Laad de pagina opnieuw en probeer het nog eens."
+  }
+}

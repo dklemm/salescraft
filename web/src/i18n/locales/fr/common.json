@@ -3,6 +3,9 @@
   "loading": "Chargement…",
   "save": "Enregistrer",
   "cancel": "Annuler",
+  "actions": {
+    "importCsv": "Importer un fichier CSV"
+  },
   "errors": {
     "generic": "Une erreur s’est produite. Veuillez réessayer.",
     "genericWithReference": "Une erreur s’est produite. Veuillez réessayer. Référence : {traceId}",

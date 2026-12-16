@@ -14,7 +14,7 @@ import { TITLE_MAX } from '../deals/DealFields';
 import { FormDialog } from '../records/dialogs';
 import { OwnerPicker } from '../records/OwnerPicker';
 import { RecordPicker } from '../records/RecordPicker';
-import { ALL_LINES } from '../shell/selectedLine';
+import { useStartLine } from '../shell/selectedLine';
 import { leadChanges } from './api';
 import { useLeadErrors } from './labels';
 
@@ -32,8 +32,9 @@ export function NewLead({ me, line: selected, open, onOpenChange }: NewLeadProps
   const errors = useLeadErrors();
   const lines = useBusinessLines();
   const create = useCommand('/v1/commands/lead.create', leadChanges);
-  const [chosen, setChosen] = useState<string | null>(selected === ALL_LINES ? null : selected);
-  const line = chosen ?? lines.data?.[0]?.id ?? '';
+  const [chosen, setChosen] = useState<string | null>(null);
+  const startLine = useStartLine(selected);
+  const line = chosen ?? startLine;
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [organisation, setOrganisation] = useState<string | null>(null);

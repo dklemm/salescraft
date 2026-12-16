@@ -1,0 +1,146 @@
+{
+  "page": {
+    "title": "Listes",
+    "description": "Les contacts et organisations à démarcher, par pôle d’activité, avec l’avancement de chacun.",
+    "showArchived": "Afficher les listes archivées",
+    "missing": "Cette liste est indisponible",
+    "missingText": "Elle appartient peut-être à un pôle d’activité dans lequel vous ne travaillez pas, ou le lien est erroné.",
+    "toLists": "Retour aux listes",
+    "workedOn": "Canal : {channel}",
+    "archivedText": "Cette liste est archivée. Elle conserve ses membres, mais ne peut pas être modifiée tant que vous ne l’avez pas restaurée."
+  },
+  "archived": "Archivée",
+  "columns": {
+    "name": "Liste",
+    "line": "Pôle d’activité",
+    "channel": "Canal",
+    "total": "Total"
+  },
+  "actions": {
+    "archive": "Archiver",
+    "unarchive": "Restaurer",
+    "archived": "{name} archivée",
+    "unarchived": "{name} restaurée"
+  },
+  "empty": {
+    "none": "Aucune liste pour l’instant",
+    "noneIn": "Aucune liste pour l’instant dans {line}",
+    "text": "Rassemblez les contacts et organisations que vous souhaitez joindre, puis consignez chaque e-mail, appel ou message au fil de l’eau."
+  },
+  "new": {
+    "open": "Nouvelle liste",
+    "title": "Nouvelle liste",
+    "description": "Une liste appartient à un pôle d’activité et se travaille sur un seul canal.",
+    "submit": "Créer la liste",
+    "done": "{name} créée",
+    "name": "Nom",
+    "nameRequired": "Donnez un nom à la liste.",
+    "line": "Pôle d’activité",
+    "channel": "Canal",
+    "channelHint": "Le canal par lequel vous joindrez ses membres. Vous pourrez toujours consigner des prises de contact sur d’autres canaux.",
+    "descriptionLabel": "Description (facultative)"
+  },
+  "status": {
+    "to_contact": "À contacter",
+    "contacted": "Contacté",
+    "replied": "A répondu",
+    "converted": "Converti",
+    "excluded": "Exclu"
+  },
+  "channel": {
+    "email": "E-mail",
+    "phone": "Téléphone",
+    "linkedin": "LinkedIn",
+    "sms": "SMS"
+  },
+  "kind": {
+    "person": "Contact",
+    "organisation": "Organisation"
+  },
+  "members": {
+    "name": "Nom",
+    "kind": "Type",
+    "status": "Statut",
+    "added": "Ajouté le",
+    "deleted": "Supprimé",
+    "changeStatus": "Changer le statut",
+    "remove": "Retirer de la liste",
+    "tabs": "Statut des membres",
+    "all": "Tous",
+    "caption": "Membres de {name}",
+    "empty": "Personne sur cette liste pour l’instant",
+    "emptyText": "Ajoutez des contacts et des organisations pour commencer à la travailler.",
+    "emptyTab": "Aucun membre au statut {status}",
+    "more": "Afficher plus"
+  },
+  "bulk": {
+    "label": "Membres sélectionnés",
+    "chosen": "{count, plural, one {# sélectionné} other {# sélectionnés}}",
+    "title": "{count, plural, one {Changer le statut de # membre} other {Changer le statut de # membres}}",
+    "description": "Dans {name}. Les statuts ne changent que lorsque vous les modifiez, sauf quand une prise de contact consignée fait passer un membre de « À contacter » à « Contacté ».",
+    "submit": "Changer le statut",
+    "done": "{count, plural, =0 {Aucun membre modifié : tous avaient déjà le statut {status}.} one {# membre a désormais le statut {status}.} other {# membres ont désormais le statut {status}.}}",
+    "status": "Nouveau statut",
+    "statusChoose": "Choisissez un statut",
+    "statusRequired": "Choisissez un statut.",
+    "reason": "Pourquoi les exclure ?",
+    "reasonHint": "Une ligne, 500 caractères au maximum.",
+    "reasonRequired": "Indiquez le motif de l’exclusion."
+  },
+  "add": {
+    "open": "Ajouter des membres",
+    "title": "Ajouter à {name}",
+    "description": "Recherchez des contacts et des organisations par nom, e-mail ou domaine. Ceux qui figurent déjà sur la liste restent inchangés.",
+    "submit": "{count, plural, =0 {Ajouter} one {Ajouter # membre} other {Ajouter # membres}}",
+    "done": "{added, plural, one {# membre ajouté} other {# membres ajoutés}}{already, plural, =0 {} one {, # figurait déjà sur la liste} other {, # figuraient déjà sur la liste}}",
+    "person": "Contact",
+    "organisation": "Organisation",
+    "none": "Aucune sélection pour l’instant.",
+    "chosen": "Sélection à ajouter",
+    "unchoose": "Ne pas ajouter {name}",
+    "required": "Choisissez au moins un contact ou une organisation.",
+    "tooMany": "Vous pouvez en ajouter {max} au maximum à la fois."
+  },
+  "remove": {
+    "title": "{count, plural, one {Retirer # membre de {name} ?} other {Retirer # membres de {name} ?}}",
+    "text": "Les contacts et organisations restent dans le CRM, et l’historique de la liste garde la trace de ses membres.",
+    "confirm": "Retirer de la liste",
+    "done": "{count, plural, one {# membre retiré} other {# membres retirés}}"
+  },
+  "touch": {
+    "open": "Consigner une prise de contact",
+    "title": "Prise de contact avec {name}",
+    "description": "Notez un e-mail envoyé, un appel passé ou un message. La prise de contact est enregistrée comme activité terminée.",
+    "submit": "Consigner",
+    "done": "Prise de contact avec {name} consignée",
+    "doneMoved": "Prise de contact avec {name} consignée. Statut sur la liste : Contacté.",
+    "line": "Pôle d’activité",
+    "noLine": "Vous n’avez accès à aucun pôle d’activité où consigner cette prise de contact. Demandez à un administrateur de vous en ouvrir un.",
+    "list": "Liste",
+    "listHint": "Si ce contact figure sur une liste de ce pôle et reste à contacter, il passe à « Contacté ».",
+    "noList": "Aucune liste",
+    "channel": "Canal",
+    "summary": "Ce qui a été dit ou envoyé",
+    "summaryHint": "La première ligne devient l’objet de l’activité.",
+    "problem": {
+      "required": "Indiquez ce qui a été dit ou envoyé.",
+      "tooLong": "{max} caractères au maximum.",
+      "control": "Supprimez les caractères de contrôle invisibles, par exemple ceux collés depuis une autre application."
+    }
+  },
+  "errors": {
+    "listGone": "Cette liste n’est plus disponible.",
+    "nameTaken": "Ce pôle d’activité a déjà une liste portant ce nom, listes archivées comprises.",
+    "archived": "Cette liste est archivée. Restaurez-la avant de la modifier.",
+    "notMember": "Ce contact ne figure pas sur cette liste. Consignez la prise de contact sans liste, ou ajoutez-le d’abord à la liste.",
+    "memberGone": "L’un de ces membres ne figure plus sur la liste. Rechargez la page et réessayez.",
+    "otherLine": "Cette liste appartient à un autre pôle d’activité.",
+    "channelChanged": "Le canal de la liste vient d’être modifié. Rechargez la page et réessayez.",
+    "lineArchived": "Ce pôle d’activité est archivé : il n’accepte plus de modifications.",
+    "lineGone": "Ce pôle d’activité est indisponible.",
+    "contactGone": "Ce contact ou cette organisation n’est plus disponible.",
+    "contactDeleted": "Ce contact ou cette organisation a été supprimé. Restaurez-le d’abord.",
+    "typeLabelTaken": "Les types d’activité {label} et {label} ({key}) existent déjà. Demandez à un administrateur d’en renommer ou d’en archiver un dans Paramètres › Types d’activité.",
+    "conflict": "Quelqu’un vient de modifier cette liste. Rechargez la page et réessayez."
+  }
+}

@@ -1438,7 +1438,10 @@ See `docs/decisions/2026-12-14-working-method-set-up-with-discipline-0-6-0.md` f
   keeps its width and focus, is `aria-busy` and does not act; an avatar shows at most two initials,
   cut by grapheme. Icons are lucide-react, imported only through `web/src/ui/base/Icon.tsx`.
   The overlays (`web/src/ui/overlay/`) are built on Radix primitives: a dialog (title required, the
-  focus kept inside and returned to what opened it, Esc and a press outside close it), a drawer (the
+  focus kept inside and returned to what opened it, Esc and a press outside close it; a dialog whose
+  content would be lost on closing, a secret shown once, opts out of closing on a press outside and
+  keeps Esc and the close button; assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a87),
+  a drawer (the
   same, sliding from an edge, full screen at phone width), a confirmation (an alert dialog whose
   button names the action, the focus starting on Cancel, not closed by a press outside, staying open
   and busy while its action runs and open when it fails; assumed 2026-12-15, not confirmed;
@@ -1448,7 +1451,10 @@ See `docs/decisions/2026-12-14-working-method-set-up-with-discipline-0-6-0.md` f
   information only, announced politely, gone after five seconds unless pointed at or focused, at most
   three at once; assumed 2026-12-15, not confirmed; docs/assumptions/design-system.md#a25; errors stay
   inline beside what failed). Modal dialogs, drawers, confirmations and menus make the page behind
-  inert and lock its scroll with a `<style>` element carrying the page's nonce (R-4.2.3); their own
+  inert and lock its scroll with a `<style>` element carrying the page's nonce (R-4.2.3). A dialog's or
+  drawer's body taller than its room scrolls and is then a Tab stop of its own (after the close button,
+  which keeps the first focus), a region named by the title, so the keyboard can scroll it even when it
+  holds only text (WCAG 2.1.1; axe `scrollable-region-focusable`; `web/src/ui/overlay/Dialog.test.tsx`). Their own
   texts are under `common:ui.*` in every locale (assumed 2026-12-14, not confirmed;
   docs/assumptions/design-system.md#a19)
   (docs/decisions/2026-12-15-overlay-components-modal-menus-a-provider-per-tooltip-a-conf.md).
@@ -1860,7 +1866,10 @@ so open source, open core or closed all remain possible.
   when that succeeded (docs/decisions/2026-12-14-restore-into-a-separate-database-then-swap.md).
 - **Smoke test** (`make smoke`, `scripts/smoke.sh`; not part of `make check`): builds the image, starts
   Compose with Mailpit (profile `smoke`, overlay `deploy/compose.smoke.yml`), creates two workspaces,
-  sets the owner's password through the printed link, signs in, invites a member to one line through
+  sets the owner's password through the printed link, signs in, creates two lines, creates a capture
+  token and captures a lead with it as a form's backend would (the bearer, no session), creates a
+  product and an ingest key and sends a signed event (and one with a wrong signature, refused with
+  `401`), finds both leads in the line's `GET /v1/leads`, invites a member to one line through
   Mailpit, checks the member sees only that line, fills workspace B with the demo data (`crmd admin
   seed-demo`) and checks a board of B answers cards, checks that B's session is refused on A, then
   backs up and restores and finds the data again. It stops at the first failed step and names it.
@@ -2021,7 +2030,8 @@ Modelled on Pipedrive:
   docs/assumptions/design-system.md#a1) with the workspace's name, the business-line switcher
   ("All lines" and the lines the reader may see, R-2.6; the choice lasts while the page is open,
   assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a47), a "Search or jump to…" button showing the palette's keys
-  (R-5.1.5), the navigation with icons (Today, Leads with its count of new leads (R-5.1.18), Deals, People, Organisations, Members, Settings; the
+  (R-5.1.5), the navigation with icons (Today, Leads with its count of new leads (R-5.1.18), Deals, People, Organisations, Lists (R-5.1.21; after
+  Organisations, (assumed 2026-12-16, not confirmed; docs/assumptions/inbound.md#a133)), Members, Settings; the
   list is `web/src/features/shell/nav.ts`; an entry shows only once the app has its page (R-5.1.7), and
   Settings only to owners and admins (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a115); a page is current on its own
   path and the paths below it, Today only on `/`) and, at its foot, the user menu (their name and email, the language, the theme, sign out).
@@ -2078,7 +2088,7 @@ Modelled on Pipedrive:
   2026-12-14, not confirmed; docs/assumptions/design-system.md#a5). The shell's commands: "Go to"
   each page of the navigation the reader is shown (R-5.1.2), with `g` then the page's letter as its
   shortcut (`g h` Today, the home page, keeping the letter it had as Home (assumed 2026-12-15, not
-  confirmed; docs/assumptions/crm-core.md#a145), `g l` Leads, `g d` Deals, `g p` People, `g o` Organisations, `g m` Members, `g s` Settings;
+  confirmed; docs/assumptions/crm-core.md#a145), `g l` Leads, `g d` Deals, `g p` People, `g o` Organisations, `g i` Lists (assumed 2026-12-16, not confirmed; docs/assumptions/inbound.md#a133), `g m` Members, `g s` Settings;
   the letters are the same in every language); show all business lines or switch to one of
   the lines the reader may see; use the system's, the light or the dark theme (R-5.1.4); change the
   language to any of the 12 (saved as their setting, as in the user menu, R-5.2.1); sign out. The
@@ -2152,6 +2162,10 @@ Modelled on Pipedrive:
     in the address; the line filter starts at the line chosen in the switcher, `?line=all` shows every
     line (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a116). The country choices are the countries the browser can
     name in the reader's language (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a117).
+    Each list's header offers "Import a CSV" beside "New person" or "New organization": the import
+    (R-5.1.20) of a file of people or organisations into the line the list shows
+    (`/import?kind=people|organisations&line=<id>`; under "All lines" the line is left to choose), to
+    every member, as everyone with permission `data` may import (assumed 2026-12-16, not confirmed; docs/assumptions/inbound.md#a141).
   - Create: name, title, emails, phones, owner (the reader by default), "Works for" (people); name,
     domains, address, size, industry, owner (organisations); custom fields. While an email or domain is
     typed, a record that already holds it is shown with a link to it, a deleted one with a link to
@@ -2163,6 +2177,8 @@ Modelled on Pipedrive:
     then the closed ones newest first, 50 at a time with "Show more"; assumed 2026-12-15, not
     confirmed; docs/assumptions/crm-core.md#a121), beside the composer and the timeline (R-5.1.11). Edit sends only what
     changed. Each change sends the version read (`If-Match`).
+  - The page's header offers "Log touch" (R-5.1.21) for the person or organisation; a deleted record's
+    page does not.
   - Delete asks first; a deleted record's page says so with Restore and changes nothing else; a merged
     one links to the record it went into instead (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a122).
   - "Merge with…" picks the other record by name, shows both side by side, lets the reader choose which
@@ -2335,7 +2351,10 @@ Modelled on Pipedrive:
     /v1/leads/{id}/signals`, R-3.10.7), newest first, each with its type ("Signed up", a custom type in
     quotes), when it happened, and its properties as text ("plan: trial · seats: 3"), never as markup or
     links; "No product events recorded yet." without any. A lead without a product shows no product
-    activity (assumed 2026-12-16, not confirmed; docs/assumptions/inbound.md#a129). Its history, notes
+    activity (assumed 2026-12-16, not confirmed; docs/assumptions/inbound.md#a129). Its actions end
+    with "Log touch" (R-5.1.21) for the lead's person, else its organisation, in the lead's line, with
+    no list; it is disabled on a deleted lead or when that person or organisation is deleted
+    (assumed 2026-12-16, not confirmed; docs/assumptions/inbound.md#a140). Its history, notes
     and activities are not shown yet (assumed 2026-12-15, not confirmed;
     docs/assumptions/inbound.md#a58).
   - "Convert to deal": the deal's title (the lead's), a pipeline of the lead's line (its target
@@ -2456,6 +2475,55 @@ Modelled on Pipedrive:
   - Tests: `web/src/features/import/ImportWizard.test.tsx`, `api.property.test.ts` (the targets a kind
     takes, base64, the starting mapping), and the journey `web/e2e/import.spec.ts`, which picks a file
     through the browser's file chooser, checks the dry run and imports leads into a line.
+
+- **R-5.1.21** Lists (`/lists`, `/lists/<id>`, `web/src/features/lists/`), the prospect lists and
+  logged touches of §3.11:
+  - `/lists`: the lists of the line the switcher shows (`?line=` keeps another, `all` every line, then
+    with a column naming each list's line), in the server's order, each with its name (a link to its
+    page), its description as text, its channel, its members counted by status (To contact, Contacted,
+    Replied, Converted, Excluded) and the total. "Show archived lists" (`?archived=1`) adds the archived
+    ones, marked. A line without lists says "No lists yet in <line>" with "New list". A row's menu
+    archives a list or restores an archived one, at once and with the version read (`If-Match`), a
+    refusal said above the table; editing a list's name, description, channel or owner is not offered
+    yet (assumed 2026-12-16, not confirmed; docs/assumptions/inbound.md#a138).
+  - "New list" (the header, the empty state): a name (1–100), the line (the switcher's, else the
+    first), the channel (Email by default) and an optional description; one `prospect_list.create`,
+    then the list's page opens. The owner is the person creating it (the server's default).
+  - A list's page: its name and description, its line and channel; its members in tabs by status
+    (All, then each status, each with its count from the list; `?status=`), in the order they were
+    added, 50 at a time with "Show more", each with the person's or organisation's name as it is now
+    (a link to their page; "Deleted" when it is), whether it is a person or an organisation, its status
+    (an exclusion's reason under it, as text) and the day it was added. A list the reader cannot see
+    says so and links back to `/lists`.
+  - Members are chosen with the table's checkboxes (those shown only; another tab leaves the choice);
+    the bar over the table then offers "Change status" and "Remove from list" for them
+    (assumed 2026-12-16, not confirmed; docs/assumptions/inbound.md#a139). "Change status" asks for one of the five statuses and, for Excluded, the
+    reason (one line, 1–500 characters, said at the field and nothing sent without it); it sends one
+    `prospect_list.set_member_status` per 500 members and says how many changed. "Remove from list"
+    asks first, then one `prospect_list.remove_members` per 500. Each row's menu offers "Log touch",
+    "Change status" and "Remove from list" for that member alone.
+  - "Add members": people and organisations found by name, email or domain (the record pickers of
+    R-5.1.9), gathered in a list that can be trimmed, then one `prospect_list.add_members` naming the
+    list's line and channel as read (R-3.11.2), up to 500 at a time; the toast says how many were added
+    and how many were on the list already. Adding the people of a saved filter of the people list is
+    not offered: the people list has no saved filters yet (assumed 2026-12-16, not confirmed; docs/assumptions/inbound.md#a137).
+  - An archived list says so with "Restore" (one `prospect_list.unarchive`); it offers no adding,
+    choosing, status change, removal or touch.
+  - "Log touch" (a list's row, a person's or an organisation's page, a lead's drawer): the line (fixed
+    from a list or a lead; else the switcher's line, the first under "All lines", and changeable), the
+    channel (the list's from a list, else Email; any of the four), from a page a list of that line to
+    move the member on, "No list" by default (assumed 2026-12-16, not confirmed; docs/assumptions/inbound.md#a134), and what was said or sent (required: not blank, at most
+    2,000 characters, no control characters but tabs and line breaks, said at the field and nothing
+    sent; its first line becomes the activity's subject). One `touch.log`, at the moment it is sent:
+    its time cannot be set yet (assumed 2026-12-16, not confirmed; docs/assumptions/inbound.md#a135). The toast says the touch was logged and, when it moved the
+    member, that they are now Contacted (docs/assumptions/inbound.md#a14). A refusal is said in the
+    dialog, which stays open. The outreach override of R-3.11.4 is not offered until the outreach rules
+    are checked (§3.14) (assumed 2026-12-16, not confirmed; docs/assumptions/inbound.md#a136).
+  - Tests: `web/src/features/lists/Lists.test.tsx`, `LogTouch.test.tsx`, `api.property.test.ts` (a bulk
+    action's batches; the summary refused exactly where the server refuses it), and the journey
+    `web/e2e/lists.spec.ts`, which builds a list, adds a person and an organisation, logs a touch that
+    moves the person to Contacted and shows on their timeline, excludes the organisation with a reason,
+    and logs a touch from the organisation's page.
 
 ### 5.2 Languages and formats
 

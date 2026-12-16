@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 
 import type { Me } from '../../api/client';
 import { useBusinessLines, useMembers } from '../../api/queries';
-import { Link, queryString, useSearchParams } from '../../app/router';
+import { Link, useSearchParams } from '../../app/router';
 import { hasRoute } from '../../app/routes';
 import { useLocale } from '../../i18n/useLocale';
 import { Badge, Button, buttonClass, FormField, Select, TextInput } from '../../ui/base';
@@ -17,6 +17,7 @@ import { EmptyState, PageHeader, Tab, TabList, TabPanel, Table, Tabs, type Colum
 import { ErrorMessage } from '../../ui/messages';
 import { useToast } from '../../ui/overlay';
 import { displayName, mayConfigure } from '../../ui/people';
+import { IMPORT_PATH, importStartPath } from '../import/links';
 import { contactPath } from '../contacts/api';
 import { RowMenu, useDialog, type RowAction } from '../records/dialogs';
 import { useAddressSearch } from '../records/useAddressSearch';
@@ -45,12 +46,6 @@ import { follow, step } from './triage';
 const ANY = '-';
 
 /** Where an empty inbox leads besides "Add lead", once the app has those pages (steps 05 and 10). */
-export const IMPORT_PATH = '/import';
-
-/** The import of a leads file, into the line shown when there is one (R-5.1.20). */
-export function importLeadsPath(line: string | undefined): string {
-  return `${IMPORT_PATH}${queryString({ kind: 'leads', line })}`;
-}
 export const INTEGRATIONS_PATH = '/settings/integrations';
 
 /**
@@ -356,8 +351,8 @@ export function LeadsPage({ me }: { me: Me }) {
             <span className={styles['emptyActions']}>
               {addButton}
               {hasRoute(IMPORT_PATH) ? (
-                <Link to={importLeadsPath(filters.businessLine)} className={styles['link']}>
-                  {t('empty.import')}
+                <Link to={importStartPath('leads', filters.businessLine)} className={styles['link']}>
+                  {t('common:actions.importCsv')}
                 </Link>
               ) : null}
               {mayConfigure(me) && hasRoute(INTEGRATIONS_PATH) ? (
@@ -381,8 +376,8 @@ export function LeadsPage({ me }: { me: Me }) {
         actions={
           <>
             {hasRoute(IMPORT_PATH) ? (
-              <Link to={importLeadsPath(filters.businessLine)} className={buttonClass()}>
-                {t('empty.import')}
+              <Link to={importStartPath('leads', filters.businessLine)} className={buttonClass()}>
+                {t('common:actions.importCsv')}
               </Link>
             ) : null}
             {addButton}

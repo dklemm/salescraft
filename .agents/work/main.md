@@ -26,7 +26,7 @@ At the end: `make check`, `make smoke`, `make e2e`, local preview on 8081 with `
 
 ## In progress
 
-- Build loop relaunched after inbound/10 (6c5eafe). Uncommitted files are its builders' work in flight. Recurring: `discipline build commit` leaves out new test files outside owns -> check, then commit them separately with Task/Proposal trailers.
+- agents/01 committed (2208e67). inbound/12 failed verification (axe scrollable-region-focusable in the ? shortcuts dialog, a web/src/ui bug; 9 bare markers -> A133-A141): owns widened to web/src/ui/overlay + command; Dialog fixed (scrolling text-only body is a named Tab stop, tests; e2e 176 passed), markers linked, acceptance path fixed (web/e2e/..., also agents/10-12); `tasks built --strict` passed; review over its 7 units done (21 fixed, 2 assumed, 48 pairs marked; owns widened to web/src/ui/); now make check, `discipline build commit inbound/12`, relaunch. agents/03 brief now turns PolicyChecks on by default (left from agents/01). Recurring: `discipline build commit` leaves out new test files outside owns -> check, then commit them separately with Task/Proposal trailers.
 - Build loop over the v0.1.0 tasks (done: crm-core/*, design-system/*, inbound/01-11,
   reports/01, 05). Preview on 8081 (crm-local). e2e flake fixed: runner without IPv6 (Chromium
   ERR_NETWORK_CHANGED during IPv6 DAD, decision); e2e output now ends with Playwright's summary (a

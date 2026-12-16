@@ -36,7 +36,8 @@ type RegisteredType struct {
 }
 
 // RegisteredTypes are the activity types of the channels without a built-in type. Their labels are
-// the services' names, which read the same in every language the web app speaks.
+// the services' names, which read the same in every language the web app speaks. The web app keeps a
+// copy (web/src/features/lists/registeredTypes.json) to name a clash's labels; a test pins it to this.
 var RegisteredTypes = map[command.Channel]RegisteredType{
 	command.ChannelLinkedIn: {Key: "linkedin", Label: "LinkedIn"},
 	command.ChannelSMS:      {Key: "sms", Label: "SMS"},

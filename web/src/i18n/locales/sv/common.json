@@ -3,6 +3,9 @@
   "loading": "Laddar…",
   "save": "Spara",
   "cancel": "Avbryt",
+  "actions": {
+    "importCsv": "Importera en CSV-fil"
+  },
   "errors": {
     "generic": "Något gick fel. Försök igen.",
     "genericWithReference": "Något gick fel. Försök igen. Referens: {traceId}",

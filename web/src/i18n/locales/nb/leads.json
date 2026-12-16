@@ -64,7 +64,6 @@
     "none": "Ingen leads ennå",
     "noneIn": "Ingen leads i {line} ennå",
     "noneText": "Legg inn ett manuelt, eller hent dem inn fra et regneark, et skjema eller produktet ditt.",
-    "import": "Importer en CSV-fil",
     "connect": "Koble til et skjema eller et produkt",
     "tab": {
       "new": "Ingen nye leads",

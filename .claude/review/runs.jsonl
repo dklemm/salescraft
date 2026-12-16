@@ -90,3 +90,5 @@
 {"agents": 10, "finished": 1797382643749, "flakes": [], "loop": "build", "repairs": 1, "run": "build-2026-12-16T00:13:16.175Z", "started": 1797379996175, "tasks": ["inbound/10"]}
 {"agents": 15, "finished": 1797384255570, "flakes": [], "loop": "review", "repairs": 1, "run": "review-2026-12-16T01:02:20.958Z", "started": 1797382940958, "units": ["web-i18n", "web-inbound", "web-e2e", "infra"]}
 {"agents": 8, "finished": 1797386436340, "flakes": [], "loop": "review", "repairs": 0, "run": "review-2026-12-16T01:55:57.149Z", "started": 1797386157149, "units": ["server-store", "server-core"]}
+{"agents": 26, "finished": 1797388753361, "flakes": [], "loop": "build", "repairs": 1, "run": "build-2026-12-16T01:33:46.771Z", "started": 1797384826771, "tasks": ["agents/01", "agents/02", "agents/04", "inbound/12"]}
+{"agents": 20, "finished": 1797390649341, "flakes": [], "loop": "review", "repairs": 1, "run": "review-2026-12-16T02:51:01.742Z", "started": 1797389461742, "units": ["web", "web-ui", "web-i18n", "web-crm", "web-inbound", "web-e2e", "infra"]}

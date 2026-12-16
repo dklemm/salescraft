@@ -1,0 +1,146 @@
+{
+  "page": {
+    "title": "Listat",
+    "description": "Henkilöt ja organisaatiot, joihin haluat ottaa yhteyttä, liiketoiminta-alueittain – ja missä vaiheessa kukin on.",
+    "showArchived": "Näytä arkistoidut listat",
+    "missing": "Listaa ei ole saatavilla",
+    "missingText": "Se voi kuulua liiketoiminta-alueeseen, jolla et työskentele, tai linkki voi olla väärä.",
+    "toLists": "Takaisin listoihin",
+    "workedOn": "Kanava: {channel}",
+    "archivedText": "Lista on arkistoitu. Sen jäsenet säilyvät, mutta listaa ei voi muuttaa ennen kuin palautat sen."
+  },
+  "archived": "Arkistoitu",
+  "columns": {
+    "name": "Lista",
+    "line": "Liiketoiminta-alue",
+    "channel": "Kanava",
+    "total": "Yhteensä"
+  },
+  "actions": {
+    "archive": "Arkistoi",
+    "unarchive": "Palauta",
+    "archived": "{name} arkistoitiin",
+    "unarchived": "{name} palautettiin"
+  },
+  "empty": {
+    "none": "Ei vielä listoja",
+    "noneIn": "Ei vielä listoja: {line}",
+    "text": "Kokoa henkilöt ja organisaatiot, jotka haluat tavoittaa, ja kirjaa sitten jokainen sähköposti, puhelu ja viesti sitä mukaa."
+  },
+  "new": {
+    "open": "Uusi lista",
+    "title": "Uusi lista",
+    "description": "Lista kuuluu yhdelle liiketoiminta-alueelle, ja sitä työstetään yhdellä kanavalla.",
+    "submit": "Luo lista",
+    "done": "{name} luotiin",
+    "name": "Nimi",
+    "nameRequired": "Anna listalle nimi.",
+    "line": "Liiketoiminta-alue",
+    "channel": "Kanava",
+    "channelHint": "Kanava, jolla tavoitat jäsenet. Voit silti kirjata yhteydenottoja muillakin kanavilla.",
+    "descriptionLabel": "Kuvaus (valinnainen)"
+  },
+  "status": {
+    "to_contact": "Otettava yhteyttä",
+    "contacted": "Yhteyttä otettu",
+    "replied": "Vastasi",
+    "converted": "Konvertoitu",
+    "excluded": "Rajattu pois"
+  },
+  "channel": {
+    "email": "Sähköposti",
+    "phone": "Puhelin",
+    "linkedin": "LinkedIn",
+    "sms": "Tekstiviesti"
+  },
+  "kind": {
+    "person": "Henkilö",
+    "organisation": "Organisaatio"
+  },
+  "members": {
+    "name": "Nimi",
+    "kind": "Tyyppi",
+    "status": "Tila",
+    "added": "Lisätty",
+    "deleted": "Poistettu",
+    "changeStatus": "Muuta tilaa",
+    "remove": "Poista listalta",
+    "tabs": "Jäsenten tila",
+    "all": "Kaikki",
+    "caption": "Listan {name} jäsenet",
+    "empty": "Listalla ei ole vielä ketään",
+    "emptyText": "Lisää henkilöitä ja organisaatioita, niin pääset työstämään listaa.",
+    "emptyTab": "Ei jäseniä tilassa {status}",
+    "more": "Näytä lisää"
+  },
+  "bulk": {
+    "label": "Valitut jäsenet",
+    "chosen": "{count, plural, one {# valittu} other {# valittu}}",
+    "title": "{count, plural, one {Muuta # jäsenen tila} other {Muuta # jäsenen tila}}",
+    "description": "Lista {name}. Tila muuttuu vain, kun muutat sen itse – paitsi kun kirjattu yhteydenotto siirtää jäsenen tilasta ”Otettava yhteyttä” tilaan ”Yhteyttä otettu”.",
+    "submit": "Muuta tilaa",
+    "done": "{count, plural, =0 {Yksikään jäsen ei muuttunut: kaikki olivat jo tilassa {status}.} one {# jäsen on nyt tilassa {status}.} other {# jäsentä on nyt tilassa {status}.}}",
+    "status": "Uusi tila",
+    "statusChoose": "Valitse tila",
+    "statusRequired": "Valitse tila.",
+    "reason": "Miksi heidät rajataan pois?",
+    "reasonHint": "Yksi rivi, enintään 500 merkkiä.",
+    "reasonRequired": "Kerro, miksi heidät rajataan pois."
+  },
+  "add": {
+    "open": "Lisää jäseniä",
+    "title": "Lisää listalle {name}",
+    "description": "Hae henkilöitä ja organisaatioita nimen, sähköpostin tai verkkotunnuksen perusteella. Listalla jo olevat pysyvät ennallaan.",
+    "submit": "{count, plural, =0 {Lisää} one {Lisää # jäsen} other {Lisää # jäsentä}}",
+    "done": "{added, plural, one {# jäsen lisätty} other {# jäsentä lisätty}}{already, plural, =0 {} one {, # oli jo listalla} other {, # oli jo listalla}}",
+    "person": "Henkilö",
+    "organisation": "Organisaatio",
+    "none": "Ketään ei ole vielä valittu.",
+    "chosen": "Lisättäviksi valitut",
+    "unchoose": "Älä lisää: {name}",
+    "required": "Valitse vähintään yksi henkilö tai organisaatio.",
+    "tooMany": "Voit lisätä kerralla enintään {max}."
+  },
+  "remove": {
+    "title": "{count, plural, one {Poistetaanko # jäsen listalta {name}?} other {Poistetaanko # jäsentä listalta {name}?}}",
+    "text": "Henkilöt ja organisaatiot jäävät CRM:ään, ja listan historiasta näkee, ketkä listalla olivat.",
+    "confirm": "Poista listalta",
+    "done": "{count, plural, one {# jäsen poistettu} other {# jäsentä poistettu}}"
+  },
+  "touch": {
+    "open": "Kirjaa yhteydenotto",
+    "title": "Kirjaa yhteydenotto: {name}",
+    "description": "Kirjaa lähettämäsi sähköposti, soittamasi puhelu tai lähettämäsi viesti. Se tallennetaan tehdyksi toimenpiteeksi.",
+    "submit": "Kirjaa yhteydenotto",
+    "done": "Yhteydenotto kirjattu: {name}",
+    "doneMoved": "Yhteydenotto kirjattu: {name}. Tila listalla on nyt Yhteyttä otettu.",
+    "line": "Liiketoiminta-alue",
+    "noLine": "Sinulla ei ole liiketoiminta-aluetta, johon tämän voisi kirjata. Pyydä ylläpitäjältä pääsy johonkin.",
+    "list": "Lista",
+    "listHint": "Jos hän on tämän alueen listalla ja yhteyttä on vielä otettava, tilaksi vaihtuu Yhteyttä otettu.",
+    "noList": "Ei listaa",
+    "channel": "Kanava",
+    "summary": "Mitä sanottiin tai lähetettiin",
+    "summaryHint": "Ensimmäisestä rivistä tulee toimenpiteen otsikko.",
+    "problem": {
+      "required": "Kerro, mitä sanottiin tai lähetettiin.",
+      "tooLong": "Enintään {max} merkkiä.",
+      "control": "Poista näkymättömät ohjausmerkit, esimerkiksi toisesta sovelluksesta liitetyt."
+    }
+  },
+  "errors": {
+    "listGone": "Lista ei ole enää saatavilla.",
+    "nameTaken": "Tällä liiketoiminta-alueella on jo samanniminen lista, arkistoidut mukaan lukien.",
+    "archived": "Lista on arkistoitu. Palauta se ennen kuin muutat sitä.",
+    "notMember": "Hän ei ole tällä listalla. Kirjaa yhteydenotto ilman listaa tai lisää hänet ensin listalle.",
+    "memberGone": "Yksi jäsenistä ei ole enää listalla. Lataa sivu uudelleen ja yritä uudestaan.",
+    "otherLine": "Lista kuuluu toiselle liiketoiminta-alueelle.",
+    "channelChanged": "Listan kanavaa muutettiin juuri. Lataa sivu uudelleen ja yritä uudestaan.",
+    "lineArchived": "Liiketoiminta-alue on arkistoitu, eikä siihen voi tehdä muutoksia.",
+    "lineGone": "Liiketoiminta-alue ei ole saatavilla.",
+    "contactGone": "Henkilö tai organisaatio ei ole enää saatavilla.",
+    "contactDeleted": "Henkilö tai organisaatio on poistettu. Palauta se ensin.",
+    "typeLabelTaken": "Toimenpidetyypit {label} ja {label} ({key}) ovat jo käytössä. Pyydä ylläpitäjää nimeämään toinen uudelleen tai arkistoimaan se kohdassa Asetukset › Toimenpidetyypit.",
+    "conflict": "Joku muutti juuri tätä listaa. Lataa sivu uudelleen ja yritä uudestaan."
+  }
+}

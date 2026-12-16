@@ -867,4 +867,74 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "web/src/features/integrations/Integrations.tsx", "lens": "security", "title": "Keys of an archived product still sign, but the page offers only products in use, so those keys can't be revoked", "unit": "web-inbound"} -->
 
+- [ ] **A133. Where does Lists go in the navigation, and which `g` letter opens it?** — built (task inbound/12 · web/src/features/shell/nav.ts; docs/SPEC.md R-5.1.2, R-5.1.5)
+  The proposal adds a /lists page but says nothing about the nav. `l` is Leads; Insights may want `i` later.
+  - [x] After Organisations, `g i` _(recommended, built)_
+  - [ ] After Leads, `g i`
+  - [ ] After Organisations, no `g` shortcut
+  - [ ] Other:
+
+- [ ] **A134. From a person's or organisation's page, which business line does a logged touch use, and can it name a list?** — built (task inbound/12 · web/src/features/lists/LogTouch.tsx; docs/SPEC.md R-5.1.21)
+  touch.log needs a line, and there is no query for which lists contain a person. If they are not on the named list, the server answers 404 and the dialog shows a message.
+  - [x] The switcher's line (the first line under "All lines"), changeable; a list of that line is optional, "No list" by default _(recommended, built)_
+  - [ ] Always ask for the line; no list
+  - [ ] Offer only the lists that contain the person (needs a new server query)
+  - [ ] Other:
+
+- [ ] **A135. Can the time of a touch be set in the dialog?** — built (task inbound/12 · web/src/features/lists/LogTouch.tsx; docs/SPEC.md R-5.1.21)
+  touch.log accepts occurredAt, but the proposal's UI doesn't mention it.
+  - [x] No: logged as now (the server's default) _(recommended, built)_
+  - [ ] Add a date and time field
+  - [ ] Other:
+
+- [ ] **A136. Does the touch dialog offer the outreach override reason?** — built (task inbound/12 · web/src/features/lists/LogTouch.tsx; docs/SPEC.md R-5.1.21)
+  Outreach rules aren't checked yet (§3.14), so an override would do nothing today.
+  - [x] Not yet: it comes once the outreach-rule check exists (agents/05) _(recommended, built)_
+  - [ ] Offer an optional override reason now
+  - [ ] Other:
+
+- [ ] **A137. Can members be added from a saved filter of the people list?** — built (task inbound/12 · web/src/features/lists/ListDialogs.tsx; docs/SPEC.md R-5.1.21)
+  The proposal mentions it, but the people list has no saved filters.
+  - [x] Not offered: members are found by name, email or domain and gathered one by one _(recommended, built)_
+  - [ ] Build saved filters first
+  - [ ] Other:
+
+- [ ] **A138. Do archiving and editing a list ask first, and is editing offered?** — built (task inbound/12 · web/src/features/lists/ListsPage.tsx; docs/SPEC.md R-5.1.21)
+  Archiving can be undone; prospect_list.update exists, but the brief names no edit UI.
+  - [x] Archive and restore happen at once from the row menu, no confirmation; editing name, description, channel or owner is not offered yet _(recommended, built)_
+  - [ ] Confirm before archiving; add an edit dialog
+  - [ ] Other:
+
+- [ ] **A139. What can a bulk action choose from?** — built (task inbound/12 · web/src/features/lists/ListPage.tsx; docs/SPEC.md R-5.1.21)
+  Members load 50 at a time.
+  - [x] Only the members shown (loaded pages of the current tab); sent in batches of 500 _(recommended, built)_
+  - [ ] A "select all N" across every page
+  - [ ] Other:
+
+- [ ] **A140. Whom does the lead drawer's "Log touch" reach?** — built (task inbound/12 · web/src/features/leads/LeadDrawer.tsx; docs/SPEC.md R-5.1.18)
+  A lead has a person, an organisation, or both.
+  - [x] The lead's person, else its organisation, in the lead's line, with no list; disabled on a deleted lead or a deleted contact _(recommended, built)_
+  - [ ] Ask which of the person and the organisation
+  - [ ] Other:
+
+- [ ] **A141. Who sees "Import a CSV" on the People and Organisations pages?** — built (task inbound/12 · web/src/features/contacts/ContactList.tsx; docs/SPEC.md R-5.1.10)
+  The brief says "for members who may import"; import.upload needs only `data`, which every role has.
+  - [x] Every member (everyone has permission `data`), importing into the line shown _(recommended, built)_
+  - [ ] Owners and admins only
+  - [ ] Other:
+
+- [ ] **A142. Log touch on a contact page does nothing, with no message, when the reader has no business line or the lines fail to load** — built (web/src/features/contacts/ContactPage.tsx:96)
+  Review (behaviour): The spec does not say what Log touch on a contact page shows when the reader can use no business line (or the lines cannot be read).
+  - [x] Show an error at the Business line field ('You have no business line to log this in. Ask an admin to give you access to one.') and the lines query's error there; send nothing _(recommended, built)_
+  - [ ] Disable the Log touch button on the contact page when the reader has no line
+  - [ ] Other:
+  <!-- review: {"file": "web/src/features/contacts/ContactPage.tsx", "lens": "behaviour", "title": "Log touch on a contact page does nothing, with no message, when the reader has no business line or the lines fail to load", "unit": "web-crm"} -->
+
+- [ ] **A143. 'The switcher's line, else the first' is written three times, and only LogTouch's copy checks that the line is one the reader can use** — built (web/src/features/lists/ListDialogs.tsx:48)
+  Review (duplication): R-5.1.21 says a new list starts on 'the switcher's line, else the first'. It does not say what happens when the switcher or ?line= names an archived line or one the reader cannot access.
+  - [x] Fall back to the first in-use line the reader has (shared hook useStartLine, used by New list, New lead and Log touch) _(recommended, built)_
+  - [ ] Keep the named line and let the server refuse it
+  - [ ] Other:
+  <!-- review: {"file": "web/src/features/lists/ListDialogs.tsx", "lens": "duplication", "title": "'The switcher's line, else the first' is written three times, and only LogTouch's copy checks that the line is one the reader can use", "unit": "web-inbound"} -->
+
 ## Settled

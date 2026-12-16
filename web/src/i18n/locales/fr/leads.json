@@ -64,7 +64,6 @@
     "none": "Aucun prospect pour l’instant",
     "noneIn": "Aucun prospect pour l’instant dans {line}",
     "noneText": "Ajoutez-en un à la main, ou faites-les venir d’un tableur, d’un formulaire ou de votre produit.",
-    "import": "Importer un fichier CSV",
     "connect": "Relier un formulaire ou un produit",
     "tab": {
       "new": "Aucun nouveau prospect",

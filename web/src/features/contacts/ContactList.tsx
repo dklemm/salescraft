@@ -1,19 +1,31 @@
 // The people and the organisations as tables (docs/SPEC.md R-3.3.6, R-5.1.10): search, filters by
 // business line and relationship status, owner, country and deleted ones, all kept in the address;
 // a page at a time with "Show more"; "New person" or "New organization" in the header and in the
-// empty state.
+// empty state, and beside it "Import a CSV" (R-5.1.20) of people or organisations into the line shown.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Me, Schemas } from '../../api/client';
 import { useAllBusinessLines, useBusinessLines, useMembers } from '../../api/queries';
 import { Link, useSearchParams } from '../../app/router';
+import { hasRoute } from '../../app/routes';
 import { countryName } from '../../i18n/format';
 import { useLocale } from '../../i18n/useLocale';
-import { Avatar, Badge, Button, Checkbox, FormField, LineBadge, Select, TextInput } from '../../ui/base';
+import {
+  Avatar,
+  Badge,
+  Button,
+  buttonClass,
+  Checkbox,
+  FormField,
+  LineBadge,
+  Select,
+  TextInput,
+} from '../../ui/base';
 import { EmptyState, PageHeader, Table, type Column } from '../../ui/data';
 import { ErrorMessage } from '../../ui/messages';
 import { displayName } from '../../ui/people';
+import { IMPORT_PATH, importStartPath } from '../import/links';
 import { useAddressSearch } from '../records/useAddressSearch';
 import { ALL_LINES, useSelectedLine } from '../shell/selectedLine';
 import {
@@ -34,6 +46,11 @@ import { useDefaultCurrency } from './useDefaultCurrency';
 
 type Row = Person | Organisation;
 const ANY = '-';
+
+/** The import (R-5.1.20), of the list's kind and into the line it shows, if it shows one. */
+function importPath(kind: ContactKind, line: string | undefined): string {
+  return importStartPath(kind === 'person' ? 'people' : 'organisations', line);
+}
 
 /**
  * The filters a list shows, from the address: `?q=`, `?line=` (a line's id or `all`; absent: the line
@@ -209,7 +226,16 @@ export function ContactList({ kind, me }: { kind: ContactKind; me: Me }) {
       <PageHeader
         title={t(`contacts.${ns}.title`)}
         description={t(`contacts.${ns}.description`)}
-        actions={newButton}
+        actions={
+          <>
+            {hasRoute(IMPORT_PATH) ? (
+              <Link to={importPath(kind, filters.businessLine)} className={buttonClass()}>
+                {t('common:actions.importCsv')}
+              </Link>
+            ) : null}
+            {newButton}
+          </>
+        }
       />
       <div className={styles['filters']} role="search" aria-label={t('contacts.filters.label')}>
         <FormField label={t(`contacts.${ns}.search`)} className={styles['search']}>

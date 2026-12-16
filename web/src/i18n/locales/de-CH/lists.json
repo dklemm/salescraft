@@ -1,0 +1,146 @@
+{
+  "page": {
+    "title": "Listen",
+    "description": "Personen und Organisationen, die Sie ansprechen möchten – nach Geschäftsbereich und jeweils mit dem aktuellen Stand.",
+    "showArchived": "Archivierte Listen anzeigen",
+    "missing": "Diese Liste ist nicht verfügbar",
+    "missingText": "Sie gehört vielleicht zu einem Geschäftsbereich, in dem Sie nicht arbeiten, oder der Link ist falsch.",
+    "toLists": "Zurück zu den Listen",
+    "workedOn": "Kanal: {channel}",
+    "archivedText": "Diese Liste ist archiviert. Ihre Mitglieder bleiben erhalten, ändern lässt sie sich aber erst nach dem Wiederherstellen."
+  },
+  "archived": "Archiviert",
+  "columns": {
+    "name": "Liste",
+    "line": "Geschäftsbereich",
+    "channel": "Kanal",
+    "total": "Gesamt"
+  },
+  "actions": {
+    "archive": "Archivieren",
+    "unarchive": "Wiederherstellen",
+    "archived": "{name} archiviert",
+    "unarchived": "{name} wiederhergestellt"
+  },
+  "empty": {
+    "none": "Noch keine Listen",
+    "noneIn": "Noch keine Listen in {line}",
+    "text": "Stellen Sie die Personen und Organisationen zusammen, die Sie erreichen möchten, und erfassen Sie dann jede E-Mail, jeden Anruf und jede Nachricht."
+  },
+  "new": {
+    "open": "Neue Liste",
+    "title": "Neue Liste",
+    "description": "Eine Liste gehört zu einem Geschäftsbereich und wird über einen Kanal bearbeitet.",
+    "submit": "Liste anlegen",
+    "done": "{name} angelegt",
+    "name": "Name",
+    "nameRequired": "Geben Sie der Liste einen Namen.",
+    "line": "Geschäftsbereich",
+    "channel": "Kanal",
+    "channelHint": "So erreichen Sie die Mitglieder. Kontaktaufnahmen über andere Kanäle können Sie trotzdem erfassen.",
+    "descriptionLabel": "Beschreibung (optional)"
+  },
+  "status": {
+    "to_contact": "Zu kontaktieren",
+    "contacted": "Kontaktiert",
+    "replied": "Hat geantwortet",
+    "converted": "Umgewandelt",
+    "excluded": "Ausgeschlossen"
+  },
+  "channel": {
+    "email": "E-Mail",
+    "phone": "Telefon",
+    "linkedin": "LinkedIn",
+    "sms": "SMS"
+  },
+  "kind": {
+    "person": "Person",
+    "organisation": "Organisation"
+  },
+  "members": {
+    "name": "Name",
+    "kind": "Typ",
+    "status": "Status",
+    "added": "Hinzugefügt",
+    "deleted": "Gelöscht",
+    "changeStatus": "Status ändern",
+    "remove": "Von der Liste entfernen",
+    "tabs": "Status der Mitglieder",
+    "all": "Alle",
+    "caption": "Mitglieder von {name}",
+    "empty": "Noch niemand auf dieser Liste",
+    "emptyText": "Fügen Sie Personen und Organisationen hinzu, um mit der Liste zu arbeiten.",
+    "emptyTab": "Keine Mitglieder mit dem Status {status}",
+    "more": "Mehr anzeigen"
+  },
+  "bulk": {
+    "label": "Ausgewählte Mitglieder",
+    "chosen": "{count, plural, one {# ausgewählt} other {# ausgewählt}}",
+    "title": "{count, plural, one {Status von # Mitglied ändern} other {Status von # Mitgliedern ändern}}",
+    "description": "In {name}. Der Status ändert sich nur, wenn Sie ihn setzen – mit einer Ausnahme: Eine erfasste Kontaktaufnahme setzt «Zu kontaktieren» auf «Kontaktiert».",
+    "submit": "Status ändern",
+    "done": "{count, plural, =0 {Kein Mitglied geändert: Alle hatten den Status {status} bereits.} one {# Mitglied hat jetzt den Status {status}.} other {# Mitglieder haben jetzt den Status {status}.}}",
+    "status": "Neuer Status",
+    "statusChoose": "Status auswählen",
+    "statusRequired": "Wählen Sie einen Status.",
+    "reason": "Warum werden sie ausgeschlossen?",
+    "reasonHint": "Eine Zeile, höchstens 500 Zeichen.",
+    "reasonRequired": "Geben Sie den Grund für den Ausschluss an."
+  },
+  "add": {
+    "open": "Mitglieder hinzufügen",
+    "title": "Zu {name} hinzufügen",
+    "description": "Suchen Sie Personen und Organisationen nach Name, E-Mail-Adresse oder Domain. Wer schon auf der Liste steht, bleibt unverändert.",
+    "submit": "{count, plural, =0 {Hinzufügen} one {# Mitglied hinzufügen} other {# Mitglieder hinzufügen}}",
+    "done": "{added, plural, one {# Mitglied hinzugefügt} other {# Mitglieder hinzugefügt}}{already, plural, =0 {} one {, # stand schon auf der Liste} other {, # standen schon auf der Liste}}",
+    "person": "Person",
+    "organisation": "Organisation",
+    "none": "Noch niemand ausgewählt.",
+    "chosen": "Zum Hinzufügen ausgewählt",
+    "unchoose": "{name} nicht hinzufügen",
+    "required": "Wählen Sie mindestens eine Person oder Organisation.",
+    "tooMany": "Sie können höchstens {max} auf einmal hinzufügen."
+  },
+  "remove": {
+    "title": "{count, plural, one {# Mitglied von {name} entfernen?} other {# Mitglieder von {name} entfernen?}}",
+    "text": "Die Personen und Organisationen selbst bleiben im CRM, und der Verlauf der Liste hält fest, wer darauf stand.",
+    "confirm": "Von der Liste entfernen",
+    "done": "{count, plural, one {# Mitglied entfernt} other {# Mitglieder entfernt}}"
+  },
+  "touch": {
+    "open": "Kontaktaufnahme erfassen",
+    "title": "Kontaktaufnahme mit {name} erfassen",
+    "description": "Halten Sie fest, wie Sie Kontakt aufgenommen haben – per E-Mail, Anruf oder Nachricht. Die Kontaktaufnahme wird als erledigte Aktivität gespeichert.",
+    "submit": "Erfassen",
+    "done": "Kontaktaufnahme mit {name} erfasst",
+    "doneMoved": "Kontaktaufnahme mit {name} erfasst. Auf der Liste jetzt: Kontaktiert.",
+    "line": "Geschäftsbereich",
+    "noLine": "Sie haben keinen Geschäftsbereich, in dem Sie das erfassen können. Bitten Sie einen Admin um Zugriff auf einen.",
+    "list": "Liste",
+    "listHint": "Steht der Kontakt auf einer Liste dieses Geschäftsbereichs und ist noch zu kontaktieren, wechselt er zu «Kontaktiert».",
+    "noList": "Keine Liste",
+    "channel": "Kanal",
+    "summary": "Was wurde gesagt oder gesendet?",
+    "summaryHint": "Die erste Zeile wird zum Betreff der Aktivität.",
+    "problem": {
+      "required": "Beschreiben Sie, was gesagt oder gesendet wurde.",
+      "tooLong": "Höchstens {max} Zeichen.",
+      "control": "Entfernen Sie die unsichtbaren Steuerzeichen, etwa aus Text, den Sie aus einer anderen App eingefügt haben."
+    }
+  },
+  "errors": {
+    "listGone": "Diese Liste ist nicht mehr verfügbar.",
+    "nameTaken": "Dieser Geschäftsbereich hat bereits eine Liste mit diesem Namen, archivierte Listen eingeschlossen.",
+    "archived": "Diese Liste ist archiviert. Stellen Sie sie wieder her, bevor Sie sie ändern.",
+    "notMember": "Der Kontakt steht nicht auf dieser Liste. Erfassen Sie die Kontaktaufnahme ohne Liste oder fügen Sie ihn zuerst hinzu.",
+    "memberGone": "Eines dieser Mitglieder steht nicht mehr auf der Liste. Laden Sie die Seite neu und versuchen Sie es noch einmal.",
+    "otherLine": "Diese Liste gehört zu einem anderen Geschäftsbereich.",
+    "channelChanged": "Der Kanal der Liste wurde gerade geändert. Laden Sie die Seite neu und versuchen Sie es noch einmal.",
+    "lineArchived": "Dieser Geschäftsbereich ist archiviert und nimmt keine Änderungen an.",
+    "lineGone": "Dieser Geschäftsbereich ist nicht verfügbar.",
+    "contactGone": "Diese Person oder Organisation ist nicht mehr verfügbar.",
+    "contactDeleted": "Diese Person oder Organisation wurde gelöscht. Stellen Sie sie zuerst wieder her.",
+    "typeLabelTaken": "Die Aktivitätsarten {label} und {label} ({key}) gibt es bereits. Bitten Sie einen Admin, eine davon unter Einstellungen › Aktivitätsarten umzubenennen oder zu archivieren.",
+    "conflict": "Jemand hat diese Liste gerade geändert. Laden Sie die Seite neu und versuchen Sie es noch einmal."
+  }
+}

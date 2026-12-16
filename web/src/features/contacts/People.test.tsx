@@ -60,6 +60,26 @@ function show(kind: 'person' | 'organisation', s = contactServer(), { line = 'al
 }
 
 describe('People', () => {
+  // inbound/12 (R-5.1.10, R-5.1.20): the header links to the import of a file of the list's kind, into
+  // the line the list shows; every member may import (permission data).
+  it('links its header to the import of people or organisations into the line shown', async () => {
+    show('person', contactServer({ 'GET /v1/people': json(200, { people: [] }) }), { line: LINE_A.id });
+    expect(await screen.findByRole('link', { name: 'Import a CSV' })).toHaveAttribute(
+      'href',
+      `/import?kind=people&line=${LINE_A.id}`,
+    );
+  });
+
+  it('links the organisations header to their import, with no line under "All lines"', async () => {
+    show('organisation', contactServer({ 'GET /v1/organisations': json(200, { organisations: [] }) }), {
+      path: '/organisations',
+    });
+    expect(await screen.findByRole('link', { name: 'Import a CSV' })).toHaveAttribute(
+      'href',
+      '/import?kind=organisations',
+    );
+  });
+
   it('lists people with their email, organisation, lines, owner and country', async () => {
     const s = contactServer({ 'GET /v1/people': json(200, { people: [person(), BEN] }) });
     show('person', s);

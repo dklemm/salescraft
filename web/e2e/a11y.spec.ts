@@ -172,6 +172,8 @@ const screens: Screen[] = [
   { name: 'Settings', owner: true, show: (p) => heading(p, '/settings', 'Settings') },
   // The inbound pages (inbound/10): their journeys check them with data, in one theme.
   { name: 'Import', owner: true, show: (p) => heading(p, '/import', 'Import a CSV') },
+  // The lists (inbound/12): its journey checks them with data.
+  { name: 'Lists', owner: true, show: (p) => heading(p, '/lists', 'Lists') },
   {
     name: 'Settings › Integrations',
     owner: true,

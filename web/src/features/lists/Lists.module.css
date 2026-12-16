@@ -1,0 +1,89 @@
+/* Prospect lists, a list's members and the touch dialog (docs/SPEC.md R-5.1.21). Tokens only; the layout
+   shared with the contact lists is composed from their module. */
+
+.filters {
+  composes: filters from '../contacts/Contacts.module.css';
+  margin-top: var(--space-4);
+}
+
+.link {
+  composes: link from '../contacts/Contacts.module.css';
+}
+
+.name {
+  composes: name from '../contacts/Contacts.module.css';
+}
+
+.badges {
+  composes: badges from '../contacts/Contacts.module.css';
+}
+
+.more {
+  composes: more from '../contacts/Contacts.module.css';
+}
+
+.banner {
+  composes: banner from '../contacts/Contacts.module.css';
+}
+
+.muted {
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+}
+
+/* A value the dialog does not let change: its label, then the value. */
+.fixed {
+  margin: 0;
+}
+
+.stack {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+/* What a member's name or a list's description says is data: it wraps wherever it must. */
+.data {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* The bar of a bulk action, over the table while members are chosen. */
+.bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-2);
+  background: var(--accent-subtle);
+}
+
+.bulkCount {
+  flex: 1 1 auto;
+  font-weight: var(--weight-medium);
+}
+
+/* The people and organisations chosen to add, each with its remove button. */
+.chosen {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chosenItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.headerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
