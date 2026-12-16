@@ -54,5 +54,26 @@
       "action": "Suche öffnen",
       "shortcuts": "Alle Tastenkürzel"
     }
+  },
+  "proposals": {
+    "title": "Warten auf Ihre Freigabe",
+    "many": "Mehr als {count}",
+    "empty": "Es warten keine Vorschläge von Agenten.",
+    "meta": "{agent} · {when}",
+    "approve": "Freigeben",
+    "approveNamed": "Freigeben: {command} ({agent})",
+    "approved": "Freigegeben: {command}",
+    "open": "Freigaben öffnen"
+  },
+  "insights": {
+    "title": "Neue Erkenntnisse",
+    "empty": "Ihre Agenten haben keine neuen Erkenntnisse veröffentlicht.",
+    "meta": "{agent} · {when}",
+    "severity": {
+      "info": "Hinweis",
+      "warning": "Warnung",
+      "critical": "Kritisch"
+    },
+    "open": "Alle Erkenntnisse ansehen"
   }
 }

@@ -1,0 +1,215 @@
+{
+  "title": "Agents",
+  "description": "Your own AI agents work in the CRM through MCP and the REST API, within the policy you set for each of them.",
+  "create": "Create agent",
+  "lines": {
+    "all": "All lines"
+  },
+  "status": {
+    "active": "Active",
+    "deactivated": "Deactivated"
+  },
+  "list": {
+    "name": "Agent",
+    "status": "Status",
+    "lines": "Business lines",
+    "pending": "Waiting for approval",
+    "pendingCount": "{count, plural, one {{shown} proposal} other {{shown} proposals}}",
+    "atLeast": "{count}+",
+    "created": "Created"
+  },
+  "empty": {
+    "title": "Bring your own agent",
+    "text": "The CRM runs no AI of its own. Create an agent for each assistant or script you use, then connect it in one of two ways:",
+    "mcp": "An MCP client such as Claude Code connects to the workspace's MCP URL and signs in; you approve it here.",
+    "rest": "A self-hosted agent or script calls the REST API with an API token you create on the agent's page."
+  },
+  "new": {
+    "title": "Create agent",
+    "description": "An agent works like a member with the business lines you give it. What it may do on its own is set in its policy.",
+    "done": "{name} was created. Create a token or connect a client to put it to work."
+  },
+  "form": {
+    "name": "Name",
+    "nameHint": "How people will recognise it, for example Triage or Pipeline review.",
+    "description": "What it does",
+    "descriptionHint": "Optional. Shown to the people who approve its proposals.",
+    "chooseLine": "Choose at least one business line."
+  },
+  "errors": {
+    "agent_name_taken": "Another agent already has this name. Choose a different one.",
+    "agent_not_found": "This agent no longer exists.",
+    "business_line_not_found": "One of the business lines no longer exists or is archived. Choose again.",
+    "agent_deactivated": "This agent is deactivated. Reactivate it first.",
+    "gone": "This was already removed. The list now shows how things stand."
+  },
+  "connect": {
+    "open": "Connect an agent",
+    "title": "Connect an agent",
+    "description": "Two ways in: an MCP client that signs in to the workspace, or the REST API with an API token.",
+    "done": "Done",
+    "mcp": {
+      "title": "With an MCP client",
+      "text": "Add the workspace as a remote MCP server in a client that supports them, for example Claude Code:",
+      "url": "MCP URL",
+      "copyUrl": "Copy URL",
+      "command": "Command for Claude Code",
+      "copyCommand": "Copy command",
+      "consent": "The client then opens a page where an owner or admin approves it and chooses which agent it acts as."
+    },
+    "rest": {
+      "title": "With the REST API",
+      "text": "Create an API token on the agent's Credentials tab and send it with every request:",
+      "example": "Example request",
+      "copyExample": "Copy example"
+    }
+  },
+  "page": {
+    "back": "All agents",
+    "notFound": "Agent not found",
+    "notFoundText": "It may have been removed, or the link is wrong.",
+    "tabs": "Agent views"
+  },
+  "tabs": {
+    "overview": "Overview",
+    "policy": "Policy",
+    "credentials": "Credentials",
+    "activity": "Activity"
+  },
+  "overview": {
+    "active": "This agent is active: its tokens and connected clients work.",
+    "deactivated": "This agent is deactivated: its tokens and connected clients don't work, and its proposals can't be approved.",
+    "noDescription": "No description",
+    "created": "{when} by {by}",
+    "edit": "Edit agent",
+    "deactivate": "Deactivate",
+    "reactivate": "Reactivate"
+  },
+  "edit": {
+    "title": "Edit {name}",
+    "done": "{name} was saved."
+  },
+  "switch": {
+    "deactivateTitle": "Deactivate {name}?",
+    "deactivateText": "Its tokens and connected clients stop working at once, and its waiting proposals can no longer be approved. Its history stays.",
+    "reactivateTitle": "Reactivate {name}?",
+    "reactivateText": "Its tokens that are neither revoked nor expired work again.",
+    "deactivated": "{name} was deactivated.",
+    "reactivated": "{name} was reactivated."
+  },
+  "policy": {
+    "text": "For each command, choose whether the agent runs it on its own (Auto), proposes it for a person to approve (Propose), or is refused (Deny). Reads are Auto or Deny.",
+    "find": "Find a command",
+    "none": "No command matches.",
+    "label": "Policy: {command}",
+    "own": "Changed",
+    "withDefault": "{policy} (default)",
+    "reset": "Reset to default",
+    "resetNamed": "Reset to default: {command}"
+  },
+  "categories": {
+    "read": "Reading",
+    "note": "Notes",
+    "activity": "Activities",
+    "lead_create": "New leads",
+    "enrich": "Adding and updating details",
+    "move": "Moving deals and leads",
+    "value": "Changing deal values",
+    "close": "Winning and losing deals",
+    "convert": "Converting leads",
+    "merge": "Merging records",
+    "delete": "Deleting",
+    "other": "Everything else"
+  },
+  "policies": {
+    "auto": "Auto",
+    "propose": "Propose",
+    "deny": "Deny"
+  },
+  "access": {
+    "read": "Read only",
+    "write": "Read and write"
+  },
+  "state": {
+    "active": "Active",
+    "expired": "Expired",
+    "revoked": "Revoked"
+  },
+  "neverUsed": "Never",
+  "tokens": {
+    "title": "API tokens",
+    "description": "For self-hosted agents and scripts that call the REST API or the MCP server with a token.",
+    "deactivated": "This agent is deactivated, so it gets no new tokens.",
+    "new": "Create token",
+    "emptyTitle": "No tokens yet",
+    "emptyText": "Create one for each place the agent runs, so you can revoke one without the others.",
+    "hint": "…{hint}",
+    "revoke": "Revoke",
+    "revokeTitle": "Revoke {name}?",
+    "revokeText": "Whatever uses it can no longer act as {agent}. This can't be undone.",
+    "revoked": "{name} was revoked.",
+    "columns": {
+      "name": "Name",
+      "access": "Access",
+      "token": "Token",
+      "state": "Status",
+      "expires": "Expires",
+      "lastUsed": "Last used"
+    },
+    "form": {
+      "title": "Create API token",
+      "description": "The token acts as {agent}, within its business lines and its policy.",
+      "create": "Create token",
+      "name": "Name",
+      "nameHint": "Where it is used, for example Nightly triage on the build server.",
+      "access": "Access",
+      "write": "Read and write (commands still follow the agent's policy)",
+      "read": "Read only",
+      "expires": "Expires after",
+      "expiresHint": "No token works forever; create a new one before this one expires.",
+      "days": "{count, plural, one {# day} other {# days}}"
+    }
+  },
+  "shown": {
+    "title": "{name} is ready",
+    "description": "Copy the token into your agent's settings now.",
+    "replayed": "This token was already created, and its secret was shown then. If it wasn't saved, revoke it and create a new one.",
+    "warning": "This is the only time the token is shown. Store it somewhere safe.",
+    "token": "Token",
+    "copyToken": "Copy token",
+    "mcp": "Command for Claude Code, with this token",
+    "copyMcp": "Copy command",
+    "rest": "Example REST request",
+    "copyRest": "Copy example"
+  },
+  "clients": {
+    "title": "Connected clients",
+    "description": "MCP clients that signed in over OAuth and were approved to act as this agent.",
+    "emptyTitle": "No clients connected",
+    "emptyText": "Use Connect an agent to add one from an MCP client.",
+    "toldByClient": "Name given by the app",
+    "connectedBy": "{when} by {by}",
+    "connected": "Connected",
+    "disconnected": "Disconnected",
+    "disconnect": "Disconnect",
+    "disconnectTitle": "Disconnect {name}?",
+    "disconnectText": "It can no longer act as {agent}. To use it again, connect it again from the app.",
+    "disconnectDone": "{name} was disconnected.",
+    "columns": {
+      "client": "App",
+      "redirect": "Sends people back to",
+      "access": "Access",
+      "connected": "Connected",
+      "lastUsed": "Last used",
+      "state": "Status"
+    }
+  },
+  "activity": {
+    "label": "What {name} did",
+    "emptyTitle": "Nothing yet",
+    "emptyText": "What this agent does in the CRM shows here, newest first.",
+    "approvedBy": "approved by {person}",
+    "someone": "a former member",
+    "more": "Show older"
+  }
+}

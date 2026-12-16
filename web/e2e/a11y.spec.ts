@@ -174,6 +174,16 @@ const screens: Screen[] = [
   { name: 'Import', owner: true, show: (p) => heading(p, '/import', 'Import a CSV') },
   // The lists (inbound/12): its journey checks them with data.
   { name: 'Lists', owner: true, show: (p) => heading(p, '/lists', 'Lists') },
+  // The agents' pages (agents/11): agents.spec.ts checks them with data, in one theme.
+  { name: 'Approvals', owner: true, show: (p) => heading(p, '/approvals', 'Approvals') },
+  {
+    name: 'Settings › Agents',
+    owner: true,
+    show: async (p) => {
+      await p.goto('/settings/agents');
+      await expect(p.getByRole('heading', { level: 2, name: 'Agents' })).toBeVisible();
+    },
+  },
   {
     name: 'Settings › Integrations',
     owner: true,

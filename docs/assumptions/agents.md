@@ -593,4 +593,85 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "server/internal/oauth/server.go", "lens": "behaviour", "title": "A refresh asking for a narrower scope still gets the grant's wider tokens", "unit": "server-agents"} -->
 
+- [ ] **A88. Where does Approvals sit in the navigation, what shortcut does it get, and what does its badge count?** — built (task agents/11 · web/src/features/shell/nav.ts, Shell.tsx (PendingBadge); docs/SPEC.md R-5.1.2, R-5.1.5)
+  The proposal asks for an Approvals queue with a count but not its place or scope; approvals are work across lines.
+  - [x] After Lists, `g a`; the badge counts pending proposals in every line the reader works in (not only the switcher's line), and shows "99+" once more than the 100 it reads exist _(recommended, built)_
+  - [ ] Last before Settings, no badge
+  - [ ] The badge follows the line switcher like the Leads badge
+  - [ ] Other:
+
+- [ ] **A89. Which proposals does the Approvals page show first?** — built (task agents/11 · web/src/features/approvals/ApprovalsPage.tsx filtersOf; docs/SPEC.md R-5.1.24)
+  A triage queue is about what waits for a decision; decided ones stay reachable through the filter.
+  - [x] Pending only by default; the status filter offers Any status, Approved, Rejected and Expired, kept in ?status= _(recommended, built)_
+  - [ ] Every status by default
+  - [ ] Other:
+
+- [ ] **A90. How does Shift+A approve a selection, and what happens to refusals?** — built (task agents/11 · web/src/features/approvals/api.ts approveEach, ApprovalsPage.tsx; docs/SPEC.md R-5.1.24)
+  The server has no bulk command; sequential runs avoid version conflicts between proposals on the same record.
+  - [x] One proposal.approve after the other; each refusal is said on its row and that row stays selected; a toast says how many were approved _(recommended, built)_
+  - [ ] All at once in parallel
+  - [ ] Stop at the first refusal
+  - [ ] Other:
+
+- [ ] **A91. Where do the Agent filter's choices come from on the Approvals page?** — built (task agents/11 · web/src/features/approvals/ApprovalsPage.tsx; docs/SPEC.md R-5.1.24)
+  Members may review proposals but may not list agents.
+  - [x] From the agents of the proposals loaded so far (members get 403 on /v1/agents) _(recommended, built)_
+  - [ ] From /v1/agents for owners and admins, and no Agent filter for members
+  - [ ] Other:
+
+- [ ] **A92. How do people reach Settings › Agents?** — built (task agents/11 · web/src/features/shell/ShellCommands.tsx; docs/SPEC.md R-5.1.5)
+  The Settings section list lives in web/src/features/settings/Settings.tsx, which this task does not own.
+  - [x] A "Go to Agents" palette command for owners and admins (no shortcut letter), the Approvals empty-state link and the Agents link in the pending count; not yet in the Settings section list _(recommended, built)_
+  - [ ] Add it to the Settings section list (outside this task's paths)
+  - [ ] Give it a `g` shortcut letter of its own
+  - [ ] Other:
+
+- [ ] **A93. What are a new API token's default access and expiry?** — built (task agents/11 · web/src/features/agents/Credentials.tsx NewToken; docs/SPEC.md R-5.1.23)
+  Commands still follow the agent's policy, so write access is bounded by the server; 90 days matches the middle choice.
+  - [x] Read and write, 90 days (choices: read only; 30, 90 or 365 days) _(recommended, built)_
+  - [ ] Read only, 30 days
+  - [ ] Other:
+
+- [ ] **A94. Which columns does the agents list show?** — built (task agents/11 · web/src/features/agents/AgentsPage.tsx; docs/SPEC.md R-5.1.23)
+  No list endpoint carries an agent's last activity; reading history once per row would cost a request per agent.
+  - [x] Name with description, status, business lines, waiting proposals (linked to Approvals) and created date; no "last activity" column _(recommended, built)_
+  - [ ] Add a last-activity column (one history read per agent)
+  - [ ] Other:
+
+- [ ] **A95. Where does a newly created agent open?** — built (task agents/11 · web/src/features/agents/AgentsPage.tsx NewAgent; docs/SPEC.md R-5.1.23)
+  An agent can do nothing until it has a token or a connected client.
+  - [x] On its Credentials tab, so its first token or client comes next, with a toast saying so _(recommended, built)_
+  - [ ] On its Overview tab
+  - [ ] Stay on the list
+  - [ ] Other:
+
+- [ ] **A96. What do Today's agent panels show, and to whom?** — built (task agents/11 · web/src/features/today/AgentPanels.tsx, Today.tsx; docs/SPEC.md R-5.1.15)
+  Members may review proposals (R-3.13.7); no /insights page exists yet.
+  - [x] To every role: up to 5 pending proposals and the 5 newest new insights of the switcher's line, the count showing "5+" when there are more; proposals approved in place; insights without a link until an insights page exists _(recommended, built)_
+  - [ ] Only to owners and admins
+  - [ ] Follow all lines regardless of the switcher
+  - [ ] Other:
+
+- [ ] **A97. How does the policy grid save, and is it editable for a deactivated agent?** — built (task agents/11 · web/src/features/agents/PolicyGrid.tsx; docs/SPEC.md R-5.1.23)
+  One command per change matches the server; clients hold no business rules about deactivation.
+  - [x] Each choice is saved at once as one agent.set_policy with If-Match, and the grid stays editable for a deactivated agent (the server decides) _(recommended, built)_
+  - [ ] A Save button for the whole grid
+  - [ ] Read-only grid while the agent is deactivated
+  - [ ] Other:
+
+- [ ] **A98. How is a proposal's lead record shown?** — built (task agents/11 · web/src/features/approvals/labels.tsx RecordLink; docs/SPEC.md R-5.1.24)
+  LeadsPage reads no lead parameter from the address.
+  - [x] Named ("Lead: <name>") without a link, since the leads inbox has no address for one lead; deals, people and organisations link to their pages _(recommended, built)_
+  - [ ] Link to /leads
+  - [ ] Omit the record for leads
+  - [ ] Other:
+
+- [ ] **A99. Refusals and selections of proposals that leave the pending list vanish: no row says why, while the bar still counts them as selected** — built (web/src/features/approvals/ApprovalsPage.tsx:154)
+  Review (behaviour): R-5.1.24 (assumed, agents.md#a90) says each refusal of a bulk approval is said on its row. But a proposal someone else decided drops out of the pending list that is read again after each approval, so its row is gone. The spec does not say where that refusal should be shown then, or whether such a proposal still counts as selected.
+  - [x] Say the refusal in the selection bar as the command in words followed by the reason, until the user clears it. Count only the selected proposals that are still listed, and drop the others from the selection when the list changes. _(recommended, built)_
+  - [ ] Keep a snapshot of the refused proposal's row in the list until it is cleared
+  - [ ] Current behaviour: the refusal disappears with the row, and the bar keeps counting the proposal as selected
+  - [ ] Other:
+  <!-- review: {"file": "web/src/features/approvals/ApprovalsPage.tsx", "lens": "behaviour", "title": "Refusals and selections of proposals that leave the pending list vanish: no row says why, while the bar still counts them as selected", "unit": "web-agents"} -->
+
 ## Settled

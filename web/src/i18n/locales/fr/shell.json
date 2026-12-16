@@ -31,7 +31,10 @@
     "people": "Contacts",
     "organisations": "Organisations",
     "lists": "Listes",
-    "settings": "Paramètres"
+    "settings": "Paramètres",
+    "approvals": "Validations",
+    "pendingProposals": ", {count, plural, one {{shown} en attente} other {{shown} en attente}}",
+    "manyPending": "{count} et +"
   },
   "commands": {
     "pages": "Aller à",
@@ -44,7 +47,8 @@
       "dark": "Utiliser le thème sombre"
     },
     "language": "Changer de langue : {language}",
-    "account": "Compte"
+    "account": "Compte",
+    "agents": "Agents"
   },
   "notFound": {
     "title": "Page introuvable",
@@ -62,7 +66,8 @@
       "fields": "Champs personnalisés",
       "activityTypes": "Types d’activité",
       "lostReasons": "Motifs de perte",
-      "integrations": "Intégrations"
+      "integrations": "Intégrations",
+      "agents": "Agents"
     },
     "forbidden": {
       "title": "Les paramètres sont réservés aux propriétaires et aux administrateurs",

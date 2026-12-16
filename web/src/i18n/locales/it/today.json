@@ -54,5 +54,26 @@
       "action": "Apri la ricerca",
       "shortcuts": "Tutte le scorciatoie"
     }
+  },
+  "proposals": {
+    "title": "In attesa della tua approvazione",
+    "many": "Oltre {count}",
+    "empty": "Nessuna proposta degli agenti è in attesa.",
+    "meta": "{agent} · {when}",
+    "approve": "Approva",
+    "approveNamed": "Approva: {command} ({agent})",
+    "approved": "Approvata: {command}",
+    "open": "Apri Approvazioni"
+  },
+  "insights": {
+    "title": "Nuove analisi",
+    "empty": "I tuoi agenti non hanno pubblicato nuove analisi.",
+    "meta": "{agent} · {when}",
+    "severity": {
+      "info": "Informazione",
+      "warning": "Avviso",
+      "critical": "Critico"
+    },
+    "open": "Vedi tutte le analisi"
   }
 }

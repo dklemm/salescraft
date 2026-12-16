@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { fakeServer, json, LINE_A, LINE_B, me, problem, type FakeServer } from '../../test/fakeApi';
 import { renderWith } from '../../test/render';
 import { keys } from '../../api/queries';
+import { listed } from '../approvals/fixtures';
 import { NAV, isCurrent, visibleNav } from './nav';
 import { NotFound } from './NotFound';
 import { useSelectedLine } from './selectedLine';
@@ -71,7 +72,7 @@ describe('Shell', () => {
     // features/deals/routes.tsx (crm-core/11). Today, the home page, from features/today/routes.tsx
     // (crm-core/12, R-5.1.15), named Today. Leads, the inbox, from features/leads/routes.tsx (inbound/03,
     // R-5.1.18), after Today. Lists from features/lists/routes.tsx (inbound/12, R-5.1.21), after
-    // Organizations.
+    // Organizations. Approvals from features/approvals/routes.tsx (agents/11, R-5.1.24), after Lists.
     expect(links.map((l) => l.textContent)).toEqual([
       'Today',
       'Leads',
@@ -79,6 +80,7 @@ describe('Shell', () => {
       'People',
       'Organizations',
       'Lists',
+      'Approvals',
       'Members',
       'Settings',
     ]);
@@ -89,6 +91,7 @@ describe('Shell', () => {
       '/people',
       '/organisations',
       '/lists',
+      '/approvals',
       '/members',
       '/settings',
     ]);
@@ -224,8 +227,11 @@ describe('Shell', () => {
       'Go to PeopleGthenP',
       'Go to OrganizationsGthenO',
       'Go to ListsGthenI',
+      'Go to ApprovalsGthenA',
       'Go to MembersGthenM',
       'Go to SettingsGthenS',
+      // Settings › Agents, for owners and admins, without a letter of its own (agents/11, R-5.1.23).
+      'Go to Agents',
     ]);
     await waitFor(() => {
       expect(group('Business line')).toEqual([
@@ -238,6 +244,12 @@ describe('Shell', () => {
     expect(group('Language')).toHaveLength(12);
     expect(group('Language')).toContain('Change the language to français');
     expect(group('Account')).toEqual(['Sign out']);
+  });
+
+  it('goes to Settings › Agents from the palette', async () => {
+    renderShell(server());
+    await runCommand(userEvent.setup(), 'Go to Agents');
+    expect(window.location.pathname).toBe('/settings/agents');
   });
 
   // R-5.1.2: the views below the switcher are scoped to the line it shows. A chosen line that drops out
@@ -429,6 +441,42 @@ describe('the new-leads badge', () => {
   });
 });
 
+// R-5.1.2, R-5.1.24: Approvals carries the number of proposals waiting for a decision.
+describe('the pending-proposals badge', () => {
+  it('counts the waiting proposals, says "99+" past what it reads, and hides at none', async () => {
+    const s = server();
+    s.on('GET /v1/proposals', json(200, { proposals: [listed({ id: 'p1' }), listed({ id: 'p2' })] }));
+    renderShell(s);
+    const nav = within(sidebar()).getByRole('navigation', { name: 'Main' });
+    expect(await within(nav).findByRole('link', { name: 'Approvals, 2 waiting' })).toHaveTextContent(
+      'Approvals2',
+    );
+    // Only the pending ones are asked for.
+    expect(s.to('GET /v1/proposals')[0]?.query.get('status')).toBe('pending');
+  });
+
+  it('says there are more than it read', async () => {
+    const s = server();
+    s.on('GET /v1/proposals', json(200, { proposals: [listed()], nextCursor: 'next' }));
+    renderShell(s);
+    const nav = within(sidebar()).getByRole('navigation', { name: 'Main' });
+    expect(await within(nav).findByRole('link', { name: 'Approvals, 99+ waiting' })).toHaveTextContent(
+      'Approvals99+',
+    );
+  });
+
+  it('shows nothing when none wait or they cannot be read', async () => {
+    const s = server();
+    s.on('GET /v1/proposals', problem(500, 'internal'));
+    renderShell(s);
+    await waitFor(() => {
+      expect(s.to('GET /v1/proposals').length).toBeGreaterThan(0);
+    });
+    const nav = within(sidebar()).getByRole('navigation', { name: 'Main' });
+    expect(within(nav).getByRole('link', { name: 'Approvals' })).toHaveTextContent(/^Approvals$/);
+  });
+});
+
 describe('nav', () => {
   it('marks a page current on its own path and the paths below it, Today only on its own', () => {
     expect(isCurrent('/', '/')).toBe(true);
@@ -452,6 +500,7 @@ describe('nav', () => {
       '/people',
       '/organisations',
       '/lists',
+      '/approvals',
       '/members',
       '/settings',
     ]);
@@ -471,9 +520,17 @@ describe('nav', () => {
       within(nav)
         .getAllByRole('link')
         .map((l) => l.textContent),
-    ).toEqual(['Today', 'Leads', 'Deals', 'People', 'Organizations', 'Lists', 'Members']);
+    ).toEqual(['Today', 'Leads', 'Deals', 'People', 'Organizations', 'Lists', 'Approvals', 'Members']);
     const user = userEvent.setup();
     await user.keyboard('gs');
     expect(window.location.pathname).toBe('/');
+    // Nor do the palette's pages offer Settings or Settings › Agents (R-5.1.5, R-5.1.23).
+    const palette = await openPalette(user);
+    const pages = within(within(palette).getByRole('group', { name: 'Pages' }))
+      .getAllByRole('option')
+      .map((o) => o.textContent);
+    expect(pages).toContain('Go to ApprovalsGthenA');
+    expect(pages).not.toContain('Go to SettingsGthenS');
+    expect(pages).not.toContain('Go to Agents');
   });
 });

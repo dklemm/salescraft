@@ -2,7 +2,8 @@
 // a workspace still being set up the first-run checklist (a business line with its pipeline, a person, a
 // deal; inviting the team; the palette), then the reader's day for the line the switcher shows: their
 // overdue activities, those due today, their open deals without a next activity and their rotting
-// deals. An activity is checked off in place: ticking it opens "Schedule the next one?".
+// deals; then the agents' proposals waiting for a person (approved in place) and their new insights
+// (AgentPanels). An activity is checked off in place: ticking it opens "Schedule the next one?".
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -25,6 +26,8 @@ import { SearchGlyph } from '../shell/glyphs';
 import type { Activity } from '../timeline/api';
 import { CompleteDialog } from '../timeline/CompleteDialog';
 import { MarkDone, OpenActivityMeta } from '../timeline/OpenActivity';
+import { NewInsights, PendingProposals } from './AgentPanels';
+import { Section } from './Section';
 import { useAnyDeal, useAnyPerson, useToday } from './api';
 import styles from './Today.module.css';
 
@@ -58,47 +61,50 @@ export function Today({ me }: { me: Me }) {
       />
       <FirstRun me={me} />
       {/* A day that failed to load shows only why: its lists are not "loading" any more (R-5.1.15). */}
-      {day.isError ? (
-        <ErrorMessage error={day.error} />
-      ) : (
-        <div className={styles['day']}>
-          <Section
-            id="today-overdue"
-            title={t('overdue.title')}
-            count={data?.overdue.length}
-            empty={t('overdue.empty')}
-          >
-            {data?.overdue.map((a) => (
-              <ActivityRow key={a.id} activity={a} onComplete={complete} />
-            ))}
-          </Section>
-          <Section id="today-due" title={t('due.title')} count={data?.today.length} empty={t('due.empty')}>
-            {data?.today.map((a) => (
-              <ActivityRow key={a.id} activity={a} onComplete={complete} />
-            ))}
-          </Section>
-          <Section
-            id="today-no-next"
-            title={t('noNext.title')}
-            count={data?.dealsWithoutNextActivity.length}
-            empty={t('noNext.empty')}
-          >
-            {data?.dealsWithoutNextActivity.map((d) => (
-              <DealRow key={d.id} deal={d} />
-            ))}
-          </Section>
-          <Section
-            id="today-rotting"
-            title={t('rotting.title')}
-            count={data?.rottingDeals.length}
-            empty={t('rotting.empty')}
-          >
-            {data?.rottingDeals.map((d) => (
-              <DealRow key={d.id} deal={d} />
-            ))}
-          </Section>
-        </div>
-      )}
+      {day.isError ? <ErrorMessage error={day.error} /> : null}
+      <div className={styles['day']}>
+        {day.isError ? null : (
+          <>
+            <Section
+              id="today-overdue"
+              title={t('overdue.title')}
+              count={data?.overdue.length}
+              empty={t('overdue.empty')}
+            >
+              {data?.overdue.map((a) => (
+                <ActivityRow key={a.id} activity={a} onComplete={complete} />
+              ))}
+            </Section>
+            <Section id="today-due" title={t('due.title')} count={data?.today.length} empty={t('due.empty')}>
+              {data?.today.map((a) => (
+                <ActivityRow key={a.id} activity={a} onComplete={complete} />
+              ))}
+            </Section>
+            <Section
+              id="today-no-next"
+              title={t('noNext.title')}
+              count={data?.dealsWithoutNextActivity.length}
+              empty={t('noNext.empty')}
+            >
+              {data?.dealsWithoutNextActivity.map((d) => (
+                <DealRow key={d.id} deal={d} />
+              ))}
+            </Section>
+            <Section
+              id="today-rotting"
+              title={t('rotting.title')}
+              count={data?.rottingDeals.length}
+              empty={t('rotting.empty')}
+            >
+              {data?.rottingDeals.map((d) => (
+                <DealRow key={d.id} deal={d} />
+              ))}
+            </Section>
+          </>
+        )}
+        <PendingProposals line={line === ALL_LINES ? undefined : line} />
+        <NewInsights line={line === ALL_LINES ? undefined : line} />
+      </div>
       {completing === null ? null : (
         <CompleteDialog
           key={completing.session}
@@ -109,41 +115,6 @@ export function Today({ me }: { me: Me }) {
         />
       )}
     </>
-  );
-}
-
-/** One list of the day: its heading with how many, the rows, or a sentence when there are none. */
-function Section({
-  id,
-  title,
-  count,
-  empty,
-  children,
-}: {
-  id: string;
-  title: string;
-  /** Undefined while the day loads. */
-  count: number | undefined;
-  empty: string;
-  children: ReactNode;
-}) {
-  const { t } = useTranslation('common');
-  return (
-    <Card className={styles['section']}>
-      <section aria-labelledby={id}>
-        <h2 id={id} className={styles['heading']}>
-          {title}
-          {count === undefined || count === 0 ? null : <Badge tone="neutral">{count}</Badge>}
-        </h2>
-        {count === undefined ? (
-          <p className={styles['muted']}>{t('loading')}</p>
-        ) : count === 0 ? (
-          <p className={styles['muted']}>{empty}</p>
-        ) : (
-          <ul className={styles['rows']}>{children}</ul>
-        )}
-      </section>
-    </Card>
   );
 }
 

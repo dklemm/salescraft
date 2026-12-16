@@ -1,0 +1,215 @@
+{
+  "title": "Agentit",
+  "description": "Omat tekoälyagenttisi työskentelevät CRM:ssä MCP:n ja REST-rajapinnan kautta kullekin asettamasi käytännön rajoissa.",
+  "create": "Luo agentti",
+  "lines": {
+    "all": "Kaikki alueet"
+  },
+  "status": {
+    "active": "Käytössä",
+    "deactivated": "Poistettu käytöstä"
+  },
+  "list": {
+    "name": "Agentti",
+    "status": "Tila",
+    "lines": "Liiketoiminta-alueet",
+    "pending": "Odottaa hyväksyntää",
+    "pendingCount": "{count, plural, one {{shown} ehdotus} other {{shown} ehdotusta}}",
+    "atLeast": "{count}+",
+    "created": "Luotu"
+  },
+  "empty": {
+    "title": "Tuo oma agenttisi",
+    "text": "CRM:ssä ei ole omaa tekoälyä. Luo agentti jokaiselle käyttämällesi avustajalle tai skriptille ja yhdistä se jommallakummalla tavalla:",
+    "mcp": "MCP-asiakasohjelma, kuten Claude Code, yhdistää työtilan MCP-osoitteeseen ja kirjautuu sisään – sinä hyväksyt sen täällä.",
+    "rest": "Itse ylläpitämäsi agentti tai skripti kutsuu REST-rajapintaa API-tunnuksella, jonka luot agentin sivulla."
+  },
+  "new": {
+    "title": "Luo agentti",
+    "description": "Agentti toimii kuin jäsen niillä liiketoiminta-alueilla, jotka sille annat. Sen käytäntö määrää, mitä se saa tehdä omin päin.",
+    "done": "{name} on luotu. Luo tunnus tai yhdistä asiakasohjelma, niin se pääsee töihin."
+  },
+  "form": {
+    "name": "Nimi",
+    "nameHint": "Nimi, josta kaikki sen tunnistavat, esimerkiksi Lajittelu tai Myyntiputken katsaus.",
+    "description": "Tehtävä",
+    "descriptionHint": "Valinnainen. Näkyy niille, jotka hyväksyvät sen ehdotuksia.",
+    "chooseLine": "Valitse vähintään yksi liiketoiminta-alue."
+  },
+  "errors": {
+    "agent_name_taken": "Toisella agentilla on jo tämä nimi. Valitse toinen.",
+    "agent_not_found": "Tätä agenttia ei ole enää.",
+    "business_line_not_found": "Jotakin liiketoiminta-aluetta ei ole enää tai se on arkistoitu. Valitse uudelleen.",
+    "agent_deactivated": "Agentti on poistettu käytöstä. Ota se ensin uudelleen käyttöön.",
+    "gone": "Se oli jo poistettu. Luettelo näyttää nyt tilanteen."
+  },
+  "connect": {
+    "open": "Yhdistä agentti",
+    "title": "Yhdistä agentti",
+    "description": "Kaksi tapaa: MCP-asiakasohjelma, joka kirjautuu työtilaan, tai REST-rajapinta API-tunnuksella.",
+    "done": "Valmis",
+    "mcp": {
+      "title": "MCP-asiakasohjelmalla",
+      "text": "Lisää työtila etä-MCP-palvelimeksi asiakasohjelmassa, joka tukee niitä, esimerkiksi Claude Codessa:",
+      "url": "MCP-osoite",
+      "copyUrl": "Kopioi osoite",
+      "command": "Komento Claude Codelle",
+      "copyCommand": "Kopioi komento",
+      "consent": "Asiakasohjelma avaa sitten sivun, jolla omistaja tai ylläpitäjä hyväksyy sen ja valitsee, minä agenttina se toimii."
+    },
+    "rest": {
+      "title": "REST-rajapinnalla",
+      "text": "Luo API-tunnus agentin Tunnukset-välilehdellä ja lähetä se jokaisen pyynnön mukana:",
+      "example": "Esimerkkipyyntö",
+      "copyExample": "Kopioi esimerkki"
+    }
+  },
+  "page": {
+    "back": "Kaikki agentit",
+    "notFound": "Agenttia ei löytynyt",
+    "notFoundText": "Se on ehkä poistettu, tai linkki on virheellinen.",
+    "tabs": "Agentin näkymät"
+  },
+  "tabs": {
+    "overview": "Yleiskatsaus",
+    "policy": "Käytäntö",
+    "credentials": "Tunnukset",
+    "activity": "Toiminta"
+  },
+  "overview": {
+    "active": "Agentti on käytössä: sen tunnukset ja yhdistetyt asiakasohjelmat toimivat.",
+    "deactivated": "Agentti on poistettu käytöstä: sen tunnukset ja yhdistetyt asiakasohjelmat eivät toimi, eikä sen ehdotuksia voi hyväksyä.",
+    "noDescription": "Ei kuvausta",
+    "created": "{when}, luonut {by}",
+    "edit": "Muokkaa agenttia",
+    "deactivate": "Poista käytöstä",
+    "reactivate": "Ota uudelleen käyttöön"
+  },
+  "edit": {
+    "title": "Muokkaa: {name}",
+    "done": "{name} on tallennettu."
+  },
+  "switch": {
+    "deactivateTitle": "Poistetaanko {name} käytöstä?",
+    "deactivateText": "Sen tunnukset ja yhdistetyt asiakasohjelmat lakkaavat toimimasta heti, eikä sen odottavia ehdotuksia voi enää hyväksyä. Sen historia säilyy.",
+    "reactivateTitle": "Otetaanko {name} uudelleen käyttöön?",
+    "reactivateText": "Sen tunnukset, joita ei ole peruttu ja jotka eivät ole vanhentuneet, toimivat taas.",
+    "deactivated": "{name} on poistettu käytöstä.",
+    "reactivated": "{name} on taas käytössä."
+  },
+  "policy": {
+    "text": "Valitse jokaiselle komennolle, suorittaako agentti sen itse (Automaattinen), ehdottaako se sitä ihmisen hyväksyttäväksi (Ehdota) vai evätäänkö se (Estä). Lukutoiminnot ovat automaattisia tai estettyjä.",
+    "find": "Etsi komento",
+    "none": "Mikään komento ei vastaa hakua.",
+    "label": "Käytäntö: {command}",
+    "own": "Muutettu",
+    "withDefault": "{policy} (oletus)",
+    "reset": "Palauta oletus",
+    "resetNamed": "Palauta oletus: {command}"
+  },
+  "categories": {
+    "read": "Lukeminen",
+    "note": "Muistiinpanot",
+    "activity": "Aktiviteetit",
+    "lead_create": "Uudet liidit",
+    "enrich": "Tietojen lisääminen ja päivittäminen",
+    "move": "Kauppojen ja liidien siirtäminen",
+    "value": "Kauppojen arvon muuttaminen",
+    "close": "Kauppojen voittaminen ja häviäminen",
+    "convert": "Liidien muuntaminen",
+    "merge": "Tietueiden yhdistäminen",
+    "delete": "Poistaminen",
+    "other": "Kaikki muu"
+  },
+  "policies": {
+    "auto": "Automaattinen",
+    "propose": "Ehdota",
+    "deny": "Estä"
+  },
+  "access": {
+    "read": "Vain luku",
+    "write": "Luku ja kirjoitus"
+  },
+  "state": {
+    "active": "Voimassa",
+    "expired": "Vanhentunut",
+    "revoked": "Peruttu"
+  },
+  "neverUsed": "Ei koskaan",
+  "tokens": {
+    "title": "API-tunnukset",
+    "description": "Itse ylläpidetyille agenteille ja skripteille, jotka kutsuvat REST-rajapintaa tai MCP-palvelinta tunnuksella.",
+    "deactivated": "Agentti on poistettu käytöstä, joten se ei saa uusia tunnuksia.",
+    "new": "Luo tunnus",
+    "emptyTitle": "Ei vielä tunnuksia",
+    "emptyText": "Luo oma tunnus jokaiseen paikkaan, jossa agentti toimii, niin voit perua yhden koskematta muihin.",
+    "hint": "…{hint}",
+    "revoke": "Peru",
+    "revokeTitle": "Perutaanko {name}?",
+    "revokeText": "Sitä käyttävä ei voi enää toimia agenttina {agent}. Tätä ei voi kumota.",
+    "revoked": "{name} on peruttu.",
+    "columns": {
+      "name": "Nimi",
+      "access": "Käyttöoikeus",
+      "token": "Tunnus",
+      "state": "Tila",
+      "expires": "Vanhenee",
+      "lastUsed": "Viimeksi käytetty"
+    },
+    "form": {
+      "title": "Luo API-tunnus",
+      "description": "Tunnus toimii agenttina {agent} sen liiketoiminta-alueiden ja käytännön rajoissa.",
+      "create": "Luo tunnus",
+      "name": "Nimi",
+      "nameHint": "Missä sitä käytetään, esimerkiksi yöllinen lajittelu koontipalvelimella.",
+      "access": "Käyttöoikeus",
+      "write": "Luku ja kirjoitus (komennot noudattavat silti agentin käytäntöä)",
+      "read": "Vain luku",
+      "expires": "Vanhenee",
+      "expiresHint": "Mikään tunnus ei ole voimassa ikuisesti – luo uusi ennen kuin tämä vanhenee.",
+      "days": "{count, plural, one {# päivän kuluttua} other {# päivän kuluttua}}"
+    }
+  },
+  "shown": {
+    "title": "{name} on valmis",
+    "description": "Kopioi tunnus nyt agenttisi asetuksiin.",
+    "replayed": "Tämä tunnus on jo luotu, ja se näytettiin silloin. Jos sitä ei tallennettu, peru se ja luo uusi.",
+    "warning": "Tunnus näytetään vain tämän kerran. Säilytä se turvallisesti.",
+    "token": "Tunnus",
+    "copyToken": "Kopioi tunnus",
+    "mcp": "Komento Claude Codelle tällä tunnuksella",
+    "copyMcp": "Kopioi komento",
+    "rest": "Esimerkki REST-pyynnöstä",
+    "copyRest": "Kopioi esimerkki"
+  },
+  "clients": {
+    "title": "Yhdistetyt asiakasohjelmat",
+    "description": "MCP-asiakasohjelmat, jotka ovat kirjautuneet OAuthilla ja saaneet luvan toimia tänä agenttina.",
+    "emptyTitle": "Ei yhdistettyjä asiakasohjelmia",
+    "emptyText": "Lisää sellainen MCP-asiakasohjelmasta kohdasta Yhdistä agentti.",
+    "toldByClient": "Sovelluksen ilmoittama nimi",
+    "connectedBy": "{when}, yhdistänyt {by}",
+    "connected": "Yhdistetty",
+    "disconnected": "Katkaistu",
+    "disconnect": "Katkaise yhteys",
+    "disconnectTitle": "Katkaistaanko yhteys: {name}?",
+    "disconnectText": "Se ei voi enää toimia agenttina {agent}. Jos haluat käyttää sitä taas, yhdistä se uudelleen sovelluksesta.",
+    "disconnectDone": "Yhteys katkaistu: {name}.",
+    "columns": {
+      "client": "Sovellus",
+      "redirect": "Palauttaa osoitteeseen",
+      "access": "Käyttöoikeus",
+      "connected": "Yhdistetty",
+      "lastUsed": "Viimeksi käytetty",
+      "state": "Tila"
+    }
+  },
+  "activity": {
+    "label": "Mitä {name} on tehnyt",
+    "emptyTitle": "Ei vielä mitään",
+    "emptyText": "Tässä näkyy, mitä agentti tekee CRM:ssä, uusin ensin.",
+    "approvedBy": "hyväksynyt {person}",
+    "someone": "entinen jäsen",
+    "more": "Näytä vanhemmat"
+  }
+}

@@ -1,0 +1,215 @@
+{
+  "title": "Agents",
+  "description": "Vos propres agents d’IA travaillent dans le CRM via MCP et l’API REST, dans les limites de la politique que vous fixez pour chacun.",
+  "create": "Créer un agent",
+  "lines": {
+    "all": "Tous les pôles"
+  },
+  "status": {
+    "active": "Actif",
+    "deactivated": "Désactivé"
+  },
+  "list": {
+    "name": "Agent",
+    "status": "Statut",
+    "lines": "Pôles d’activité",
+    "pending": "En attente de validation",
+    "pendingCount": "{count, plural, one {{shown} proposition} other {{shown} propositions}}",
+    "atLeast": "{count}+",
+    "created": "Créé le"
+  },
+  "empty": {
+    "title": "Apportez votre propre agent",
+    "text": "Le CRM n’embarque aucune IA. Créez un agent pour chaque assistant ou script que vous utilisez, puis connectez-le de l’une de ces deux façons :",
+    "mcp": "Un client MCP comme Claude Code se connecte à l’URL MCP de l’espace de travail et s’identifie ; vous l’autorisez ici.",
+    "rest": "Un agent auto-hébergé ou un script appelle l’API REST avec un jeton d’API que vous créez sur la page de l’agent."
+  },
+  "new": {
+    "title": "Créer un agent",
+    "description": "Un agent travaille comme un membre, dans les pôles d’activité que vous lui attribuez. Sa politique fixe ce qu’il peut faire seul.",
+    "done": "{name} a été créé. Créez un jeton ou connectez un client pour le mettre au travail."
+  },
+  "form": {
+    "name": "Nom",
+    "nameHint": "Le nom sous lequel chacun le reconnaîtra, par exemple Tri ou Revue du pipeline.",
+    "description": "Rôle",
+    "descriptionHint": "Facultatif. Visible par les personnes qui valident ses propositions.",
+    "chooseLine": "Choisissez au moins un pôle d’activité."
+  },
+  "errors": {
+    "agent_name_taken": "Un autre agent porte déjà ce nom. Choisissez-en un autre.",
+    "agent_not_found": "Cet agent n’existe plus.",
+    "business_line_not_found": "L’un des pôles d’activité n’existe plus ou a été archivé. Faites un nouveau choix.",
+    "agent_deactivated": "Cet agent est désactivé. Réactivez-le d’abord.",
+    "gone": "Cet élément a déjà été supprimé. La liste est désormais à jour."
+  },
+  "connect": {
+    "open": "Connecter un agent",
+    "title": "Connecter un agent",
+    "description": "Deux possibilités : un client MCP qui s’identifie auprès de l’espace de travail, ou l’API REST avec un jeton d’API.",
+    "done": "Terminé",
+    "mcp": {
+      "title": "Avec un client MCP",
+      "text": "Ajoutez l’espace de travail comme serveur MCP distant dans un client qui le permet, par exemple Claude Code :",
+      "url": "URL MCP",
+      "copyUrl": "Copier l’URL",
+      "command": "Commande pour Claude Code",
+      "copyCommand": "Copier la commande",
+      "consent": "Le client ouvre ensuite une page sur laquelle un propriétaire ou un administrateur l’autorise et choisit l’agent qu’il incarne."
+    },
+    "rest": {
+      "title": "Avec l’API REST",
+      "text": "Créez un jeton d’API dans l’onglet Identifiants de l’agent et joignez-le à chaque requête :",
+      "example": "Exemple de requête",
+      "copyExample": "Copier l’exemple"
+    }
+  },
+  "page": {
+    "back": "Tous les agents",
+    "notFound": "Agent introuvable",
+    "notFoundText": "Il a peut-être été supprimé, ou le lien est erroné.",
+    "tabs": "Vues de l’agent"
+  },
+  "tabs": {
+    "overview": "Aperçu",
+    "policy": "Politique",
+    "credentials": "Identifiants",
+    "activity": "Activité"
+  },
+  "overview": {
+    "active": "Cet agent est actif : ses jetons et ses clients connectés fonctionnent.",
+    "deactivated": "Cet agent est désactivé : ses jetons et ses clients connectés ne fonctionnent pas, et ses propositions ne peuvent pas être validées.",
+    "noDescription": "Aucune description",
+    "created": "Le {when} par {by}",
+    "edit": "Modifier l’agent",
+    "deactivate": "Désactiver",
+    "reactivate": "Réactiver"
+  },
+  "edit": {
+    "title": "Modifier {name}",
+    "done": "{name} a été enregistré."
+  },
+  "switch": {
+    "deactivateTitle": "Désactiver {name} ?",
+    "deactivateText": "Ses jetons et ses clients connectés cessent aussitôt de fonctionner, et ses propositions en attente ne peuvent plus être validées. Son historique est conservé.",
+    "reactivateTitle": "Réactiver {name} ?",
+    "reactivateText": "Ses jetons ni révoqués ni expirés fonctionnent de nouveau.",
+    "deactivated": "{name} a été désactivé.",
+    "reactivated": "{name} a été réactivé."
+  },
+  "policy": {
+    "text": "Pour chaque commande, indiquez si l’agent l’exécute seul (Automatique), la soumet à la validation d’une personne (Proposer) ou se la voit refuser (Interdire). Les lectures sont automatiques ou interdites.",
+    "find": "Rechercher une commande",
+    "none": "Aucune commande ne correspond.",
+    "label": "Politique : {command}",
+    "own": "Modifié",
+    "withDefault": "{policy} (par défaut)",
+    "reset": "Rétablir la valeur par défaut",
+    "resetNamed": "Rétablir la valeur par défaut : {command}"
+  },
+  "categories": {
+    "read": "Lecture",
+    "note": "Notes",
+    "activity": "Activités",
+    "lead_create": "Nouveaux prospects",
+    "enrich": "Ajout et mise à jour d’informations",
+    "move": "Déplacement des affaires et des prospects",
+    "value": "Modification du montant des affaires",
+    "close": "Affaires gagnées et perdues",
+    "convert": "Conversion des prospects",
+    "merge": "Fusion de fiches",
+    "delete": "Suppression",
+    "other": "Tout le reste"
+  },
+  "policies": {
+    "auto": "Automatique",
+    "propose": "Proposer",
+    "deny": "Interdire"
+  },
+  "access": {
+    "read": "Lecture seule",
+    "write": "Lecture et écriture"
+  },
+  "state": {
+    "active": "Actif",
+    "expired": "Expiré",
+    "revoked": "Révoqué"
+  },
+  "neverUsed": "Jamais",
+  "tokens": {
+    "title": "Jetons d’API",
+    "description": "Pour les agents auto-hébergés et les scripts qui appellent l’API REST ou le serveur MCP avec un jeton.",
+    "deactivated": "Cet agent est désactivé ; il ne peut donc pas recevoir de nouveau jeton.",
+    "new": "Créer un jeton",
+    "emptyTitle": "Aucun jeton pour l’instant",
+    "emptyText": "Créez-en un pour chaque endroit où l’agent s’exécute : vous pourrez ainsi en révoquer un sans toucher aux autres.",
+    "hint": "…{hint}",
+    "revoke": "Révoquer",
+    "revokeTitle": "Révoquer {name} ?",
+    "revokeText": "Ce qui l’utilise ne pourra plus agir en tant que {agent}. Cette action est irréversible.",
+    "revoked": "{name} a été révoqué.",
+    "columns": {
+      "name": "Nom",
+      "access": "Accès",
+      "token": "Jeton",
+      "state": "Statut",
+      "expires": "Expire le",
+      "lastUsed": "Dernière utilisation"
+    },
+    "form": {
+      "title": "Créer un jeton d’API",
+      "description": "Le jeton agit en tant que {agent}, dans les limites de ses pôles d’activité et de sa politique.",
+      "create": "Créer le jeton",
+      "name": "Nom",
+      "nameHint": "Où il sert, par exemple Tri nocturne sur le serveur de build.",
+      "access": "Accès",
+      "write": "Lecture et écriture (les commandes restent soumises à la politique de l’agent)",
+      "read": "Lecture seule",
+      "expires": "Expire au bout de",
+      "expiresHint": "Aucun jeton n’est valable indéfiniment : créez-en un nouveau avant que celui-ci n’expire.",
+      "days": "{count, plural, one {# jour} other {# jours}}"
+    }
+  },
+  "shown": {
+    "title": "{name} est prêt",
+    "description": "Copiez dès maintenant le jeton dans les réglages de votre agent.",
+    "replayed": "Ce jeton a déjà été créé et affiché à ce moment-là. S’il n’a pas été enregistré, révoquez-le et créez-en un nouveau.",
+    "warning": "Le jeton ne s’affiche qu’une seule fois. Conservez-le en lieu sûr.",
+    "token": "Jeton",
+    "copyToken": "Copier le jeton",
+    "mcp": "Commande pour Claude Code, avec ce jeton",
+    "copyMcp": "Copier la commande",
+    "rest": "Exemple de requête REST",
+    "copyRest": "Copier l’exemple"
+  },
+  "clients": {
+    "title": "Clients connectés",
+    "description": "Les clients MCP qui se sont identifiés via OAuth et ont été autorisés à agir en tant que cet agent.",
+    "emptyTitle": "Aucun client connecté",
+    "emptyText": "Utilisez Connecter un agent pour en ajouter un depuis un client MCP.",
+    "toldByClient": "Nom indiqué par l’application",
+    "connectedBy": "Le {when} par {by}",
+    "connected": "Connecté",
+    "disconnected": "Déconnecté",
+    "disconnect": "Déconnecter",
+    "disconnectTitle": "Déconnecter {name} ?",
+    "disconnectText": "L’application ne pourra plus agir en tant que {agent}. Pour l’utiliser de nouveau, reconnectez-la depuis l’application.",
+    "disconnectDone": "{name} a été déconnecté.",
+    "columns": {
+      "client": "Application",
+      "redirect": "Renvoie vers",
+      "access": "Accès",
+      "connected": "Connecté le",
+      "lastUsed": "Dernière utilisation",
+      "state": "Statut"
+    }
+  },
+  "activity": {
+    "label": "Ce que {name} a fait",
+    "emptyTitle": "Rien pour l’instant",
+    "emptyText": "Les actions de cet agent dans le CRM s’affichent ici, les plus récentes en premier.",
+    "approvedBy": "validé par {person}",
+    "someone": "un ancien membre",
+    "more": "Afficher les plus anciennes"
+  }
+}

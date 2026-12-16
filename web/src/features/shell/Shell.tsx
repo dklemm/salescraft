@@ -10,6 +10,7 @@ import { IconButton, Button } from '../../ui/base';
 import a11y from '../../ui/base/a11y.module.css';
 import { CommandProvider, PALETTE_CHORD, ShortcutKeys, useCommandCenter } from '../../ui/command';
 import { Drawer, ToastProvider } from '../../ui/overlay';
+import { APPROVALS_PATH, PENDING_READ, usePendingProposals } from '../approvals/api';
 import { countsOf, useLeadCounts } from '../leads/api';
 import { QuickAddProvider } from '../search/QuickAdd';
 import { SearchPalette } from '../search/SearchPalette';
@@ -138,6 +139,7 @@ function SidebarBody({ me, onLeave }: { me: Me; onLeave?: () => void }) {
                   <Glyph size={16} />
                   {t(page.label)}
                   {page.to === LEADS ? <NewLeadsBadge /> : null}
+                  {page.to === APPROVALS_PATH ? <PendingBadge /> : null}
                 </Link>
               </li>
             );
@@ -171,6 +173,31 @@ function NewLeadsBadge() {
         {formatInteger(locale, fresh)}
       </span>
       <span className={a11y['visuallyHidden']}>{t('nav.newLeads', { count: fresh })}</span>
+    </>
+  );
+}
+
+/**
+ * The proposals waiting for a decision that the reader may decide, beside Approvals in the navigation
+ * (docs/proposals/agents.md §3.8, R-5.1.2), whatever line the switcher shows: "99+" past what is read;
+ * nothing while there are none or they cannot be read. Screen readers hear "Approvals, 3 waiting".
+ */
+function PendingBadge() {
+  const { t } = useTranslation('shell');
+  const { locale } = useLocale();
+  const pending = usePendingProposals();
+  const count = pending.data?.proposals.length ?? 0;
+  if (count === 0) return null;
+  const many = pending.data?.more === true || count >= PENDING_READ;
+  const shown = many
+    ? t('nav.manyPending', { count: formatInteger(locale, PENDING_READ - 1) })
+    : formatInteger(locale, count);
+  return (
+    <>
+      <span className={styles['count']} aria-hidden="true">
+        {shown}
+      </span>
+      <span className={a11y['visuallyHidden']}>{t('nav.pendingProposals', { count, shown })}</span>
     </>
   );
 }

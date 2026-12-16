@@ -1,0 +1,193 @@
+{
+  "title": "Validations",
+  "description": "Ce que vos agents proposent et qu’une personne doit trancher. Valider l’exécute au nom de l’agent, avec vous comme validateur.",
+  "approve": "Valider",
+  "reject": "Refuser",
+  "approveNamed": "Valider : {command}",
+  "rejectNamed": "Refuser : {command}",
+  "approved": "Validé : {command}",
+  "rejected": "Refusé : {command}",
+  "writtenBy": "Rédigé par {agent} (agent)",
+  "reasonBy": "Motif donné par {person}",
+  "someone": "un ancien membre",
+  "status": {
+    "pending": "En attente",
+    "approved": "Validée",
+    "rejected": "Refusée",
+    "expired": "Expirée"
+  },
+  "filters": {
+    "label": "Filtres",
+    "status": "Statut",
+    "anyStatus": "Tous les statuts",
+    "agent": "Agent",
+    "allAgents": "Tous les agents",
+    "chosenAgent": "L’agent choisi",
+    "line": "Pôle d’activité",
+    "allLines": "Tous les pôles",
+    "command": "Action",
+    "allCommands": "Toutes les actions"
+  },
+  "list": {
+    "label": "Propositions",
+    "select": "Sélectionner : {command} ({agent})",
+    "more": "Afficher la suite",
+    "count": "{count, plural, one {{shown} proposition affichée} other {{shown} propositions affichées}}"
+  },
+  "meta": {
+    "agent": "Par {agent}",
+    "age": "Proposée {when}",
+    "expires": "Expire {when}"
+  },
+  "detail": {
+    "label": "Proposition",
+    "none": "Choisissez une proposition pour voir ce qu’elle changerait.",
+    "agent": "Agent",
+    "record": "Fiche",
+    "proposed": "Proposée le",
+    "expires": "Expire le",
+    "approvedBy": "Validée par",
+    "rejectedBy": "Refusée par",
+    "decided": "{person}, le {when}",
+    "noRationale": "L’agent n’a donné aucune justification.",
+    "preview": "Ce qui change",
+    "noInput": "Aucun détail n’a été transmis.",
+    "reason": "Motif du refus"
+  },
+  "record": {
+    "deal": "Affaire",
+    "person": "Contact",
+    "organisation": "Organisation",
+    "lead": "Prospect",
+    "named": "{kind} : {name}"
+  },
+  "bulk": {
+    "label": "Propositions sélectionnées",
+    "selected": "{count, plural, one {# sélectionnée} other {# sélectionnées}}",
+    "progress": "Validation de {done} sur {total}…",
+    "approve": "{count, plural, one {Valider # proposition} other {Valider # propositions}}",
+    "clear": "Effacer la sélection",
+    "done": "{count, plural, one {# proposition validée} other {# propositions validées}}",
+    "partly": "{approved} sur {total} validées. Pour les autres, la raison figure sur leur ligne.",
+    "rowApproved": "Validée"
+  },
+  "keys": {
+    "group": "Validations",
+    "next": "Proposition suivante",
+    "previous": "Proposition précédente",
+    "approve": "Valider la proposition",
+    "reject": "Refuser la proposition",
+    "select": "Sélectionner ou désélectionner la proposition",
+    "approveSelected": "Valider les propositions sélectionnées"
+  },
+  "empty": {
+    "title": "Rien en attente",
+    "text": "Les propositions de vos agents apparaîtront ici.",
+    "filteredTitle": "Aucune proposition ne correspond",
+    "filteredText": "Essayez un autre statut, agent, pôle ou une autre action.",
+    "connect": "Connecter un agent"
+  },
+  "errors": {
+    "proposal_not_found": "Cette proposition n’existe plus, ou elle relève d’un pôle d’activité où vous ne travaillez pas.",
+    "proposal_not_pending": "Quelqu’un a déjà tranché cette proposition.",
+    "proposal_expired": "Cette proposition a expiré. L’agent doit la soumettre à nouveau.",
+    "agent_deactivated": "L’agent est désactivé ; ses propositions ne peuvent donc pas être validées.",
+    "version_conflict": "Modifiée depuis la proposition : la fiche a été changée après que l’agent l’a proposée."
+  },
+  "rejectDialog": {
+    "title": "Refuser : {command}",
+    "description": "{agent} pourra lire le motif que vous indiquez.",
+    "submit": "Refuser la proposition",
+    "reason": "Motif",
+    "reasonHint": "Facultatif."
+  },
+  "commands": {
+    "deal": {
+      "create": "Créer une affaire",
+      "update": "Modifier une affaire",
+      "move": "Passer une affaire à une autre étape",
+      "win": "Marquer une affaire comme gagnée",
+      "lose": "Marquer une affaire comme perdue",
+      "reopen": "Rouvrir une affaire",
+      "restore": "Restaurer une affaire",
+      "add_person": "Ajouter un contact à une affaire",
+      "remove_person": "Retirer un contact d’une affaire",
+      "delete": "Supprimer une affaire"
+    },
+    "lead": {
+      "create": "Créer un prospect",
+      "update": "Modifier un prospect",
+      "qualify": "Qualifier un prospect",
+      "disqualify": "Disqualifier un prospect",
+      "reopen": "Rouvrir un prospect",
+      "convert": "Convertir un prospect en affaire",
+      "set_score": "Noter un prospect",
+      "restore": "Restaurer un prospect",
+      "delete": "Supprimer un prospect"
+    },
+    "person": {
+      "create": "Ajouter un contact",
+      "update": "Modifier un contact",
+      "merge": "Fusionner deux contacts",
+      "restore": "Restaurer un contact",
+      "link_organisation": "Rattacher un contact à une organisation",
+      "unlink_organisation": "Détacher un contact d’une organisation",
+      "delete": "Supprimer un contact"
+    },
+    "organisation": {
+      "create": "Ajouter une organisation",
+      "update": "Modifier une organisation",
+      "merge": "Fusionner deux organisations",
+      "restore": "Restaurer une organisation",
+      "delete": "Supprimer une organisation"
+    },
+    "note": {
+      "create": "Rédiger une note",
+      "update": "Modifier une note",
+      "pin": "Épingler ou désépingler une note",
+      "restore": "Restaurer une note",
+      "delete": "Supprimer une note"
+    },
+    "activity": {
+      "create": "Planifier une activité",
+      "complete": "Marquer une activité comme terminée",
+      "update": "Modifier une activité",
+      "reopen": "Rouvrir une activité",
+      "restore": "Restaurer une activité",
+      "delete": "Supprimer une activité"
+    },
+    "insight": {
+      "create": "Publier une analyse"
+    },
+    "touch": {
+      "log": "Consigner une prise de contact"
+    },
+    "capture": {
+      "submit": "Capter un prospect depuis une autre application"
+    },
+    "relationship": {
+      "create": "Ajouter une relation avec un pôle d’activité",
+      "update": "Modifier une relation avec un pôle d’activité",
+      "delete": "Retirer une relation avec un pôle d’activité"
+    },
+    "prospect_list": {
+      "create": "Créer une liste",
+      "update": "Modifier une liste",
+      "add_members": "Ajouter des contacts ou des organisations à une liste",
+      "remove_members": "Retirer des contacts ou des organisations d’une liste",
+      "set_member_status": "Changer un statut dans une liste",
+      "archive": "Archiver une liste",
+      "unarchive": "Restaurer une liste archivée"
+    },
+    "outreach_draft": {
+      "create": "Rédiger un message de prospection",
+      "discard": "Abandonner un brouillon de prospection",
+      "mark_sent": "Marquer un brouillon de prospection comme envoyé"
+    },
+    "import": {
+      "upload": "Téléverser un fichier à importer",
+      "run": "Lancer un import",
+      "discard": "Abandonner un import"
+    }
+  }
+}

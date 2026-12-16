@@ -7,11 +7,13 @@ import { Link, useRouter } from '../../app/router';
 import { Icon } from '../../ui/base';
 import { EmptyState, PageHeader } from '../../ui/data';
 import { mayConfigure } from '../../ui/people';
+import { AGENTS_PATH } from '../agents/api';
+import { isCurrent } from '../shell/nav';
 import styles from './Settings.module.css';
 
 /**
- * The settings sections, in order, each a page of its own (docs/SPEC.md R-5.1.8); Integrations' page is
- * its feature's own (features/integrations, R-5.1.19).
+ * The settings sections, in order, each a page of its own (docs/SPEC.md R-5.1.8); Integrations' and
+ * Agents' pages are their features' own (features/integrations, R-5.1.19; features/agents, R-5.1.23).
  */
 export const SECTIONS = [
   { path: '/settings/lines', label: 'settings.nav.lines' },
@@ -21,6 +23,7 @@ export const SECTIONS = [
   { path: '/settings/activity-types', label: 'settings.nav.activityTypes' },
   { path: '/settings/lost-reasons', label: 'settings.nav.lostReasons' },
   { path: '/settings/integrations', label: 'settings.nav.integrations' },
+  { path: AGENTS_PATH, label: 'settings.nav.agents' },
 ] as const;
 
 /**
@@ -42,7 +45,7 @@ export function SettingsPage({ me, children }: { me: Me; children: ReactNode }) 
                   <Link
                     to={s.path}
                     className={styles['sectionLink']}
-                    aria-current={path === s.path ? 'page' : undefined}
+                    aria-current={isCurrent(s.path, path) ? 'page' : undefined}
                   >
                     {t(s.label)}
                   </Link>

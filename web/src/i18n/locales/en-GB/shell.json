@@ -31,7 +31,10 @@
     "people": "People",
     "organisations": "Organisations",
     "lists": "Lists",
-    "settings": "Settings"
+    "settings": "Settings",
+    "approvals": "Approvals",
+    "pendingProposals": ", {count, plural, one {{shown} waiting} other {{shown} waiting}}",
+    "manyPending": "{count}+"
   },
   "commands": {
     "pages": "Pages",
@@ -44,7 +47,8 @@
       "dark": "Use the dark theme"
     },
     "language": "Change the language to {language}",
-    "account": "Account"
+    "account": "Account",
+    "agents": "Agents"
   },
   "notFound": {
     "title": "Page not found",
@@ -62,7 +66,8 @@
       "fields": "Custom fields",
       "activityTypes": "Activity types",
       "lostReasons": "Lost reasons",
-      "integrations": "Integrations"
+      "integrations": "Integrations",
+      "agents": "Agents"
     },
     "forbidden": {
       "title": "Settings are for owners and admins",

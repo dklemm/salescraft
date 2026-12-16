@@ -1,0 +1,215 @@
+{
+  "title": "Agentes",
+  "description": "Tus propios agentes de IA trabajan en el CRM a través de MCP y la API REST, dentro de la política que fijes para cada uno.",
+  "create": "Crear agente",
+  "lines": {
+    "all": "Todas las líneas"
+  },
+  "status": {
+    "active": "Activo",
+    "deactivated": "Desactivado"
+  },
+  "list": {
+    "name": "Agente",
+    "status": "Estado",
+    "lines": "Líneas de negocio",
+    "pending": "Pendientes de aprobar",
+    "pendingCount": "{count, plural, one {{shown} propuesta} other {{shown} propuestas}}",
+    "atLeast": "{count}+",
+    "created": "Creado"
+  },
+  "empty": {
+    "title": "Trae tu propio agente",
+    "text": "El CRM no incluye ninguna IA propia. Crea un agente para cada asistente o script que uses y conéctalo de una de estas dos formas:",
+    "mcp": "Un cliente MCP como Claude Code se conecta a la URL MCP del espacio de trabajo e inicia sesión; tú lo autorizas aquí.",
+    "rest": "Un agente alojado por ti o un script llama a la API REST con un token de API que creas en la página del agente."
+  },
+  "new": {
+    "title": "Crear agente",
+    "description": "Un agente trabaja como un miembro, con las líneas de negocio que le asignes. Lo que puede hacer por su cuenta lo decide su política.",
+    "done": "{name} está creado. Crea un token o conecta un cliente para ponerlo a trabajar."
+  },
+  "form": {
+    "name": "Nombre",
+    "nameHint": "Cómo lo reconocerá todo el mundo; por ejemplo, Triaje o Revisión del pipeline.",
+    "description": "Qué hace",
+    "descriptionHint": "Opcional. Lo ven quienes aprueban sus propuestas.",
+    "chooseLine": "Elige al menos una línea de negocio."
+  },
+  "errors": {
+    "agent_name_taken": "Ya hay otro agente con este nombre. Elige uno distinto.",
+    "agent_not_found": "Este agente ya no existe.",
+    "business_line_not_found": "Una de las líneas de negocio ya no existe o está archivada. Vuelve a elegir.",
+    "agent_deactivated": "Este agente está desactivado. Reactívalo primero.",
+    "gone": "Ya se había eliminado. La lista muestra ahora cómo está todo."
+  },
+  "connect": {
+    "open": "Conectar un agente",
+    "title": "Conectar un agente",
+    "description": "Hay dos formas: un cliente MCP que inicia sesión en el espacio de trabajo, o la API REST con un token de API.",
+    "done": "Listo",
+    "mcp": {
+      "title": "Con un cliente MCP",
+      "text": "Añade el espacio de trabajo como servidor MCP remoto en un cliente que lo admita, como Claude Code:",
+      "url": "URL MCP",
+      "copyUrl": "Copiar URL",
+      "command": "Comando para Claude Code",
+      "copyCommand": "Copiar comando",
+      "consent": "Después, el cliente abre una página donde un propietario o administrador lo autoriza y elige con qué agente actúa."
+    },
+    "rest": {
+      "title": "Con la API REST",
+      "text": "Crea un token de API en la pestaña Credenciales del agente y envíalo en cada petición:",
+      "example": "Petición de ejemplo",
+      "copyExample": "Copiar ejemplo"
+    }
+  },
+  "page": {
+    "back": "Todos los agentes",
+    "notFound": "No se encuentra el agente",
+    "notFoundText": "Puede que se haya eliminado o que el enlace no sea correcto.",
+    "tabs": "Vistas del agente"
+  },
+  "tabs": {
+    "overview": "Resumen",
+    "policy": "Política",
+    "credentials": "Credenciales",
+    "activity": "Actividad"
+  },
+  "overview": {
+    "active": "Este agente está activo: sus tokens y clientes conectados funcionan.",
+    "deactivated": "Este agente está desactivado: sus tokens y clientes conectados no funcionan y sus propuestas no se pueden aprobar.",
+    "noDescription": "Sin descripción",
+    "created": "{when}, por {by}",
+    "edit": "Editar agente",
+    "deactivate": "Desactivar",
+    "reactivate": "Reactivar"
+  },
+  "edit": {
+    "title": "Editar {name}",
+    "done": "{name} se ha guardado."
+  },
+  "switch": {
+    "deactivateTitle": "¿Desactivar {name}?",
+    "deactivateText": "Sus tokens y clientes conectados dejan de funcionar al momento y sus propuestas pendientes ya no se podrán aprobar. Su historial se conserva.",
+    "reactivateTitle": "¿Reactivar {name}?",
+    "reactivateText": "Vuelven a funcionar sus tokens que no estén revocados ni caducados.",
+    "deactivated": "{name} se ha desactivado.",
+    "reactivated": "{name} se ha reactivado."
+  },
+  "policy": {
+    "text": "Para cada comando, elige si el agente lo ejecuta por su cuenta (Automático), lo propone para que una persona lo apruebe (Proponer) o se le deniega (Denegar). Las lecturas son automáticas o denegadas.",
+    "find": "Buscar un comando",
+    "none": "Ningún comando coincide.",
+    "label": "Política: {command}",
+    "own": "Cambiado",
+    "withDefault": "{policy} (predeterminado)",
+    "reset": "Restablecer el predeterminado",
+    "resetNamed": "Restablecer el predeterminado: {command}"
+  },
+  "categories": {
+    "read": "Lectura",
+    "note": "Notas",
+    "activity": "Actividades",
+    "lead_create": "Leads nuevos",
+    "enrich": "Añadir y actualizar datos",
+    "move": "Mover tratos y leads",
+    "value": "Cambiar el valor de los tratos",
+    "close": "Ganar y perder tratos",
+    "convert": "Convertir leads",
+    "merge": "Fusionar registros",
+    "delete": "Eliminar",
+    "other": "Todo lo demás"
+  },
+  "policies": {
+    "auto": "Automático",
+    "propose": "Proponer",
+    "deny": "Denegar"
+  },
+  "access": {
+    "read": "Solo lectura",
+    "write": "Lectura y escritura"
+  },
+  "state": {
+    "active": "Activo",
+    "expired": "Caducado",
+    "revoked": "Revocado"
+  },
+  "neverUsed": "Nunca",
+  "tokens": {
+    "title": "Tokens de API",
+    "description": "Para agentes alojados por ti y scripts que llaman a la API REST o al servidor MCP con un token.",
+    "deactivated": "Este agente está desactivado, así que no recibe tokens nuevos.",
+    "new": "Crear token",
+    "emptyTitle": "Aún no hay tokens",
+    "emptyText": "Crea uno por cada sitio donde se ejecute el agente; así podrás revocar uno sin tocar los demás.",
+    "hint": "…{hint}",
+    "revoke": "Revocar",
+    "revokeTitle": "¿Revocar {name}?",
+    "revokeText": "Lo que lo use ya no podrá actuar como {agent}. No se puede deshacer.",
+    "revoked": "{name} se ha revocado.",
+    "columns": {
+      "name": "Nombre",
+      "access": "Acceso",
+      "token": "Token",
+      "state": "Estado",
+      "expires": "Caduca",
+      "lastUsed": "Último uso"
+    },
+    "form": {
+      "title": "Crear token de API",
+      "description": "El token actúa como {agent}, dentro de sus líneas de negocio y su política.",
+      "create": "Crear token",
+      "name": "Nombre",
+      "nameHint": "Dónde se usa; por ejemplo, Triaje nocturno en el servidor de compilación.",
+      "access": "Acceso",
+      "write": "Lectura y escritura (los comandos siguen sujetos a la política del agente)",
+      "read": "Solo lectura",
+      "expires": "Caduca a los",
+      "expiresHint": "Ningún token dura para siempre: crea otro antes de que caduque este.",
+      "days": "{count, plural, one {# día} other {# días}}"
+    }
+  },
+  "shown": {
+    "title": "{name} está listo",
+    "description": "Copia ahora el token en la configuración de tu agente.",
+    "replayed": "Este token ya se creó y se mostró entonces. Si no se guardó, revócalo y crea uno nuevo.",
+    "warning": "Es la única vez que verás el token. Guárdalo en un lugar seguro.",
+    "token": "Token",
+    "copyToken": "Copiar token",
+    "mcp": "Comando para Claude Code con este token",
+    "copyMcp": "Copiar comando",
+    "rest": "Petición REST de ejemplo",
+    "copyRest": "Copiar ejemplo"
+  },
+  "clients": {
+    "title": "Clientes conectados",
+    "description": "Clientes MCP que iniciaron sesión con OAuth y se autorizaron para actuar como este agente.",
+    "emptyTitle": "No hay clientes conectados",
+    "emptyText": "Usa Conectar un agente para añadir uno desde un cliente MCP.",
+    "toldByClient": "Nombre indicado por la app",
+    "connectedBy": "{when}, por {by}",
+    "connected": "Conectado",
+    "disconnected": "Desconectado",
+    "disconnect": "Desconectar",
+    "disconnectTitle": "¿Desconectar {name}?",
+    "disconnectText": "Ya no podrá actuar como {agent}. Para volver a usarlo, conéctalo de nuevo desde la app.",
+    "disconnectDone": "{name} se ha desconectado.",
+    "columns": {
+      "client": "App",
+      "redirect": "Devuelve a",
+      "access": "Acceso",
+      "connected": "Conectado",
+      "lastUsed": "Último uso",
+      "state": "Estado"
+    }
+  },
+  "activity": {
+    "label": "Lo que ha hecho {name}",
+    "emptyTitle": "Nada todavía",
+    "emptyText": "Aquí aparece lo que hace este agente en el CRM, empezando por lo más reciente.",
+    "approvedBy": "aprobado por {person}",
+    "someone": "un antiguo miembro",
+    "more": "Ver anteriores"
+  }
+}

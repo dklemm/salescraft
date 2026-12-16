@@ -31,7 +31,10 @@
     "people": "Personer",
     "organisations": "Organisationer",
     "lists": "Listor",
-    "settings": "Inställningar"
+    "settings": "Inställningar",
+    "approvals": "Godkännanden",
+    "pendingProposals": ", {count, plural, one {{shown} väntar} other {{shown} väntar}}",
+    "manyPending": "{count}+"
   },
   "commands": {
     "pages": "Sidor",
@@ -44,7 +47,8 @@
       "dark": "Använd mörkt tema"
     },
     "language": "Byt språk till {language}",
-    "account": "Konto"
+    "account": "Konto",
+    "agents": "Agenter"
   },
   "notFound": {
     "title": "Sidan hittades inte",
@@ -62,7 +66,8 @@
       "fields": "Egna fält",
       "activityTypes": "Aktivitetstyper",
       "lostReasons": "Förlustorsaker",
-      "integrations": "Integrationer"
+      "integrations": "Integrationer",
+      "agents": "Agenter"
     },
     "forbidden": {
       "title": "Inställningarna är till för ägare och administratörer",

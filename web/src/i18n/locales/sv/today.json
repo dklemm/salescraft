@@ -54,5 +54,26 @@
       "action": "Öppna sökningen",
       "shortcuts": "Alla kortkommandon"
     }
+  },
+  "proposals": {
+    "title": "Väntar på ditt godkännande",
+    "many": "Över {count}",
+    "empty": "Inga förslag från agenter väntar.",
+    "meta": "{agent} · {when}",
+    "approve": "Godkänn",
+    "approveNamed": "Godkänn: {command} ({agent})",
+    "approved": "Godkänt: {command}",
+    "open": "Öppna Godkännanden"
+  },
+  "insights": {
+    "title": "Nya insikter",
+    "empty": "Dina agenter har inte publicerat några nya insikter.",
+    "meta": "{agent} · {when}",
+    "severity": {
+      "info": "Information",
+      "warning": "Varning",
+      "critical": "Kritisk"
+    },
+    "open": "Visa alla insikter"
   }
 }

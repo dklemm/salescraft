@@ -57,3 +57,27 @@ export function countryName(locale: Locale, code: string): string {
     return code;
   }
 }
+
+/** The units a relative time is said in, each with its length in milliseconds, largest first. */
+const RELATIVE_UNITS: readonly [Intl.RelativeTimeFormatUnit, number][] = [
+  ['day', 86_400_000],
+  ['hour', 3_600_000],
+  ['minute', 60_000],
+];
+
+/**
+ * A moment (an API timestamp) relative to `now`, in the largest whole unit that fits, as the locale says
+ * it: "3 hours ago", "in 6 days", "vor 5 Minuten". Under a minute it is "now" (0 minutes). Days are
+ * whole 24 hours, so they are always counted ("1 day ago", "in 1 day"), never "yesterday" or "tomorrow":
+ * 25 hours ago at half past midnight was the day before yesterday.
+ */
+export function formatRelative(locale: Locale, iso: string, now: Date): string {
+  const diff = Date.parse(iso) - now.getTime();
+  const counted = new Intl.RelativeTimeFormat(locale, { numeric: 'always' });
+  const spoken = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' });
+  for (const [unit, length] of RELATIVE_UNITS) {
+    const amount = Math.trunc(diff / length);
+    if (amount !== 0) return (unit === 'day' ? counted : spoken).format(amount, unit);
+  }
+  return spoken.format(0, 'minute');
+}

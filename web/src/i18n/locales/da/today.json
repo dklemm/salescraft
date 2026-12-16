@@ -54,5 +54,26 @@
       "action": "Åbn søgningen",
       "shortcuts": "Alle tastaturgenveje"
     }
+  },
+  "proposals": {
+    "title": "Venter på din godkendelse",
+    "many": "Over {count}",
+    "empty": "Ingen forslag fra agenter venter.",
+    "meta": "{agent} · {when}",
+    "approve": "Godkend",
+    "approveNamed": "Godkend: {command} ({agent})",
+    "approved": "Godkendt: {command}",
+    "open": "Åbn Godkendelser"
+  },
+  "insights": {
+    "title": "Nye indsigter",
+    "empty": "Jeres agenter har ikke udgivet nye indsigter.",
+    "meta": "{agent} · {when}",
+    "severity": {
+      "info": "Information",
+      "warning": "Advarsel",
+      "critical": "Kritisk"
+    },
+    "open": "Se alle indsigter"
   }
 }

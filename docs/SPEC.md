@@ -2724,7 +2724,9 @@ Modelled on Pipedrive:
   ("All lines" and the lines the reader may see, R-2.6; the choice lasts while the page is open,
   assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a47), a "Search or jump to…" button showing the palette's keys
   (R-5.1.5), the navigation with icons (Today, Leads with its count of new leads (R-5.1.18), Deals, People, Organisations, Lists (R-5.1.21; after
-  Organisations, (assumed 2026-12-16, not confirmed; docs/assumptions/inbound.md#a133)), Members, Settings; the
+  Organisations, (assumed 2026-12-16, not confirmed; docs/assumptions/inbound.md#a133)), Approvals with
+  the number of proposals waiting for a decision in every line the reader works in, "99+" past the 100
+  it reads (R-5.1.24; after Lists, assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a88), Members, Settings; the
   list is `web/src/features/shell/nav.ts`; an entry shows only once the app has its page (R-5.1.7), and
   Settings only to owners and admins (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a115); a page is current on its own
   path and the paths below it, Today only on `/`) and, at its foot, the user menu (their name and email, the language, the theme, sign out).
@@ -2781,8 +2783,10 @@ Modelled on Pipedrive:
   2026-12-14, not confirmed; docs/assumptions/design-system.md#a5). The shell's commands: "Go to"
   each page of the navigation the reader is shown (R-5.1.2), with `g` then the page's letter as its
   shortcut (`g h` Today, the home page, keeping the letter it had as Home (assumed 2026-12-15, not
-  confirmed; docs/assumptions/crm-core.md#a145), `g l` Leads, `g d` Deals, `g p` People, `g o` Organisations, `g i` Lists (assumed 2026-12-16, not confirmed; docs/assumptions/inbound.md#a133), `g m` Members, `g s` Settings;
-  the letters are the same in every language); show all business lines or switch to one of
+  confirmed; docs/assumptions/crm-core.md#a145), `g l` Leads, `g d` Deals, `g p` People, `g o` Organisations, `g i` Lists (assumed 2026-12-16, not confirmed; docs/assumptions/inbound.md#a133), `g a` Approvals
+  (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a88), `g m` Members, `g s` Settings;
+  the letters are the same in every language), and for owners and admins "Go to Agents" (Settings ›
+  Agents, R-5.1.23), without a shortcut (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a92); show all business lines or switch to one of
   the lines the reader may see; use the system's, the light or the dark theme (R-5.1.4); change the
   language to any of the 12 (saved as their setting, as in the user menu, R-5.2.1); sign out. The
   shell also holds search and quick add (R-5.1.16). Screens add their own commands while they are
@@ -2801,11 +2805,11 @@ Modelled on Pipedrive:
   part of the built app passes Vite's 500 kB chunk-size warning
   (`web/src/app/bundle.test.ts`).
 - **R-5.1.8** Settings (`/settings`, which opens `/settings/lines`): owners and admins configure the
-  workspace on seven pages, each its own path with a section list beside it (assumed 2026-12-15, not
+  workspace on eight pages, each its own path with a section list beside it (assumed 2026-12-15, not
   confirmed; docs/assumptions/crm-core.md#a114): business lines (`/settings/lines`), pipelines (`/settings/pipelines`), products
   (`/settings/products`), custom fields (`/settings/fields`), activity types
-  (`/settings/activity-types`), lost reasons (`/settings/lost-reasons`) and integrations
-  (`/settings/integrations`, R-5.1.19). A member sees "Settings are
+  (`/settings/activity-types`), lost reasons (`/settings/lost-reasons`), integrations
+  (`/settings/integrations`, R-5.1.19) and agents (`/settings/agents`, R-5.1.23). A member sees "Settings are
   for owners and admins" instead (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a106); the server refuses their commands
   anyway (R-2.2).
   - Business lines: a table (name, colour as its swatch beside its name, default currency, "Archived"),
@@ -2968,6 +2972,12 @@ Modelled on Pipedrive:
     the reader is a member or holds an invitation that has not expired; docs/assumptions/design-system.md#a46,
     #a52) and for everyone the palette's keys with buttons that open it and the shortcut list. A step
     done is marked "Done"; the checklist goes once a pipeline, a person and a deal are there.
+  - After the day, two panels for the same line (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a96): "Waiting for your approval", the
+    oldest five proposals waiting for a decision (R-3.13.7) with their command in words, agent, age and
+    record, each approved in place ("Approve", a refusal said in the panel) and a link to Approvals
+    (R-5.1.24) for that line, its count "5+" when there are more; and "New insights", the agents' five
+    newest insights with status `new` (R-3.13.8) with their severity, title, agent and age (no link
+    until the app has an insights page). Each says when it is empty.
 - **R-5.1.16** Search and quick add (`web/src/features/search/`), in the command palette (R-5.1.5):
   - As one types in the palette, the people, organisations and deals `GET /v1/search` finds (R-3.3.9),
     asked once typing pauses for 150 ms with what is typed (without the spaces around it, control
@@ -3241,6 +3251,53 @@ Modelled on Pipedrive:
   - Tests: `web/src/features/connect/Connect.test.tsx`, `web/src/app/returnTo.test.ts`, the App test
     of the return after sign-in, and the journey `web/e2e/oauth.spec.ts` (register, authorize, approve
     as a new agent, exchange the code, call `/mcp`; a second request denied).
+- **R-5.1.23** Settings › Agents (`/settings/agents`, `/settings/agents/<id>`,
+  `web/src/features/agents/`), for owners and admins (the `agents` permission, R-3.13.3): the
+  workspace's agents in a table (name and what it does, status, business lines, how many proposals wait
+  for approval, linking to Approvals filtered to it, and when it was created; assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a94), or, with none,
+  "Bring your own agent": the CRM runs no AI of its own; an MCP client signs in, or a script calls the
+  REST API with a token. "Create agent" opens a drawer (name, what it does, all business lines or
+  chosen ones) that runs `agent.create` and opens the new agent on its credentials
+  (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a95). "Connect an agent" opens the Connect guide: this workspace's MCP URL
+  (`<origin>/mcp`), the Claude Code command that adds it (`claude mcp add --transport http crm <url>`),
+  that the client then opens the consent page (R-5.1.22), and a REST example with a token, each with a
+  copy button. An agent's page has a header (name, status, "Connect an agent") and four tabs, kept in
+  `?tab=`:
+  - Overview: what it does, its lines, who created it and when; "Edit agent" (name, what it does,
+    lines; `agent.update` with `If-Match`, only what changed); "Deactivate" or "Reactivate", after
+    asking, with `If-Match`.
+  - Policy: every command and query of R-3.13.1 grouped by category in that order, searchable by name or
+    words, each a segmented Auto · Propose · Deny (a query Auto · Deny) with the default marked; a
+    choice is saved at once as one `agent.set_policy` with `If-Match`, an agent's own choice is marked
+    "Changed" with "Reset to default" (policy `default`); the grid stays editable for a deactivated
+    agent, whose policy the server keeps (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a97).
+  - Credentials: the API tokens (name, access, the token's last characters, active, expired or revoked,
+    expiry, last use); "Create token" (name; read and write, the default, or read only; 30, 90 (the
+    default) or 365 days; assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a93; not offered for a deactivated agent) shows the token once with the
+    Claude Code command and a REST example that carry it; "Revoke" after asking. The connected clients
+    (R-3.13.14): the name the app gave, marked so, the host it goes back to, access, who connected it and
+    when, last use, connected or disconnected; "Disconnect" (`oauth_grant.revoke`) after asking.
+  - Activity: what the agent did (the history query, R-3.13.9, actor this agent), newest first: the
+    command in words, its record, when, "approved by <person>" for an approved proposal, and the changes.
+  - Tests: `web/src/features/agents/Agents.test.tsx` and the journey `web/e2e/agents.spec.ts`.
+- **R-5.1.24** Approvals (`/approvals`, `web/src/features/approvals/`), for owners, admins and members
+  (R-3.13.7): the agents' proposals, by default those pending (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a89), filtered by status
+  (or any), agent, business line and action, kept in the address (the agents offered are those of the
+  proposals shown, since members cannot list agents; assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a91). Each row shows the command
+  in words, "By <agent>", its record (a deal, person or organisation linked to its page; a lead named;
+  assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a98), its lines, its age and expiry, and the agent's rationale quoted and marked as the
+  agent's; a pending one has Approve and Reject, a decided one its status. The current proposal's panel
+  previews what it would change field by field (the preview's changes, else the fields of its input),
+  who decided it and when, and a rejection's reason. Keys (also in the palette): `j` and `k` move,
+  `a` approves, `r` rejects (a dialog with an optional reason, up to 1,000 characters, which the agent
+  can read), `x` selects, `Shift+A` approves the selection. Approving a selection runs one
+  `proposal.approve` after the other, so one refusal stops none of the others; each refusal is said on
+  its row in words ("Changed since proposed" for `version_conflict`) and stays selected, and a toast
+  says how many were approved (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a90). With nothing pending, "Nothing waiting", and for
+  owners and admins a link to connect an agent.
+  - Tests: `web/src/features/approvals/Approvals.test.tsx`, the Shell and Today tests of the badge and
+    panels, and the journey `web/e2e/agents.spec.ts` (an agent made in the UI proposes over REST; the
+    owner approves with the keyboard; the deal moved; Activity says who approved).
 
 ### 5.2 Languages and formats
 

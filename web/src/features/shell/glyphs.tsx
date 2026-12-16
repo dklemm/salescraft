@@ -91,3 +91,11 @@ export const SettingsGlyph: Glyph = ({ size }) => (
     <circle cx="12" cy="12" r="3" />
   </Svg>
 );
+
+// lucide's "check-check": the agents' proposals waiting for approval.
+export const ApprovalsGlyph: Glyph = ({ size }) => (
+  <Svg size={size}>
+    <path d="M18 6 7 17l-5-5" />
+    <path d="m22 10-7.5 7.5L13 16" />
+  </Svg>
+);

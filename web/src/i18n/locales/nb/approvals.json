@@ -1,0 +1,193 @@
+{
+  "title": "Godkjenninger",
+  "description": "Det agentene dine foreslår, og som en person må ta stilling til. Godkjenner du, kjøres det som agenten, med deg som godkjenner.",
+  "approve": "Godkjenn",
+  "reject": "Avvis",
+  "approveNamed": "Godkjenn: {command}",
+  "rejectNamed": "Avvis: {command}",
+  "approved": "Godkjent: {command}",
+  "rejected": "Avvist: {command}",
+  "writtenBy": "Skrevet av {agent} (agent)",
+  "reasonBy": "Begrunnelse fra {person}",
+  "someone": "et tidligere medlem",
+  "status": {
+    "pending": "Venter",
+    "approved": "Godkjent",
+    "rejected": "Avvist",
+    "expired": "Utløpt"
+  },
+  "filters": {
+    "label": "Filtre",
+    "status": "Status",
+    "anyStatus": "Alle statuser",
+    "agent": "Agent",
+    "allAgents": "Alle agenter",
+    "chosenAgent": "Valgt agent",
+    "line": "Forretningsområde",
+    "allLines": "Alle områder",
+    "command": "Handling",
+    "allCommands": "Alle handlinger"
+  },
+  "list": {
+    "label": "Forslag",
+    "select": "Velg: {command} ({agent})",
+    "more": "Vis flere",
+    "count": "{count, plural, one {{shown} forslag vises} other {{shown} forslag vises}}"
+  },
+  "meta": {
+    "agent": "Fra {agent}",
+    "age": "Foreslått {when}",
+    "expires": "Utløper {when}"
+  },
+  "detail": {
+    "label": "Forslag",
+    "none": "Velg et forslag for å se hva det ville endre.",
+    "agent": "Agent",
+    "record": "Oppføring",
+    "proposed": "Foreslått",
+    "expires": "Utløper",
+    "approvedBy": "Godkjent av",
+    "rejectedBy": "Avvist av",
+    "decided": "{person}, {when}",
+    "noRationale": "Agenten oppga ingen begrunnelse.",
+    "preview": "Hva som endres",
+    "noInput": "Ingen detaljer ble sendt.",
+    "reason": "Hvorfor det ble avvist"
+  },
+  "record": {
+    "deal": "Salgsmulighet",
+    "person": "Person",
+    "organisation": "Organisasjon",
+    "lead": "Lead",
+    "named": "{kind}: {name}"
+  },
+  "bulk": {
+    "label": "Valgte forslag",
+    "selected": "{count, plural, one {# valgt} other {# valgt}}",
+    "progress": "Godkjenner {done} av {total} …",
+    "approve": "{count, plural, one {Godkjenn # forslag} other {Godkjenn # forslag}}",
+    "clear": "Fjern valget",
+    "done": "{count, plural, one {# forslag godkjent} other {# forslag godkjent}}",
+    "partly": "{approved} av {total} godkjent. For de øvrige står grunnen på raden.",
+    "rowApproved": "Godkjent"
+  },
+  "keys": {
+    "group": "Godkjenninger",
+    "next": "Neste forslag",
+    "previous": "Forrige forslag",
+    "approve": "Godkjenn forslaget",
+    "reject": "Avvis forslaget",
+    "select": "Velg eller fjern valget av forslaget",
+    "approveSelected": "Godkjenn de valgte forslagene"
+  },
+  "empty": {
+    "title": "Ingenting venter",
+    "text": "Forslagene fra agentene vises her.",
+    "filteredTitle": "Ingen forslag passer",
+    "filteredText": "Prøv en annen status, agent, et annet område eller en annen handling.",
+    "connect": "Koble til en agent"
+  },
+  "errors": {
+    "proposal_not_found": "Forslaget finnes ikke lenger, eller det hører til et forretningsområde du ikke jobber i.",
+    "proposal_not_pending": "Noen har allerede tatt stilling til forslaget.",
+    "proposal_expired": "Forslaget har utløpt. Agenten må foreslå det på nytt.",
+    "agent_deactivated": "Agenten er deaktivert, så forslagene kan ikke godkjennes.",
+    "version_conflict": "Endret siden forslaget: oppføringen ble redigert etter at agenten foreslo dette."
+  },
+  "rejectDialog": {
+    "title": "Avvis: {command}",
+    "description": "{agent} kan lese begrunnelsen du gir.",
+    "submit": "Avvis forslag",
+    "reason": "Begrunnelse",
+    "reasonHint": "Valgfritt."
+  },
+  "commands": {
+    "deal": {
+      "create": "Opprett en salgsmulighet",
+      "update": "Rediger en salgsmulighet",
+      "move": "Flytt en salgsmulighet til et annet trinn",
+      "win": "Merk en salgsmulighet som vunnet",
+      "lose": "Merk en salgsmulighet som tapt",
+      "reopen": "Gjenåpne en salgsmulighet",
+      "restore": "Gjenopprett en salgsmulighet",
+      "add_person": "Legg til en person i en salgsmulighet",
+      "remove_person": "Fjern en person fra en salgsmulighet",
+      "delete": "Slett en salgsmulighet"
+    },
+    "lead": {
+      "create": "Opprett en lead",
+      "update": "Rediger en lead",
+      "qualify": "Kvalifiser en lead",
+      "disqualify": "Diskvalifiser en lead",
+      "reopen": "Gjenåpne en lead",
+      "convert": "Konverter en lead til en salgsmulighet",
+      "set_score": "Gi en lead poeng",
+      "restore": "Gjenopprett en lead",
+      "delete": "Slett en lead"
+    },
+    "person": {
+      "create": "Legg til en person",
+      "update": "Rediger en person",
+      "merge": "Slå sammen to personer",
+      "restore": "Gjenopprett en person",
+      "link_organisation": "Knytt en person til en organisasjon",
+      "unlink_organisation": "Fjern en persons tilknytning til en organisasjon",
+      "delete": "Slett en person"
+    },
+    "organisation": {
+      "create": "Legg til en organisasjon",
+      "update": "Rediger en organisasjon",
+      "merge": "Slå sammen to organisasjoner",
+      "restore": "Gjenopprett en organisasjon",
+      "delete": "Slett en organisasjon"
+    },
+    "note": {
+      "create": "Skriv et notat",
+      "update": "Rediger et notat",
+      "pin": "Fest eller løsne et notat",
+      "restore": "Gjenopprett et notat",
+      "delete": "Slett et notat"
+    },
+    "activity": {
+      "create": "Planlegg en aktivitet",
+      "complete": "Merk en aktivitet som utført",
+      "update": "Rediger en aktivitet",
+      "reopen": "Gjenåpne en aktivitet",
+      "restore": "Gjenopprett en aktivitet",
+      "delete": "Slett en aktivitet"
+    },
+    "insight": {
+      "create": "Publiser en innsikt"
+    },
+    "touch": {
+      "log": "Logg en kontakt"
+    },
+    "capture": {
+      "submit": "Fang opp en lead fra en annen app"
+    },
+    "relationship": {
+      "create": "Legg til en relasjon med et forretningsområde",
+      "update": "Rediger en relasjon med et forretningsområde",
+      "delete": "Fjern en relasjon med et forretningsområde"
+    },
+    "prospect_list": {
+      "create": "Opprett en liste",
+      "update": "Rediger en liste",
+      "add_members": "Legg til personer eller organisasjoner i en liste",
+      "remove_members": "Fjern personer eller organisasjoner fra en liste",
+      "set_member_status": "Endre en status i en liste",
+      "archive": "Arkiver en liste",
+      "unarchive": "Gjenopprett en arkivert liste"
+    },
+    "outreach_draft": {
+      "create": "Skriv et utkast til en kontaktmelding",
+      "discard": "Forkast et meldingsutkast",
+      "mark_sent": "Merk et meldingsutkast som sendt"
+    },
+    "import": {
+      "upload": "Last opp en fil som skal importeres",
+      "run": "Kjør en import",
+      "discard": "Forkast en import"
+    }
+  }
+}

@@ -31,7 +31,10 @@
     "people": "Personen",
     "organisations": "Organisaties",
     "lists": "Lijsten",
-    "settings": "Instellingen"
+    "settings": "Instellingen",
+    "approvals": "Goedkeuringen",
+    "pendingProposals": ", {count, plural, one {{shown} open} other {{shown} open}}",
+    "manyPending": "{count}+"
   },
   "commands": {
     "pages": "Pagina’s",
@@ -44,7 +47,8 @@
       "dark": "Donker thema gebruiken"
     },
     "language": "Taal wijzigen naar {language}",
-    "account": "Je account"
+    "account": "Je account",
+    "agents": "Agents"
   },
   "notFound": {
     "title": "Pagina niet gevonden",
@@ -62,7 +66,8 @@
       "fields": "Eigen velden",
       "activityTypes": "Activiteitstypen",
       "lostReasons": "Redenen van verlies",
-      "integrations": "Integraties"
+      "integrations": "Integraties",
+      "agents": "Agents"
     },
     "forbidden": {
       "title": "De instellingen zijn voor eigenaars en beheerders",

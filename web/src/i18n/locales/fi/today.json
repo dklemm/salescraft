@@ -54,5 +54,26 @@
       "action": "Avaa haku",
       "shortcuts": "Kaikki pikanäppäimet"
     }
+  },
+  "proposals": {
+    "title": "Odottaa hyväksyntääsi",
+    "many": "Yli {count}",
+    "empty": "Agenttien ehdotuksia ei odota.",
+    "meta": "{agent} · {when}",
+    "approve": "Hyväksy",
+    "approveNamed": "Hyväksy: {command} ({agent})",
+    "approved": "Hyväksytty: {command}",
+    "open": "Avaa hyväksynnät"
+  },
+  "insights": {
+    "title": "Uudet havainnot",
+    "empty": "Agenttisi eivät ole julkaisseet uusia havaintoja.",
+    "meta": "{agent} · {when}",
+    "severity": {
+      "info": "Tiedoksi",
+      "warning": "Varoitus",
+      "critical": "Kriittinen"
+    },
+    "open": "Näytä kaikki havainnot"
   }
 }

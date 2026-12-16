@@ -54,5 +54,26 @@
       "action": "Ouvrir la recherche",
       "shortcuts": "Tous les raccourcis"
     }
+  },
+  "proposals": {
+    "title": "En attente de votre validation",
+    "many": "{count} et +",
+    "empty": "Aucune proposition d’agent n’est en attente.",
+    "meta": "{agent} · {when}",
+    "approve": "Valider",
+    "approveNamed": "Valider : {command} ({agent})",
+    "approved": "Validé : {command}",
+    "open": "Ouvrir les validations"
+  },
+  "insights": {
+    "title": "Nouvelles analyses",
+    "empty": "Vos agents n’ont publié aucune nouvelle analyse.",
+    "meta": "{agent} · {when}",
+    "severity": {
+      "info": "Information",
+      "warning": "Avertissement",
+      "critical": "Critique"
+    },
+    "open": "Voir toutes les analyses"
   }
 }

@@ -54,5 +54,26 @@
       "action": "Åpne søket",
       "shortcuts": "Alle hurtigtaster"
     }
+  },
+  "proposals": {
+    "title": "Venter på din godkjenning",
+    "many": "Over {count}",
+    "empty": "Ingen forslag fra agenter venter.",
+    "meta": "{agent} · {when}",
+    "approve": "Godkjenn",
+    "approveNamed": "Godkjenn: {command} ({agent})",
+    "approved": "Godkjent: {command}",
+    "open": "Åpne Godkjenninger"
+  },
+  "insights": {
+    "title": "Nye innsikter",
+    "empty": "Agentene dine har ikke publisert nye innsikter.",
+    "meta": "{agent} · {when}",
+    "severity": {
+      "info": "Informasjon",
+      "warning": "Advarsel",
+      "critical": "Kritisk"
+    },
+    "open": "Se alle innsikter"
   }
 }

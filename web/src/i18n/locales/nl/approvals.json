@@ -1,0 +1,193 @@
+{
+  "title": "Goedkeuringen",
+  "description": "Wat je agents voorstellen en iemand moet beslissen. Keur je het goed, dan wordt het uitgevoerd als de agent, met jou als goedkeurder.",
+  "approve": "Goedkeuren",
+  "reject": "Afwijzen",
+  "approveNamed": "Goedkeuren: {command}",
+  "rejectNamed": "Afwijzen: {command}",
+  "approved": "Goedgekeurd: {command}",
+  "rejected": "Afgewezen: {command}",
+  "writtenBy": "Geschreven door {agent} (agent)",
+  "reasonBy": "Reden opgegeven door {person}",
+  "someone": "een voormalig lid",
+  "status": {
+    "pending": "Open",
+    "approved": "Goedgekeurd",
+    "rejected": "Afgewezen",
+    "expired": "Verlopen"
+  },
+  "filters": {
+    "label": "Filters",
+    "status": "Status",
+    "anyStatus": "Elke status",
+    "agent": "Agent",
+    "allAgents": "Alle agents",
+    "chosenAgent": "De gekozen agent",
+    "line": "Bedrijfsonderdeel",
+    "allLines": "Alle onderdelen",
+    "command": "Actie",
+    "allCommands": "Alle acties"
+  },
+  "list": {
+    "label": "Voorstellen",
+    "select": "Selecteren: {command} ({agent})",
+    "more": "Meer tonen",
+    "count": "{count, plural, one {{shown} voorstel getoond} other {{shown} voorstellen getoond}}"
+  },
+  "meta": {
+    "agent": "Van {agent}",
+    "age": "Voorgesteld {when}",
+    "expires": "Verloopt {when}"
+  },
+  "detail": {
+    "label": "Voorstel",
+    "none": "Kies een voorstel om te zien wat het zou wijzigen.",
+    "agent": "Agent",
+    "record": "Record",
+    "proposed": "Voorgesteld",
+    "expires": "Verloopt",
+    "approvedBy": "Goedgekeurd door",
+    "rejectedBy": "Afgewezen door",
+    "decided": "{person}, {when}",
+    "noRationale": "De agent heeft geen reden opgegeven.",
+    "preview": "Wat er verandert",
+    "noInput": "Er zijn geen gegevens meegestuurd.",
+    "reason": "Waarom het is afgewezen"
+  },
+  "record": {
+    "deal": "Verkoopkans",
+    "person": "Persoon",
+    "organisation": "Organisatie",
+    "lead": "Lead",
+    "named": "{kind}: {name}"
+  },
+  "bulk": {
+    "label": "Geselecteerde voorstellen",
+    "selected": "{count, plural, one {# geselecteerd} other {# geselecteerd}}",
+    "progress": "{done} van {total} goedkeuren…",
+    "approve": "{count, plural, one {# voorstel goedkeuren} other {# voorstellen goedkeuren}}",
+    "clear": "Selectie wissen",
+    "done": "{count, plural, one {# voorstel goedgekeurd} other {# voorstellen goedgekeurd}}",
+    "partly": "{approved} van {total} goedgekeurd. Bij de andere staat de reden in de rij.",
+    "rowApproved": "Goedgekeurd"
+  },
+  "keys": {
+    "group": "Goedkeuringen",
+    "next": "Volgend voorstel",
+    "previous": "Vorig voorstel",
+    "approve": "Voorstel goedkeuren",
+    "reject": "Voorstel afwijzen",
+    "select": "Voorstel selecteren of deselecteren",
+    "approveSelected": "Geselecteerde voorstellen goedkeuren"
+  },
+  "empty": {
+    "title": "Niets openstaand",
+    "text": "Voorstellen van agents verschijnen hier.",
+    "filteredTitle": "Geen voorstellen gevonden",
+    "filteredText": "Probeer een andere status, agent, ander onderdeel of andere actie.",
+    "connect": "Agent koppelen"
+  },
+  "errors": {
+    "proposal_not_found": "Dit voorstel bestaat niet meer, of het hoort bij een bedrijfsonderdeel waarin je niet werkt.",
+    "proposal_not_pending": "Iemand heeft al over dit voorstel beslist.",
+    "proposal_expired": "Dit voorstel is verlopen. De agent moet het opnieuw voorstellen.",
+    "agent_deactivated": "De agent is gedeactiveerd, dus zijn voorstellen kunnen niet worden goedgekeurd.",
+    "version_conflict": "Gewijzigd sinds het voorstel: het record is bewerkt nadat de agent dit voorstelde."
+  },
+  "rejectDialog": {
+    "title": "Afwijzen: {command}",
+    "description": "{agent} kan de reden lezen die je opgeeft.",
+    "submit": "Voorstel afwijzen",
+    "reason": "Reden",
+    "reasonHint": "Optioneel."
+  },
+  "commands": {
+    "deal": {
+      "create": "Verkoopkans aanmaken",
+      "update": "Verkoopkans bewerken",
+      "move": "Verkoopkans naar een andere fase verplaatsen",
+      "win": "Verkoopkans als gewonnen markeren",
+      "lose": "Verkoopkans als verloren markeren",
+      "reopen": "Verkoopkans heropenen",
+      "restore": "Verkoopkans herstellen",
+      "add_person": "Persoon aan een verkoopkans toevoegen",
+      "remove_person": "Persoon uit een verkoopkans verwijderen",
+      "delete": "Verkoopkans verwijderen"
+    },
+    "lead": {
+      "create": "Lead aanmaken",
+      "update": "Lead bewerken",
+      "qualify": "Lead kwalificeren",
+      "disqualify": "Lead diskwalificeren",
+      "reopen": "Lead heropenen",
+      "convert": "Lead omzetten in een verkoopkans",
+      "set_score": "Lead een score geven",
+      "restore": "Lead herstellen",
+      "delete": "Lead verwijderen"
+    },
+    "person": {
+      "create": "Persoon toevoegen",
+      "update": "Persoon bewerken",
+      "merge": "Twee personen samenvoegen",
+      "restore": "Persoon herstellen",
+      "link_organisation": "Persoon aan een organisatie koppelen",
+      "unlink_organisation": "Persoon van een organisatie ontkoppelen",
+      "delete": "Persoon verwijderen"
+    },
+    "organisation": {
+      "create": "Organisatie toevoegen",
+      "update": "Organisatie bewerken",
+      "merge": "Twee organisaties samenvoegen",
+      "restore": "Organisatie herstellen",
+      "delete": "Organisatie verwijderen"
+    },
+    "note": {
+      "create": "Notitie schrijven",
+      "update": "Notitie bewerken",
+      "pin": "Notitie vastzetten of losmaken",
+      "restore": "Notitie herstellen",
+      "delete": "Notitie verwijderen"
+    },
+    "activity": {
+      "create": "Activiteit plannen",
+      "complete": "Activiteit als afgerond markeren",
+      "update": "Activiteit bewerken",
+      "reopen": "Activiteit heropenen",
+      "restore": "Activiteit herstellen",
+      "delete": "Activiteit verwijderen"
+    },
+    "insight": {
+      "create": "Inzicht publiceren"
+    },
+    "touch": {
+      "log": "Contactmoment vastleggen"
+    },
+    "capture": {
+      "submit": "Lead vastleggen vanuit een andere app"
+    },
+    "relationship": {
+      "create": "Relatie met een bedrijfsonderdeel toevoegen",
+      "update": "Relatie met een bedrijfsonderdeel bewerken",
+      "delete": "Relatie met een bedrijfsonderdeel verwijderen"
+    },
+    "prospect_list": {
+      "create": "Lijst aanmaken",
+      "update": "Lijst bewerken",
+      "add_members": "Personen of organisaties aan een lijst toevoegen",
+      "remove_members": "Personen of organisaties uit een lijst verwijderen",
+      "set_member_status": "Status in een lijst wijzigen",
+      "archive": "Lijst archiveren",
+      "unarchive": "Gearchiveerde lijst herstellen"
+    },
+    "outreach_draft": {
+      "create": "Contactbericht opstellen",
+      "discard": "Conceptbericht weggooien",
+      "mark_sent": "Conceptbericht als verzonden markeren"
+    },
+    "import": {
+      "upload": "Bestand uploaden om te importeren",
+      "run": "Import uitvoeren",
+      "discard": "Import weggooien"
+    }
+  }
+}

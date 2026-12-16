@@ -1,0 +1,193 @@
+{
+  "title": "Godkännanden",
+  "description": "Det dina agenter föreslår och en person måste avgöra. Godkänner du körs det som agenten, med dig som godkännare.",
+  "approve": "Godkänn",
+  "reject": "Avvisa",
+  "approveNamed": "Godkänn: {command}",
+  "rejectNamed": "Avvisa: {command}",
+  "approved": "Godkänt: {command}",
+  "rejected": "Avvisat: {command}",
+  "writtenBy": "Skrivet av {agent} (agent)",
+  "reasonBy": "Skäl angivet av {person}",
+  "someone": "en tidigare medlem",
+  "status": {
+    "pending": "Väntar",
+    "approved": "Godkänt",
+    "rejected": "Avvisat",
+    "expired": "Utgånget"
+  },
+  "filters": {
+    "label": "Filter",
+    "status": "Status",
+    "anyStatus": "Alla statusar",
+    "agent": "Agent",
+    "allAgents": "Alla agenter",
+    "chosenAgent": "Vald agent",
+    "line": "Affärsområde",
+    "allLines": "Alla områden",
+    "command": "Åtgärd",
+    "allCommands": "Alla åtgärder"
+  },
+  "list": {
+    "label": "Förslag",
+    "select": "Markera: {command} ({agent})",
+    "more": "Visa fler",
+    "count": "{count, plural, one {{shown} förslag visas} other {{shown} förslag visas}}"
+  },
+  "meta": {
+    "agent": "Från {agent}",
+    "age": "Föreslaget {when}",
+    "expires": "Går ut {when}"
+  },
+  "detail": {
+    "label": "Förslag",
+    "none": "Välj ett förslag för att se vad det skulle ändra.",
+    "agent": "Agent",
+    "record": "Post",
+    "proposed": "Föreslaget",
+    "expires": "Går ut",
+    "approvedBy": "Godkänt av",
+    "rejectedBy": "Avvisat av",
+    "decided": "{person}, {when}",
+    "noRationale": "Agenten angav inget skäl.",
+    "preview": "Vad som ändras",
+    "noInput": "Inga uppgifter skickades.",
+    "reason": "Varför det avvisades"
+  },
+  "record": {
+    "deal": "Affär",
+    "person": "Person",
+    "organisation": "Organisation",
+    "lead": "Lead",
+    "named": "{kind}: {name}"
+  },
+  "bulk": {
+    "label": "Markerade förslag",
+    "selected": "{count, plural, one {# markerat} other {# markerade}}",
+    "progress": "Godkänner {done} av {total} …",
+    "approve": "{count, plural, one {Godkänn # förslag} other {Godkänn # förslag}}",
+    "clear": "Avmarkera alla",
+    "done": "{count, plural, one {# förslag godkänt} other {# förslag godkända}}",
+    "partly": "{approved} av {total} godkända. För de övriga står skälet på raden.",
+    "rowApproved": "Godkänt"
+  },
+  "keys": {
+    "group": "Godkännanden",
+    "next": "Nästa förslag",
+    "previous": "Föregående förslag",
+    "approve": "Godkänn förslaget",
+    "reject": "Avvisa förslaget",
+    "select": "Markera eller avmarkera förslaget",
+    "approveSelected": "Godkänn de markerade förslagen"
+  },
+  "empty": {
+    "title": "Inget väntar",
+    "text": "Agenternas förslag visas här.",
+    "filteredTitle": "Inga förslag matchar",
+    "filteredText": "Prova en annan status, agent, ett annat område eller en annan åtgärd.",
+    "connect": "Anslut en agent"
+  },
+  "errors": {
+    "proposal_not_found": "Förslaget finns inte längre, eller så hör det till ett affärsområde du inte arbetar i.",
+    "proposal_not_pending": "Någon har redan avgjort förslaget.",
+    "proposal_expired": "Förslaget har gått ut. Agenten måste föreslå det igen.",
+    "agent_deactivated": "Agenten är inaktiverad, så dess förslag kan inte godkännas.",
+    "version_conflict": "Ändrat sedan förslaget: posten redigerades efter att agenten föreslog det här."
+  },
+  "rejectDialog": {
+    "title": "Avvisa: {command}",
+    "description": "{agent} kan läsa skälet du anger.",
+    "submit": "Avvisa förslag",
+    "reason": "Skäl",
+    "reasonHint": "Valfritt."
+  },
+  "commands": {
+    "deal": {
+      "create": "Skapa en affär",
+      "update": "Redigera en affär",
+      "move": "Flytta en affär till ett annat steg",
+      "win": "Markera en affär som vunnen",
+      "lose": "Markera en affär som förlorad",
+      "reopen": "Öppna en affär igen",
+      "restore": "Återställ en affär",
+      "add_person": "Lägg till en person i en affär",
+      "remove_person": "Ta bort en person från en affär",
+      "delete": "Radera en affär"
+    },
+    "lead": {
+      "create": "Skapa en lead",
+      "update": "Redigera en lead",
+      "qualify": "Kvalificera en lead",
+      "disqualify": "Diskvalificera en lead",
+      "reopen": "Öppna en lead igen",
+      "convert": "Konvertera en lead till en affär",
+      "set_score": "Poängsätt en lead",
+      "restore": "Återställ en lead",
+      "delete": "Radera en lead"
+    },
+    "person": {
+      "create": "Lägg till en person",
+      "update": "Redigera en person",
+      "merge": "Slå ihop två personer",
+      "restore": "Återställ en person",
+      "link_organisation": "Koppla en person till en organisation",
+      "unlink_organisation": "Koppla bort en person från en organisation",
+      "delete": "Radera en person"
+    },
+    "organisation": {
+      "create": "Lägg till en organisation",
+      "update": "Redigera en organisation",
+      "merge": "Slå ihop två organisationer",
+      "restore": "Återställ en organisation",
+      "delete": "Radera en organisation"
+    },
+    "note": {
+      "create": "Skriv en anteckning",
+      "update": "Redigera en anteckning",
+      "pin": "Fäst eller lossa en anteckning",
+      "restore": "Återställ en anteckning",
+      "delete": "Radera en anteckning"
+    },
+    "activity": {
+      "create": "Planera en aktivitet",
+      "complete": "Markera en aktivitet som klar",
+      "update": "Redigera en aktivitet",
+      "reopen": "Öppna en aktivitet igen",
+      "restore": "Återställ en aktivitet",
+      "delete": "Radera en aktivitet"
+    },
+    "insight": {
+      "create": "Publicera en insikt"
+    },
+    "touch": {
+      "log": "Logga en kontakt"
+    },
+    "capture": {
+      "submit": "Fånga in en lead från en annan app"
+    },
+    "relationship": {
+      "create": "Lägg till en relation med ett affärsområde",
+      "update": "Redigera en relation med ett affärsområde",
+      "delete": "Ta bort en relation med ett affärsområde"
+    },
+    "prospect_list": {
+      "create": "Skapa en lista",
+      "update": "Redigera en lista",
+      "add_members": "Lägg till personer eller organisationer i en lista",
+      "remove_members": "Ta bort personer eller organisationer från en lista",
+      "set_member_status": "Ändra en status i en lista",
+      "archive": "Arkivera en lista",
+      "unarchive": "Återställ en arkiverad lista"
+    },
+    "outreach_draft": {
+      "create": "Skriv ett utkast till ett kontaktmeddelande",
+      "discard": "Släng ett meddelandeutkast",
+      "mark_sent": "Markera ett meddelandeutkast som skickat"
+    },
+    "import": {
+      "upload": "Ladda upp en fil att importera",
+      "run": "Kör en import",
+      "discard": "Släng en import"
+    }
+  }
+}

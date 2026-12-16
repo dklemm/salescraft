@@ -54,5 +54,26 @@
       "action": "Open search",
       "shortcuts": "All shortcuts"
     }
+  },
+  "proposals": {
+    "title": "Waiting for your approval",
+    "many": "{count}+",
+    "empty": "No agent proposals are waiting.",
+    "meta": "{agent} · {when}",
+    "approve": "Approve",
+    "approveNamed": "Approve: {command} ({agent})",
+    "approved": "Approved: {command}",
+    "open": "Open Approvals"
+  },
+  "insights": {
+    "title": "New insights",
+    "empty": "Your agents have posted no new insights.",
+    "meta": "{agent} · {when}",
+    "severity": {
+      "info": "Info",
+      "warning": "Warning",
+      "critical": "Critical"
+    },
+    "open": "See all insights"
   }
 }

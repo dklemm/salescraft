@@ -54,5 +54,26 @@
       "action": "Zoeken openen",
       "shortcuts": "Alle sneltoetsen"
     }
+  },
+  "proposals": {
+    "title": "Wacht op jouw goedkeuring",
+    "many": "Meer dan {count}",
+    "empty": "Er staan geen voorstellen van agents open.",
+    "meta": "{agent} · {when}",
+    "approve": "Goedkeuren",
+    "approveNamed": "Goedkeuren: {command} ({agent})",
+    "approved": "Goedgekeurd: {command}",
+    "open": "Goedkeuringen openen"
+  },
+  "insights": {
+    "title": "Nieuwe inzichten",
+    "empty": "Je agents hebben geen nieuwe inzichten gepubliceerd.",
+    "meta": "{agent} · {when}",
+    "severity": {
+      "info": "Ter info",
+      "warning": "Waarschuwing",
+      "critical": "Kritiek"
+    },
+    "open": "Alle inzichten bekijken"
   }
 }

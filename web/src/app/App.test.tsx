@@ -16,6 +16,9 @@ function signedIn(who = me('owner')): FakeServer {
     'GET /v1/pipelines': json(200, { pipelines: [] }),
     'GET /v1/people': json(200, { people: [] }),
     'GET /v1/deals': json(200, { deals: [] }),
+    // Today's agent panels and the Approvals badge (R-5.1.15, R-5.1.24): nothing waiting, nothing new.
+    'GET /v1/proposals': json(200, { proposals: [] }),
+    'GET /v1/insights': json(200, { insights: [] }),
   });
 }
 

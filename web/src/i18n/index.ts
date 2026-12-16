@@ -19,6 +19,8 @@ export const NAMESPACES = [
   'import',
   'lists',
   'connect',
+  'agents',
+  'approvals',
 ] as const;
 
 type Catalogue = Record<string, unknown>;

@@ -57,3 +57,29 @@ export function useAnyDeal(enabled = true) {
     enabled,
   });
 }
+
+/** How many new insights Today shows. */
+export const INSIGHTS_SHOWN = 5;
+
+/**
+ * The newest insights no one has decided yet, of the line the switcher shows (docs/SPEC.md R-3.13.8,
+ * R-5.1.15), under the insights' key so deciding one reads it again.
+ */
+export function useNewInsights(businessLine: string | undefined) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ['insights', 'today', businessLine ?? 'all'],
+    queryFn: () =>
+      call(
+        api.GET('/v1/insights', {
+          params: {
+            query: {
+              status: 'new',
+              limit: INSIGHTS_SHOWN,
+              ...(businessLine !== undefined && { businessLine }),
+            },
+          },
+        }),
+      ),
+  });
+}

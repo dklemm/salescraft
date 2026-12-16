@@ -31,7 +31,10 @@
     "people": "Personen",
     "organisations": "Organisationen",
     "lists": "Listen",
-    "settings": "Einstellungen"
+    "settings": "Einstellungen",
+    "approvals": "Freigaben",
+    "pendingProposals": ", {count, plural, one {{shown} offen} other {{shown} offen}}",
+    "manyPending": "{count}+"
   },
   "commands": {
     "pages": "Seiten",
@@ -44,7 +47,8 @@
       "dark": "Dunkles Erscheinungsbild verwenden"
     },
     "language": "Sprache wechseln: {language}",
-    "account": "Konto"
+    "account": "Konto",
+    "agents": "Agenten"
   },
   "notFound": {
     "title": "Seite nicht gefunden",
@@ -62,7 +66,8 @@
       "fields": "Eigene Felder",
       "activityTypes": "Aktivitätsarten",
       "lostReasons": "Verlustgründe",
-      "integrations": "Integrationen"
+      "integrations": "Integrationen",
+      "agents": "Agenten"
     },
     "forbidden": {
       "title": "Die Einstellungen sind Inhabern und Administratoren vorbehalten",

@@ -1,0 +1,193 @@
+{
+  "title": "Hyväksynnät",
+  "description": "Agenttiesi ehdotukset, joista ihmisen on päätettävä. Hyväksytty ehdotus suoritetaan agenttina, ja sinut kirjataan hyväksyjäksi.",
+  "approve": "Hyväksy",
+  "reject": "Hylkää",
+  "approveNamed": "Hyväksy: {command}",
+  "rejectNamed": "Hylkää: {command}",
+  "approved": "Hyväksytty: {command}",
+  "rejected": "Hylätty: {command}",
+  "writtenBy": "Kirjoittanut {agent} (agentti)",
+  "reasonBy": "Perustelun antoi {person}",
+  "someone": "entinen jäsen",
+  "status": {
+    "pending": "Odottaa",
+    "approved": "Hyväksytty",
+    "rejected": "Hylätty",
+    "expired": "Vanhentunut"
+  },
+  "filters": {
+    "label": "Suodattimet",
+    "status": "Tila",
+    "anyStatus": "Kaikki tilat",
+    "agent": "Agentti",
+    "allAgents": "Kaikki agentit",
+    "chosenAgent": "Valittu agentti",
+    "line": "Liiketoiminta-alue",
+    "allLines": "Kaikki alueet",
+    "command": "Toiminto",
+    "allCommands": "Kaikki toiminnot"
+  },
+  "list": {
+    "label": "Ehdotukset",
+    "select": "Valitse: {command} ({agent})",
+    "more": "Näytä lisää",
+    "count": "{count, plural, one {{shown} ehdotus näkyvissä} other {{shown} ehdotusta näkyvissä}}"
+  },
+  "meta": {
+    "agent": "Ehdottaja: {agent}",
+    "age": "Ehdotettu {when}",
+    "expires": "Vanhenee {when}"
+  },
+  "detail": {
+    "label": "Ehdotus",
+    "none": "Valitse ehdotus nähdäksesi, mitä se muuttaisi.",
+    "agent": "Agentti",
+    "record": "Tietue",
+    "proposed": "Ehdotettu",
+    "expires": "Vanhenee",
+    "approvedBy": "Hyväksyjä",
+    "rejectedBy": "Hylkääjä",
+    "decided": "{person}, {when}",
+    "noRationale": "Agentti ei antanut perustelua.",
+    "preview": "Mitä muuttuu",
+    "noInput": "Tietoja ei lähetetty.",
+    "reason": "Hylkäyksen syy"
+  },
+  "record": {
+    "deal": "Kauppa",
+    "person": "Henkilö",
+    "organisation": "Organisaatio",
+    "lead": "Liidi",
+    "named": "{kind}: {name}"
+  },
+  "bulk": {
+    "label": "Valitut ehdotukset",
+    "selected": "{count, plural, one {# valittu} other {# valittu}}",
+    "progress": "Hyväksytään {done}/{total}…",
+    "approve": "{count, plural, one {Hyväksy # ehdotus} other {Hyväksy # ehdotusta}}",
+    "clear": "Tyhjennä valinta",
+    "done": "{count, plural, one {# ehdotus hyväksytty} other {# ehdotusta hyväksytty}}",
+    "partly": "{approved}/{total} hyväksytty. Muiden syy näkyy niiden rivillä.",
+    "rowApproved": "Hyväksytty"
+  },
+  "keys": {
+    "group": "Hyväksynnät",
+    "next": "Seuraava ehdotus",
+    "previous": "Edellinen ehdotus",
+    "approve": "Hyväksy ehdotus",
+    "reject": "Hylkää ehdotus",
+    "select": "Valitse ehdotus tai poista valinta",
+    "approveSelected": "Hyväksy valitut ehdotukset"
+  },
+  "empty": {
+    "title": "Mikään ei odota",
+    "text": "Agenttien ehdotukset näkyvät täällä.",
+    "filteredTitle": "Yksikään ehdotus ei vastaa",
+    "filteredText": "Kokeile toista tilaa, agenttia, aluetta tai toimintoa.",
+    "connect": "Yhdistä agentti"
+  },
+  "errors": {
+    "proposal_not_found": "Tätä ehdotusta ei ole enää, tai se kuuluu liiketoiminta-alueeseen, jolla et työskentele.",
+    "proposal_not_pending": "Joku on jo päättänyt tästä ehdotuksesta.",
+    "proposal_expired": "Ehdotus on vanhentunut. Agentin on ehdotettava sitä uudelleen.",
+    "agent_deactivated": "Agentti on poistettu käytöstä, joten sen ehdotuksia ei voi hyväksyä.",
+    "version_conflict": "Muuttunut ehdotuksen jälkeen: tietuetta muokattiin sen jälkeen, kun agentti ehdotti tätä."
+  },
+  "rejectDialog": {
+    "title": "Hylkää: {command}",
+    "description": "{agent} voi lukea antamasi perustelun.",
+    "submit": "Hylkää ehdotus",
+    "reason": "Perustelu",
+    "reasonHint": "Valinnainen."
+  },
+  "commands": {
+    "deal": {
+      "create": "Luo kauppa",
+      "update": "Muokkaa kauppaa",
+      "move": "Siirrä kauppa toiseen vaiheeseen",
+      "win": "Merkitse kauppa voitetuksi",
+      "lose": "Merkitse kauppa hävityksi",
+      "reopen": "Avaa kauppa uudelleen",
+      "restore": "Palauta kauppa",
+      "add_person": "Lisää henkilö kauppaan",
+      "remove_person": "Poista henkilö kaupasta",
+      "delete": "Poista kauppa"
+    },
+    "lead": {
+      "create": "Luo liidi",
+      "update": "Muokkaa liidiä",
+      "qualify": "Hyväksy liidi jatkoon",
+      "disqualify": "Hylkää liidi",
+      "reopen": "Avaa liidi uudelleen",
+      "convert": "Muunna liidi kaupaksi",
+      "set_score": "Pisteytä liidi",
+      "restore": "Palauta liidi",
+      "delete": "Poista liidi"
+    },
+    "person": {
+      "create": "Lisää henkilö",
+      "update": "Muokkaa henkilöä",
+      "merge": "Yhdistä kaksi henkilöä",
+      "restore": "Palauta henkilö",
+      "link_organisation": "Liitä henkilö organisaatioon",
+      "unlink_organisation": "Irrota henkilö organisaatiosta",
+      "delete": "Poista henkilö"
+    },
+    "organisation": {
+      "create": "Lisää organisaatio",
+      "update": "Muokkaa organisaatiota",
+      "merge": "Yhdistä kaksi organisaatiota",
+      "restore": "Palauta organisaatio",
+      "delete": "Poista organisaatio"
+    },
+    "note": {
+      "create": "Kirjoita muistiinpano",
+      "update": "Muokkaa muistiinpanoa",
+      "pin": "Kiinnitä tai irrota muistiinpano",
+      "restore": "Palauta muistiinpano",
+      "delete": "Poista muistiinpano"
+    },
+    "activity": {
+      "create": "Suunnittele aktiviteetti",
+      "complete": "Merkitse aktiviteetti tehdyksi",
+      "update": "Muokkaa aktiviteettia",
+      "reopen": "Avaa aktiviteetti uudelleen",
+      "restore": "Palauta aktiviteetti",
+      "delete": "Poista aktiviteetti"
+    },
+    "insight": {
+      "create": "Julkaise havainto"
+    },
+    "touch": {
+      "log": "Kirjaa yhteydenotto"
+    },
+    "capture": {
+      "submit": "Tallenna liidi toisesta sovelluksesta"
+    },
+    "relationship": {
+      "create": "Lisää suhde liiketoiminta-alueeseen",
+      "update": "Muokkaa suhdetta liiketoiminta-alueeseen",
+      "delete": "Poista suhde liiketoiminta-alueeseen"
+    },
+    "prospect_list": {
+      "create": "Luo lista",
+      "update": "Muokkaa listaa",
+      "add_members": "Lisää henkilöitä tai organisaatioita listalle",
+      "remove_members": "Poista henkilöitä tai organisaatioita listalta",
+      "set_member_status": "Vaihda tila listalla",
+      "archive": "Arkistoi lista",
+      "unarchive": "Palauta arkistoitu lista"
+    },
+    "outreach_draft": {
+      "create": "Laadi yhteydenottoviesti",
+      "discard": "Hylkää viestiluonnos",
+      "mark_sent": "Merkitse viestiluonnos lähetetyksi"
+    },
+    "import": {
+      "upload": "Lataa tuotava tiedosto",
+      "run": "Suorita tuonti",
+      "discard": "Hylkää tuonti"
+    }
+  }
+}

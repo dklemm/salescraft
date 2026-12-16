@@ -31,7 +31,10 @@
     "people": "Personer",
     "organisations": "Organisasjoner",
     "lists": "Lister",
-    "settings": "Innstillinger"
+    "settings": "Innstillinger",
+    "approvals": "Godkjenninger",
+    "pendingProposals": ", {count, plural, one {{shown} venter} other {{shown} venter}}",
+    "manyPending": "{count}+"
   },
   "commands": {
     "pages": "Sider",
@@ -44,7 +47,8 @@
       "dark": "Bruk mørkt tema"
     },
     "language": "Bytt språk til {language}",
-    "account": "Konto"
+    "account": "Konto",
+    "agents": "Agenter"
   },
   "notFound": {
     "title": "Fant ikke siden",
@@ -62,7 +66,8 @@
       "fields": "Egne felt",
       "activityTypes": "Aktivitetstyper",
       "lostReasons": "Tapsårsaker",
-      "integrations": "Integrasjoner"
+      "integrations": "Integrasjoner",
+      "agents": "Agenter"
     },
     "forbidden": {
       "title": "Innstillingene er for eiere og administratorer",

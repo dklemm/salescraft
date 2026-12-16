@@ -1,0 +1,193 @@
+{
+  "title": "Approvals",
+  "description": "What your agents proposed and a person must decide. Approving runs it as the agent, with you as the approver.",
+  "approve": "Approve",
+  "reject": "Reject",
+  "approveNamed": "Approve: {command}",
+  "rejectNamed": "Reject: {command}",
+  "approved": "Approved: {command}",
+  "rejected": "Rejected: {command}",
+  "writtenBy": "Written by {agent} (agent)",
+  "reasonBy": "Reason given by {person}",
+  "someone": "a former member",
+  "status": {
+    "pending": "Waiting",
+    "approved": "Approved",
+    "rejected": "Rejected",
+    "expired": "Expired"
+  },
+  "filters": {
+    "label": "Filters",
+    "status": "Status",
+    "anyStatus": "Any status",
+    "agent": "Agent",
+    "allAgents": "All agents",
+    "chosenAgent": "The chosen agent",
+    "line": "Business line",
+    "allLines": "All lines",
+    "command": "Action",
+    "allCommands": "All actions"
+  },
+  "list": {
+    "label": "Proposals",
+    "select": "Select: {command} ({agent})",
+    "more": "Show more",
+    "count": "{count, plural, one {{shown} proposal shown} other {{shown} proposals shown}}"
+  },
+  "meta": {
+    "agent": "By {agent}",
+    "age": "Proposed {when}",
+    "expires": "Expires {when}"
+  },
+  "detail": {
+    "label": "Proposal",
+    "none": "Choose a proposal to see what it would change.",
+    "agent": "Agent",
+    "record": "Record",
+    "proposed": "Proposed",
+    "expires": "Expires",
+    "approvedBy": "Approved by",
+    "rejectedBy": "Rejected by",
+    "decided": "{person}, {when}",
+    "noRationale": "The agent gave no reason.",
+    "preview": "What it changes",
+    "noInput": "No details were sent.",
+    "reason": "Why it was rejected"
+  },
+  "record": {
+    "deal": "Deal",
+    "person": "Person",
+    "organisation": "Organization",
+    "lead": "Lead",
+    "named": "{kind}: {name}"
+  },
+  "bulk": {
+    "label": "Selected proposals",
+    "selected": "{count, plural, one {# selected} other {# selected}}",
+    "progress": "Approving {done} of {total}…",
+    "approve": "{count, plural, one {Approve # proposal} other {Approve # proposals}}",
+    "clear": "Clear selection",
+    "done": "{count, plural, one {# proposal approved} other {# proposals approved}}",
+    "partly": "{approved} of {total} approved. The others say why on their rows.",
+    "rowApproved": "Approved"
+  },
+  "keys": {
+    "group": "Approvals",
+    "next": "Next proposal",
+    "previous": "Previous proposal",
+    "approve": "Approve the proposal",
+    "reject": "Reject the proposal",
+    "select": "Select or clear the proposal",
+    "approveSelected": "Approve the selected proposals"
+  },
+  "empty": {
+    "title": "Nothing waiting",
+    "text": "Agents' proposals appear here.",
+    "filteredTitle": "No proposals match",
+    "filteredText": "Try another status, agent, line or action.",
+    "connect": "Connect an agent"
+  },
+  "errors": {
+    "proposal_not_found": "This proposal no longer exists, or it is in a business line you can't work in.",
+    "proposal_not_pending": "Someone already decided this proposal.",
+    "proposal_expired": "This proposal has expired. The agent has to propose it again.",
+    "agent_deactivated": "The agent is deactivated, so its proposals can't be approved.",
+    "version_conflict": "Changed since proposed: the record was edited after the agent proposed this."
+  },
+  "rejectDialog": {
+    "title": "Reject: {command}",
+    "description": "{agent} can read the reason you give.",
+    "submit": "Reject proposal",
+    "reason": "Reason",
+    "reasonHint": "Optional."
+  },
+  "commands": {
+    "deal": {
+      "create": "Create a deal",
+      "update": "Edit a deal",
+      "move": "Move a deal to another stage",
+      "win": "Mark a deal as won",
+      "lose": "Mark a deal as lost",
+      "reopen": "Reopen a deal",
+      "restore": "Restore a deal",
+      "add_person": "Add a person to a deal",
+      "remove_person": "Remove a person from a deal",
+      "delete": "Delete a deal"
+    },
+    "lead": {
+      "create": "Create a lead",
+      "update": "Edit a lead",
+      "qualify": "Qualify a lead",
+      "disqualify": "Disqualify a lead",
+      "reopen": "Reopen a lead",
+      "convert": "Convert a lead into a deal",
+      "set_score": "Score a lead",
+      "restore": "Restore a lead",
+      "delete": "Delete a lead"
+    },
+    "person": {
+      "create": "Add a person",
+      "update": "Edit a person",
+      "merge": "Merge two people",
+      "restore": "Restore a person",
+      "link_organisation": "Link a person to an organization",
+      "unlink_organisation": "Unlink a person from an organization",
+      "delete": "Delete a person"
+    },
+    "organisation": {
+      "create": "Add an organization",
+      "update": "Edit an organization",
+      "merge": "Merge two organizations",
+      "restore": "Restore an organization",
+      "delete": "Delete an organization"
+    },
+    "note": {
+      "create": "Write a note",
+      "update": "Edit a note",
+      "pin": "Pin or unpin a note",
+      "restore": "Restore a note",
+      "delete": "Delete a note"
+    },
+    "activity": {
+      "create": "Plan an activity",
+      "complete": "Mark an activity as done",
+      "update": "Edit an activity",
+      "reopen": "Reopen an activity",
+      "restore": "Restore an activity",
+      "delete": "Delete an activity"
+    },
+    "insight": {
+      "create": "Post an insight"
+    },
+    "touch": {
+      "log": "Log an outreach touch"
+    },
+    "capture": {
+      "submit": "Capture a lead from another app"
+    },
+    "relationship": {
+      "create": "Add a relationship with a business line",
+      "update": "Edit a relationship with a business line",
+      "delete": "Remove a relationship with a business line"
+    },
+    "prospect_list": {
+      "create": "Create a list",
+      "update": "Edit a list",
+      "add_members": "Add people or organizations to a list",
+      "remove_members": "Remove people or organizations from a list",
+      "set_member_status": "Change a status on a list",
+      "archive": "Archive a list",
+      "unarchive": "Restore an archived list"
+    },
+    "outreach_draft": {
+      "create": "Draft an outreach message",
+      "discard": "Discard an outreach draft",
+      "mark_sent": "Mark an outreach draft as sent"
+    },
+    "import": {
+      "upload": "Upload a file to import",
+      "run": "Run an import",
+      "discard": "Discard an import"
+    }
+  }
+}

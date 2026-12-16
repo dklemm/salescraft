@@ -1,0 +1,215 @@
+{
+  "title": "Agenter",
+  "description": "Dine egne KI-agenter jobber i CRM-et via MCP og REST-API-et, innenfor policyen du setter for hver av dem.",
+  "create": "Opprett agent",
+  "lines": {
+    "all": "Alle områder"
+  },
+  "status": {
+    "active": "Aktiv",
+    "deactivated": "Deaktivert"
+  },
+  "list": {
+    "name": "Agent",
+    "status": "Status",
+    "lines": "Forretningsområder",
+    "pending": "Venter på godkjenning",
+    "pendingCount": "{count, plural, one {{shown} forslag} other {{shown} forslag}}",
+    "atLeast": "{count}+",
+    "created": "Opprettet"
+  },
+  "empty": {
+    "title": "Ta med din egen agent",
+    "text": "CRM-et har ingen egen KI. Opprett en agent for hver assistent eller hvert skript du bruker, og koble den til på en av to måter:",
+    "mcp": "En MCP-klient som Claude Code kobler seg til arbeidsområdets MCP-adresse og logger inn – du godkjenner den her.",
+    "rest": "En agent du drifter selv, eller et skript, kaller REST-API-et med et API-token du oppretter på agentens side."
+  },
+  "new": {
+    "title": "Opprett agent",
+    "description": "En agent jobber som et medlem, i forretningsområdene du gir den. Policyen bestemmer hva den kan gjøre på egen hånd.",
+    "done": "{name} er opprettet. Opprett et token eller koble til en klient, så den kan sette i gang."
+  },
+  "form": {
+    "name": "Navn",
+    "nameHint": "Navnet alle kjenner den igjen på, for eksempel Sortering eller Pipelinegjennomgang.",
+    "description": "Hva den gjør",
+    "descriptionHint": "Valgfritt. Vises for dem som godkjenner forslagene dens.",
+    "chooseLine": "Velg minst ett forretningsområde."
+  },
+  "errors": {
+    "agent_name_taken": "En annen agent har allerede dette navnet. Velg et annet.",
+    "agent_not_found": "Denne agenten finnes ikke lenger.",
+    "business_line_not_found": "Ett av forretningsområdene finnes ikke lenger eller er arkivert. Velg på nytt.",
+    "agent_deactivated": "Denne agenten er deaktivert. Aktiver den igjen først.",
+    "gone": "Det var allerede fjernet. Listen viser nå hvordan det står."
+  },
+  "connect": {
+    "open": "Koble til en agent",
+    "title": "Koble til en agent",
+    "description": "To veier inn: en MCP-klient som logger inn på arbeidsområdet, eller REST-API-et med et API-token.",
+    "done": "Ferdig",
+    "mcp": {
+      "title": "Med en MCP-klient",
+      "text": "Legg til arbeidsområdet som ekstern MCP-server i en klient som støtter det, for eksempel Claude Code:",
+      "url": "MCP-adresse",
+      "copyUrl": "Kopier adresse",
+      "command": "Kommando for Claude Code",
+      "copyCommand": "Kopier kommando",
+      "consent": "Klienten åpner så en side der en eier eller administrator godkjenner den og velger hvilken agent den skal opptre som."
+    },
+    "rest": {
+      "title": "Med REST-API-et",
+      "text": "Opprett et API-token i agentens fane Påloggingsdetaljer, og send det med i hver forespørsel:",
+      "example": "Eksempel på forespørsel",
+      "copyExample": "Kopier eksempel"
+    }
+  },
+  "page": {
+    "back": "Alle agenter",
+    "notFound": "Fant ikke agenten",
+    "notFoundText": "Den kan ha blitt fjernet, eller lenken stemmer ikke.",
+    "tabs": "Agentens visninger"
+  },
+  "tabs": {
+    "overview": "Oversikt",
+    "policy": "Policy",
+    "credentials": "Påloggingsdetaljer",
+    "activity": "Aktivitet"
+  },
+  "overview": {
+    "active": "Agenten er aktiv: tokenene og de tilkoblede klientene virker.",
+    "deactivated": "Agenten er deaktivert: tokenene og de tilkoblede klientene virker ikke, og forslagene kan ikke godkjennes.",
+    "noDescription": "Ingen beskrivelse",
+    "created": "{when} av {by}",
+    "edit": "Rediger agent",
+    "deactivate": "Deaktiver",
+    "reactivate": "Aktiver igjen"
+  },
+  "edit": {
+    "title": "Rediger {name}",
+    "done": "{name} er lagret."
+  },
+  "switch": {
+    "deactivateTitle": "Deaktivere {name}?",
+    "deactivateText": "Tokenene og de tilkoblede klientene slutter å virke med en gang, og ventende forslag kan ikke lenger godkjennes. Historikken blir liggende.",
+    "reactivateTitle": "Aktivere {name} igjen?",
+    "reactivateText": "Tokenene som verken er tilbakekalt eller utløpt, virker igjen.",
+    "deactivated": "{name} er deaktivert.",
+    "reactivated": "{name} er aktiv igjen."
+  },
+  "policy": {
+    "text": "Velg for hver kommando om agenten kjører den selv (Automatisk), foreslår den slik at en person kan godkjenne (Foreslå), eller blir nektet (Nekt). Lesing er automatisk eller nektet.",
+    "find": "Finn en kommando",
+    "none": "Ingen kommandoer passer.",
+    "label": "Policy: {command}",
+    "own": "Endret",
+    "withDefault": "{policy} (standard)",
+    "reset": "Tilbakestill til standard",
+    "resetNamed": "Tilbakestill til standard: {command}"
+  },
+  "categories": {
+    "read": "Lesing",
+    "note": "Notater",
+    "activity": "Aktiviteter",
+    "lead_create": "Nye leads",
+    "enrich": "Legge til og oppdatere opplysninger",
+    "move": "Flytte salgsmuligheter og leads",
+    "value": "Endre verdien på salgsmuligheter",
+    "close": "Vinne og tape salgsmuligheter",
+    "convert": "Konvertere leads",
+    "merge": "Slå sammen oppføringer",
+    "delete": "Sletting",
+    "other": "Alt annet"
+  },
+  "policies": {
+    "auto": "Automatisk",
+    "propose": "Foreslå",
+    "deny": "Nekt"
+  },
+  "access": {
+    "read": "Bare lese",
+    "write": "Lese og skrive"
+  },
+  "state": {
+    "active": "Aktiv",
+    "expired": "Utløpt",
+    "revoked": "Tilbakekalt"
+  },
+  "neverUsed": "Aldri",
+  "tokens": {
+    "title": "API-tokener",
+    "description": "For agenter du drifter selv og skript som kaller REST-API-et eller MCP-serveren med et token.",
+    "deactivated": "Agenten er deaktivert og får derfor ingen nye tokener.",
+    "new": "Opprett token",
+    "emptyTitle": "Ingen tokener ennå",
+    "emptyText": "Opprett ett for hvert sted agenten kjører, så kan du tilbakekalle ett uten å røre de andre.",
+    "hint": "…{hint}",
+    "revoke": "Tilbakekall",
+    "revokeTitle": "Tilbakekalle {name}?",
+    "revokeText": "Det som bruker det, kan ikke lenger opptre som {agent}. Dette kan ikke angres.",
+    "revoked": "{name} er tilbakekalt.",
+    "columns": {
+      "name": "Navn",
+      "access": "Tilgang",
+      "token": "Token",
+      "state": "Status",
+      "expires": "Utløper",
+      "lastUsed": "Sist brukt"
+    },
+    "form": {
+      "title": "Opprett API-token",
+      "description": "Tokenet opptrer som {agent}, innenfor forretningsområdene og policyen.",
+      "create": "Opprett token",
+      "name": "Navn",
+      "nameHint": "Hvor det brukes, for eksempel nattlig sortering på byggeserveren.",
+      "access": "Tilgang",
+      "write": "Lese og skrive (kommandoer følger fortsatt agentens policy)",
+      "read": "Bare lese",
+      "expires": "Utløper etter",
+      "expiresHint": "Ingen tokener varer evig – opprett et nytt før dette utløper.",
+      "days": "{count, plural, one {# dag} other {# dager}}"
+    }
+  },
+  "shown": {
+    "title": "{name} er klart",
+    "description": "Kopier tokenet inn i agentens innstillinger nå.",
+    "replayed": "Dette tokenet er allerede opprettet og ble vist da. Hvis det ikke ble lagret, tilbakekall det og opprett et nytt.",
+    "warning": "Dette er eneste gang tokenet vises. Oppbevar det trygt.",
+    "token": "Token",
+    "copyToken": "Kopier token",
+    "mcp": "Kommando for Claude Code med dette tokenet",
+    "copyMcp": "Kopier kommando",
+    "rest": "Eksempel på REST-forespørsel",
+    "copyRest": "Kopier eksempel"
+  },
+  "clients": {
+    "title": "Tilkoblede klienter",
+    "description": "MCP-klienter som har logget inn med OAuth og fått godkjenning til å opptre som denne agenten.",
+    "emptyTitle": "Ingen tilkoblede klienter",
+    "emptyText": "Bruk Koble til en agent for å legge til en fra en MCP-klient.",
+    "toldByClient": "Navn oppgitt av appen",
+    "connectedBy": "{when} av {by}",
+    "connected": "Tilkoblet",
+    "disconnected": "Frakoblet",
+    "disconnect": "Koble fra",
+    "disconnectTitle": "Koble fra {name}?",
+    "disconnectText": "Den kan ikke lenger opptre som {agent}. Vil du bruke den igjen, kobler du den til på nytt fra appen.",
+    "disconnectDone": "{name} er koblet fra.",
+    "columns": {
+      "client": "App",
+      "redirect": "Sender tilbake til",
+      "access": "Tilgang",
+      "connected": "Tilkoblet",
+      "lastUsed": "Sist brukt",
+      "state": "Status"
+    }
+  },
+  "activity": {
+    "label": "Hva {name} har gjort",
+    "emptyTitle": "Ingenting ennå",
+    "emptyText": "Det agenten gjør i CRM-et, vises her, det nyeste først.",
+    "approvedBy": "godkjent av {person}",
+    "someone": "et tidligere medlem",
+    "more": "Vis eldre"
+  }
+}

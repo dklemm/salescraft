@@ -1,0 +1,215 @@
+{
+  "title": "Agents",
+  "description": "Je eigen AI-agents werken in het CRM via MCP en de REST-API, binnen het beleid dat je voor elk van hen instelt.",
+  "create": "Agent aanmaken",
+  "lines": {
+    "all": "Alle onderdelen"
+  },
+  "status": {
+    "active": "Actief",
+    "deactivated": "Gedeactiveerd"
+  },
+  "list": {
+    "name": "Naam",
+    "status": "Status",
+    "lines": "Bedrijfsonderdelen",
+    "pending": "Wacht op goedkeuring",
+    "pendingCount": "{count, plural, one {{shown} voorstel} other {{shown} voorstellen}}",
+    "atLeast": "{count}+",
+    "created": "Aangemaakt"
+  },
+  "empty": {
+    "title": "Neem je eigen agent mee",
+    "text": "Het CRM heeft geen eigen AI. Maak een agent aan voor elke assistent of elk script dat je gebruikt en koppel die op een van deze twee manieren:",
+    "mcp": "Een MCP-client zoals Claude Code maakt verbinding met de MCP-URL van de werkruimte en meldt zich aan; jij keurt hem hier goed.",
+    "rest": "Een agent die je zelf host, of een script, roept de REST-API aan met een API-token dat je op de pagina van de agent aanmaakt."
+  },
+  "new": {
+    "title": "Agent aanmaken",
+    "description": "Een agent werkt als een lid, in de bedrijfsonderdelen die je hem geeft. Wat hij zelf mag doen, legt zijn beleid vast.",
+    "done": "{name} is aangemaakt. Maak een token aan of koppel een client om hem aan het werk te zetten."
+  },
+  "form": {
+    "name": "Naam",
+    "nameHint": "Waaraan iedereen hem herkent, bijvoorbeeld Triage of Pipelinereview.",
+    "description": "Wat hij doet",
+    "descriptionHint": "Optioneel. Zichtbaar voor wie zijn voorstellen goedkeurt.",
+    "chooseLine": "Kies minstens één bedrijfsonderdeel."
+  },
+  "errors": {
+    "agent_name_taken": "Een andere agent heeft deze naam al. Kies een andere.",
+    "agent_not_found": "Deze agent bestaat niet meer.",
+    "business_line_not_found": "Een van de bedrijfsonderdelen bestaat niet meer of is gearchiveerd. Kies opnieuw.",
+    "agent_deactivated": "Deze agent is gedeactiveerd. Activeer hem eerst opnieuw.",
+    "gone": "Dit was al verwijderd. De lijst toont nu hoe het ervoor staat."
+  },
+  "connect": {
+    "open": "Agent koppelen",
+    "title": "Agent koppelen",
+    "description": "Twee manieren: een MCP-client die zich aanmeldt bij de werkruimte, of de REST-API met een API-token.",
+    "done": "Klaar",
+    "mcp": {
+      "title": "Met een MCP-client",
+      "text": "Voeg de werkruimte als externe MCP-server toe in een client die dat ondersteunt, bijvoorbeeld Claude Code:",
+      "url": "MCP-URL",
+      "copyUrl": "URL kopiëren",
+      "command": "Opdracht voor Claude Code",
+      "copyCommand": "Opdracht kopiëren",
+      "consent": "De client opent daarna een pagina waarop een eigenaar of beheerder hem goedkeurt en kiest als welke agent hij optreedt."
+    },
+    "rest": {
+      "title": "Met de REST-API",
+      "text": "Maak een API-token aan op het tabblad Inloggegevens van de agent en stuur het mee met elk verzoek:",
+      "example": "Voorbeeldverzoek",
+      "copyExample": "Voorbeeld kopiëren"
+    }
+  },
+  "page": {
+    "back": "Alle agents",
+    "notFound": "Agent niet gevonden",
+    "notFoundText": "Hij is misschien verwijderd, of de link klopt niet.",
+    "tabs": "Weergaven van de agent"
+  },
+  "tabs": {
+    "overview": "Overzicht",
+    "policy": "Beleid",
+    "credentials": "Inloggegevens",
+    "activity": "Activiteit"
+  },
+  "overview": {
+    "active": "Deze agent is actief: zijn tokens en gekoppelde clients werken.",
+    "deactivated": "Deze agent is gedeactiveerd: zijn tokens en gekoppelde clients werken niet en zijn voorstellen kunnen niet worden goedgekeurd.",
+    "noDescription": "Geen beschrijving",
+    "created": "{when} door {by}",
+    "edit": "Agent bewerken",
+    "deactivate": "Deactiveren",
+    "reactivate": "Opnieuw activeren"
+  },
+  "edit": {
+    "title": "{name} bewerken",
+    "done": "{name} is opgeslagen."
+  },
+  "switch": {
+    "deactivateTitle": "{name} deactiveren?",
+    "deactivateText": "Zijn tokens en gekoppelde clients werken meteen niet meer en zijn openstaande voorstellen kunnen niet meer worden goedgekeurd. Zijn geschiedenis blijft bewaard.",
+    "reactivateTitle": "{name} opnieuw activeren?",
+    "reactivateText": "Zijn tokens die niet zijn ingetrokken of verlopen, werken weer.",
+    "deactivated": "{name} is gedeactiveerd.",
+    "reactivated": "{name} is weer actief."
+  },
+  "policy": {
+    "text": "Kies per opdracht of de agent die zelf uitvoert (Automatisch), voorstelt zodat iemand hem goedkeurt (Voorstellen) of wordt geweigerd (Weigeren). Lezen is automatisch of geweigerd.",
+    "find": "Opdracht zoeken",
+    "none": "Geen opdracht komt overeen.",
+    "label": "Beleid: {command}",
+    "own": "Aangepast",
+    "withDefault": "{policy} (standaard)",
+    "reset": "Standaard herstellen",
+    "resetNamed": "Standaard herstellen: {command}"
+  },
+  "categories": {
+    "read": "Lezen",
+    "note": "Notities",
+    "activity": "Activiteiten",
+    "lead_create": "Nieuwe leads",
+    "enrich": "Gegevens toevoegen en bijwerken",
+    "move": "Verkoopkansen en leads verplaatsen",
+    "value": "Waarde van verkoopkansen wijzigen",
+    "close": "Verkoopkansen winnen en verliezen",
+    "convert": "Leads omzetten",
+    "merge": "Records samenvoegen",
+    "delete": "Verwijderen",
+    "other": "Al het andere"
+  },
+  "policies": {
+    "auto": "Automatisch",
+    "propose": "Voorstellen",
+    "deny": "Weigeren"
+  },
+  "access": {
+    "read": "Alleen lezen",
+    "write": "Lezen en schrijven"
+  },
+  "state": {
+    "active": "Actief",
+    "expired": "Verlopen",
+    "revoked": "Ingetrokken"
+  },
+  "neverUsed": "Nooit",
+  "tokens": {
+    "title": "API-tokens",
+    "description": "Voor agents die je zelf host en scripts die de REST-API of de MCP-server met een token aanroepen.",
+    "deactivated": "Deze agent is gedeactiveerd en krijgt daarom geen nieuwe tokens.",
+    "new": "Token aanmaken",
+    "emptyTitle": "Nog geen tokens",
+    "emptyText": "Maak er een aan voor elke plek waar de agent draait, zodat je er een kunt intrekken zonder de andere te raken.",
+    "hint": "…{hint}",
+    "revoke": "Intrekken",
+    "revokeTitle": "{name} intrekken?",
+    "revokeText": "Wat het gebruikt, kan niet meer optreden als {agent}. Dit kan niet ongedaan worden gemaakt.",
+    "revoked": "{name} is ingetrokken.",
+    "columns": {
+      "name": "Naam",
+      "access": "Toegang",
+      "token": "Token",
+      "state": "Status",
+      "expires": "Verloopt",
+      "lastUsed": "Laatst gebruikt"
+    },
+    "form": {
+      "title": "API-token aanmaken",
+      "description": "Het token treedt op als {agent}, binnen zijn bedrijfsonderdelen en zijn beleid.",
+      "create": "Token aanmaken",
+      "name": "Naam",
+      "nameHint": "Waar het wordt gebruikt, bijvoorbeeld nachtelijke triage op de buildserver.",
+      "access": "Toegang",
+      "write": "Lezen en schrijven (opdrachten blijven het beleid van de agent volgen)",
+      "read": "Alleen lezen",
+      "expires": "Verloopt na",
+      "expiresHint": "Geen enkel token is eeuwig geldig: maak een nieuw aan voordat dit verloopt.",
+      "days": "{count, plural, one {# dag} other {# dagen}}"
+    }
+  },
+  "shown": {
+    "title": "{name} staat klaar",
+    "description": "Kopieer het token nu naar de instellingen van je agent.",
+    "replayed": "Dit token is al aangemaakt en toen getoond. Is het niet bewaard, trek het dan in en maak een nieuw aan.",
+    "warning": "Je ziet het token alleen nu. Bewaar het op een veilige plek.",
+    "token": "Token",
+    "copyToken": "Token kopiëren",
+    "mcp": "Opdracht voor Claude Code met dit token",
+    "copyMcp": "Opdracht kopiëren",
+    "rest": "Voorbeeld van een REST-verzoek",
+    "copyRest": "Voorbeeld kopiëren"
+  },
+  "clients": {
+    "title": "Gekoppelde clients",
+    "description": "MCP-clients die zich via OAuth hebben aangemeld en zijn goedgekeurd om als deze agent op te treden.",
+    "emptyTitle": "Geen gekoppelde clients",
+    "emptyText": "Gebruik Agent koppelen om er een toe te voegen vanuit een MCP-client.",
+    "toldByClient": "Naam volgens de app",
+    "connectedBy": "{when} door {by}",
+    "connected": "Gekoppeld",
+    "disconnected": "Ontkoppeld",
+    "disconnect": "Ontkoppelen",
+    "disconnectTitle": "{name} ontkoppelen?",
+    "disconnectText": "Hij kan dan niet meer optreden als {agent}. Wil je hem weer gebruiken, koppel hem dan opnieuw vanuit de app.",
+    "disconnectDone": "{name} is ontkoppeld.",
+    "columns": {
+      "client": "App",
+      "redirect": "Stuurt terug naar",
+      "access": "Toegang",
+      "connected": "Gekoppeld",
+      "lastUsed": "Laatst gebruikt",
+      "state": "Status"
+    }
+  },
+  "activity": {
+    "label": "Wat {name} heeft gedaan",
+    "emptyTitle": "Nog niets",
+    "emptyText": "Wat deze agent in het CRM doet, verschijnt hier, het nieuwste eerst.",
+    "approvedBy": "goedgekeurd door {person}",
+    "someone": "een voormalig lid",
+    "more": "Oudere tonen"
+  }
+}

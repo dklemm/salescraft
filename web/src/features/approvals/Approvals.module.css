@@ -1,0 +1,231 @@
+/* The Approvals queue (docs/SPEC.md R-5.1.24): its filters, the list beside the current proposal's
+   panel, and the agent's own words set apart. Tokens only. */
+
+.filters {
+  composes: filters from '../contacts/Contacts.module.css';
+  margin-top: var(--space-4);
+}
+
+.link {
+  composes: link from '../contacts/Contacts.module.css';
+}
+
+.hint {
+  margin: var(--space-3) 0 0;
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+}
+
+.loading {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.bulk {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-3);
+  background: var(--accent-subtle);
+}
+
+/* The list and the current proposal's panel side by side; one above the other at phone width. */
+.queue {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+@media (max-width: 64rem) {
+  .queue {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.listColumn {
+  min-width: 0;
+}
+
+.list {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-3);
+  background: var(--bg-raised);
+}
+
+.row[data-current] {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-1);
+}
+
+/* The checkbox keeps its full label for assistive technology; the row's title shows the command. */
+.select label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.rowBody {
+  display: grid;
+  flex: 1;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.rowTitle {
+  justify-self: start;
+  max-width: 100%;
+  height: auto;
+  padding-inline: var(--space-1);
+  font-weight: var(--weight-medium);
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.row[data-current] .rowTitle {
+  background: var(--accent-subtle);
+  color: var(--accent-text);
+}
+
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.goneRefusals {
+  flex-basis: 100%;
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rowError {
+  margin: 0;
+  color: var(--danger);
+  font-size: var(--text-sm);
+}
+
+.rowDone {
+  margin: 0;
+  color: var(--success);
+  font-size: var(--text-sm);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+}
+
+.more {
+  margin-top: var(--space-4);
+}
+
+.detail {
+  position: sticky;
+  top: var(--space-4);
+  min-width: 0;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-3);
+  background: var(--bg-raised);
+}
+
+.detailBody {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.detailTitle {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+}
+
+.subheading {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.detailActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.code {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+}
+
+.value {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* What the agent (or a person) wrote: quoted, with whose words they are under them. */
+.written {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-inline-start: 3px solid var(--border-strong);
+  border-radius: var(--radius-1);
+  background: var(--bg-subtle);
+}
+
+.quote {
+  margin: 0;
+}
+
+.quote p {
+  margin: 0;
+}
+
+.by {
+  margin-top: var(--space-1);
+  color: var(--fg-muted);
+  font-size: var(--text-xs);
+}
+
+.prewrap {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.clamped {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow-wrap: anywhere;
+}

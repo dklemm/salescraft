@@ -2384,3 +2384,60 @@
 {"at": 1797443533462, "hash": "a316e6bc52b5b46f", "lens": "architecture", "unit": "api-contract"}
 {"at": 1797443533462, "hash": "a316e6bc52b5b46f", "lens": "contracts", "unit": "api-contract"}
 {"at": 1797443533462, "hash": "a316e6bc52b5b46f", "lens": "ai", "unit": "api-contract"}
+{"at": 1797448039758, "hash": "1b8fb1e1fc2b7b70", "lens": "security", "unit": "web"}
+{"at": 1797448039758, "hash": "1b8fb1e1fc2b7b70", "lens": "behaviour", "unit": "web"}
+{"at": 1797448039758, "hash": "1b8fb1e1fc2b7b70", "lens": "tests", "unit": "web"}
+{"at": 1797448039758, "hash": "1b8fb1e1fc2b7b70", "lens": "architecture", "unit": "web"}
+{"at": 1797448039758, "hash": "1b8fb1e1fc2b7b70", "lens": "duplication", "unit": "web"}
+{"at": 1797448039758, "hash": "1b8fb1e1fc2b7b70", "lens": "simplicity", "unit": "web"}
+{"at": 1797448039758, "hash": "1b8fb1e1fc2b7b70", "lens": "performance", "unit": "web"}
+{"at": 1797448039758, "hash": "46905e5100e6e1f6", "lens": "contracts", "unit": "web"}
+{"at": 1797448039758, "hash": "1b8fb1e1fc2b7b70", "lens": "localisation", "unit": "web"}
+{"at": 1797448039758, "hash": "98543d9713171b09", "lens": "localisation", "unit": "web-i18n"}
+{"at": 1797448039758, "hash": "98543d9713171b09", "lens": "behaviour", "unit": "web-i18n"}
+{"at": 1797448039758, "hash": "98543d9713171b09", "lens": "tests", "unit": "web-i18n"}
+{"at": 1797448039758, "hash": "98543d9713171b09", "lens": "duplication", "unit": "web-i18n"}
+{"at": 1797448039758, "hash": "5f054a7319a4cbd1", "lens": "security", "unit": "web-crm"}
+{"at": 1797448039758, "hash": "5f054a7319a4cbd1", "lens": "behaviour", "unit": "web-crm"}
+{"at": 1797448039758, "hash": "5f054a7319a4cbd1", "lens": "tests", "unit": "web-crm"}
+{"at": 1797448039758, "hash": "5f054a7319a4cbd1", "lens": "architecture", "unit": "web-crm"}
+{"at": 1797448039758, "hash": "5f054a7319a4cbd1", "lens": "duplication", "unit": "web-crm"}
+{"at": 1797448039758, "hash": "5f054a7319a4cbd1", "lens": "simplicity", "unit": "web-crm"}
+{"at": 1797448039758, "hash": "5f054a7319a4cbd1", "lens": "performance", "unit": "web-crm"}
+{"at": 1797448039758, "hash": "a2bfeb45dfb99c95", "lens": "contracts", "unit": "web-crm"}
+{"at": 1797448039758, "hash": "5f054a7319a4cbd1", "lens": "localisation", "unit": "web-crm"}
+{"at": 1797448039758, "hash": "a6062ee958a9f3f3", "lens": "tests", "unit": "web-e2e"}
+{"at": 1797448039758, "hash": "a6062ee958a9f3f3", "lens": "behaviour", "unit": "web-e2e"}
+{"at": 1797448039758, "hash": "a6062ee958a9f3f3", "lens": "duplication", "unit": "web-e2e"}
+{"at": 1797448039758, "hash": "a6062ee958a9f3f3", "lens": "security", "unit": "web-e2e"}
+{"at": 1797448116036, "lens": "security", "requeue": "Settings gained the Agents section (agents/11 follow-up)", "unit": "web-crm"}
+{"at": 1797448116079, "lens": "behaviour", "requeue": "Settings gained the Agents section (agents/11 follow-up)", "unit": "web-crm"}
+{"at": 1797448116122, "lens": "tests", "requeue": "Settings gained the Agents section (agents/11 follow-up)", "unit": "web-crm"}
+{"at": 1797448116167, "lens": "architecture", "requeue": "Settings gained the Agents section (agents/11 follow-up)", "unit": "web-crm"}
+{"at": 1797448116208, "lens": "duplication", "requeue": "Settings gained the Agents section (agents/11 follow-up)", "unit": "web-crm"}
+{"at": 1797448116254, "lens": "simplicity", "requeue": "Settings gained the Agents section (agents/11 follow-up)", "unit": "web-crm"}
+{"at": 1797448116300, "lens": "performance", "requeue": "Settings gained the Agents section (agents/11 follow-up)", "unit": "web-crm"}
+{"at": 1797448116344, "lens": "contracts", "requeue": "Settings gained the Agents section (agents/11 follow-up)", "unit": "web-crm"}
+{"at": 1797448116387, "lens": "localisation", "requeue": "Settings gained the Agents section (agents/11 follow-up)", "unit": "web-crm"}
+{"at": 1797448679154, "hash": "5559fd20e0354db2", "lens": "localisation", "unit": "web-i18n"}
+{"at": 1797448679154, "hash": "5559fd20e0354db2", "lens": "behaviour", "unit": "web-i18n"}
+{"at": 1797448679154, "hash": "5559fd20e0354db2", "lens": "tests", "unit": "web-i18n"}
+{"at": 1797448679154, "hash": "5559fd20e0354db2", "lens": "duplication", "unit": "web-i18n"}
+{"at": 1797449089790, "hash": "fe372703a782a627", "lens": "security", "unit": "web-crm"}
+{"at": 1797449089790, "hash": "fe372703a782a627", "lens": "behaviour", "unit": "web-crm"}
+{"at": 1797449089790, "hash": "fe372703a782a627", "lens": "tests", "unit": "web-crm"}
+{"at": 1797449089790, "hash": "fe372703a782a627", "lens": "architecture", "unit": "web-crm"}
+{"at": 1797449089790, "hash": "fe372703a782a627", "lens": "duplication", "unit": "web-crm"}
+{"at": 1797449089790, "hash": "fe372703a782a627", "lens": "simplicity", "unit": "web-crm"}
+{"at": 1797449089790, "hash": "fe372703a782a627", "lens": "performance", "unit": "web-crm"}
+{"at": 1797449089790, "hash": "81021e835beeaaec", "lens": "contracts", "unit": "web-crm"}
+{"at": 1797449089790, "hash": "fe372703a782a627", "lens": "localisation", "unit": "web-crm"}
+{"at": 1797449089790, "hash": "77d59515f7579e9b", "lens": "security", "unit": "web-agents"}
+{"at": 1797449089790, "hash": "77d59515f7579e9b", "lens": "behaviour", "unit": "web-agents"}
+{"at": 1797449089790, "hash": "77d59515f7579e9b", "lens": "tests", "unit": "web-agents"}
+{"at": 1797449089790, "hash": "77d59515f7579e9b", "lens": "architecture", "unit": "web-agents"}
+{"at": 1797449089790, "hash": "77d59515f7579e9b", "lens": "duplication", "unit": "web-agents"}
+{"at": 1797449089790, "hash": "77d59515f7579e9b", "lens": "simplicity", "unit": "web-agents"}
+{"at": 1797449089790, "hash": "77d59515f7579e9b", "lens": "performance", "unit": "web-agents"}
+{"at": 1797449089790, "hash": "2b366c54339fb0df", "lens": "contracts", "unit": "web-agents"}
+{"at": 1797449089790, "hash": "77d59515f7579e9b", "lens": "localisation", "unit": "web-agents"}

@@ -10,6 +10,8 @@ import { setTheme, THEMES } from '../../ui/theme/theme';
 import { useAccount } from './account';
 import { hasRoute } from '../../app/routes';
 import type { Me } from '../../api/client';
+import { mayConfigure } from '../../ui/people';
+import { AGENTS_PATH } from '../agents/api';
 import { visibleNav } from './nav';
 import { ALL_LINES, useSelectedLine } from './selectedLine';
 
@@ -25,8 +27,8 @@ export function ShellCommands({ me }: { me: Me }) {
   const { changeLanguage, signOut } = useAccount();
 
   const pages = useMemo<CommandItem[]>(
-    () =>
-      visibleNav(me.role, hasRoute).map((page) => {
+    () => [
+      ...visibleNav(me.role, hasRoute).map((page) => {
         const Glyph = page.icon;
         return {
           id: page.to,
@@ -38,7 +40,21 @@ export function ShellCommands({ me }: { me: Me }) {
           },
         };
       }),
-    [t, navigate, me.role],
+      // Settings › Agents, for those who manage agents (R-5.1.23): a page of the settings without a
+      // letter of its own.
+      ...(mayConfigure(me) && hasRoute(AGENTS_PATH)
+        ? [
+            {
+              id: AGENTS_PATH,
+              label: t('commands.goTo', { page: t('commands.agents') }),
+              run: () => {
+                navigate(AGENTS_PATH);
+              },
+            },
+          ]
+        : []),
+    ],
+    [t, navigate, me],
   );
   useRegisterCommands(t('commands.pages'), pages);
 

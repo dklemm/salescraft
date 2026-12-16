@@ -31,7 +31,10 @@
     "people": "Henkilöt",
     "organisations": "Organisaatiot",
     "lists": "Listat",
-    "settings": "Asetukset"
+    "settings": "Asetukset",
+    "approvals": "Hyväksynnät",
+    "pendingProposals": ", {count, plural, one {{shown} odottaa} other {{shown} odottaa}}",
+    "manyPending": "{count}+"
   },
   "commands": {
     "pages": "Sivut",
@@ -44,7 +47,8 @@
       "dark": "Käytä tummaa teemaa"
     },
     "language": "Vaihda kieli: {language}",
-    "account": "Tili"
+    "account": "Tili",
+    "agents": "Agentit"
   },
   "notFound": {
     "title": "Sivua ei löydy",
@@ -62,7 +66,8 @@
       "fields": "Omat kentät",
       "activityTypes": "Toimenpidetyypit",
       "lostReasons": "Häviön syyt",
-      "integrations": "Integraatiot"
+      "integrations": "Integraatiot",
+      "agents": "Agentit"
     },
     "forbidden": {
       "title": "Asetukset ovat omistajien ja ylläpitäjien käytössä",

@@ -1,13 +1,19 @@
 ---
 title: 'Web: agent settings, connect guide and approvals queue'
 proposal: docs/proposals/agents.md
-status: ready                # draft | ready | building | built | blocked | dropped
-owns: [web/src/features/agents/, web/src/features/approvals/, web/src/features/today/, web/src/app/, web/src/i18n/locales/, web/e2e/, docs/SPEC.md, web/src/features/shell/, web/src/i18n/] # the paths this task changes; nobody else edits them meanwhile
+status: built                # draft | ready | building | built | blocked | dropped
+owns: [web/src/features/agents/, web/src/features/approvals/, web/src/features/today/, web/src/app/, web/src/i18n/locales/, web/e2e/, docs/SPEC.md, web/src/features/shell/, web/src/i18n/, web/src/features/settings/Settings.tsx] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [agents/10, crm-core/12] # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 spec: []                     # the docs/SPEC.md section(s)
 acceptance: [web/src/features/agents/Agents.test.tsx, web/src/features/approvals/Approvals.test.tsx, web/e2e/agents.spec.ts] # the tests or spec rules that show it works
 tracker:                     # the issue in the team's tracker, if any (e.g. LIN-412)
+started: '2026-12-16T18:05:10.305Z'
+base: b06c13e4366c469540dc90829914bfbbbf7a6460
+built: '2026-12-16T18:47:15.235Z'
+built-tree: a4bdd9fffa1271a3eec55806369547722820a6e8
+units: [web, web-agents, web-crm, web-e2e, web-i18n]
+blocked-by:
 ---
 
 ## Brief

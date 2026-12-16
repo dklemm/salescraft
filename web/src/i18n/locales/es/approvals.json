@@ -1,0 +1,193 @@
+{
+  "title": "Aprobaciones",
+  "description": "Lo que proponen tus agentes y debe decidir una persona. Al aprobarlo, se ejecuta como el agente y tú quedas como quien lo aprobó.",
+  "approve": "Aprobar",
+  "reject": "Rechazar",
+  "approveNamed": "Aprobar: {command}",
+  "rejectNamed": "Rechazar: {command}",
+  "approved": "Aprobado: {command}",
+  "rejected": "Rechazado: {command}",
+  "writtenBy": "Escrito por {agent} (agente)",
+  "reasonBy": "Motivo indicado por {person}",
+  "someone": "un antiguo miembro",
+  "status": {
+    "pending": "Pendiente",
+    "approved": "Aprobada",
+    "rejected": "Rechazada",
+    "expired": "Caducada"
+  },
+  "filters": {
+    "label": "Filtros",
+    "status": "Estado",
+    "anyStatus": "Cualquier estado",
+    "agent": "Agente",
+    "allAgents": "Todos los agentes",
+    "chosenAgent": "El agente elegido",
+    "line": "Línea de negocio",
+    "allLines": "Todas las líneas",
+    "command": "Acción",
+    "allCommands": "Todas las acciones"
+  },
+  "list": {
+    "label": "Propuestas",
+    "select": "Seleccionar: {command} ({agent})",
+    "more": "Ver más",
+    "count": "{count, plural, one {Se muestra {shown} propuesta} other {Se muestran {shown} propuestas}}"
+  },
+  "meta": {
+    "agent": "De {agent}",
+    "age": "Propuesta {when}",
+    "expires": "Caduca {when}"
+  },
+  "detail": {
+    "label": "Propuesta",
+    "none": "Elige una propuesta para ver qué cambiaría.",
+    "agent": "Agente",
+    "record": "Registro",
+    "proposed": "Propuesta el",
+    "expires": "Caduca el",
+    "approvedBy": "Aprobada por",
+    "rejectedBy": "Rechazada por",
+    "decided": "{person}, el {when}",
+    "noRationale": "El agente no dio ningún motivo.",
+    "preview": "Qué cambia",
+    "noInput": "No se enviaron detalles.",
+    "reason": "Por qué se rechazó"
+  },
+  "record": {
+    "deal": "Trato",
+    "person": "Persona",
+    "organisation": "Organización",
+    "lead": "Lead",
+    "named": "{kind}: {name}"
+  },
+  "bulk": {
+    "label": "Propuestas seleccionadas",
+    "selected": "{count, plural, one {# seleccionada} other {# seleccionadas}}",
+    "progress": "Aprobando {done} de {total}…",
+    "approve": "{count, plural, one {Aprobar # propuesta} other {Aprobar # propuestas}}",
+    "clear": "Quitar la selección",
+    "done": "{count, plural, one {# propuesta aprobada} other {# propuestas aprobadas}}",
+    "partly": "Aprobadas {approved} de {total}. En las demás, su fila explica el motivo.",
+    "rowApproved": "Aprobada"
+  },
+  "keys": {
+    "group": "Aprobaciones",
+    "next": "Propuesta siguiente",
+    "previous": "Propuesta anterior",
+    "approve": "Aprobar la propuesta",
+    "reject": "Rechazar la propuesta",
+    "select": "Seleccionar o quitar la propuesta",
+    "approveSelected": "Aprobar las propuestas seleccionadas"
+  },
+  "empty": {
+    "title": "No hay nada pendiente",
+    "text": "Aquí aparecerán las propuestas de los agentes.",
+    "filteredTitle": "Ninguna propuesta coincide",
+    "filteredText": "Prueba con otro estado, agente, línea o acción.",
+    "connect": "Conectar un agente"
+  },
+  "errors": {
+    "proposal_not_found": "Esta propuesta ya no existe o pertenece a una línea de negocio en la que no trabajas.",
+    "proposal_not_pending": "Alguien ya ha decidido sobre esta propuesta.",
+    "proposal_expired": "Esta propuesta ha caducado. El agente tiene que volver a proponerla.",
+    "agent_deactivated": "El agente está desactivado, así que sus propuestas no se pueden aprobar.",
+    "version_conflict": "Ha cambiado desde la propuesta: el registro se editó después de que el agente la hiciera."
+  },
+  "rejectDialog": {
+    "title": "Rechazar: {command}",
+    "description": "{agent} podrá leer el motivo que indiques.",
+    "submit": "Rechazar propuesta",
+    "reason": "Motivo",
+    "reasonHint": "Opcional."
+  },
+  "commands": {
+    "deal": {
+      "create": "Crear un trato",
+      "update": "Editar un trato",
+      "move": "Pasar un trato a otra etapa",
+      "win": "Marcar un trato como ganado",
+      "lose": "Marcar un trato como perdido",
+      "reopen": "Reabrir un trato",
+      "restore": "Restaurar un trato",
+      "add_person": "Añadir una persona a un trato",
+      "remove_person": "Quitar a una persona de un trato",
+      "delete": "Eliminar un trato"
+    },
+    "lead": {
+      "create": "Crear un lead",
+      "update": "Editar un lead",
+      "qualify": "Calificar un lead",
+      "disqualify": "Descalificar un lead",
+      "reopen": "Reabrir un lead",
+      "convert": "Convertir un lead en trato",
+      "set_score": "Puntuar un lead",
+      "restore": "Restaurar un lead",
+      "delete": "Eliminar un lead"
+    },
+    "person": {
+      "create": "Añadir una persona",
+      "update": "Editar una persona",
+      "merge": "Fusionar dos personas",
+      "restore": "Restaurar una persona",
+      "link_organisation": "Vincular una persona a una organización",
+      "unlink_organisation": "Desvincular a una persona de una organización",
+      "delete": "Eliminar una persona"
+    },
+    "organisation": {
+      "create": "Añadir una organización",
+      "update": "Editar una organización",
+      "merge": "Fusionar dos organizaciones",
+      "restore": "Restaurar una organización",
+      "delete": "Eliminar una organización"
+    },
+    "note": {
+      "create": "Escribir una nota",
+      "update": "Editar una nota",
+      "pin": "Fijar o desfijar una nota",
+      "restore": "Restaurar una nota",
+      "delete": "Eliminar una nota"
+    },
+    "activity": {
+      "create": "Planificar una actividad",
+      "complete": "Marcar una actividad como hecha",
+      "update": "Editar una actividad",
+      "reopen": "Reabrir una actividad",
+      "restore": "Restaurar una actividad",
+      "delete": "Eliminar una actividad"
+    },
+    "insight": {
+      "create": "Publicar un análisis"
+    },
+    "touch": {
+      "log": "Registrar un contacto"
+    },
+    "capture": {
+      "submit": "Captar un lead desde otra aplicación"
+    },
+    "relationship": {
+      "create": "Añadir una relación con una línea de negocio",
+      "update": "Editar una relación con una línea de negocio",
+      "delete": "Quitar una relación con una línea de negocio"
+    },
+    "prospect_list": {
+      "create": "Crear una lista",
+      "update": "Editar una lista",
+      "add_members": "Añadir personas u organizaciones a una lista",
+      "remove_members": "Quitar personas u organizaciones de una lista",
+      "set_member_status": "Cambiar un estado en una lista",
+      "archive": "Archivar una lista",
+      "unarchive": "Restaurar una lista archivada"
+    },
+    "outreach_draft": {
+      "create": "Redactar un mensaje de prospección",
+      "discard": "Descartar un borrador de prospección",
+      "mark_sent": "Marcar un borrador de prospección como enviado"
+    },
+    "import": {
+      "upload": "Subir un archivo para importar",
+      "run": "Ejecutar una importación",
+      "discard": "Descartar una importación"
+    }
+  }
+}

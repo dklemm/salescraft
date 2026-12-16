@@ -1,0 +1,193 @@
+{
+  "title": "Freigaben",
+  "description": "Was Ihre Agenten vorschlagen und eine Person entscheiden muss. Eine Freigabe führt den Vorschlag als Agent aus – mit Ihnen als Freigebendem.",
+  "approve": "Freigeben",
+  "reject": "Ablehnen",
+  "approveNamed": "Freigeben: {command}",
+  "rejectNamed": "Ablehnen: {command}",
+  "approved": "Freigegeben: {command}",
+  "rejected": "Abgelehnt: {command}",
+  "writtenBy": "Geschrieben von {agent} (Agent)",
+  "reasonBy": "Begründung von {person}",
+  "someone": "ein ehemaliges Mitglied",
+  "status": {
+    "pending": "Offen",
+    "approved": "Freigegeben",
+    "rejected": "Abgelehnt",
+    "expired": "Abgelaufen"
+  },
+  "filters": {
+    "label": "Filter",
+    "status": "Status",
+    "anyStatus": "Jeder Status",
+    "agent": "Agent",
+    "allAgents": "Alle Agenten",
+    "chosenAgent": "Der gewählte Agent",
+    "line": "Geschäftsbereich",
+    "allLines": "Alle Bereiche",
+    "command": "Aktion",
+    "allCommands": "Alle Aktionen"
+  },
+  "list": {
+    "label": "Vorschläge",
+    "select": "Auswählen: {command} ({agent})",
+    "more": "Mehr anzeigen",
+    "count": "{count, plural, one {{shown} Vorschlag angezeigt} other {{shown} Vorschläge angezeigt}}"
+  },
+  "meta": {
+    "agent": "Von {agent}",
+    "age": "Vorgeschlagen {when}",
+    "expires": "Läuft {when} ab"
+  },
+  "detail": {
+    "label": "Vorschlag",
+    "none": "Wählen Sie einen Vorschlag, um zu sehen, was er ändern würde.",
+    "agent": "Agent",
+    "record": "Datensatz",
+    "proposed": "Vorgeschlagen",
+    "expires": "Läuft ab",
+    "approvedBy": "Freigegeben von",
+    "rejectedBy": "Abgelehnt von",
+    "decided": "{person} am {when}",
+    "noRationale": "Der Agent hat keine Begründung angegeben.",
+    "preview": "Was sich ändert",
+    "noInput": "Es wurden keine Angaben übermittelt.",
+    "reason": "Grund der Ablehnung"
+  },
+  "record": {
+    "deal": "Verkaufschance",
+    "person": "Person",
+    "organisation": "Organisation",
+    "lead": "Lead",
+    "named": "{kind} {name}"
+  },
+  "bulk": {
+    "label": "Ausgewählte Vorschläge",
+    "selected": "{count, plural, one {# ausgewählt} other {# ausgewählt}}",
+    "progress": "{done} von {total} werden freigegeben …",
+    "approve": "{count, plural, one {# Vorschlag freigeben} other {# Vorschläge freigeben}}",
+    "clear": "Auswahl aufheben",
+    "done": "{count, plural, one {# Vorschlag freigegeben} other {# Vorschläge freigegeben}}",
+    "partly": "{approved} von {total} freigegeben. Bei den übrigen steht der Grund in der jeweiligen Zeile.",
+    "rowApproved": "Freigegeben"
+  },
+  "keys": {
+    "group": "Freigaben",
+    "next": "Nächster Vorschlag",
+    "previous": "Vorheriger Vorschlag",
+    "approve": "Vorschlag freigeben",
+    "reject": "Vorschlag ablehnen",
+    "select": "Vorschlag aus- oder abwählen",
+    "approveSelected": "Ausgewählte Vorschläge freigeben"
+  },
+  "empty": {
+    "title": "Nichts offen",
+    "text": "Hier erscheinen die Vorschläge Ihrer Agenten.",
+    "filteredTitle": "Keine passenden Vorschläge",
+    "filteredText": "Versuchen Sie einen anderen Status, Agenten, Bereich oder eine andere Aktion.",
+    "connect": "Agent verbinden"
+  },
+  "errors": {
+    "proposal_not_found": "Diesen Vorschlag gibt es nicht mehr, oder er gehört zu einem Geschäftsbereich, in dem Sie nicht arbeiten.",
+    "proposal_not_pending": "Über diesen Vorschlag hat bereits jemand entschieden.",
+    "proposal_expired": "Dieser Vorschlag ist abgelaufen. Der Agent muss ihn erneut vorschlagen.",
+    "agent_deactivated": "Der Agent ist deaktiviert, daher lassen sich seine Vorschläge nicht freigeben.",
+    "version_conflict": "Seit dem Vorschlag geändert: Der Datensatz wurde bearbeitet, nachdem der Agent dies vorgeschlagen hat."
+  },
+  "rejectDialog": {
+    "title": "Ablehnen: {command}",
+    "description": "{agent} kann die Begründung lesen, die Sie angeben.",
+    "submit": "Vorschlag ablehnen",
+    "reason": "Begründung",
+    "reasonHint": "Kann leer bleiben."
+  },
+  "commands": {
+    "deal": {
+      "create": "Verkaufschance anlegen",
+      "update": "Verkaufschance bearbeiten",
+      "move": "Verkaufschance in eine andere Phase verschieben",
+      "win": "Verkaufschance als gewonnen markieren",
+      "lose": "Verkaufschance als verloren markieren",
+      "reopen": "Verkaufschance wieder öffnen",
+      "restore": "Verkaufschance wiederherstellen",
+      "add_person": "Person zu einer Verkaufschance hinzufügen",
+      "remove_person": "Person aus einer Verkaufschance entfernen",
+      "delete": "Verkaufschance löschen"
+    },
+    "lead": {
+      "create": "Lead anlegen",
+      "update": "Lead bearbeiten",
+      "qualify": "Lead qualifizieren",
+      "disqualify": "Lead disqualifizieren",
+      "reopen": "Lead wieder öffnen",
+      "convert": "Lead in eine Verkaufschance umwandeln",
+      "set_score": "Lead bewerten",
+      "restore": "Lead wiederherstellen",
+      "delete": "Lead löschen"
+    },
+    "person": {
+      "create": "Person hinzufügen",
+      "update": "Person bearbeiten",
+      "merge": "Zwei Personen zusammenführen",
+      "restore": "Person wiederherstellen",
+      "link_organisation": "Person mit einer Organisation verknüpfen",
+      "unlink_organisation": "Person von einer Organisation trennen",
+      "delete": "Person löschen"
+    },
+    "organisation": {
+      "create": "Organisation hinzufügen",
+      "update": "Organisation bearbeiten",
+      "merge": "Zwei Organisationen zusammenführen",
+      "restore": "Organisation wiederherstellen",
+      "delete": "Organisation löschen"
+    },
+    "note": {
+      "create": "Notiz schreiben",
+      "update": "Notiz bearbeiten",
+      "pin": "Notiz anheften oder lösen",
+      "restore": "Notiz wiederherstellen",
+      "delete": "Notiz löschen"
+    },
+    "activity": {
+      "create": "Aktivität planen",
+      "complete": "Aktivität als erledigt markieren",
+      "update": "Aktivität bearbeiten",
+      "reopen": "Aktivität wieder öffnen",
+      "restore": "Aktivität wiederherstellen",
+      "delete": "Aktivität löschen"
+    },
+    "insight": {
+      "create": "Erkenntnis veröffentlichen"
+    },
+    "touch": {
+      "log": "Kontaktaufnahme erfassen"
+    },
+    "capture": {
+      "submit": "Lead aus einer anderen Anwendung erfassen"
+    },
+    "relationship": {
+      "create": "Beziehung zu einem Geschäftsbereich anlegen",
+      "update": "Beziehung zu einem Geschäftsbereich bearbeiten",
+      "delete": "Beziehung zu einem Geschäftsbereich entfernen"
+    },
+    "prospect_list": {
+      "create": "Liste anlegen",
+      "update": "Liste bearbeiten",
+      "add_members": "Personen oder Organisationen zu einer Liste hinzufügen",
+      "remove_members": "Personen oder Organisationen aus einer Liste entfernen",
+      "set_member_status": "Status in einer Liste ändern",
+      "archive": "Liste archivieren",
+      "unarchive": "Archivierte Liste wiederherstellen"
+    },
+    "outreach_draft": {
+      "create": "Kontaktnachricht entwerfen",
+      "discard": "Nachrichtenentwurf verwerfen",
+      "mark_sent": "Nachrichtenentwurf als gesendet markieren"
+    },
+    "import": {
+      "upload": "Datei für einen Import hochladen",
+      "run": "Import ausführen",
+      "discard": "Import verwerfen"
+    }
+  }
+}

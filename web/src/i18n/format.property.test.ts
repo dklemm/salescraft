@@ -3,7 +3,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { formatDateTime, formatDay, formatInteger, formatPercent, localDay } from './format';
+import { formatDateTime, formatDay, formatInteger, formatPercent, formatRelative, localDay } from './format';
 import { LOCALES } from './locales';
 
 const days = fc
@@ -108,5 +108,63 @@ describe('formatPercent', () => {
   it('is written for the locale', () => {
     expect(formatPercent('en-US', 40)).toBe('40%');
     expect(formatPercent('de-DE', 40)).toBe('40\u00a0%');
+  });
+});
+
+describe('formatRelative', () => {
+  const now = new Date('2026-12-16T12:00:00Z');
+
+  it('says a moment in the largest whole unit, past or to come', () => {
+    expect(formatRelative('en-US', '2026-12-16T09:00:00Z', now)).toBe('3 hours ago');
+    expect(formatRelative('en-US', '2026-12-22T13:00:00Z', now)).toBe('in 6 days');
+    expect(formatRelative('en-US', '2026-12-16T11:55:00Z', now)).toBe('5 minutes ago');
+    expect(formatRelative('en-US', '2026-12-16T12:00:20Z', now)).toBe('this minute');
+    expect(formatRelative('de-DE', '2026-12-16T09:00:00Z', now)).toBe('vor 3 Stunden');
+  });
+
+  it('counts whole days, never saying "yesterday" or "tomorrow" for a day that is not the next one', () => {
+    // At 00:30, 25 hours ago was 23:30 the day before yesterday; at 20:00, 40 hours on is noon the day
+    // after tomorrow (on every clock: the gaps are what matter, not the zone).
+    const halfPastMidnight = new Date(2026, 11, 16, 0, 30);
+    const twentyHundred = new Date(2026, 11, 16, 20, 0);
+    const before = new Date(halfPastMidnight.getTime() - 25 * 3_600_000).toISOString();
+    const after = new Date(twentyHundred.getTime() + 40 * 3_600_000).toISOString();
+    expect(formatRelative('en-US', before, halfPastMidnight)).toBe('1 day ago');
+    expect(formatRelative('en-US', after, twentyHundred)).toBe('in 1 day');
+    expect(formatRelative('de-DE', before, halfPastMidnight)).toBe('vor 1 Tag');
+    expect(formatRelative('de-DE', after, twentyHundred)).toBe('in 1 Tag');
+    fc.assert(
+      fc.property(
+        fc.constantFrom(...LOCALES),
+        fc.integer({ min: 86_400_000, max: 400 * 86_400_000 }),
+        fc.boolean(),
+        (locale, offset, past) => {
+          const at = new Date(now.getTime() + (past ? -offset : offset)).toISOString();
+          const days = Math.trunc(offset / 86_400_000);
+          const counted = new Intl.RelativeTimeFormat(locale, { numeric: 'always' }).format(
+            past ? -days : days,
+            'day',
+          );
+          expect(formatRelative(locale, at, now)).toBe(counted);
+        },
+      ),
+    );
+  });
+
+  it('says every moment in every locale, in the direction it lies', () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom(...LOCALES),
+        fc.integer({ min: -400 * 86_400_000, max: 400 * 86_400_000 }),
+        (locale, offset) => {
+          const at = new Date(now.getTime() + offset).toISOString();
+          const text = formatRelative(locale, at, now);
+          expect(text.trim()).not.toBe('');
+          // The same distance the other way round is said differently, unless both are "now".
+          const back = new Date(now.getTime() - offset).toISOString();
+          if (Math.abs(offset) >= 60_000) expect(formatRelative(locale, back, now)).not.toBe(text);
+        },
+      ),
+    );
   });
 });

@@ -17,6 +17,7 @@ import { ANNA_ID, MEMBERS, person, withOverrides, type Overrides } from '../cont
 import { ACME, ACME_DEAL, GLOBEX, pipeline } from '../deals/fixtures';
 import { QuickAddProvider } from '../search/QuickAdd';
 import { SelectedLineContext } from '../shell/selectedLine';
+import { listed } from '../approvals/fixtures';
 import { Today } from './Today';
 
 function activity(extra: Overrides<Schemas['Activity']> = {}): Schemas['Activity'] {
@@ -87,6 +88,9 @@ function server({
     'GET /v1/currencies': json(200, { currencies: [{ code: 'EUR', exponent: 2 }] }),
     'GET /v1/custom-fields': json(200, { customFields: [] }),
     'POST /v1/commands/activity.complete': json(200, { ...OVERDUE, done: true, due: 'done' }),
+    // The agent panels (R-5.1.15): nothing waiting, nothing new, unless a test says otherwise.
+    'GET /v1/proposals': json(200, { proposals: [] }),
+    'GET /v1/insights': json(200, { insights: [] }),
   });
 }
 
@@ -313,5 +317,132 @@ describe('Today', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'En retard' })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { level: 2, name: 'Pour bien démarrer' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ajouter une affaire' })).toBeDisabled();
+  });
+});
+
+// R-5.1.15 (agents/11, docs/proposals/agents.md §3.8): the proposals waiting for a person, approved in
+// place, and the agents' new insights, both of the line the switcher shows.
+describe('Today’s agent panels', () => {
+  const insight: Schemas['Insight'] = {
+    id: 'i-1',
+    agentId: 'agent-1',
+    agentName: 'Pipeline review',
+    title: 'Three deals have stalled in Proposal',
+    body: '',
+    businessLines: [LINE_A.id],
+    createdAt: new Date(Date.now() - 3 * 3_600_000).toISOString(),
+    proposalIds: [],
+    scopeType: 'business_line',
+    severity: 'warning',
+    status: 'new',
+    suggestions: [],
+    version: 1,
+  };
+
+  it('lists the proposals waiting in the chosen line and approves one in place', async () => {
+    const s = server();
+    s.on('GET /v1/proposals', json(200, { proposals: [listed({ id: 'p-1' })] }));
+    s.on('POST /v1/commands/proposal.approve', json(200, { proposal: {}, result: {} }));
+    const { user } = show(s, { line: LINE_A.id });
+    const panel = await screen.findByRole('region', { name: /^Waiting for your approval/ });
+    expect(await within(panel).findByText('Move a deal to another stage')).toBeInTheDocument();
+    expect(panel).toHaveTextContent('Triage · 2 hours ago');
+    const query = s.to('GET /v1/proposals')[0]?.query;
+    expect(query?.get('status')).toBe('pending');
+    expect(query?.get('businessLine')).toBe(LINE_A.id);
+    // The command's words after a colon, the agent in brackets: a whole phrase never sits inside a
+    // sentence (CLAUDE.md "Translations are written for the market"; review finding web-i18n#2).
+    await user.click(
+      within(panel).getByRole('button', { name: 'Approve: Move a deal to another stage (Triage)' }),
+    );
+    await waitFor(() => {
+      expect(s.to('POST /v1/commands/proposal.approve').map((r) => r.body)).toEqual([{ proposalId: 'p-1' }]);
+    });
+    expect(await screen.findByText('Approved: Move a deal to another stage')).toBeInTheDocument();
+  });
+
+  it('shows at most five, and says there are more', async () => {
+    const s = server();
+    const six = Array.from({ length: 6 }, (_, i) => listed({ id: `p-${String(i)}` }));
+    s.on('GET /v1/proposals', json(200, { proposals: six }));
+    show(s);
+    const panel = await screen.findByRole('region', { name: /^Waiting for your approval/ });
+    await waitFor(() => {
+      expect(within(panel).getAllByRole('listitem')).toHaveLength(5);
+    });
+    expect(within(panel).getByText('5+')).toBeInTheDocument();
+  });
+
+  it('says a refusal to approve in its own words', async () => {
+    const s = server();
+    s.on('GET /v1/proposals', json(200, { proposals: [listed({ id: 'p-1' })] }));
+    s.on('POST /v1/commands/proposal.approve', problem(409, 'proposal_not_pending'));
+    const { user } = show(s);
+    const panel = await screen.findByRole('region', { name: /^Waiting for your approval/ });
+    await user.click(await within(panel).findByRole('button', { name: /^Approve/ }));
+    expect(await within(panel).findByRole('alert')).toHaveTextContent(
+      'Someone already decided this proposal.',
+    );
+  });
+
+  it('lists the agents’ new insights with their severity', async () => {
+    const s = server();
+    s.on('GET /v1/insights', json(200, { insights: [insight] }));
+    show(s, { line: LINE_A.id });
+    const panel = await screen.findByRole('region', { name: /^New insights/ });
+    expect(await within(panel).findByText('Three deals have stalled in Proposal')).toBeInTheDocument();
+    expect(within(panel).getByText('Warning')).toBeInTheDocument();
+    expect(panel).toHaveTextContent('Pipeline review · 3 hours ago');
+    const query = s.to('GET /v1/insights')[0]?.query;
+    expect(query?.get('status')).toBe('new');
+    expect(query?.get('businessLine')).toBe(LINE_A.id);
+  });
+
+  it('says why the proposals or the insights could not be read, and no longer says it is loading', async () => {
+    const s = server();
+    s.on('GET /v1/proposals', problem(500, 'internal'));
+    s.on('GET /v1/insights', problem(500, 'internal'));
+    show(s);
+    for (const name of [/^Waiting for your approval/, /^New insights/]) {
+      const panel = await screen.findByRole('region', { name });
+      expect(await within(panel).findByRole('alert')).toBeInTheDocument();
+      expect(panel).not.toHaveTextContent('Loading');
+    }
+  });
+
+  it('opens Approvals on the chosen line', async () => {
+    show(server(), { line: LINE_A.id });
+    const panel = await screen.findByRole('region', { name: /^Waiting for your approval/ });
+    expect(within(panel).getByRole('link', { name: 'Open Approvals' })).toHaveAttribute(
+      'href',
+      `/approvals?line=${LINE_A.id}`,
+    );
+  });
+
+  it('opens Approvals on every line under All lines', async () => {
+    show(server());
+    const panel = await screen.findByRole('region', { name: /^Waiting for your approval/ });
+    expect(within(panel).getByRole('link', { name: 'Open Approvals' })).toHaveAttribute('href', '/approvals');
+  });
+
+  it('says there are more proposals when the server has another page, and more insights too', async () => {
+    const s = server();
+    const five = Array.from({ length: 5 }, (_, i) => listed({ id: `p-${String(i)}` }));
+    s.on('GET /v1/proposals', json(200, { proposals: five, nextCursor: 'next' }));
+    s.on('GET /v1/insights', json(200, { insights: [insight], nextCursor: 'next' }));
+    show(s);
+    const proposals = await screen.findByRole('region', { name: /^Waiting for your approval/ });
+    await waitFor(() => {
+      expect(within(proposals).getAllByRole('listitem')).toHaveLength(5);
+    });
+    expect(within(proposals).getByText('5+')).toBeInTheDocument();
+    const insights = await screen.findByRole('region', { name: /^New insights/ });
+    expect(await within(insights).findByText('1+')).toBeInTheDocument();
+  });
+
+  it('says when nothing waits and nothing is new', async () => {
+    show(server());
+    expect(await screen.findByText('No agent proposals are waiting.')).toBeInTheDocument();
+    expect(await screen.findByText('Your agents have posted no new insights.')).toBeInTheDocument();
   });
 });
