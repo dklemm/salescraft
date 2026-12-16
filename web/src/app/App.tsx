@@ -19,6 +19,7 @@ import { ErrorMessage } from '../ui/messages';
 import { listenForViolations } from './csp';
 import { PageLoading } from './lazy';
 import { Navigate, resolve, RouterProvider, useRouter } from './router';
+import { hasReturn, rememberReturn, takeReturn } from './returnTo';
 import { ROUTES } from './routes';
 
 /** The app: the API, data cache, translations and routes. */
@@ -114,7 +115,8 @@ function Routes() {
       </main>
     );
   }
-  if (me.data === null) return <Navigate to="/login" />;
+  if (me.data === null) return <ToLogin />;
+  if (path === '/' && hasReturn()) return <ReturnAfterLogin />;
   const signedIn = me.data;
   const found = resolve(ROUTES, path);
   const content = found ? found.route.page({ me: signedIn, params: found.params }) : <NotFound />;
@@ -128,4 +130,18 @@ function Routes() {
       </ErrorBoundary>
     </Shell>
   );
+}
+
+/** Signed out: to sign-in, remembering the consent page to come back to (app/returnTo.ts). */
+function ToLogin() {
+  useState(() => {
+    rememberReturn(window.location.pathname, window.location.hash);
+  });
+  return <Navigate to="/login" />;
+}
+
+/** Just signed in, at `/`: back to the page remembered before sign-in, else stay. */
+function ReturnAfterLogin() {
+  const [to] = useState(() => takeReturn() ?? '/');
+  return <Navigate to={to} />;
 }

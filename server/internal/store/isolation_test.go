@@ -206,6 +206,48 @@ var fixtures = map[string]fixture{
 			return err
 		},
 	},
+	"oauth_clients": {parents: noParents, insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, _ parents) error {
+		_, err := q.CreateOAuthClient(ctx, db.CreateOAuthClientParams{
+			WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), ClientName: "Client", RedirectUris: []string{"https://client.example/cb"},
+		})
+		return err
+	}},
+	"oauth_requests": {parents: noParents, insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, _ parents) error {
+		now := time.Now()
+		_, err := q.CreateOAuthRequest(ctx, db.CreateOAuthRequestParams{
+			WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), ClientID: "https://client.example/meta", ClientKind: "metadata_document",
+			ClientName: "Client", RedirectUri: "https://client.example/cb", Scopes: []string{"crm:read"}, CodeChallenge: oauthChallenge,
+			Resource: "https://acme.crm.test/mcp", CreatedAt: now, ExpiresAt: now.Add(time.Minute),
+		})
+		return err
+	}},
+	"oauth_grants": {
+		parents: agentParent,
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			_, err := insertOAuthGrant(ctx, q, workspace, p["agents"])
+			return err
+		},
+	},
+	"oauth_codes": {
+		parents: oauthGrantParent,
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			now := time.Now()
+			return q.CreateOAuthCode(ctx, db.CreateOAuthCodeParams{
+				WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), GrantID: p["oauth_grants"], CodeHash: randomHash(), CodeChallenge: oauthChallenge,
+				RedirectUri: "https://client.example/cb", Resource: "https://acme.crm.test/mcp", CreatedAt: now, ExpiresAt: now.Add(time.Minute),
+			})
+		},
+	},
+	"oauth_tokens": {
+		parents: oauthGrantParent,
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			now := time.Now()
+			return q.CreateOAuthToken(ctx, db.CreateOAuthTokenParams{
+				WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), GrantID: p["oauth_grants"], Kind: "access", TokenHash: randomHash(),
+				Resource: "https://acme.crm.test/mcp", Scopes: []string{"crm:read"}, CreatedAt: now, ExpiresAt: now.Add(time.Hour),
+			})
+		},
+	},
 	"proposals": {
 		parents: agentParent,
 		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
@@ -639,6 +681,28 @@ func insertAgent(ctx context.Context, q *db.Queries, workspace uuid.UUID) (uuid.
 func agentParent(ctx context.Context, q *db.Queries, workspace uuid.UUID) (parents, error) {
 	agent, err := insertAgent(ctx, q, workspace)
 	return parents{"agents": agent}, err
+}
+
+// oauthChallenge is a PKCE S256 challenge: 43 base64url characters.
+const oauthChallenge = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
+
+// insertOAuthGrant inserts a grant of the agent to a client and returns its id.
+func insertOAuthGrant(ctx context.Context, q *db.Queries, workspace, agent uuid.UUID) (uuid.UUID, error) {
+	g, err := q.CreateOAuthGrant(ctx, db.CreateOAuthGrantParams{
+		WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), AgentID: agent, ClientID: "https://client.example/meta", ClientKind: "metadata_document",
+		ClientName: "Client", RedirectUri: "https://client.example/cb", Scopes: []string{"crm:read"}, CreatedByKind: "system",
+	})
+	return g.ID, err
+}
+
+// oauthGrantParent is the parents of a row of an OAuth grant: a new agent and a grant of it.
+func oauthGrantParent(ctx context.Context, q *db.Queries, workspace uuid.UUID) (parents, error) {
+	agent, err := insertAgent(ctx, q, workspace)
+	if err != nil {
+		return nil, err
+	}
+	grant, err := insertOAuthGrant(ctx, q, workspace, agent)
+	return parents{"agents": agent, "oauth_grants": grant}, err
 }
 
 // lineParent is the parents of a row of a business line: a new line.

@@ -1,0 +1,37 @@
+{
+  "title": "Connecter une application",
+  "asks": "Une application souhaite se connecter à {workspace} et y agir en tant que l’un de vos agents.",
+  "client": "Application",
+  "toldByClient": "Nom indiqué par l’application",
+  "toldByClientHint": "L’application a choisi ce nom elle-même, sans aucune vérification. N’approuvez que si c’est vous qui avez lancé cette connexion.",
+  "redirect": "Vous renverra vers",
+  "scopes": {
+    "title": "Elle demande à",
+    "read": "lire les données de votre CRM",
+    "write": "effectuer des modifications, dans les limites de la politique de l’agent"
+  },
+  "agent": {
+    "label": "Agir en tant que",
+    "new": "Nouvel agent",
+    "name": "Nom du nouvel agent",
+    "nameHint": "Il aura accès à tous les pôles d’activité. Vous pourrez modifier cela et sa politique plus tard.",
+    "nameMissing": "Donnez un nom à l’agent."
+  },
+  "approve": "Approuver",
+  "deny": "Refuser",
+  "returning": "Retour vers l’application…",
+  "forbidden": "Seuls les propriétaires et administrateurs de cet espace de travail peuvent connecter une application.",
+  "forbiddenHint": "Demandez à l’un d’eux de lancer la connexion depuis l’application.",
+  "errors": {
+    "noRequest": "Aucune demande de connexion à afficher.",
+    "retry": "Relancez la connexion depuis l’application.",
+    "oauth_request_not_found": "Cette demande de connexion a expiré ou a déjà reçu une réponse.",
+    "invalid_client": "L’application ne s’est pas identifiée d’une manière acceptée par cet espace de travail.",
+    "invalid_redirect_uri": "L’application voulait vous renvoyer vers une adresse qu’elle n’a pas déclarée.",
+    "client_metadata_unavailable": "Impossible de récupérer les informations de l’application sur son site web.",
+    "invalid_request": "La demande de l’application est incomplète ou invalide.",
+    "other": "La demande de l’application n’a pas pu être acceptée.",
+    "agent_name_taken": "Un autre agent porte déjà ce nom. Choisissez-en un autre.",
+    "agent_deactivated": "Cet agent est désactivé. Choisissez-en un autre ou réactivez-le d’abord."
+  }
+}

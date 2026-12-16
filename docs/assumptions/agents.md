@@ -497,4 +497,100 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Shorten the preview's result in the list the same way as the input
   - [ ] Other:
 
+- [ ] **A74. What does an authorize request ask for when scope is absent, and what happens to unknown scopes?** — built (task agents/10 · server/internal/oauth/commands.go (normalScopes); docs/SPEC.md R-3.13.14 (marker #a74))
+  MCP clients often send no scope or add their own (offline_access). The proposal names the two scopes but not the defaults.
+  - [x] Absent means crm:read and crm:write; crm:write implies crm:read; unknown values are ignored, and only a scope with nothing but unknown values is invalid_scope _(recommended, built)_
+  - [ ] Absent means crm:read only
+  - [ ] Unknown values are refused with invalid_scope
+  - [ ] Other:
+
+- [ ] **A75. What is the resource when an authorize request has none, and where is an OAuth access token valid?** — built (task agents/10 · server/internal/oauth/server.go (authorize), authenticator.go (AtResource); docs/SPEC.md R-3.13.14, R-3.13.15 (marker #a75))
+  The proposal sets the audience to /mcp but does not say whether RFC 8707 resource is required.
+  - [x] Absent means this workspace's /mcp; the token is valid only at /mcp, not on the REST API _(recommended, built)_
+  - [ ] Require the resource parameter
+  - [ ] The token is also valid on REST
+  - [ ] Other:
+
+- [ ] **A76. Which redirect URIs may a client use?** — built (task agents/10 · server/internal/oauth/redirect.go; docs/SPEC.md R-3.13.13 (marker #a76))
+  Desktop and CLI MCP clients use loopback ports and app schemes (cursor://). The proposal only says 'exact match'.
+  - [x] https; http only on loopback, matched on any port (RFC 8252); private-use app schemes except javascript:, data:, file: and the like; no fragment or userinfo; at most 2048 characters; anything else matched exactly _(recommended, built)_
+  - [ ] https only
+  - [ ] https plus localhost on the registered port only
+  - [ ] Other:
+
+- [ ] **A77. Where do authorize errors go when they cannot be sent back to the client safely (bad client, bad redirect_uri, a repeated parameter)?** — built (task agents/10 · server/internal/oauth/server.go (authorize, toConsent); web/src/features/connect/Connect.tsx; docs/SPEC.md R-3.13.14 (marker #a77))
+  The proposal says 'render a plain error page'. The SPA page gives that message in all 12 locales with no server-side templates.
+  - [x] To the consent page as /connect#error=<code>, which shows a localized message _(recommended, built)_
+  - [ ] A plain server-rendered error page
+  - [ ] A JSON error
+  - [ ] Other:
+
+- [ ] **A78. What does /oauth/revoke revoke?** — built (task agents/10 · server/internal/oauth/server.go (revoke), own.go (oauth.token_revoke); docs/SPEC.md R-3.13.15 (marker #a78))
+  RFC 7009 allows either. Revoking the grant matches 'disconnect'.
+  - [x] Any token of the client (access or refresh) revokes its whole grant; a token of another client is silently ignored, and the answer is always 200 _(recommended, built)_
+  - [ ] Revoke only the presented token
+  - [ ] Answer an error for a token of another client
+  - [ ] Other:
+
+- [ ] **A79. What are the rate limits per client address on the OAuth endpoints?** — built (task agents/10 · server/internal/oauth/server.go (RegisterPerIP, AuthorizePerIP, TokenPerIP); docs/SPEC.md R-3.13.16 (marker #a79))
+  The proposal says registration is 'rate-limited per address' without numbers.
+  - [x] Registration 20 per hour; authorize 60 per 10 minutes; token and revoke 300 per 10 minutes; 429 too_many_attempts with Retry-After _(recommended, built)_
+  - [ ] Lower limits
+  - [ ] Only registration is limited
+  - [ ] Other:
+
+- [ ] **A80. How is a client's name shown when it gave none, or gave a hostile one?** — built (task agents/10 · server/internal/oauth/cimd.go (clientName); docs/SPEC.md R-3.13.13 (marker #a80))
+  The consent page always marks the name as given by the app.
+  - [x] Control characters and invalid UTF-8 are dropped, the name is cut to 200 characters, and a nameless client is named after its redirect host (registered) or its document's host _(recommended, built)_
+  - [ ] Refuse clients without a name
+  - [ ] Show the client_id
+  - [ ] Other:
+
+- [ ] **A81. Which lines and name does a new agent made on the consent page get?** — built (task agents/10 · web/src/features/connect/Connect.tsx, consent.ts (defaultAgentName); docs/SPEC.md R-5.1.22 (marker #a81))
+  The proposal names the agent pattern ('Claude Desktop – Wille') but not the new agent's access; its policy still applies.
+  - [x] Every business line (allLines), named '<client> – <person>' cut to 100 characters, editable before approving _(recommended, built)_
+  - [ ] Ask for lines on the consent page
+  - [ ] No lines until an admin sets them
+  - [ ] Other:
+
+- [ ] **A82. Which metadata URL does /mcp's 401 challenge point at?** — built (task agents/10 · server/internal/oauth/server.go (ResourceMetadataURL, ChallengeHeader); docs/SPEC.md R-3.13.12 (marker #a82))
+  The resource is <origin>/mcp, so RFC 9728 puts its metadata at the suffixed path. The proposal listed both paths.
+  - [x] The path-suffixed /.well-known/oauth-protected-resource/mcp (RFC 9728 §3.1); both it and the root document are served _(recommended, built)_
+  - [ ] The root /.well-known/oauth-protected-resource
+  - [ ] Other:
+
+- [ ] **A83. What format do the OAuth endpoints answer errors in?** — built (task agents/10 · server/internal/oauth/server.go (oauthError); docs/SPEC.md R-3.13.16, §5.3 (marker #a83))
+  OAuth clients parse RFC 6749 errors. CLAUDE.md says HTTP errors use problem+json, so this is an exception for /oauth/*.
+  - [x] RFC 6749 JSON {error, error_description, traceId} with Cache-Control no-store _(recommended, built)_
+  - [ ] problem+json like the rest of the API
+  - [ ] Other:
+
+- [ ] **A84. How does a signed-out person get back to the consent page after sign-in?** — built (task agents/10 · web/src/app/returnTo.ts, web/src/app/App.tsx; docs/SPEC.md R-5.1.22 (marker #a84))
+  The proposal says 'not signed in → sign-in, then back'. features/auth (Login) is outside this task's paths, so the return happens in App.
+  - [x] The app remembers only /connect with its own fragment in sessionStorage for 10 minutes, read once, and returns there when sign-in lands on / _(recommended, built)_
+  - [ ] Add a next= parameter to /login
+  - [ ] No return; the person retries from the client
+  - [ ] Other:
+
+- [ ] **A85. How long are client metadata documents cached, and when are registered clients removed?** — built (task agents/10 · server/internal/oauth/cimd.go (Fetcher), own.go (oauth_client.register); docs/SPEC.md R-3.13.13 (marker #a85))
+  The proposal gives 24 h for both but not where the cache lives or when the cleanup runs.
+  - [x] Documents read are cached 24 h in crmd's memory and refusals are not cached; a registered client never used within 24 h is deleted on the next registration _(recommended, built)_
+  - [ ] Cache in Postgres
+  - [ ] Keep unused registered clients
+  - [ ] Other:
+
+- [ ] **A86. Is the consent page inside the app shell or a standalone page like sign-in?** — built (task agents/10 · web/src/features/connect/routes.tsx; docs/SPEC.md R-5.1.22 (marker #a86))
+  The proposal does not say. A standalone page would need changes to App's public pages and shared layout; either can be changed later.
+  - [x] Inside the shell, as a normal route (features/connect/routes.tsx) _(recommended, built)_
+  - [ ] Standalone, centred card like sign-in
+  - [ ] Other:
+
+- [ ] **A87. A refresh asking for a narrower scope still gets the grant's wider tokens** — built (server/internal/oauth/server.go:627)
+  Review (behaviour): R-3.13.15 allows a refresh 'optionally with a scope no wider than the grant's' but does not say whether a narrower scope takes effect. In refresh(), a client on a crm:read crm:write grant that asks scope=crm:read passes the check, but gets tokens that act with both scopes, and the answer's scope says 'crm:read crm:write'. RFC 6749 §6 lets the client narrow the scope of the new access token. A client that narrows on purpose, for example to hand a read-only token to a sub-agent, silently holds a write-capable token.
+  - [x] Honour the narrowing for the tokens issued by that refresh (store scopes per token; Verify checks the token's scopes). It is the more restrictive option and matches RFC 6749 §6. _(recommended, built)_
+  - [ ] Keep the grant's scopes and ignore a narrower request (current)
+  - [ ] Refuse any scope other than the grant's with invalid_scope
+  - [ ] Other:
+  <!-- review: {"file": "server/internal/oauth/server.go", "lens": "behaviour", "title": "A refresh asking for a narrower scope still gets the grant's wider tokens", "unit": "server-agents"} -->
+
 ## Settled

@@ -51,6 +51,9 @@ type Config struct {
 	// Authenticate is the agent an MCP request is made by: its bearer token (command.ErrUnauthenticated
 	// without a valid one).
 	Authenticate httpapi.Authenticator
+	// Challenge is the WWW-Authenticate header of a request refused for its token: errorCode is ""
+	// when it presented none, invalid_token when its token did not verify (nil: `Bearer`).
+	Challenge func(r *http.Request, errorCode string) string
 	// Logger logs the server's own failures; TracerProvider and MeterProvider trace and count the
 	// calls (nil: none).
 	Logger         *slog.Logger
@@ -64,6 +67,7 @@ type Server struct {
 	byName  map[string]*Tool
 	rest    http.Handler
 	authn   httpapi.Authenticator
+	chall   func(*http.Request, string) string
 	log     *slog.Logger
 	tracer  trace.Tracer
 	calls   metric.Int64Counter
@@ -88,7 +92,7 @@ func New(cfg *Config) (*Server, error) {
 	calls, _ := mp.Meter("github.com/chaordic-io/crm/server/internal/mcp").Int64Counter("crm_agent_calls_total",
 		metric.WithDescription("MCP tool calls, by tool and outcome (ok, proposed, refused, failed)"))
 	s := &Server{
-		tools: tools, byName: map[string]*Tool{}, rest: cfg.REST, authn: cfg.Authenticate, log: cfg.Logger,
+		tools: tools, byName: map[string]*Tool{}, rest: cfg.REST, authn: cfg.Authenticate, chall: cfg.Challenge, log: cfg.Logger,
 		tracer: tp.Tracer("github.com/chaordic-io/crm/server/internal/mcp"), calls: calls,
 	}
 	// The SDK cannot tell a client's mistake from a failure of ours: what it logs is a warning.
@@ -144,12 +148,20 @@ func (s *Server) ToolsFor(actor *command.Actor) []*sdk.Tool {
 type actorKey struct{}
 
 // ServeHTTP authenticates the request's agent by its bearer token and serves the MCP request. A
-// request without a valid token is 401 unauthenticated as problem+json, with WWW-Authenticate.
+// request without a valid token is 401 unauthenticated as problem+json, with WWW-Authenticate (the
+// Challenge). Every token reads (crm:read), so a request is never refused here for its scope: a
+// command tool called with a token without crm:write is a tool result with isError and code
+// insufficient_scope, as the command layer answers it.
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	actor, err := s.authn(r)
 	if err != nil {
-		if e, ok := errors.AsType[*command.Error](err); ok && e.Kind == command.KindUnauthenticated {
-			w.Header().Set("WWW-Authenticate", "Bearer")
+		if e, ok := errors.AsType[*command.Error](err); ok {
+			switch {
+			case e.Kind == command.KindUnauthenticated && r.Header.Get(httpapi.HeaderAuthorization) == "":
+				w.Header().Set("WWW-Authenticate", s.challenge(r, ""))
+			case e.Kind == command.KindUnauthenticated:
+				w.Header().Set("WWW-Authenticate", s.challenge(r, "invalid_token"))
+			}
 		}
 		httpapi.WriteError(w, r, s.log, "mcp request failed", err)
 		return
@@ -164,6 +176,14 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	pw := &problems{ResponseWriter: w}
 	s.handler.ServeHTTP(pw, r)
 	pw.finish(r, s.log)
+}
+
+// challenge is the WWW-Authenticate header of a refusal for the token.
+func (s *Server) challenge(r *http.Request, errorCode string) string {
+	if s.chall == nil {
+		return "Bearer"
+	}
+	return s.chall(r, errorCode)
 }
 
 // problems answers the SDK's refusals of a request outside JSON-RPC (a method other than POST, a wrong

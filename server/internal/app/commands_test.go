@@ -91,6 +91,7 @@ func TestCommandsHoldTheWorkspaceCommands(t *testing.T) {
 		"lost_reason.archive", "lost_reason.create", "lost_reason.reorder", "lost_reason.update",
 		"membership.change", "membership.change_access", "membership.change_role", "membership.remove",
 		"note.create", "note.delete", "note.pin", "note.restore", "note.update",
+		"oauth.authorize", "oauth.deny", "oauth_grant.revoke",
 		"organisation.create", "organisation.delete", "organisation.merge", "organisation.restore", "organisation.update",
 		"outreach.add_rule", "outreach.remove_rule", "outreach.unverify_country", "outreach.verify_country",
 		"outreach_draft.create", "outreach_draft.discard", "outreach_draft.mark_sent",

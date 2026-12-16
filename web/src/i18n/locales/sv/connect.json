@@ -1,0 +1,37 @@
+{
+  "title": "Anslut en app",
+  "asks": "En app vill ansluta till {workspace} och agera som en av era agenter.",
+  "client": "App",
+  "toldByClient": "Namn enligt appen",
+  "toldByClientHint": "Appen har valt namnet själv och ingen har kontrollerat det. Godkänn bara om det var du som startade anslutningen.",
+  "redirect": "Skickar dig tillbaka till",
+  "scopes": {
+    "title": "Den vill",
+    "read": "Läsa data i ditt CRM",
+    "write": "Göra ändringar, så långt agentens policy tillåter"
+  },
+  "agent": {
+    "label": "Agera som",
+    "new": "En ny agent",
+    "name": "Den nya agentens namn",
+    "nameHint": "Den får arbeta i alla affärsområden. Det och dess policy kan du ändra senare.",
+    "nameMissing": "Ge agenten ett namn."
+  },
+  "approve": "Godkänn",
+  "deny": "Neka",
+  "returning": "Du skickas tillbaka till appen …",
+  "forbidden": "Bara ägare och administratörer i den här arbetsytan kan ansluta en app.",
+  "forbiddenHint": "Be någon av dem att starta anslutningen från appen.",
+  "errors": {
+    "noRequest": "Det finns ingen anslutningsbegäran att visa.",
+    "retry": "Starta anslutningen från appen igen.",
+    "oauth_request_not_found": "Anslutningsbegäran har gått ut eller redan besvarats.",
+    "invalid_client": "Appen identifierade sig inte på ett sätt som arbetsytan godtar.",
+    "invalid_redirect_uri": "Appen ville skicka dig tillbaka till en adress som den inte har registrerat.",
+    "client_metadata_unavailable": "Det gick inte att hämta appens uppgifter från dess webbplats.",
+    "invalid_request": "Appens begäran är ofullständig eller ogiltig.",
+    "other": "Appens begäran kunde inte godtas.",
+    "agent_name_taken": "En annan agent har redan det namnet. Välj ett annat.",
+    "agent_deactivated": "Agenten är inaktiverad. Välj en annan eller aktivera den igen först."
+  }
+}

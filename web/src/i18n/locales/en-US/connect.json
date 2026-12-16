@@ -1,0 +1,37 @@
+{
+  "title": "Connect an app",
+  "asks": "An app wants to connect to {workspace} and act as one of its agents.",
+  "client": "App",
+  "toldByClient": "Name given by the app",
+  "toldByClientHint": "The app chose this name itself; nothing has checked it. Approve only if you started this connection.",
+  "redirect": "Sends you back to",
+  "scopes": {
+    "title": "It asks to",
+    "read": "Read your CRM data",
+    "write": "Make changes, as far as the agent's policy allows"
+  },
+  "agent": {
+    "label": "Act as",
+    "new": "A new agent",
+    "name": "Name of the new agent",
+    "nameHint": "It can work in every business line. You can change that and its policy later.",
+    "nameMissing": "Give the agent a name."
+  },
+  "approve": "Approve",
+  "deny": "Deny",
+  "returning": "Taking you back to the app…",
+  "forbidden": "Only an owner or admin of this workspace can connect an app.",
+  "forbiddenHint": "Ask one of them to start the connection from the app.",
+  "errors": {
+    "noRequest": "There's no connection request to show.",
+    "retry": "Start connecting again from the app.",
+    "oauth_request_not_found": "This connection request has expired or was already answered.",
+    "invalid_client": "The app didn't identify itself in a way this workspace accepts.",
+    "invalid_redirect_uri": "The app asked to send you back to an address it hasn't registered.",
+    "client_metadata_unavailable": "The app's details couldn't be fetched from its website.",
+    "invalid_request": "The app sent an incomplete or invalid request.",
+    "other": "The app's request couldn't be accepted.",
+    "agent_name_taken": "Another agent already has this name. Choose a different one.",
+    "agent_deactivated": "This agent is deactivated. Choose another or reactivate it first."
+  }
+}

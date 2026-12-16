@@ -153,7 +153,8 @@ var policyCategories = map[string]Category{
 	"outreach.rules": CategoryRead, "outreach.verified_countries": CategoryRead, "outreach.eligibility": CategoryRead,
 	"insights.list": CategoryRead, "insights.get": CategoryRead, "outreach_drafts.list": CategoryRead,
 	"history": CategoryRead, "stale_records": CategoryRead, "stage_durations": CategoryRead,
-	"query": CategoryRead, "analysis_schema": CategoryRead,
+	"query": CategoryRead, "analysis_schema": CategoryRead, "oauth_requests.get": CategoryRead,
+	"oauth_grants.list": CategoryRead,
 }
 
 // PolicyTable is a copy of the table of categories, by command or query name: for the registry test

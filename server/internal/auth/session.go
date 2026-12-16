@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/chaordic-io/crm/server/internal/command"
+	"github.com/chaordic-io/crm/server/internal/secret"
 	"github.com/chaordic-io/crm/server/internal/store/db"
 	"github.com/chaordic-io/crm/server/internal/workspace"
 )
@@ -95,10 +96,7 @@ func (s *Service) newSession(ctx context.Context, q *db.Queries, userID, ws uuid
 	if err := q.DeleteExpiredSessions(ctx, db.DeleteExpiredSessionsParams{UserID: userID, Now: now}); err != nil {
 		return sessionOutput{}, fmt.Errorf("drop expired sessions: %w", err)
 	}
-	token, hash, err := newToken()
-	if err != nil {
-		return sessionOutput{}, err
-	}
+	token, hash := secret.New("")
 	id, err := uuid.NewV7()
 	if err != nil {
 		return sessionOutput{}, fmt.Errorf("session id: %w", err)

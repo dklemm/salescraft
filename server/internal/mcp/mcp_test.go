@@ -224,7 +224,9 @@ func TestInvalidArguments(t *testing.T) {
 }
 
 // Only an agent's API token of the workspace opens /mcp; anything else is 401 problem+json with
-// WWW-Authenticate. A read-only token lists tools and reads, but runs no command.
+// WWW-Authenticate, which since agents/10 points to the protected resource metadata (docs/SPEC.md
+// R-3.13.11, R-3.13.15; it was a bare "Bearer" before OAuth was built): error="invalid_token" when a
+// token was sent. A read-only token lists tools and reads, but runs no command.
 func TestAuthentication(t *testing.T) {
 	e := newEnv(t)
 	line := run[workspace.BusinessLine](t, e, "business_line.create", workspace.CreateBusinessLineInput{Name: "Consulting"}).ID
@@ -239,7 +241,11 @@ func TestAuthentication(t *testing.T) {
 		resp := post(t, e.url+mcp.Path, c.host, c.token, initialize)
 		body, _ := io.ReadAll(resp.Body)
 		_ = resp.Body.Close()
-		if resp.StatusCode != http.StatusUnauthorized || resp.Header.Get("WWW-Authenticate") != "Bearer" ||
+		want := `Bearer resource_metadata="https://` + c.host + `/.well-known/oauth-protected-resource/mcp", scope="crm:read crm:write"`
+		if c.token != "" {
+			want = `Bearer error="invalid_token", ` + strings.TrimPrefix(want, "Bearer ")
+		}
+		if resp.StatusCode != http.StatusUnauthorized || resp.Header.Get("WWW-Authenticate") != want ||
 			resp.Header.Get("Content-Type") != "application/problem+json" || !strings.Contains(string(body), `"code":"unauthenticated"`) {
 			t.Errorf("%s: %d %v %s", name, resp.StatusCode, resp.Header, body)
 		}

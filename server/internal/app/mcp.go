@@ -8,6 +8,7 @@ import (
 
 	"github.com/chaordic-io/crm/server/internal/httpapi"
 	"github.com/chaordic-io/crm/server/internal/mcp"
+	"github.com/chaordic-io/crm/server/internal/oauth"
 )
 
 // mountMCP serves the MCP endpoint at /mcp on the workspace's host (docs/SPEC.md R-3.13.11): a tool
@@ -20,7 +21,11 @@ import (
 //
 // agentReads are the agents' read bearers (agentBearers): /mcp takes the same tokens under the same
 // rule at the same rate as the queries, in buckets of its own (WithBearers makes them per call).
-func (a *App) mountMCP(r chi.Router, run httpapi.Runner, queries []httpapi.Query, commandsAuth, queriesAuth httpapi.Authenticator, agentReads []httpapi.Bearer, o *options) {
+//
+// It is the OAuth protected resource of authz (docs/SPEC.md R-3.13.15): it takes the access tokens
+// issued for it, and answers a request without a valid token with the challenge that points a client
+// to the authorisation server.
+func (a *App) mountMCP(r chi.Router, run httpapi.Runner, queries []httpapi.Query, commandsAuth, queriesAuth httpapi.Authenticator, agentReads []httpapi.Bearer, authz *oauth.Server, o *options) {
 	rest := chi.NewRouter()
 	rest.Use(a.recoverer)
 	rest.NotFound(NotFound)
@@ -36,10 +41,13 @@ func (a *App) mountMCP(r chi.Router, run httpapi.Runner, queries []httpapi.Query
 	srv, err := mcp.New(&mcp.Config{
 		Registry: run.Registry(), Queries: queries, OpenAPI: spec, REST: rest,
 		Authenticate: httpapi.WithBearers(httpapi.Unauthenticated, o.now, agentReads...),
-		Logger:       a.log, TracerProvider: a.tel.TracerProvider, MeterProvider: a.tel.MeterProvider,
+		Challenge: func(r *http.Request, errorCode string) string {
+			return oauth.ChallengeHeader(authz.ResourceMetadataURL(r), errorCode)
+		},
+		Logger: a.log, TracerProvider: a.tel.TracerProvider, MeterProvider: a.tel.MeterProvider,
 	})
 	if err != nil {
 		panic(fmt.Sprintf("app: the MCP server: %v", err))
 	}
-	r.Handle(mcp.Path, srv)
+	r.Handle(mcp.Path, oauth.AtResource(authz.Resource, srv))
 }

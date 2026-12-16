@@ -1,0 +1,37 @@
+{
+  "title": "Koble til en app",
+  "asks": "En app vil koble seg til {workspace} og opptre som en av agentene der.",
+  "client": "App",
+  "toldByClient": "Navn oppgitt av appen",
+  "toldByClientHint": "Appen har valgt navnet selv, og ingen har sjekket det. Godkjenn bare hvis det var du som startet tilkoblingen.",
+  "redirect": "Sender deg tilbake til",
+  "scopes": {
+    "title": "Den ber om å",
+    "read": "Lese dataene i CRM-et",
+    "write": "Gjøre endringer, så langt agentens policy tillater"
+  },
+  "agent": {
+    "label": "Opptre som",
+    "new": "En ny agent",
+    "name": "Navn på den nye agenten",
+    "nameHint": "Den kan jobbe i alle forretningsområder. Dette og policyen kan du endre senere.",
+    "nameMissing": "Gi agenten et navn."
+  },
+  "approve": "Godkjenn",
+  "deny": "Avslå",
+  "returning": "Sender deg tilbake til appen …",
+  "forbidden": "Bare eiere og administratorer i dette arbeidsområdet kan koble til en app.",
+  "forbiddenHint": "Be en av dem starte tilkoblingen fra appen.",
+  "errors": {
+    "noRequest": "Det finnes ingen tilkoblingsforespørsel å vise.",
+    "retry": "Start tilkoblingen fra appen på nytt.",
+    "oauth_request_not_found": "Tilkoblingsforespørselen har utløpt eller er allerede besvart.",
+    "invalid_client": "Appen identifiserte seg ikke på en måte arbeidsområdet godtar.",
+    "invalid_redirect_uri": "Appen ville sende deg tilbake til en adresse den ikke har registrert.",
+    "client_metadata_unavailable": "Klarte ikke å hente appens opplysninger fra nettstedet dens.",
+    "invalid_request": "Forespørselen fra appen er ufullstendig eller ugyldig.",
+    "other": "Forespørselen fra appen kunne ikke godtas.",
+    "agent_name_taken": "En annen agent har allerede dette navnet. Velg et annet.",
+    "agent_deactivated": "Denne agenten er deaktivert. Velg en annen, eller aktiver den igjen først."
+  }
+}

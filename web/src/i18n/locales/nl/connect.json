@@ -1,0 +1,37 @@
+{
+  "title": "App koppelen",
+  "asks": "Een app wil verbinding maken met {workspace} en daar optreden als een van je agents.",
+  "client": "App",
+  "toldByClient": "Naam volgens de app",
+  "toldByClientHint": "De app heeft deze naam zelf gekozen en niemand heeft hem gecontroleerd. Keur alleen goed als je de koppeling zelf hebt gestart.",
+  "redirect": "Stuurt je terug naar",
+  "scopes": {
+    "title": "De app vraagt om",
+    "read": "De gegevens in je CRM te lezen",
+    "write": "Wijzigingen aan te brengen, voor zover het beleid van de agent dat toestaat"
+  },
+  "agent": {
+    "label": "Optreden als",
+    "new": "Een nieuwe agent",
+    "name": "Naam van de nieuwe agent",
+    "nameHint": "Hij mag in alle bedrijfsonderdelen werken. Dat en zijn beleid kun je later aanpassen.",
+    "nameMissing": "Geef de agent een naam."
+  },
+  "approve": "Goedkeuren",
+  "deny": "Weigeren",
+  "returning": "Je gaat terug naar de app…",
+  "forbidden": "Alleen eigenaren en beheerders van deze werkruimte kunnen een app koppelen.",
+  "forbiddenHint": "Vraag een van hen om de koppeling vanuit de app te starten.",
+  "errors": {
+    "noRequest": "Er is geen koppelverzoek om te tonen.",
+    "retry": "Start de koppeling opnieuw vanuit de app.",
+    "oauth_request_not_found": "Dit koppelverzoek is verlopen of al beantwoord.",
+    "invalid_client": "De app heeft zich niet geïdentificeerd op een manier die deze werkruimte accepteert.",
+    "invalid_redirect_uri": "De app wilde je terugsturen naar een adres dat hij niet heeft geregistreerd.",
+    "client_metadata_unavailable": "De gegevens van de app konden niet van zijn website worden opgehaald.",
+    "invalid_request": "Het verzoek van de app is onvolledig of ongeldig.",
+    "other": "Het verzoek van de app kon niet worden geaccepteerd.",
+    "agent_name_taken": "Een andere agent heeft deze naam al. Kies een andere.",
+    "agent_deactivated": "Deze agent is gedeactiveerd. Kies een andere of activeer hem eerst opnieuw."
+  }
+}

@@ -718,6 +718,74 @@ type Note struct {
 	LeadID         *uuid.UUID
 }
 
+type OauthClient struct {
+	WorkspaceID  uuid.UUID
+	ID           uuid.UUID
+	ClientName   string
+	RedirectUris []string
+	CreatedAt    time.Time
+	LastUsedAt   *time.Time
+}
+
+type OauthCode struct {
+	WorkspaceID   uuid.UUID
+	ID            uuid.UUID
+	GrantID       uuid.UUID
+	CodeHash      []byte
+	CodeChallenge string
+	RedirectUri   string
+	Resource      string
+	CreatedAt     time.Time
+	ExpiresAt     time.Time
+	UsedAt        *time.Time
+}
+
+type OauthGrant struct {
+	WorkspaceID   uuid.UUID
+	ID            uuid.UUID
+	AgentID       uuid.UUID
+	ClientID      string
+	ClientKind    string
+	ClientName    string
+	RedirectUri   string
+	Scopes        []string
+	CreatedByKind string
+	CreatedByID   *uuid.UUID
+	CreatedAt     time.Time
+	RevokedAt     *time.Time
+	LastUsedAt    *time.Time
+}
+
+type OauthRequest struct {
+	WorkspaceID   uuid.UUID
+	ID            uuid.UUID
+	ClientID      string
+	ClientKind    string
+	ClientName    string
+	RedirectUri   string
+	Scopes        []string
+	State         *string
+	CodeChallenge string
+	Resource      string
+	CreatedAt     time.Time
+	ExpiresAt     time.Time
+	DecidedAt     *time.Time
+}
+
+type OauthToken struct {
+	WorkspaceID uuid.UUID
+	ID          uuid.UUID
+	GrantID     uuid.UUID
+	Kind        string
+	TokenHash   []byte
+	Resource    string
+	Scopes      []string
+	CreatedAt   time.Time
+	ExpiresAt   time.Time
+	UsedAt      *time.Time
+	RevokedAt   *time.Time
+}
+
 type Organisation struct {
 	WorkspaceID   uuid.UUID
 	ID            uuid.UUID

@@ -675,6 +675,31 @@ components:
       required:
         - kind
       type: object
+    AuthorizeInput:
+      additionalProperties: false
+      properties:
+        agentId:
+          description: The active agent the client will act as
+          format: uuid
+          type: string
+        requestId:
+          description: The connection request the consent page shows (#request=… of /connect)
+          format: uuid
+          type: string
+      required:
+        - requestId
+        - agentId
+      type: object
+    Authorized:
+      properties:
+        grant:
+          $ref: "#/components/schemas/ClientGrant"
+        redirectUrl:
+          description: "The client's redirect URI with the code, state and iss: open it to finish connecting. Answered once: a retry under the same idempotency key answers the grant only"
+          type: string
+      required:
+        - grant
+      type: object
     Board:
       properties:
         pipeline:
@@ -1034,6 +1059,58 @@ components:
         - message
         - path
       type: object
+    ClientGrant:
+      properties:
+        agentId:
+          format: uuid
+          type: string
+        clientId:
+          type: string
+        clientKind:
+          enum:
+            - metadata_document
+            - registered
+          type: string
+        clientName:
+          description: "The name the client gave itself: data it told, never verified"
+          type: string
+        createdAt:
+          format: date-time
+          type: string
+        createdBy:
+          $ref: "#/components/schemas/Attribution"
+          description: Who connected it
+        id:
+          format: uuid
+          type: string
+        lastUsedAt:
+          description: When its tokens were last used, to within 5 minutes; absent if never
+          format: date-time
+          type: string
+        redirectHost:
+          type: string
+        revokedAt:
+          description: When it was disconnected; absent while connected
+          format: date-time
+          type: string
+        scopes:
+          items:
+            enum:
+              - crm:read
+              - crm:write
+            type: string
+          type: array
+      required:
+        - id
+        - agentId
+        - clientId
+        - clientName
+        - clientKind
+        - redirectHost
+        - scopes
+        - createdAt
+        - createdBy
+      type: object
     ClosedFigures:
       properties:
         count:
@@ -1190,6 +1267,51 @@ components:
         - version
         - createdAt
         - createdBy
+      type: object
+    ConnectRequest:
+      properties:
+        clientId:
+          description: "The client's id: the URL of its metadata document, or the id crmd gave it when it registered"
+          type: string
+        clientKind:
+          description: "metadata_document: the client is known by the https URL of its metadata document; registered: it registered itself with crmd"
+          enum:
+            - metadata_document
+            - registered
+          type: string
+        clientName:
+          description: "The name the client gave itself: data it told, never verified"
+          type: string
+        expiresAt:
+          description: Until when it can be answered
+          format: date-time
+          type: string
+        id:
+          format: uuid
+          type: string
+        redirectHost:
+          description: The host of redirectUri (or an app's own scheme, e.g. cursor:)
+          type: string
+        redirectUri:
+          description: Where the browser goes back to once the request is answered
+          type: string
+        scopes:
+          description: "What the client asks for: crm:read, and crm:write to run commands"
+          items:
+            enum:
+              - crm:read
+              - crm:write
+            type: string
+          type: array
+      required:
+        - id
+        - clientId
+        - clientName
+        - clientKind
+        - redirectUri
+        - redirectHost
+        - scopes
+        - expiresAt
       type: object
     ConversionReport:
       properties:
@@ -2724,6 +2846,22 @@ components:
         - permanent
         - explanation
         - reason
+      type: object
+    Denied:
+      properties:
+        redirectUrl:
+          description: "The client's redirect URI with error=access_denied, the state and iss: open it to tell the client. Answered once: a retry under the same idempotency key answers nothing"
+          type: string
+      type: object
+    DenyInput:
+      additionalProperties: false
+      properties:
+        requestId:
+          description: The connection request the consent page shows
+          format: uuid
+          type: string
+      required:
+        - requestId
       type: object
     DisqualifyInput:
       additionalProperties: false
@@ -5280,6 +5418,15 @@ components:
       required:
         - noteId
       type: object
+    OAuthGrantsOutput:
+      properties:
+        grants:
+          items:
+            $ref: "#/components/schemas/ClientGrant"
+          type: array
+      required:
+        - grants
+      type: object
     Option:
       additionalProperties: false
       properties:
@@ -7351,6 +7498,15 @@ components:
           type: string
       required:
         - tokenId
+      type: object
+    RevokeGrantInput:
+      additionalProperties: false
+      properties:
+        grantId:
+          format: uuid
+          type: string
+      required:
+        - grantId
       type: object
     RevokeKeyInput:
       additionalProperties: false
@@ -11009,6 +11165,75 @@ paths:
       summary: Show an agent with its policy
       tags:
         - agent
+      x-permission: agents
+  /v1/agents/{id}/oauth-grants:
+    get:
+      description: The MCP clients connected to the agent over OAuth, disconnected ones too, newest first, each with its scopes and when it was last used. Owners and admins only.
+      operationId: oauth_grants.list
+      parameters:
+        - description: The record's id
+          in: path
+          name: id
+          required: true
+          schema:
+            description: The record's id
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OAuthGrantsOutput"
+          description: The answer, as of now.
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired, of a deactivated agent, or of a kind that reads nothing (unauthenticated)."
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not read this (forbidden), or an agent's policy denies it (agent_policy_denied).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "The host names no workspace (workspace_not_found), or the record the path names does not exist or is hidden from you (<thing>_not_found). agent_not_found: no such agent in this workspace."
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: A path or query parameter is invalid (invalid_input with every reason).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      security:
+        - session: []
+        - bearer: []
+      summary: List an agent's connected clients
+      tags:
+        - oauth_grant
       x-permission: agents
   /v1/agents/{id}/tokens:
     get:
@@ -20664,6 +20889,336 @@ paths:
       tags:
         - note
       x-permission: data
+  /v1/commands/oauth.authorize:
+    post:
+      description: "Approves a connection request on the consent page: the client gets a grant bound to the active agent, and the answer's redirectUrl takes the browser back to it with a single-use code (60 seconds) it exchanges for tokens. A request expired or decided already, or of another workspace, is 404 oauth_request_not_found; an unknown agent is 404 agent_not_found; a deactivated agent 409 agent_deactivated. Owners and admins only."
+      operationId: oauth.authorize
+      parameters:
+        - description: Retrying with the same key and input within 24 hours returns the first result without running the command again.
+          in: header
+          name: Idempotency-Key
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+        - description: "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid."
+          in: header
+          name: X-CSRF-Token
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AuthorizeInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Authorized"
+          description: "The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key)."
+          headers:
+            Idempotent-Replayed:
+              description: true when the result was stored under the idempotency key and the command did not run again
+              schema:
+                enum:
+                  - "true"
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The request is malformed (not JSON, an unreadable body, a bad If-Match header).
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired, or of a deactivated agent (unauthenticated)."
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "The actor may not run this command (forbidden, business_line_forbidden), a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid), or, for an agent's token: the agent's policy denies the command (agent_policy_denied) or needs a person's approval for one that keeps its input off the event log and so cannot wait as a proposal (approval_required), or the token lacks crm:write (insufficient_scope)."
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found), or a record the input names does not exist.
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken)."
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The input is larger than 1 MiB (body_too_large).
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is not sent as application/json.
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      security:
+        - session: []
+        - bearer: []
+      summary: Connect a client to an agent
+      tags:
+        - oauth
+      x-permission: agents
+  /v1/commands/oauth.deny:
+    post:
+      description: "Refuses a connection request on the consent page: the answer's redirectUrl tells the client error=access_denied. A request expired or decided already, or of another workspace, is 404 oauth_request_not_found. Owners and admins only."
+      operationId: oauth.deny
+      parameters:
+        - description: Retrying with the same key and input within 24 hours returns the first result without running the command again.
+          in: header
+          name: Idempotency-Key
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+        - description: "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid."
+          in: header
+          name: X-CSRF-Token
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DenyInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Denied"
+          description: "The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key)."
+          headers:
+            Idempotent-Replayed:
+              description: true when the result was stored under the idempotency key and the command did not run again
+              schema:
+                enum:
+                  - "true"
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The request is malformed (not JSON, an unreadable body, a bad If-Match header).
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired, or of a deactivated agent (unauthenticated)."
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "The actor may not run this command (forbidden, business_line_forbidden), a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid), or, for an agent's token: the agent's policy denies the command (agent_policy_denied) or needs a person's approval for one that keeps its input off the event log and so cannot wait as a proposal (approval_required), or the token lacks crm:write (insufficient_scope)."
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found), or a record the input names does not exist.
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken)."
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The input is larger than 1 MiB (body_too_large).
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is not sent as application/json.
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      security:
+        - session: []
+        - bearer: []
+      summary: Refuse a connection request
+      tags:
+        - oauth
+      x-permission: agents
+  /v1/commands/oauth_grant.revoke:
+    post:
+      description: Revokes a connected client's grant and every token of it, at once; revoking it again changes nothing. An unknown grant is 404 oauth_grant_not_found. Owners and admins only.
+      operationId: oauth_grant.revoke
+      parameters:
+        - description: Retrying with the same key and input within 24 hours returns the first result without running the command again.
+          in: header
+          name: Idempotency-Key
+          schema:
+            maxLength: 255
+            minLength: 1
+            type: string
+        - description: "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid."
+          in: header
+          name: X-CSRF-Token
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RevokeGrantInput"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientGrant"
+          description: "The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key)."
+          headers:
+            Idempotent-Replayed:
+              description: true when the result was stored under the idempotency key and the command did not run again
+              schema:
+                enum:
+                  - "true"
+                type: string
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The request is malformed (not JSON, an unreadable body, a bad If-Match header).
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired, or of a deactivated agent (unauthenticated)."
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "The actor may not run this command (forbidden, business_line_forbidden), a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid), or, for an agent's token: the agent's policy denies the command (agent_policy_denied) or needs a person's approval for one that keeps its input off the event log and so cannot wait as a proposal (approval_required), or the token lacks crm:write (insufficient_scope)."
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The host names no workspace (workspace_not_found), or a record the input names does not exist.
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken)."
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The input is larger than 1 MiB (body_too_large).
+        "415":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The body is not sent as application/json.
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      security:
+        - session: []
+        - bearer: []
+      summary: Disconnect a client
+      tags:
+        - oauth_grant
+      x-permission: agents
   /v1/commands/organisation.create:
     post:
       description: Creates an organisation. One that already has one of the domains is answered instead, unchanged, with created false; one that is deleted is 409 organisation_deleted.
@@ -27739,6 +28294,75 @@ paths:
       summary: List the members
       tags:
         - membership
+  /v1/oauth/requests/{id}:
+    get:
+      description: "What the consent page shows of an MCP client's request to connect: the client's name (as the client gave it, never verified), how it made itself known, where the browser goes back to and the scopes it asks for. Owners and admins only."
+      operationId: oauth_requests.get
+      parameters:
+        - description: The connection request's id, from the consent page's address (#request=…)
+          in: path
+          name: id
+          required: true
+          schema:
+            description: The connection request's id, from the consent page's address (#request=…)
+            format: uuid
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ConnectRequest"
+          description: The answer, as of now.
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired, of a deactivated agent, or of a kind that reads nothing (unauthenticated)."
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not read this (forbidden), or an agent's policy denies it (agent_policy_denied).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "The host names no workspace (workspace_not_found), or the record the path names does not exist or is hidden from you (<thing>_not_found). oauth_request_not_found: no such request, or it expired (10 minutes) or was answered."
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: A path or query parameter is invalid (invalid_input with every reason).
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying.
+              schema:
+                minimum: 1
+                type: integer
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+      security:
+        - session: []
+        - bearer: []
+      summary: Show a connection request
+      tags:
+        - oauth
+      x-permission: agents
   /v1/organisations:
     get:
       description: The workspace's organisations by name, each with its relationships with the business lines you may work in; deleted ones only with deleted=true. Every member may read it.

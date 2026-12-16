@@ -26,6 +26,7 @@ import (
 	"github.com/chaordic-io/crm/server/internal/insight"
 	"github.com/chaordic-io/crm/server/internal/lead"
 	"github.com/chaordic-io/crm/server/internal/money"
+	"github.com/chaordic-io/crm/server/internal/oauth"
 	"github.com/chaordic-io/crm/server/internal/outreach"
 	"github.com/chaordic-io/crm/server/internal/pipeline"
 	"github.com/chaordic-io/crm/server/internal/pql"
@@ -44,6 +45,7 @@ type options struct {
 	store         *store.Store
 	ingestSecrets *ingest.Secrets
 	now           func() time.Time
+	fetcher       *oauth.Fetcher
 }
 
 // WithIngest turns product ingest on (docs/SPEC.md §3.10): ingest_key.create derives the keys'
@@ -98,6 +100,7 @@ func Commands(authSvc *auth.Service, opts ...Option) *command.Registry {
 	cmds = append(cmds, pql.Commands()...)
 	cmds = append(cmds, csvimport.Commands()...)
 	cmds = append(cmds, agent.Commands()...)
+	cmds = append(cmds, oauth.Commands(o.now)...)
 	cmds = append(cmds, proposal.Commands(o.now)...)
 	cmds = append(cmds, outreach.Commands()...)
 	cmds = append(cmds, outreach.DraftCommands()...)
@@ -750,7 +753,7 @@ func Queries(st *store.Store, svc *auth.Service, opts ...ReadOption) []httpapi.Q
 		}, func(context.Context, *command.Actor, httpapi.NoInput) (CurrenciesOutput, error) {
 			return CurrenciesOutput{Currencies: money.Currencies()}, nil
 		}),
-	}, slices.Concat(pqlQueries(st), importQueries(st), reportQueries(report.NewReader(st, ro.reports...)), agentQueries(st), proposalQueries(st), outreachQueries(st), insightQueries(st), analysisQueries(st, ro.analysis...))...)
+	}, slices.Concat(pqlQueries(st), importQueries(st), reportQueries(report.NewReader(st, ro.reports...)), agentQueries(st), oauthQueries(st), proposalQueries(st), outreachQueries(st), insightQueries(st), analysisQueries(st, ro.analysis...))...)
 }
 
 // board answers a pipeline's board, each column cut to the limit with the cursor of its next cards. A
@@ -928,7 +931,9 @@ func (a *App) MountAPI(run httpapi.Runner, svc *auth.Service, queries []httpapi.
 		httpapi.Mount(r, run, commandsAuth, a.log)
 		httpapi.MountQueries(r, queries, queriesAuth, a.log)
 		if o.store != nil {
-			a.mountMCP(r, run, queries, commandsAuth, queriesAuth, agentReads, &o)
+			authz := a.newOAuth(&o)
+			authz.Mount(r)
+			a.mountMCP(r, run, queries, commandsAuth, queriesAuth, agentReads, authz, &o)
 		}
 		httpapi.MountAuth(r, svc, a.log)
 		httpapi.MountClientErrors(r, auth.NewLimiter(auth.ClientErrorsPerIP, time.Now), a.log)

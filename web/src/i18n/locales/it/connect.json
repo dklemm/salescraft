@@ -1,0 +1,37 @@
+{
+  "title": "Collega un’app",
+  "asks": "Un’app vuole collegarsi a {workspace} e operare come uno dei tuoi agenti.",
+  "client": "App",
+  "toldByClient": "Nome indicato dall’app",
+  "toldByClientHint": "Questo nome l’ha scelto l’app e nessuno l’ha verificato. Approva solo se hai avviato tu il collegamento.",
+  "redirect": "Ti riporterà a",
+  "scopes": {
+    "title": "Chiede di",
+    "read": "Leggere i dati del tuo CRM",
+    "write": "Apportare modifiche, nei limiti della policy dell’agente"
+  },
+  "agent": {
+    "label": "Opera come",
+    "new": "Nuovo agente",
+    "name": "Nome del nuovo agente",
+    "nameHint": "Potrà lavorare su tutte le linee di business. Puoi cambiarlo, insieme alla sua policy, in seguito.",
+    "nameMissing": "Dai un nome all’agente."
+  },
+  "approve": "Approva",
+  "deny": "Rifiuta",
+  "returning": "Ti stiamo riportando all’app…",
+  "forbidden": "Solo i proprietari e gli amministratori di questo spazio di lavoro possono collegare un’app.",
+  "forbiddenHint": "Chiedi a uno di loro di avviare il collegamento dall’app.",
+  "errors": {
+    "noRequest": "Non c’è nessuna richiesta di collegamento da mostrare.",
+    "retry": "Avvia di nuovo il collegamento dall’app.",
+    "oauth_request_not_found": "Questa richiesta di collegamento è scaduta o ha già ricevuto risposta.",
+    "invalid_client": "L’app non si è identificata in un modo accettato da questo spazio di lavoro.",
+    "invalid_redirect_uri": "L’app voleva riportarti a un indirizzo che non ha registrato.",
+    "client_metadata_unavailable": "Non è stato possibile recuperare i dati dell’app dal suo sito.",
+    "invalid_request": "La richiesta dell’app è incompleta o non valida.",
+    "other": "Non è stato possibile accettare la richiesta dell’app.",
+    "agent_name_taken": "Questo nome è già usato da un altro agente. Scegline un altro.",
+    "agent_deactivated": "Questo agente è disattivato. Scegline un altro o riattivalo prima."
+  }
+}

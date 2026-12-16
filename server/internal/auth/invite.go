@@ -15,6 +15,7 @@ import (
 
 	"github.com/chaordic-io/crm/server/internal/command"
 	"github.com/chaordic-io/crm/server/internal/i18n"
+	"github.com/chaordic-io/crm/server/internal/secret"
 	"github.com/chaordic-io/crm/server/internal/store/db"
 	"github.com/chaordic-io/crm/server/internal/workspace"
 )
@@ -107,10 +108,7 @@ func (s *Service) createInvite(ctx context.Context, tx command.Tx, actor *comman
 	if member {
 		return Invite{}, nil, workspace.ErrAlreadyMember
 	}
-	token, hash, err := newToken()
-	if err != nil {
-		return Invite{}, nil, err
-	}
+	token, hash := secret.New("")
 	id, err := uuid.NewV7()
 	if err != nil {
 		return Invite{}, nil, fmt.Errorf("invite id: %w", err)

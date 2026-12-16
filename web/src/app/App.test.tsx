@@ -30,6 +30,38 @@ beforeAll(preloadPages);
 
 // R-5.1.1 (signed out goes to /login), R-5.1.2 (the shell), R-5.2.1 (the person's own locale).
 describe('App', () => {
+  // R-5.1.22: an MCP client sends the browser to the consent page; signed out, the person signs in
+  // first and comes back to it.
+  it('comes back to the consent page after sign-in', async () => {
+    const request = '01900000-0000-7000-8000-0000000000aa';
+    const s = fakeServer({
+      'GET /v1/auth/me': problem(401, 'unauthenticated'),
+      'POST /v1/auth/login': json(200, me('owner')),
+      [`GET /v1/oauth/requests/${request}`]: json(200, {
+        id: request,
+        clientId: 'https://claude.ai/oauth/mcp-oauth-client-metadata',
+        clientKind: 'metadata_document',
+        clientName: 'Claude',
+        redirectUri: 'https://claude.ai/api/mcp/auth_callback',
+        redirectHost: 'claude.ai',
+        scopes: ['crm:read'],
+        expiresAt: '2099-12-16T10:10:00Z',
+      }),
+      'GET /v1/agents': json(200, { agents: [] }),
+      'GET /v1/business-lines': json(200, { businessLines: [LINE_A] }),
+    });
+    open(`/connect#request=${request}`, s);
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.type(screen.getByRole('textbox', { name: 'Email' }), 'olive@example.com');
+    await user.type(screen.getByLabelText('Password'), 'correct horse battery');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByRole('heading', { name: 'Connect an app', level: 1 })).toBeInTheDocument();
+    expect(window.location.pathname + window.location.hash).toBe(`/connect#request=${request}`);
+    expect(await screen.findByText('claude.ai')).toBeInTheDocument();
+    expect(sessionStorage.getItem('crm.returnTo')).toBeNull();
+  });
+
   it('sends someone who is not signed in to the sign-in page', async () => {
     open('/members', fakeServer({ 'GET /v1/auth/me': problem(401, 'unauthenticated') }));
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();

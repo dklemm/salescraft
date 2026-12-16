@@ -62,7 +62,8 @@
     {
       "id": "server-auth",
       "include": [
-        "server/internal/auth/**"
+        "server/internal/auth/**",
+        "server/internal/secret/**"
       ],
       "lenses": [
         "security",
@@ -170,6 +171,7 @@
         "server/internal/prospect/**",
         "server/internal/report/**",
         "server/internal/search/**",
+        "server/internal/secret/**",
         "server/internal/store/**",
         "server/internal/timeline/**",
         "server/migrations/**",

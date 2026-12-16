@@ -112,19 +112,27 @@ func (a *Authenticator) Verify(ctx context.Context, ws uuid.UUID, token string, 
 
 // actorOf is the actor of the token's agent, its lines and policy read in the same transaction.
 func actorOf(ctx context.Context, q *db.Queries, ws uuid.UUID, row *db.GetAgentTokenByHashRow) (command.Actor, error) {
-	agent := db.Agent{WorkspaceID: ws, ID: row.AgentID, AllLines: row.AgentAllLines}
-	lines, err := readLines(ctx, q, &agent)
+	return ActorOf(ctx, q, ws, row.AgentID, row.AgentName, row.AgentAllLines)
+}
+
+// ActorOf is the actor an agent's credentials act as: kind agent, the member role, the agent's line
+// access and policy as they are now, read through q. Every credential of an agent (its API tokens,
+// the OAuth access tokens of its grants) acts as this one actor, so a restriction added here reaches
+// them all.
+func ActorOf(ctx context.Context, q *db.Queries, ws, agentID uuid.UUID, name string, allLines bool) (command.Actor, error) {
+	a := db.Agent{WorkspaceID: ws, ID: agentID, AllLines: allLines}
+	lines, err := readLines(ctx, q, &a)
 	if err != nil {
 		return command.Actor{}, err
 	}
-	overrides, err := readOverrides(ctx, q, ws, row.AgentID)
+	overrides, err := readOverrides(ctx, q, ws, agentID)
 	if err != nil {
 		return command.Actor{}, err
 	}
 	// AgentPolicyFrom leaves out an override that governs nothing (a renamed command, a propose on a
 	// read), so it can never make the actor invalid.
 	return command.Actor{
-		Kind: command.ActorAgent, ID: row.AgentID, Workspace: ws, Role: command.RoleMember,
-		Lines: command.LineAccessOf(row.AgentAllLines, lines), Policy: command.AgentPolicyFrom(row.AgentName, overrides),
+		Kind: command.ActorAgent, ID: agentID, Workspace: ws, Role: command.RoleMember,
+		Lines: command.LineAccessOf(allLines, lines), Policy: command.AgentPolicyFrom(name, overrides),
 	}, nil
 }

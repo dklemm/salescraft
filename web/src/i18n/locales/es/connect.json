@@ -1,0 +1,37 @@
+{
+  "title": "Conectar una app",
+  "asks": "Una app quiere conectarse a {workspace} y actuar como uno de tus agentes.",
+  "client": "App",
+  "toldByClient": "Nombre que da la app",
+  "toldByClientHint": "La app eligió este nombre por su cuenta y nadie lo ha comprobado. Aprueba solo si fuiste tú quien inició la conexión.",
+  "redirect": "Te devolverá a",
+  "scopes": {
+    "title": "Pide permiso para",
+    "read": "Leer los datos de tu CRM",
+    "write": "Hacer cambios, dentro de lo que permita la política del agente"
+  },
+  "agent": {
+    "label": "Actuar como",
+    "new": "Un agente nuevo",
+    "name": "Nombre del agente nuevo",
+    "nameHint": "Podrá trabajar en todas las líneas de negocio. Puedes cambiarlo, y también su política, más adelante.",
+    "nameMissing": "Ponle un nombre al agente."
+  },
+  "approve": "Aprobar",
+  "deny": "Rechazar",
+  "returning": "Volviendo a la app…",
+  "forbidden": "Solo los propietarios y administradores de este espacio de trabajo pueden conectar una app.",
+  "forbiddenHint": "Pide a alguno de ellos que inicie la conexión desde la app.",
+  "errors": {
+    "noRequest": "No hay ninguna solicitud de conexión.",
+    "retry": "Vuelve a iniciar la conexión desde la app.",
+    "oauth_request_not_found": "Esta solicitud de conexión ha caducado o ya se respondió.",
+    "invalid_client": "La app no se identificó de una forma que este espacio de trabajo acepte.",
+    "invalid_redirect_uri": "La app quería devolverte a una dirección que no tiene registrada.",
+    "client_metadata_unavailable": "No se pudieron obtener los datos de la app desde su web.",
+    "invalid_request": "La solicitud de la app está incompleta o no es válida.",
+    "other": "No se pudo aceptar la solicitud de la app.",
+    "agent_name_taken": "Ya hay otro agente con este nombre. Elige otro.",
+    "agent_deactivated": "Este agente está desactivado. Elige otro o reactívalo primero."
+  }
+}

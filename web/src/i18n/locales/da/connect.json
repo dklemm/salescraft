@@ -1,0 +1,37 @@
+{
+  "title": "Forbind en app",
+  "asks": "En app vil forbinde sig til {workspace} og fungere som en af jeres agenter.",
+  "client": "App",
+  "toldByClient": "Navn oplyst af appen",
+  "toldByClientHint": "Appen har selv valgt navnet, og ingen har tjekket det. Godkend kun, hvis det var dig, der startede forbindelsen.",
+  "redirect": "Sender dig tilbage til",
+  "scopes": {
+    "title": "Den beder om at",
+    "read": "Læse dataene i jeres CRM",
+    "write": "Foretage ændringer, i det omfang agentens politik tillader det"
+  },
+  "agent": {
+    "label": "Fungere som",
+    "new": "En ny agent",
+    "name": "Navn på den nye agent",
+    "nameHint": "Den kan arbejde i alle forretningsområder. Det og dens politik kan du ændre senere.",
+    "nameMissing": "Giv agenten et navn."
+  },
+  "approve": "Godkend",
+  "deny": "Afvis",
+  "returning": "Du sendes tilbage til appen …",
+  "forbidden": "Kun ejere og administratorer af dette arbejdsområde kan forbinde en app.",
+  "forbiddenHint": "Bed en af dem om at starte forbindelsen fra appen.",
+  "errors": {
+    "noRequest": "Der er ingen forbindelsesanmodning at vise.",
+    "retry": "Start forbindelsen fra appen igen.",
+    "oauth_request_not_found": "Forbindelsesanmodningen er udløbet eller allerede besvaret.",
+    "invalid_client": "Appen identificerede sig ikke på en måde, som arbejdsområdet accepterer.",
+    "invalid_redirect_uri": "Appen ville sende dig tilbage til en adresse, den ikke har registreret.",
+    "client_metadata_unavailable": "Appens oplysninger kunne ikke hentes fra dens website.",
+    "invalid_request": "Appens anmodning er ufuldstændig eller ugyldig.",
+    "other": "Appens anmodning kunne ikke accepteres.",
+    "agent_name_taken": "En anden agent har allerede dette navn. Vælg et andet.",
+    "agent_deactivated": "Agenten er deaktiveret. Vælg en anden, eller genaktivér den først."
+  }
+}

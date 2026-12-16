@@ -49,20 +49,13 @@ func agentQueries(st *store.Store) []httpapi.Query {
 	}
 }
 
-// agentBearers are the bearer kinds of agents' API tokens: for the commands (crm:write) and the
-// queries (crm:read), each at its rate per agent (docs/SPEC.md R-3.13.5, R-3.13.6).
+// agentBearers are the bearer kind of agents' credentials (agentTokens): for the commands (crm:write)
+// and the queries (crm:read), each at its rate per agent (docs/SPEC.md R-3.13.6, R-3.13.15).
 func agentBearers(o *options) (commands, queries []httpapi.Bearer) {
 	if o.store == nil {
 		return nil, nil
 	}
-	auth := agent.NewAuthenticator(o.store, o.now)
-	commands = []httpapi.Bearer{{
-		Prefix: agent.TokenPrefix, Verify: auth.Verifier(agent.ScopeWrite),
-		Rate: httpapi.Rate{PerMinute: agent.CommandsPerMinute, Burst: agent.CommandBurst},
-	}}
-	queries = []httpapi.Bearer{{
-		Prefix: agent.TokenPrefix, Verify: auth.Verifier(agent.ScopeRead),
-		Rate: httpapi.Rate{PerMinute: agent.ReadsPerMinute, Burst: agent.ReadBurst},
-	}}
+	commands = []httpapi.Bearer{agentTokens(o, agent.ScopeWrite, httpapi.Rate{PerMinute: agent.CommandsPerMinute, Burst: agent.CommandBurst})}
+	queries = []httpapi.Bearer{agentTokens(o, agent.ScopeRead, httpapi.Rate{PerMinute: agent.ReadsPerMinute, Burst: agent.ReadBurst})}
 	return commands, queries
 }

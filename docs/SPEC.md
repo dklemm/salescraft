@@ -62,14 +62,14 @@ a test, as the proposal that builds an area writes them down; until then section
 |---|---|---|---|---|
 | Billing, delete the workspace | ✓ | | | never |
 | Users, memberships, roles, line access | ✓ | ✓ | | never |
-| Agents, their credentials and policies | ✓ | ✓ | | never |
+| Agents, their credentials and policies; connect an MCP client over OAuth and disconnect it (`oauth.authorize`, `oauth.deny`, `oauth_grant.revoke`, R-3.13.14) | ✓ | ✓ | | never |
 | Workspace settings, business lines, products, ingest keys, capture tokens, PQL rules, pipelines, stages, custom fields | ✓ | ✓ | | never |
 | Outreach rules, mark a country verified | ✓ | ✓ | | never |
 | Work with CRM data (people, organisations, leads, deals, activities, notes, lists) in lines they can access | ✓ | ✓ | ✓ | per policy |
 | Override a denied outreach command, with a reason | ✓ | ✓ | ✓ | never |
 | Approve or reject Proposals, accept or dismiss Insights | ✓ | ✓ | ✓ | never |
 | Their own account: sign in and out, accept an invite, reset or set their password, choose their language (`user.set_locale`; assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a45) (permission `account`; assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a35) | ✓ | ✓ | ✓ | never |
-| An agent's own credentials: exchange an OAuth authorisation code for its tokens (`oauth.token_issue`, §4.5; permission `agent_auth`) | never | never | never | ✓ |
+| An agent's own credentials: exchange an OAuth authorisation code for its tokens and revoke them (`oauth.token_issue`, `oauth.token_revoke`, R-3.13.15; permission `agent_auth`) | never | never | never | ✓ |
 
 - **Access per business line** for members and agents: either **all business lines** (including ones
   created later) or a **chosen set** of one or more. Shared people and organisations stay visible, but
@@ -1582,9 +1582,13 @@ changed (`409 business_line_archived`).
   `application/json`; a `GET` is `405 method_not_allowed`). What the transport refuses outside
   JSON-RPC (another method, a wrong `Content-Type` or `Accept`, an unsupported protocol version, a body
   over the limit) is problem+json with its code and `traceId`, like every HTTP error of the API (§5.3).
-  It takes an agent's API token on its workspace's host
-  (`Authorization: Bearer crm_at_…`, R-3.13.5); no token, another kind of token, or one that does not
-  verify there is `401 unauthenticated` as problem+json with `WWW-Authenticate: Bearer`. Each MCP request
+  It takes an agent's API token (`Authorization: Bearer crm_at_…`, R-3.13.5) or an OAuth access token
+  (`crm_oa_…`, R-3.13.15) on its workspace's host; no token, another kind of token, or one that does not
+  verify there is `401 unauthenticated` as problem+json with the challenge of R-3.13.12 in
+  `WWW-Authenticate` (`Bearer resource_metadata="…", scope="crm:read crm:write"`, with
+  `error="invalid_token"` when a token was sent). Every token has `crm:read`, so no request is refused
+  there for its scope: a token without `crm:write` calling a command tool gets a tool result with
+  `isError` and code `insufficient_scope` (below), with no challenge. Each MCP request
   counts against a bucket of its own per agent at the reads' rate (600 a minute, up to 100 at once; over
   it `429 too_many_attempts` with `Retry-After`), besides the buckets of R-3.13.6 its tool calls count
   against (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a68).
@@ -1629,6 +1633,86 @@ changed (`409 business_line_archived`).
   - **Observability:** spans `mcp <method>` and `mcp tool <name>`, the REST request's
     (`<METHOD> <route>`, with its route and status) and the command's below them; `crm_agent_calls_total{tool_or_command, outcome}` (`ok`, `proposed`, `refused`,
     `failed`).
+- **R-3.13.12 OAuth discovery** (package `server/internal/oauth`; docs/proposals/agents.md §3.4): each
+  workspace's host is its own authorisation server for its own `/mcp` (the issuer is the workspace's
+  origin, §3.1). `GET /.well-known/oauth-protected-resource` and
+  `GET /.well-known/oauth-protected-resource/mcp` (RFC 9728) answer `resource` (`<origin>/mcp`),
+  `authorization_servers` (`[<origin>]`), `scopes_supported` (`crm:read`, `crm:write`) and
+  `bearer_methods_supported: ["header"]`; `GET /.well-known/oauth-authorization-server` (RFC 8414)
+  answers the issuer, the endpoints below, `response_types_supported: ["code"]`,
+  `grant_types_supported: ["authorization_code", "refresh_token"]`,
+  `code_challenge_methods_supported: ["S256"]`, `token_endpoint_auth_methods_supported: ["none"]`,
+  `client_id_metadata_document_supported: true` and `authorization_response_iss_parameter_supported:
+  true`. Both are public, cacheable for 5 minutes and readable from any origin (CORS `*`). `/mcp`'s
+  `401` points at the path-suffixed document (assumed 2026-12-16, not confirmed;
+  docs/assumptions/agents.md#a82).
+- **R-3.13.13 OAuth clients:** only public clients with PKCE (no client secrets). A `client_id` that is
+  an `https` URL with a path is a Client ID Metadata Document: crmd fetches it over https from public
+  addresses only (checked when connecting, so a name that resolves to a private, loopback, link-local or
+  otherwise special address is refused), with no proxy and no redirects, within 5 seconds and 16 KiB, and
+  uses it only when its `client_id` is the URL, it lists 1 to 10 valid redirect URIs and asks for no
+  client authentication; a document read is kept in crmd's memory for 24 hours, a refusal is not
+  (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a85). `POST /oauth/register`
+  (RFC 7591, JSON) registers a public client (`oauth_clients`, a tenant table; the command
+  `oauth_client.register`, run by crmd as the system actor, with its event) and answers `201` with its
+  `client_id`; a client never used within 24 hours is deleted (assumed 2026-12-16, not confirmed;
+  docs/assumptions/agents.md#a85). A redirect URI is `https`, or `http` on a loopback address (matched
+  on any port, RFC 8252 §7.3), or an app's private-use scheme (`com.example.app:/cb`; never
+  `javascript:`, `data:`, `file:` and the like), without a fragment or user info, at most 2048
+  characters; any other is matched exactly (assumed 2026-12-16, not confirmed;
+  docs/assumptions/agents.md#a76). A client's name is the client's word, never verified: control
+  characters are dropped, it is cut to 200 characters, and a client without one is named after its
+  redirect host (registered) or its document's host (assumed 2026-12-16, not confirmed;
+  docs/assumptions/agents.md#a80).
+- **R-3.13.14 Authorisation and consent:** `GET /oauth/authorize` checks the client and its
+  `redirect_uri` first; when either is wrong (or a parameter is repeated), it cannot answer the client
+  safely and sends the browser to the consent page with `#error=<code>` (`invalid_client`,
+  `invalid_redirect_uri`, `client_metadata_unavailable`, `invalid_request`) (assumed 2026-12-16, not
+  confirmed; docs/assumptions/agents.md#a77). Every other problem goes back to the redirect URI with
+  `error`, `error_description`, `state` and `iss` (`unsupported_response_type`, `invalid_request` for a
+  missing or non-S256 `code_challenge` and for a `state` over 1024 bytes or not UTF-8 text without
+  control characters, `invalid_target` for a `resource` other than the workspace's
+  `/mcp`, `invalid_scope`). `scope` absent asks for both scopes, `crm:write` implies `crm:read`, unknown
+  scopes are ignored, and only unknown ones are `invalid_scope` (assumed 2026-12-16, not confirmed;
+  docs/assumptions/agents.md#a74); `resource` absent means the workspace's `/mcp` (assumed 2026-12-16,
+  not confirmed; docs/assumptions/agents.md#a75). A valid request is stored (`oauth_requests`, 10
+  minutes; the command `oauth_request.create`, run by crmd, whose event leaves out `state`) and the
+  browser goes to `/connect#request=<id>` (R-5.1.22). There, `GET /v1/oauth/requests/{id}` (query
+  `oauth_requests.get`, permission `agents`) shows it; `oauth.authorize` (`requestId`, `agentId` of an
+  active agent; permission `agents`) binds a grant (`oauth_grants`: the agent, the client, its name and
+  kind, the redirect URI, the scopes, who connected it) and issues a code (`oauth_codes`: stored hashed,
+  60 seconds, single use, with the PKCE challenge, redirect URI and resource), answering the grant and
+  `redirectUrl` (the redirect URI with `code`, `state` and `iss`; left out of the event); `oauth.deny`
+  (`requestId`) answers `redirectUrl` with `error=access_denied`, `state` and `iss` (left out of the
+  event too, so a retry under the same idempotency key answers none). A request answered, expired or of
+  another workspace is `404 oauth_request_not_found`. `GET /v1/agents/{id}/oauth-grants` (query
+  `oauth_grants.list`, permission `agents`) lists an agent's connected clients, disconnected ones too,
+  newest first; `oauth_grant.revoke` (`grantId`; `404 oauth_grant_not_found`) disconnects one, revoking
+  its tokens at once. Only owners and admins connect a client (assumed 2026-12-14, not confirmed;
+  docs/assumptions/agents.md#a2).
+- **R-3.13.15 Tokens:** `POST /oauth/token` (form-encoded; `client_id` required) exchanges a code
+  (`grant_type=authorization_code`, with `code_verifier`, and `redirect_uri` and `resource` when given
+  matching the code's) through the command `oauth.token_issue`, run as the grant's agent (permission
+  `agent_auth`; its event holds no secret), and refreshes (`grant_type=refresh_token`, optionally with a
+  `scope` no wider than the grant's) without an event. It answers `access_token` (`crm_oa_…`, 256 bits,
+  1 hour), `token_type: "Bearer"`, `expires_in`, `refresh_token` (`crm_or_…`, 30 days, a new one on
+  every refresh) and `scope`. Tokens and codes are opaque and stored only as their SHA-256
+  (`oauth_tokens`). A code or refresh token used a second time revokes the grant and everything issued
+  for it (`invalid_grant`; a refresh token's through `oauth.token_revoke`, run as the agent, its event
+  marked `reused`); so do an expired, revoked or mismatched one and a PKCE failure, without
+  revoking. An access token is valid only at its resource, the workspace's `/mcp`, not on the REST API
+  (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a75); it acts as its agent as the agent
+  is now (lines, policy, R-3.13.2), shares the agent's rate buckets (R-3.13.6), and stops working while
+  the agent is deactivated. `POST /oauth/revoke` (RFC 7009) always answers `200`; a token of the client
+  revokes its whole grant (the command `oauth.token_revoke`, run as the agent), one of another client
+  is ignored (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a78).
+- **R-3.13.16 OAuth errors and limits:** the OAuth endpoints answer RFC 6749 errors as JSON
+  (`{error, error_description, traceId}`, `Cache-Control: no-store`), not problem+json (assumed
+  2026-12-16, not confirmed; docs/assumptions/agents.md#a83). Per client address, registration takes 20
+  a hour, authorisation 60 and the token and revocation endpoints 300 every 10 minutes; over that,
+  `429 too_many_attempts` with `Retry-After` (assumed 2026-12-16, not confirmed;
+  docs/assumptions/agents.md#a79). A failed document fetch is a warning, a reused code or refresh token
+  a warning naming no secret; only crmd's own failures are errors.
 - **Stored text is data:** text in the CRM (form fields, notes, signal properties) is returned to agents
   as data and never changes what a caller may do (over MCP, R-3.13.11).
 - Example agent jobs (run by the user's agent, not by the CRM): triage the lead inbox; a weekly pipeline
@@ -2350,8 +2434,11 @@ so open source, open core or closed all remain possible.
   a token.
 - API tokens: shown once, stored hashed, scoped, with expiry and revocation. Capture tokens are the first
   (R-3.9.1, R-3.9.2), on a bearer authenticator other tokens join by their prefix; agents' API tokens
-  (`crm_at_…`, R-3.13.5) the second.
-- Rate limits per user and per agent (R-4.5.7, R-3.9.2, R-3.13.6).
+  (`crm_at_…`, R-3.13.5) the second. OAuth access tokens (`crm_oa_…`, R-3.13.15) join the agents' bearer by
+  their prefix and are valid only at `/mcp`; OAuth tokens and codes are stored only as their SHA-256, and
+  refresh tokens rotate on every use, a reused one revoking its grant.
+- Rate limits per user and per agent (R-4.5.7, R-3.9.2, R-3.13.6), and per client address on the OAuth
+  endpoints (R-3.13.16).
 - Every request authorised in the command layer (role, line access, agent policy, outreach rules).
 - Ingest: HMAC signatures, a replay window, keys per product whose secrets are derived from
   `CRM_INGEST_KEY` and never stored (§3.10, R-3.10.2).
@@ -3137,6 +3224,23 @@ Modelled on Pipedrive:
     `web/e2e/lists.spec.ts`, which builds a list, adds a person and an organisation, logs a touch that
     moves the person to Contacted and shows on their timeline, excludes the organisation with a reason,
     and logs a touch from the organisation's page.
+- **R-5.1.22** The consent page (`/connect`, `web/src/features/connect/`), where `/oauth/authorize`
+  sends the browser (R-3.13.14): it reads `#request=<id>` and shows the client by the name it gave,
+  marked "Name given by the app" with a line saying nothing has checked it, the host it goes back to
+  and what it asks for (read; and make changes, as far as the agent's policy allows). Owners and admins
+  choose one of the workspace's active agents or a new one, offered as "<client> – <their name>" (cut
+  to 100 characters) and created with every business line when they approve (assumed 2026-12-16, not
+  confirmed; docs/assumptions/agents.md#a81); Approve runs `oauth.authorize`, Deny `oauth.deny`, and
+  either sends the browser back to the client. A retry after a failed approval binds the agent it
+  already made. Members see that an owner or admin must connect the app; an expired or answered request
+  and each `#error=<code>` are said in words, with "start connecting again from the app". The page is
+  in the shell like any other (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a86).
+  Signed out, the app remembers `/connect` with its fragment for this tab (sessionStorage, 10 minutes,
+  read once; no other page and no other fragment) and returns to it after sign-in (assumed 2026-12-16,
+  not confirmed; docs/assumptions/agents.md#a84).
+  - Tests: `web/src/features/connect/Connect.test.tsx`, `web/src/app/returnTo.test.ts`, the App test
+    of the return after sign-in, and the journey `web/e2e/oauth.spec.ts` (register, authorize, approve
+    as a new agent, exchange the code, call `/mcp`; a second request denied).
 
 ### 5.2 Languages and formats
 
@@ -3168,11 +3272,13 @@ Modelled on Pipedrive:
 
 - HTTP errors as problem+json with a stable code; MCP errors carry the same code and reason (e.g. the
   outreach rule that denied a command): an MCP tool's error result holds the REST problem (R-3.13.11).
+  The OAuth endpoints outside `/v1` (`/oauth/…`) answer the error format their RFCs set instead
+  (R-3.13.16).
 - **REST shape:** every command is `POST /v1/commands/<name>` (e.g. `/v1/commands/workspace.rename`)
   with its input as the JSON body and its output as the `200` body (or, for an agent whose policy proposes
   it, `202 {proposal}`, R-3.12.4; an agent's rationale travels in the `CRM-Rationale` header, UTF-8
   percent-encoded, R-3.12.3); queries are resource-style
-  `GET` routes under `/v1` (`/v1/members`, `/v1/business-lines`, `/v1/invites`, §2, `/v1/currencies`, §4.4, `/v1/people`, `/v1/organisations`, R-3.3.6, `/v1/deals`, `/v1/pipelines/{id}/board`, R-3.6.8, `/v1/activity-types`, R-3.7.1, `/v1/today`, R-3.7.8, `/v1/timeline`, R-3.7.9, `/v1/activities`, R-3.7.10, `/v1/search`, R-3.3.9, `/v1/leads`, `/v1/leads/counts`, `/v1/leads/{id}`, R-3.5.6, `/v1/leads/{id}/signals`, R-3.10.7, `/v1/products/{id}/ingest-keys`, R-3.10.1, `/v1/products/{id}/pql-rules`, `/v1/products/{id}/pql-rules/preview`, R-3.10.10, `/v1/capture-tokens`, R-3.9.1, `/v1/imports`, `/v1/imports/{id}`, `/v1/imports/{id}/preview`, R-3.9.11, `/v1/agents`, `/v1/agents/{id}`, `/v1/agents/{id}/tokens`, R-3.13.3, `/v1/proposals`, `/v1/proposals/{id}`, R-3.13.7, `/v1/outreach/rules`, `/v1/outreach/verified-countries`, `/v1/outreach/eligibility`, R-3.14.5, `/v1/outreach/drafts`, R-3.11.6). Commands
+  `GET` routes under `/v1` (`/v1/members`, `/v1/business-lines`, `/v1/invites`, §2, `/v1/currencies`, §4.4, `/v1/people`, `/v1/organisations`, R-3.3.6, `/v1/deals`, `/v1/pipelines/{id}/board`, R-3.6.8, `/v1/activity-types`, R-3.7.1, `/v1/today`, R-3.7.8, `/v1/timeline`, R-3.7.9, `/v1/activities`, R-3.7.10, `/v1/search`, R-3.3.9, `/v1/leads`, `/v1/leads/counts`, `/v1/leads/{id}`, R-3.5.6, `/v1/leads/{id}/signals`, R-3.10.7, `/v1/products/{id}/ingest-keys`, R-3.10.1, `/v1/products/{id}/pql-rules`, `/v1/products/{id}/pql-rules/preview`, R-3.10.10, `/v1/capture-tokens`, R-3.9.1, `/v1/imports`, `/v1/imports/{id}`, `/v1/imports/{id}/preview`, R-3.9.11, `/v1/agents`, `/v1/agents/{id}`, `/v1/agents/{id}/tokens`, R-3.13.3, `/v1/oauth/requests/{id}`, `/v1/agents/{id}/oauth-grants`, R-3.13.14, `/v1/proposals`, `/v1/proposals/{id}`, R-3.13.7, `/v1/outreach/rules`, `/v1/outreach/verified-countries`, `/v1/outreach/eligibility`, R-3.14.5, `/v1/outreach/drafts`, R-3.11.6). Commands
   needing the permission `operator` or `ingest` have no REST route and are not in the contract; product
   events come in through `POST /ingest/v1/events` (R-3.10.3), outside `/v1`, versioned on its own.
   A query's input is its path parameters (a record's id: `/v1/<things>/{id}`) and query parameters, each
@@ -3188,7 +3294,7 @@ Modelled on Pipedrive:
   command registry and the queries; an operation that needs a permission names it in `x-permission`,
   and one every member may call (the members and business-line lists) has none. Each operation is
   tagged with its resource as the command names give it (`membership`, `business_line`, `invite`,
-  `product`, `pipeline`, `stage`, `lost_reason`, `custom_field`, `person`, `organisation`, `relationship`, `deal`, `ingest_key`, `capture_token`, `capture`, `pql_rule`, `import`, `agent`, `agent_token`, `proposal`, `outreach`, `outreach_draft`; the ingest endpoint `ingest`); a
+  `product`, `pipeline`, `stage`, `lost_reason`, `custom_field`, `person`, `organisation`, `relationship`, `deal`, `ingest_key`, `capture_token`, `capture`, `pql_rule`, `import`, `agent`, `agent_token`, `oauth`, `oauth_grant`, `proposal`, `outreach`, `outreach_draft`; the ingest endpoint `ingest`); a
   resource no command changes is tagged with its own name in the singular (`currency`; the analysis
   queries of §3.13 `analysis`).
 - **Problem body:** `type` (`about:blank`), `title` (the status text), `status`, `code`, `detail` (for
@@ -3199,7 +3305,7 @@ Modelled on Pipedrive:
   | 400 | malformed request | `malformed_json`, `invalid_if_match`, `unreadable_body` |
   | 401 | no valid credentials | `unauthenticated` (also a bearer token that is malformed, unknown, revoked or expired, or of a deactivated agent, R-3.9.2, R-3.13.5), `invalid_credentials` (sign-in), `ingest_signature_invalid`, `ingest_timestamp_out_of_window` (ingest, R-3.10.3) |
   | 403 | refused by authorisation | `forbidden` (role or agent denylist), `business_line_forbidden`, `csrf_token_invalid`, `agent_policy_denied` (R-3.13.2), `insufficient_scope` (a command with an agent's read-only token, R-3.13.5), `outreach_denied` (an outreach command the outreach rules deny, also when a person approves an agent's Proposal of one; its body adds `rule`, `rules`, `reason`, `channel`, `country`, `overridable`, `businessLineId` and `personId` or `organisationId`, R-3.14.7) |
-  | 404 | a record the input names does not exist | per command (`<thing>_not_found`: `membership_not_found`, `business_line_not_found`, `workspace_not_found`, `invite_not_found`, `product_not_found`, `pipeline_not_found`, `stage_not_found`, `lost_reason_not_found`, `custom_field_not_found`, `person_not_found`, `organisation_not_found`, `relationship_not_found`, `deal_not_found`, `activity_type_not_found`, `activity_not_found`, `note_not_found`, `ingest_key_not_found`, `capture_token_not_found`, `pql_rule_not_found`, `import_not_found`, `agent_not_found`, `agent_token_not_found`, `proposal_not_found`, `outreach_country_not_verified`, `outreach_rule_not_found` (R-3.14.6), `outreach_draft_not_found` (R-3.11.6)), `password_link_invalid` |
+  | 404 | a record the input names does not exist | per command (`<thing>_not_found`: `membership_not_found`, `business_line_not_found`, `workspace_not_found`, `invite_not_found`, `product_not_found`, `pipeline_not_found`, `stage_not_found`, `lost_reason_not_found`, `custom_field_not_found`, `person_not_found`, `organisation_not_found`, `relationship_not_found`, `deal_not_found`, `activity_type_not_found`, `activity_not_found`, `note_not_found`, `ingest_key_not_found`, `capture_token_not_found`, `pql_rule_not_found`, `import_not_found`, `agent_not_found`, `agent_token_not_found`, `oauth_request_not_found`, `oauth_grant_not_found` (R-3.13.14), `proposal_not_found`, `outreach_country_not_verified`, `outreach_rule_not_found` (R-3.14.6), `outreach_draft_not_found` (R-3.11.6)), `password_link_invalid` |
   | 409 | conflict | `version_conflict`, `idempotency_key_reused`, `last_owner`, `business_line_name_taken`, `workspace_slug_taken`, `already_member`, `invite_accepted`, `invite_revoked`, `invite_expired`, `business_line_archived`, `product_name_taken`, `product_archived`, `pipeline_name_taken`, `pipeline_archived`, `stage_name_taken`, `stage_has_deals`, `lost_reason_label_taken`, `lost_reason_archived`, `custom_field_key_taken`, `custom_field_label_taken`, `custom_field_archived`, `person_deleted`, `person_email_taken`, `person_merged`, `organisation_deleted`, `organisation_domain_taken`, `organisation_merged`, `relationship_exists`, `deal_deleted`, `deal_closed`, `activity_type_key_taken`, `activity_type_label_taken`, `activity_type_archived`, `activity_deleted`, `note_deleted`, `ingest_key_limit`, `ingest_not_configured`, `pql_rule_deleted`, `import_done`, `import_discarded`, `import_expired`, `agent_name_taken`, `agent_deactivated` (also a Proposal of a deactivated agent, R-3.12.5), `proposal_not_pending`, `proposal_expired` (R-3.12.5), `outreach_country_verified`, `outreach_rule_key_taken` (R-3.14.6), `outreach_draft_sent`, `outreach_draft_discarded`, `outreach_draft_mismatch` (R-3.11.6) |
   | 413 | input over the command's body limit: 1 MiB, `import.upload` 7 MiB (R-3.9.8) | `body_too_large` |
   | 415 | the body is not sent as JSON (`application/json` or `application/*+json`) | `unsupported_media_type` |

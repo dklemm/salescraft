@@ -50,6 +50,14 @@ const english = (ns: string) => flatten(resources[DEFAULT_LOCALE]?.[ns]);
 
 /** Messages that are the same in a language as in English on purpose, with the reason. */
 const sameAsEnglish: Record<string, string> = {
+  'de-DE/connect:client': 'the word is "App" in this language too',
+  'de-CH/connect:client': 'the word is "App" in this language too',
+  'es/connect:client': 'the word is "App" in this language too',
+  'it/connect:client': 'the word is "App" in this language too',
+  'sv/connect:client': 'the word is "App" in this language too',
+  'nb/connect:client': 'the word is "App" in this language too',
+  'nl/connect:client': 'the word is "App" in this language too',
+  'da/connect:client': 'the word is "App" in this language too',
   'common:appName': "the product's name",
   'it/auth:login.password': 'Italian says "password"',
   'it/auth:invite.password': 'Italian says "password"',

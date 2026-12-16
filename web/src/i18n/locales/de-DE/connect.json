@@ -1,0 +1,37 @@
+{
+  "title": "App verbinden",
+  "asks": "Eine App möchte sich mit {workspace} verbinden und dort als einer Ihrer Agenten arbeiten.",
+  "client": "App",
+  "toldByClient": "Name laut App",
+  "toldByClientHint": "Diesen Namen hat die App selbst angegeben, geprüft wurde er nicht. Stimmen Sie nur zu, wenn Sie die Verbindung selbst angestoßen haben.",
+  "redirect": "Leitet Sie zurück zu",
+  "scopes": {
+    "title": "Die App möchte",
+    "read": "Ihre CRM-Daten lesen",
+    "write": "Änderungen vornehmen, soweit die Richtlinie des Agenten es zulässt"
+  },
+  "agent": {
+    "label": "Arbeitet als",
+    "new": "Neuer Agent",
+    "name": "Name des neuen Agenten",
+    "nameHint": "Er hat Zugriff auf alle Geschäftsbereiche. Das und seine Richtlinie können Sie später ändern.",
+    "nameMissing": "Geben Sie dem Agenten einen Namen."
+  },
+  "approve": "Zustimmen",
+  "deny": "Ablehnen",
+  "returning": "Sie werden zur App zurückgeleitet …",
+  "forbidden": "Nur Inhaber und Administratoren dieses Arbeitsbereichs können eine App verbinden.",
+  "forbiddenHint": "Bitten Sie eine dieser Personen, die Verbindung in der App zu starten.",
+  "errors": {
+    "noRequest": "Es liegt keine Verbindungsanfrage vor.",
+    "retry": "Starten Sie die Verbindung in der App erneut.",
+    "oauth_request_not_found": "Diese Verbindungsanfrage ist abgelaufen oder wurde bereits beantwortet.",
+    "invalid_client": "Die App hat sich nicht so ausgewiesen, wie dieser Arbeitsbereich es verlangt.",
+    "invalid_redirect_uri": "Die App wollte Sie an eine Adresse zurückleiten, die sie nicht registriert hat.",
+    "client_metadata_unavailable": "Die Angaben der App ließen sich nicht von ihrer Website abrufen.",
+    "invalid_request": "Die Anfrage der App ist unvollständig oder ungültig.",
+    "other": "Die Anfrage der App konnte nicht angenommen werden.",
+    "agent_name_taken": "Diesen Namen trägt bereits ein anderer Agent. Wählen Sie einen anderen.",
+    "agent_deactivated": "Dieser Agent ist deaktiviert. Wählen Sie einen anderen oder aktivieren Sie ihn zuerst wieder."
+  }
+}

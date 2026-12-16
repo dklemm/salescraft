@@ -2,47 +2,18 @@ package auth
 
 import (
 	"crypto/hmac"
-	"crypto/rand"
 	"crypto/sha256"
 	"encoding/base64"
-	"fmt"
 	"net/http"
 	"time"
+
+	"github.com/chaordic-io/crm/server/internal/secret"
 )
-
-// tokenBytes is the size of every secret token (sessions, invites, password links): 256 random bits.
-const tokenBytes = 32
-
-// tokenLen is a token's length as text: unpadded base64url of tokenBytes.
-var tokenLen = base64.RawURLEncoding.EncodedLen(tokenBytes)
-
-// newToken returns a fresh random token as text, and its SHA-256, which is all the database keeps.
-func newToken() (token string, hash []byte, err error) {
-	raw := make([]byte, tokenBytes)
-	if _, err := rand.Read(raw); err != nil {
-		return "", nil, fmt.Errorf("auth: token: %w", err)
-	}
-	token = base64.RawURLEncoding.EncodeToString(raw)
-	return token, hashToken(token), nil
-}
-
-// hashToken is the SHA-256 of a token's text.
-func hashToken(token string) []byte {
-	sum := sha256.Sum256([]byte(token))
-	return sum[:]
-}
 
 // ParseToken checks that s has the form of a token (unpadded base64url of 32 bytes, in its one
 // canonical spelling) and returns its hash. Anything else is no token.
 func ParseToken(s string) (hash []byte, ok bool) {
-	if len(s) != tokenLen {
-		return nil, false
-	}
-	raw, err := base64.RawURLEncoding.Strict().DecodeString(s)
-	if err != nil || len(raw) != tokenBytes {
-		return nil, false
-	}
-	return hashToken(s), true
+	return secret.Parse("", s)
 }
 
 // Cookie names. Over HTTPS they carry the __Host- prefix, which browsers accept only for cookies that

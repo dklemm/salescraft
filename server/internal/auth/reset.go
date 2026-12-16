@@ -10,6 +10,7 @@ import (
 
 	"github.com/chaordic-io/crm/server/internal/command"
 	"github.com/chaordic-io/crm/server/internal/i18n"
+	"github.com/chaordic-io/crm/server/internal/secret"
 	"github.com/chaordic-io/crm/server/internal/store/db"
 	"github.com/chaordic-io/crm/server/internal/workspace"
 )
@@ -89,10 +90,7 @@ func (s *Service) resetRequest() command.Command {
 
 // passwordToken stores a one-time password link for the user and returns its id and token.
 func (s *Service) passwordToken(ctx context.Context, tx command.Tx, ws, userID uuid.UUID, purpose string) (uuid.UUID, string, error) {
-	token, hash, err := newToken()
-	if err != nil {
-		return uuid.Nil, "", err
-	}
+	token, hash := secret.New("")
 	id, err := uuid.NewV7()
 	if err != nil {
 		return uuid.Nil, "", fmt.Errorf("password link id: %w", err)

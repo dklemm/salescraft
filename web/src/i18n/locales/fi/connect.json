@@ -1,0 +1,37 @@
+{
+  "title": "Yhdistä sovellus",
+  "asks": "Sovellus haluaa muodostaa yhteyden työtilaan {workspace} ja toimia yhtenä sen agenteista.",
+  "client": "Sovellus",
+  "toldByClient": "Sovelluksen ilmoittama nimi",
+  "toldByClientHint": "Sovellus on valinnut nimen itse, eikä sitä ole tarkistettu. Hyväksy vain, jos aloitit yhteyden itse.",
+  "redirect": "Palauttaa sinut osoitteeseen",
+  "scopes": {
+    "title": "Se pyytää lupaa",
+    "read": "lukea CRM:n tietoja",
+    "write": "tehdä muutoksia agentin käytännön sallimissa rajoissa"
+  },
+  "agent": {
+    "label": "Toimii agenttina",
+    "new": "Uusi agentti",
+    "name": "Uuden agentin nimi",
+    "nameHint": "Se voi toimia kaikilla liiketoiminta-alueilla. Voit muuttaa tätä ja sen käytäntöä myöhemmin.",
+    "nameMissing": "Anna agentille nimi."
+  },
+  "approve": "Hyväksy",
+  "deny": "Hylkää",
+  "returning": "Palataan sovellukseen…",
+  "forbidden": "Vain työtilan omistajat ja ylläpitäjät voivat yhdistää sovelluksen.",
+  "forbiddenHint": "Pyydä jotakuta heistä aloittamaan yhteys sovelluksesta.",
+  "errors": {
+    "noRequest": "Näytettävää yhteyspyyntöä ei ole.",
+    "retry": "Aloita yhdistäminen sovelluksesta uudelleen.",
+    "oauth_request_not_found": "Yhteyspyyntö on vanhentunut tai siihen on jo vastattu.",
+    "invalid_client": "Sovellus ei tunnistautunut tavalla, jonka tämä työtila hyväksyy.",
+    "invalid_redirect_uri": "Sovellus yritti palauttaa sinut osoitteeseen, jota se ei ole rekisteröinyt.",
+    "client_metadata_unavailable": "Sovelluksen tietoja ei saatu haettua sen verkkosivustolta.",
+    "invalid_request": "Sovelluksen pyyntö on puutteellinen tai virheellinen.",
+    "other": "Sovelluksen pyyntöä ei voitu hyväksyä.",
+    "agent_name_taken": "Toisella agentilla on jo tämä nimi. Valitse jokin muu.",
+    "agent_deactivated": "Agentti on poistettu käytöstä. Valitse toinen tai ota se ensin uudelleen käyttöön."
+  }
+}
