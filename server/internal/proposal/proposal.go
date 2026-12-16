@@ -151,13 +151,9 @@ func agentActor(ctx context.Context, tx command.Tx, approver *command.Actor, id 
 	if a.Status != "active" {
 		return nil, ErrAgentDeactivated.WithDetail(fmt.Sprintf("agent %s is deactivated; reactivate it to approve its proposals", a.Name))
 	}
-	access := command.AllLines()
-	if !a.AllLines {
-		access = command.OnlyLines(a.Lines...)
-	}
 	by := approver.ID
 	return &command.Actor{
-		Kind: command.ActorAgent, ID: a.ID, Workspace: approver.Workspace, Role: command.RoleMember, Lines: access,
+		Kind: command.ActorAgent, ID: a.ID, Workspace: approver.Workspace, Role: command.RoleMember, Lines: command.LineAccessOf(a.AllLines, a.Lines),
 		ApprovedBy: &by, Policy: &command.AgentPolicy{Agent: a.Name},
 	}, nil
 }

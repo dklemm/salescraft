@@ -216,6 +216,15 @@ var fixtures = map[string]fixture{
 			})
 		},
 	},
+	"insights": {
+		parents: agentParent,
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			return q.InsertInsight(ctx, db.InsertInsightParams{
+				WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), AgentID: p["agents"], Title: "Pipeline review", ScopeType: "workspace",
+				BusinessLines: []uuid.UUID{}, Severity: "info", Suggestions: []byte("[]"),
+			})
+		},
+	},
 	"capture_tokens": {
 		parents: lineParent,
 		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {

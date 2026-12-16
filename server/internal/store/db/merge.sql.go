@@ -557,6 +557,31 @@ func (q *Queries) MoveDealPeople(ctx context.Context, arg MoveDealPeopleParams) 
 	return items, nil
 }
 
+const moveInsightScopes = `-- name: MoveInsightScopes :exec
+UPDATE insights SET scope_id = $1::uuid, version = version + 1
+WHERE workspace_id = $2 AND scope_type = $3::text AND scope_id = $4::uuid
+`
+
+type MoveInsightScopesParams struct {
+	ToID        uuid.UUID
+	WorkspaceID uuid.UUID
+	ScopeType   string
+	FromID      uuid.UUID
+}
+
+// The insights about the merged record (a person, an organisation, or a lead folded into the
+// survivor's) are about the survivor instead: a new version each (R-3.3.8; assumed 2026-12-16, not
+// confirmed).
+func (q *Queries) MoveInsightScopes(ctx context.Context, arg MoveInsightScopesParams) error {
+	_, err := q.db.Exec(ctx, moveInsightScopes,
+		arg.ToID,
+		arg.WorkspaceID,
+		arg.ScopeType,
+		arg.FromID,
+	)
+	return err
+}
+
 const moveLeadActivities = `-- name: MoveLeadActivities :many
 UPDATE activities SET lead_id = $1::uuid, version = version + 1
 WHERE workspace_id = $2 AND lead_id = $3::uuid

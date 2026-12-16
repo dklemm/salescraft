@@ -364,3 +364,57 @@ func TestRationale(t *testing.T) {
 		t.Errorf("%d events, want one per accepted rationale", n)
 	}
 }
+
+// Property: AgentPolicyFrom, which every adapter builds an agent's policy from its stored overrides
+// with, keeps exactly the overrides that govern something (a known command or query, a policy, no
+// proposed read) at their stored value, so whatever is stored never makes the agent's actor invalid.
+func TestAgentPolicyFromProperty(t *testing.T) {
+	table := command.PolicyTable()
+	names := make([]string, 0, len(table))
+	for name := range table {
+		names = append(names, name)
+	}
+	slices.Sort(names)
+	ws := uuid.Must(uuid.NewV7())
+	rapid.Check(t, func(rt *rapid.T) {
+		name := rapid.OneOf(rapid.SampledFrom(names), rapid.StringMatching(`[a-z_]{1,12}\.[a-z_]{1,12}`))
+		policy := rapid.OneOf(rapid.SampledFrom(command.Policies), rapid.Map(rapid.StringMatching(`[a-zA-Z]{0,8}`), func(s string) command.Policy { return command.Policy(s) }))
+		stored := rapid.MapOf(name, policy).Draw(rt, "stored")
+		got := command.AgentPolicyFrom("Triage", stored)
+		if got.Agent != "Triage" {
+			rt.Fatalf("agent %q", got.Agent)
+		}
+		for n, p := range stored {
+			category, known := table[n]
+			governs := known && p.Valid() && (p != command.PolicyPropose || category != command.CategoryRead)
+			kept, ok := got.Overrides[n]
+			if ok != governs || (ok && kept != p) {
+				rt.Fatalf("%s=%q: kept %v (%q), want kept %v", n, p, ok, kept, governs)
+			}
+		}
+		if len(got.Overrides) > len(stored) {
+			rt.Fatalf("overrides %v from %v", got.Overrides, stored)
+		}
+		actor := agent(ws, command.RoleMember)
+		actor.Policy = got
+		if err := command.QueryPolicy(actor, "people.list"); err != nil {
+			if _, expected := errors.AsType[*command.Error](err); !expected {
+				rt.Fatalf("the actor is invalid: %v", err)
+			}
+		}
+	})
+}
+
+// LineAccessOf is every line when all is set, else exactly the lines given.
+func TestLineAccessOf(t *testing.T) {
+	line, other := uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7())
+	if a := command.LineAccessOf(true, []uuid.UUID{line}); !a.All || !a.Allows(other) {
+		t.Errorf("all lines: %+v", a)
+	}
+	if a := command.LineAccessOf(false, []uuid.UUID{line}); a.All || !a.Allows(line) || a.Allows(other) {
+		t.Errorf("only a line: %+v", a)
+	}
+	if a := command.LineAccessOf(false, nil); a.All || a.Allows(line) {
+		t.Errorf("no line: %+v", a)
+	}
+}

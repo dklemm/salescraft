@@ -254,7 +254,7 @@ type foldedLeads struct {
 }
 
 // combineProductLeads folds each lead in use the merged person has of a product the survivor has a lead
-// in use of too into the survivor's: its signals, activities and notes name the survivor's lead (both
+// in use of too into the survivor's: its signals, activities, notes and insights name the survivor's lead (both
 // are of the product's line; activities and notes assumed 2026-12-16, not confirmed; listed in
 // docs/assumptions/inbound.md), and it is to be deleted as it moves (one lead per person and
 // product, docs/assumptions/inbound.md#a7). The survivor's lead keeps its status, score and PQL result
@@ -278,6 +278,9 @@ func combineProductLeads(ctx context.Context, tx command.Tx, actor *command.Acto
 		notes, err := tx.Q.MoveLeadNotes(ctx, db.MoveLeadNotesParams{WorkspaceID: actor.Workspace, FromLeadID: p.MergedLeadID, ToLeadID: p.SurvivorLeadID})
 		if err != nil {
 			return foldedLeads{}, fmt.Errorf("move the notes of lead %s: %w", p.MergedLeadID, err)
+		}
+		if merr := moveInsights(ctx, tx, actor.Workspace, "lead", p.MergedLeadID, p.SurvivorLeadID); merr != nil {
+			return foldedLeads{}, merr
 		}
 		out.leads = append(out.leads, p.MergedLeadID)
 		out.activities = append(out.activities, acts...)

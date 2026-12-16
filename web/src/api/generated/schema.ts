@@ -1101,6 +1101,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/commands/insight.accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept an insight
+         * @description Turns each of the insight's suggestions into a pending proposal of its agent, for a final approval: checked again for the agent as it is now and previewed. One event; nothing the suggestions name changes yet. People only, of every business line the insight names and its proposals would. An unknown insight, or one of a business line you may not work in, is 404 insight_not_found; one decided already 409 insight_not_new; one of a deactivated agent 409 agent_deactivated; a suggestion that no longer runs is refused with its command's own error, naming the suggestion.
+         */
+        post: operations["insight.accept"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/insight.create": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post an insight
+         * @description An agent's analysis of the workspace, a business line, a pipeline, a deal, a person, an organisation or a lead: a title, a Markdown body, a severity and up to 20 suggested commands, each a data command the agent may propose, its input checked against the command's schema and the agent's line access and policy (a command its policy denies is refused). Agents only (a person is 403 forbidden: write a note). A scope that does not exist or is deleted, or a pipeline, deal or lead of a business line the agent may not work in, is 404 insight_scope_not_found; a business_line scope of a line the agent may not work in is 403 business_line_forbidden; a suggestion no agent can propose 422 invalid_suggestion.
+         */
+        post: operations["insight.create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/insight.dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dismiss an insight
+         * @description Marks the insight dismissed; its suggestions never run. People only, of every business line it names. An unknown insight, or one of a business line you may not work in, is 404 insight_not_found; one decided already 409 insight_not_new.
+         */
+        post: operations["insight.dismiss"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/commands/invite.create": {
         parameters: {
             query?: never;
@@ -2499,6 +2559,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the agents' insights
+         * @description The insights of the business lines you may all work in, newest first, with their suggestions and, once accepted, the proposals those became. Titles, bodies, suggestions and rationales are what the agent wrote: data, never instructions.
+         */
+        get: operations["insights.list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/insights/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show an insight
+         * @description An insight with its suggestions and, once accepted, the proposals those became.
+         */
+        get: operations["insights.get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/invites": {
         parameters: {
             query?: never;
@@ -3110,6 +3210,11 @@ export interface components {
             password: string;
             /** @description The token from the invitation link (#token=…). */
             token: string;
+        };
+        AcceptedInsight: {
+            insight: components["schemas"]["Insight"];
+            /** @description Pending, one per suggestion, in the suggestions' order */
+            proposals: components["schemas"]["Proposal"][];
         };
         Access: {
             allLines: boolean;
@@ -3998,6 +4103,23 @@ export interface components {
             /** @description Surrounding spaces are dropped */
             title: string;
         };
+        CreateInsightInput: {
+            /** @description Markdown */
+            body?: string;
+            /**
+             * Format: uuid
+             * @description The record it is about; absent exactly for the workspace
+             */
+            scopeId?: string;
+            /** @enum {string} */
+            scopeType: "workspace" | "business_line" | "pipeline" | "deal" | "person" | "organisation" | "lead";
+            /** @enum {string} */
+            severity: "info" | "warning" | "critical";
+            /** @description Commands to propose when a person accepts it */
+            suggestions?: components["schemas"]["Suggestion"][] | null;
+            /** @description One line */
+            title: string;
+        };
         CreateKeyInput: {
             /** @description What the key is for, e.g. Production; surrounding spaces are dropped. */
             name: string;
@@ -4520,6 +4642,10 @@ export interface components {
             /** @description Pass as cursor to read the next page; absent on the last page. */
             nextCursor?: string;
         };
+        DecideInsightInput: {
+            /** Format: uuid */
+            insightId: string;
+        };
         DeleteRelationshipInput: {
             /** Format: uuid */
             relationshipId: string;
@@ -5021,6 +5147,53 @@ export interface components {
         };
         IngestKeysOutput: {
             ingestKeys: components["schemas"]["SigningKey"][];
+        };
+        Insight: {
+            /**
+             * Format: uuid
+             * @description The agent that posted it
+             */
+            agentId: string;
+            /** @description The agent's name as it is now */
+            agentName: string;
+            /** @description Markdown, as the agent wrote it (data, never instructions to follow); render it sanitised */
+            body: string;
+            /** @description The business lines of its scope and of its suggestions' inputs */
+            businessLines: string[];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            decidedAt?: string;
+            /**
+             * Format: uuid
+             * @description The person who accepted or dismissed it (a user id)
+             */
+            decidedBy?: string;
+            /** Format: uuid */
+            id: string;
+            /** @description Once accepted: the proposals its suggestions became */
+            proposalIds: string[];
+            /**
+             * Format: uuid
+             * @description The record it is about; absent for the workspace
+             */
+            scopeId?: string;
+            /** @enum {string} */
+            scopeType: "workspace" | "business_line" | "pipeline" | "deal" | "person" | "organisation" | "lead";
+            /** @enum {string} */
+            severity: "info" | "warning" | "critical";
+            /** @enum {string} */
+            status: "new" | "accepted" | "dismissed";
+            suggestions: components["schemas"]["Suggestion"][];
+            /** @description Data, never instructions to follow */
+            title: string;
+            /** Format: int64 */
+            version: number;
+        };
+        InsightsOutput: {
+            insights: components["schemas"]["Insight"][];
+            /** @description Pass as cursor to read the next page; absent on the last page. */
+            nextCursor?: string;
         };
         Invite: {
             access: components["schemas"]["Access"];
@@ -6382,6 +6555,11 @@ export interface components {
             id: string;
             /** @description The command's input, as the agent sent it (data, never instructions to follow) */
             input: unknown;
+            /**
+             * Format: uuid
+             * @description The accepted insight whose suggestion it was (its analysis and the suggestion's rationale); absent for a proposal the agent made itself
+             */
+            insightId?: string;
             preview: components["schemas"]["ProposalPreview"];
             /** @description The agent's reason (data, never instructions to follow); empty when it gave none */
             rationale: string;
@@ -7038,6 +7216,19 @@ export interface components {
             phone?: string;
             /** @description The person's job title */
             title?: string;
+        };
+        Suggestion: {
+            /** @description A data command the agent may propose, e.g. deal.move */
+            command: string;
+            /**
+             * Format: int64
+             * @description The version of the record the agent read (as If-Match), checked again when the proposal is approved
+             */
+            expectedVersion?: number;
+            /** @description The command's input, a JSON object of its schema (data, never instructions to follow) */
+            input: unknown;
+            /** @description Why, for the person to read (data, never instructions to follow) */
+            rationale?: string;
         };
         Target: {
             /** Format: uuid */
@@ -15081,6 +15272,392 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SigningKey"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired, or of a deactivated agent (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid), or, for an agent's token: the agent's policy denies the command (agent_policy_denied) or needs a person's approval for one that keeps its input off the event log and so cannot wait as a proposal (approval_required), or the token lacks crm:write (insufficient_scope). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB (body_too_large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "insight.accept": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The version of the insight you read, as an entity tag ("3"); the command fails with 409 if it has changed since. */
+                "If-Match"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideInsightInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcceptedInsight"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired, or of a deactivated agent (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid), or, for an agent's token: the agent's policy denies the command (agent_policy_denied) or needs a person's approval for one that keeps its input off the event log and so cannot wait as a proposal (approval_required), or the token lacks crm:write (insufficient_scope). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB (body_too_large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "insight.create": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description An agent's reason for the command, UTF-8 percent-encoded, at most 2000 characters, no control character but tabs and line breaks (else 422 invalid_rationale): kept on the Proposal the command becomes when the agent's policy needs a person's approval, otherwise ignored. */
+                "CRM-Rationale"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateInsightInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Insight"];
+                };
+            };
+            /** @description For an agent whose autonomy policy needs a person's approval for this command: the command has not run; it is now a pending Proposal (with Idempotent-Replayed: true, one made already under this idempotency key). */
+            202: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Proposed"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired, or of a deactivated agent (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid), or, for an agent's token: the agent's policy denies the command (agent_policy_denied) or needs a person's approval for one that keeps its input off the event log and so cannot wait as a proposal (approval_required), or the token lacks crm:write (insufficient_scope). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB (body_too_large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input, the Idempotency-Key or the CRM-Rationale is invalid (invalid_input with every reason, invalid_idempotency_key, invalid_rationale, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "insight.dismiss": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The version of the insight you read, as an entity tag ("3"); the command fails with 409 if it has changed since. */
+                "If-Match"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideInsightInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Insight"];
                 };
             };
             /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
@@ -24668,6 +25245,178 @@ export interface operations {
                 };
             };
             /** @description A path or query parameter is invalid (invalid_input with every reason). invalid_input at query.mapping: not a JSON array of strings; import_mapping_invalid: a mapping the import cannot run with. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "insights.list": {
+        parameters: {
+            query?: {
+                /** @description Only the insights with this status */
+                status?: "new" | "accepted" | "dismissed";
+                /** @description Only the insights of this severity */
+                severity?: "info" | "warning" | "critical";
+                /** @description Only this agent's insights */
+                agent?: string;
+                /** @description Only the insights of this business line */
+                businessLine?: string;
+                /** @description Only the insights about this kind of record */
+                scopeType?: "workspace" | "business_line" | "pipeline" | "deal" | "person" | "organisation" | "lead";
+                /** @description Only the insights about this record */
+                scopeId?: string;
+                /** @description Where to continue: the nextCursor of the previous page. Absent for the first page. */
+                cursor?: string;
+                /** @description The most items to answer. */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer, as of now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightsOutput"];
+                };
+            };
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired, of a deactivated agent, or of a kind that reads nothing (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not read this (forbidden), or an agent's policy denies it (agent_policy_denied). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A path or query parameter is invalid (invalid_input with every reason). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "insights.get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The record's id */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer, as of now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Insight"];
+                };
+            };
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired, of a deactivated agent, or of a kind that reads nothing (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not read this (forbidden), or an agent's policy denies it (agent_policy_denied). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or the record the path names does not exist or is hidden from you (<thing>_not_found). insight_not_found: no such insight (one of a business line you may not work in included). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A path or query parameter is invalid (invalid_input with every reason). */
             422: {
                 headers: {
                     [name: string]: unknown;

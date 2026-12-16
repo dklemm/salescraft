@@ -3,8 +3,9 @@
 -- expires_at reads as expired (the lists rank them at their walk's instant, @at).
 
 -- name: InsertProposal :exec
-INSERT INTO proposals (workspace_id, id, agent_id, command, input, expected_version, rationale, business_lines, preview, created_at, expires_at)
-VALUES (@workspace_id, @id, @agent_id, @command, @input, sqlc.narg(expected_version), @rationale, @business_lines::uuid[], @preview, @created_at, @expires_at);
+-- insight_id: the accepted insight whose suggestion it is (agents/06), NULL for an agent's own proposal.
+INSERT INTO proposals (workspace_id, id, agent_id, command, input, expected_version, rationale, business_lines, preview, created_at, expires_at, insight_id)
+VALUES (@workspace_id, @id, @agent_id, @command, @input, sqlc.narg(expected_version), @rationale, @business_lines::uuid[], @preview, @created_at, @expires_at, sqlc.narg(insight_id));
 
 -- name: GetProposal :one
 -- The proposal with its agent's name.

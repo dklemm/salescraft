@@ -121,21 +121,10 @@ func actorOf(ctx context.Context, q *db.Queries, ws uuid.UUID, row *db.GetAgentT
 	if err != nil {
 		return command.Actor{}, err
 	}
-	// An override of a name the server no longer has (a command renamed since), or one a read cannot
-	// take, governs nothing: it is left out, so it can never make the actor invalid.
-	table := command.PolicyTable()
-	for name, p := range overrides {
-		category, known := table[name]
-		if !known || !p.Valid() || (p == command.PolicyPropose && category == command.CategoryRead) {
-			delete(overrides, name)
-		}
-	}
-	access := command.AllLines()
-	if !row.AgentAllLines {
-		access = command.OnlyLines(lines...)
-	}
+	// AgentPolicyFrom leaves out an override that governs nothing (a renamed command, a propose on a
+	// read), so it can never make the actor invalid.
 	return command.Actor{
-		Kind: command.ActorAgent, ID: row.AgentID, Workspace: ws, Role: command.RoleMember, Lines: access,
-		Policy: &command.AgentPolicy{Agent: row.AgentName, Overrides: overrides},
+		Kind: command.ActorAgent, ID: row.AgentID, Workspace: ws, Role: command.RoleMember,
+		Lines: command.LineAccessOf(row.AgentAllLines, lines), Policy: command.AgentPolicyFrom(row.AgentName, overrides),
 	}, nil
 }

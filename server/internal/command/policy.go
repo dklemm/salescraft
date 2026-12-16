@@ -2,9 +2,12 @@ package command
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"maps"
 	"slices"
+
+	"github.com/google/uuid"
 )
 
 // Policy is what an agent's autonomy policy does with a command or a query (docs/SPEC.md §3.13): run
@@ -107,6 +110,7 @@ var policyCategories = map[string]Category{
 	"prospect_list.create": CategoryEnrich, "prospect_list.update": CategoryEnrich,
 	"prospect_list.add_members": CategoryEnrich, "prospect_list.remove_members": CategoryEnrich,
 	"prospect_list.set_member_status": CategoryEnrich,
+	"insight.create":                  CategoryEnrich,
 
 	// Stage moves, value changes, won and lost, conversions, merges: propose.
 	"deal.move": CategoryMove, "lead.qualify": CategoryMove, "lead.disqualify": CategoryMove, "lead.reopen": CategoryMove,
@@ -143,6 +147,7 @@ var policyCategories = map[string]Category{
 	"imports.preview": CategoryRead, "agents.list": CategoryRead, "agents.get": CategoryRead,
 	"agent_tokens.list": CategoryRead, "proposals.list": CategoryRead, "proposals.get": CategoryRead,
 	"outreach.rules": CategoryRead, "outreach.verified_countries": CategoryRead, "outreach.eligibility": CategoryRead,
+	"insights.list": CategoryRead, "insights.get": CategoryRead,
 }
 
 // PolicyTable is a copy of the table of categories, by command or query name: for the registry test
@@ -169,6 +174,30 @@ type AgentPolicy struct {
 	// Overrides are the agent's policies that differ from the defaults. A read takes only PolicyAuto
 	// or PolicyDeny: proposing a read means nothing.
 	Overrides map[string]Policy
+}
+
+// AgentPolicyFrom is the policy of the named agent from its stored overrides: an override of a name the
+// server no longer has (a command renamed since), one that is no policy, or a read set to propose
+// governs nothing and is left out, so the stored overrides can never make the agent's actor invalid.
+// Every place that builds an agent's actor from its stored policy reads it through this.
+func AgentPolicyFrom(agent string, stored map[string]Policy) *AgentPolicy {
+	overrides := make(map[string]Policy, len(stored))
+	for name, p := range stored {
+		category, known := policyCategories[name]
+		if known && p.Valid() && (p != PolicyPropose || category != CategoryRead) {
+			overrides[name] = p
+		}
+	}
+	return &AgentPolicy{Agent: agent, Overrides: overrides}
+}
+
+// LineAccessOf is an agent's (or member's) stored line access: every line when all is set, else only
+// the lines given.
+func LineAccessOf(all bool, lines []uuid.UUID) LineAccess {
+	if all {
+		return AllLines()
+	}
+	return OnlyLines(lines...)
 }
 
 // For is the agent's policy for the named command or query: its override, else the default.
@@ -256,4 +285,48 @@ func QueryPolicy(actor *Actor, queryID string) error {
 		return nil
 	}
 	return ErrAgentPolicyDenied.WithDetail(fmt.Sprintf("%s is denied for %s (policy)", queryID, actor.Policy.agentName()))
+}
+
+// The propose path's pieces an Insight's suggestions use (docs/SPEC.md R-3.13.8): accepting an insight
+// turns each suggestion into a pending Proposal of its agent, as if the agent had proposed it, in the
+// transaction of the command that accepts it. Package insight composes them; what a suggestion may name
+// is its rule, how the layer checks and previews a command is this package's.
+
+// Delegates reports whether cmd runs another command in its place (an approval, DefineDelegating).
+func Delegates(cmd Command) bool {
+	_, ok := cmd.(delegating)
+	return ok
+}
+
+// DecodeInput decodes JSON into the command's input type.
+func DecodeInput(cmd Command, raw json.RawMessage) (any, error) { return decodeInput(cmd, raw) }
+
+// AuthoriseAgent checks the agent's command and its input as the layer crmd serves agents through
+// does before running it (PolicyChecks, the outreach input checks and the input's Validate): the
+// policy's deny refuses it, its propose does not. A refusal is an *Error.
+func AuthoriseAgent(ctx context.Context, agent *Actor, cmd Command, in any) error {
+	if err := agent.validate(); err != nil {
+		return err
+	}
+	_, err := (&Layer{checks: PolicyChecks()}).authorise(ctx, agent.clone(), cmd, in)
+	return err
+}
+
+// Preview runs the command's handler in tx as the agent, at expectedVersion, in a savepoint that is
+// rolled back, as the propose path does: its refusal is the command's own, and it answers the preview
+// (the output as the event would keep it, and the records it would change) and the business lines a
+// Proposal of it belongs to (those of its input and of those records). The caller authorises first
+// (AuthoriseAgent); nothing is written.
+func Preview(ctx context.Context, tx Tx, agent *Actor, cmd Command, in any, expectedVersion *int64) (ProposalPreview, []uuid.UUID, error) {
+	tx.expectedVersion = expectedVersion
+	out, refs, err := dryRun(ctx, tx, agent, cmd, in)
+	if err != nil {
+		return ProposalPreview{}, nil, err
+	}
+	refs = DedupeRefs(NonNil(refs))
+	rec, err := encodeRecord(in, nil, out, refs)
+	if err != nil {
+		return ProposalPreview{}, nil, err
+	}
+	return ProposalPreview{Result: rec.output, Entities: refs}, proposalLines(in, refs), nil
 }

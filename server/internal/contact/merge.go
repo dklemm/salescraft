@@ -395,6 +395,21 @@ func moveLinked(ctx context.Context, tx command.Tx, actor *command.Actor, s subj
 		return fmt.Errorf("move the notes: %w", err)
 	}
 	moved.Activities, moved.Notes = command.NonNil(moved.Activities), command.NonNil(moved.Notes)
+	scope := "organisation"
+	if s.person {
+		scope = "person"
+	}
+	return moveInsights(ctx, tx, actor.Workspace, scope, s.merge, s.survivor)
+}
+
+// moveInsights makes the agents' insights about the merged record (scope "person", "organisation" or
+// "lead") about the survivor, as every other reference to it (R-3.3.8; assumed 2026-12-16, not
+// confirmed; docs/assumptions/agents.md). Like a product signal, an insight is moved whatever its
+// business lines: its scope is a reference to the record, and the merge changes nothing else of it.
+func moveInsights(ctx context.Context, tx command.Tx, ws uuid.UUID, scope string, from, to uuid.UUID) error {
+	if err := tx.Q.MoveInsightScopes(ctx, db.MoveInsightScopesParams{WorkspaceID: ws, ScopeType: scope, FromID: from, ToID: to}); err != nil {
+		return fmt.Errorf("move the %s's insights: %w", scope, err)
+	}
 	return nil
 }
 

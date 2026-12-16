@@ -26,6 +26,9 @@ Every task that adds a query also owns server/internal/command/policy.go and add
 `CategoryRead` entry there, in the "Every query reads: auto" block. Added to the owns of agents/02,
 04, 06, 07, 08 and reports/02, 03, 04 (agents/03 and agents/05 own server/internal/command/ already).
 reports/02's two entries (forecast, win_loss) were added by the agent when its verification failed.
+The same rule settles agents#a36: agents/05 wires its in-transaction outreach check into crmd's layer
+(app.NewLayer), so it owns server/internal/app/, and server/internal/demo/ for demo data the new check
+would refuse.
 
 ## Alternatives turned down
 

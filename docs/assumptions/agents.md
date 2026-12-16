@@ -239,4 +239,50 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "api/openapi.yaml", "lens": "contracts", "title": "AddRuleInput says only an absent list means 'every', but an empty list does too, so a client that clears its selection adds a rule that denies outreach everywhere", "unit": "web"} -->
 
+- [ ] **A36. Can agents/05 add server/internal/app/ to its owns (and probably server/internal/demo/)? Or should the crmd wiring move to a task that owns app?** — built (task agents/05 · not blocking: a technical choice of paths, settled by the agent on 2026-12-16, docs/decisions/2026-12-16-tasks-that-add-queries-own-the-agent-policy-table-server-int.md; docs/tasks/agents/05-outreach-enforcement.md (owns); server/internal/app/commands.go:107 (NewLayer), :520/:542/:628 (people.get, organisations.get, prospect_lists.members); server/internal/demo/seed.go:68)
+  The core of this step is enforcement in the layer crmd serves people and agents through. That layer is built in server/internal/app/commands.go (app.NewLayer, used by MountCRM in cmd/crmd/main.go:151), outside this task's owns. The command package cannot import outreach, because outreach imports command. The brief also asks for eligibility in the person, organisation and prospect-list outputs, and the agents/04 note says this goes in app: the people.get, organisations.get and prospect_lists.members queries are defined in app/commands.go:520, 542 and 628, and contact must not import outreach. A drafts query would also have to be registered in app. Inside the current owns, the TxCheck can be built and tested, but crmd would keep running outreach commands unchecked. The workflow refuses the task if a path outside owns changes, so I stopped and changed nothing, as the builder rules require.
+  - [ ] Add server/internal/app/ to agents/05's owns, and server/internal/demo/ if the demo seed logs cold outreach that the outreach check would now refuse. This is the same fix as docs/decisions/2026-12-16-tasks-that-add-queries-own-the-agent-policy-table-server-int.md for A17/A18. The app changes are small: add command.WithTxChecks(outreach.Enforce) to app.NewLayer; add the outreach field to the people.get, organisations.get and prospect_lists.members wrappers; register an outreach_drafts list query in outreachQueries; regenerate the spec. (recommended) _(recommended, built)_
+  - [ ] Build agents/05 inside its current owns: the TxCheck, the problem fields, OutreachScoped on activity.create, drafts and their commands, and the acceptance tests on a layer the tests build. Leave the crmd wiring, the embedded eligibility and the drafts query to agents/09, which owns app and depends on agents/05. Until then crmd does not enforce the outreach rules.
+  - [ ] Wire the check without app: the command registry collects in-transaction checks from the commands registered with it (a TxCheck provider on outreach.Commands()), and Basis, Status and the not-found errors move out of contact so contact can import outreach for the embedded eligibility. This adds a new pattern and a large refactor just to stay inside the paths.
+  - [ ] Other:
+
+- [ ] **A37. Who may post an insight?** — built (task agents/06 · server/internal/insight/insight.go (create, ErrAgentsOnly); docs/SPEC.md R-3.13.8 (marker #a37))
+  The proposal calls insights agent analyses and gives the table a required agent_id, but insight.create has the data permission, which members also hold.
+  - [x] Agents only; a person gets 403 forbidden and writes a note instead _(recommended, built)_
+  - [ ] People too, with no agent (their suggestions would then need someone to run them as)
+  - [ ] Other:
+
+- [ ] **A38. When a person accepts an insight and one suggestion no longer runs (record gone, policy now denies it, line access narrowed), what happens?** — built (task agents/06 · server/internal/insight/insight.go (accept); docs/SPEC.md R-3.13.8 (marker #a38))
+  The proposal says each suggestion becomes a pending proposal in one event, but not what happens if one fails.
+  - [x] The whole acceptance is refused with that suggestion's error naming it, and nothing is written; the person can dismiss the insight _(recommended, built)_
+  - [ ] The suggestions that still run become proposals and the others are reported as skipped
+  - [ ] Other:
+
+- [ ] **A39. May an agent suggest a command its own policy denies (for example deal.delete), so that a person's acceptance and approval would run it?** — built (task agents/06 · server/internal/insight/insight.go (checkSuggestion); docs/SPEC.md R-3.13.8 (marker #a39))
+  Approval skips the policy (R-3.13.2), so allowing it would let an insight get around a deny.
+  - [x] No: refused when posting and again when accepting (403 agent_policy_denied); suggestions under auto or propose both become proposals _(recommended, built)_
+  - [ ] Yes: the person decides, as approving a proposal skips the policy
+  - [ ] Other:
+
+- [ ] **A40. Who reads insights, and how is another line's insight hidden?** — built (task agents/06 · server/internal/insight/reader.go, server/internal/app/insights.go; docs/SPEC.md R-3.13.8 (marker #a40))
+  The proposal names the queries and a business line taken from the scope, but not the permission, and suggestions can reach other lines.
+  - [x] Everyone with the data permission, agents too, seeing only insights whose lines (the scope's line plus the lines the suggestions' inputs name) they may all work in; another line's insight is 404 insight_not_found _(recommended, built)_
+  - [ ] People only, with insights of shared records (people, organisations, the workspace) visible to all
+  - [ ] Other:
+
+- [ ] **A41. Should the in-transaction outreach check also refuse a suggestion when the insight is accepted, not only when the resulting proposal is approved?** — built (task agents/06 · server/internal/insight/insight.go (propose); docs/SPEC.md R-3.13.8 (marker #a41); docs/decisions/2026-12-16-accepting-an-insight-proposes-its-suggestions-through-comman.md)
+  The proposal says an agent is never handed a proposal bound to fail on outreach. The layer's in-transaction checks are not reachable from policy.go, and there are none in crmd until agents/05 wires the outreach check.
+  - [x] Only at approval: accepting runs the role, line, policy and validation checks and a preview, but not the layer's in-transaction checks _(recommended, built)_
+  - [ ] At acceptance too, which needs a layer hook outside this task's paths (command/layer.go or command.go)
+  - [ ] Other:
+
+- [ ] **A42. An insight about a merged person or organisation (or a folded lead) keeps pointing at the deleted record. R-3.3.8 says every reference moves** — built (server/migrations/00026_insights.sql:17)
+  Review (behaviour): Migration 26 stores insights.scope_id as a reference to a person, organisation, lead, deal, pipeline or line. The app role cannot update scope_id because the grant covers only status, decided_by, decided_at and version, and merge.sql does not touch insights. After person.merge folds person B into A, an insight scoped to B still names B, which is now deleted. GET /v1/insights?scopeType=person&scopeId=A does not list it, and the UI links to a deleted record. R-3.3.8 says 'every reference to the merged record moves to the survivor' and lists the moved kinds, but insights postdate that list. An insight is a point-in-time analysis, so arguably it should stay about the record it was written for. Neither the spec nor the decisions settle this. The signals case (inbound.md#a95) was settled by moving the reference.
+  - [x] Move scope_id to the survivor on merge, as R-3.3.8 says for every reference and as was done for signals. Grant UPDATE (scope_id) on insights, add the update to the person, organisation and lead-fold merge queries, and add a store test for it. Mark the spec text as assumed. _(recommended, built)_
+  - [ ] Leave scope_id on the merged (deleted) record as history (current behaviour)
+  - [ ] Move scope_id to the survivor on person.merge, organisation.merge and lead folding: grant UPDATE (scope_id) to crm_app, add the UPDATEs to merge.sql and list the count in `moved`
+  - [ ] Keep scope_id but let the scopeId filter resolve merged records to their survivor
+  - [ ] Other:
+  <!-- review: {"file": "server/migrations/00026_insights.sql", "lens": "behaviour", "title": "An insight about a merged person or organisation (or a folded lead) keeps pointing at the deleted record. R-3.3.8 says every reference moves", "unit": "server-store"} -->
+
 ## Settled

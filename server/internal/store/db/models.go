@@ -282,6 +282,24 @@ type IngestKey struct {
 	LastUsedAt    *time.Time
 }
 
+type Insight struct {
+	WorkspaceID   uuid.UUID
+	ID            uuid.UUID
+	AgentID       uuid.UUID
+	Title         string
+	Body          string
+	ScopeType     string
+	ScopeID       *uuid.UUID
+	BusinessLines []uuid.UUID
+	Severity      string
+	Suggestions   []byte
+	Status        string
+	DecidedBy     *uuid.UUID
+	DecidedAt     *time.Time
+	Version       int64
+	CreatedAt     time.Time
+}
+
 type Invite struct {
 	WorkspaceID uuid.UUID
 	ID          uuid.UUID
@@ -575,6 +593,7 @@ type Proposal struct {
 	DecidedAt       *time.Time
 	RejectReason    *string
 	EventID         *uuid.UUID
+	InsightID       *uuid.UUID
 }
 
 type ProspectList struct {

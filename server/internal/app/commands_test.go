@@ -63,7 +63,7 @@ func TestCommandsAreMountedUnderV1(t *testing.T) {
 	}
 }
 
-// The workspace, invite, catalogue, custom field, contact, deal, activity, note, ingest key, prospect list, touch, lead, agent and outreach rule commands are exposed; the operator command that creates
+// The workspace, invite, catalogue, custom field, contact, deal, activity, note, ingest key, prospect list, touch, lead, agent, outreach rule and insight commands are exposed; the operator command that creates
 // workspaces and the sign-in commands (run by the auth service as the person signing in) are not.
 // ingest.record is in the registry (inbound/07, docs/SPEC.md R-3.10.6) but runs from the ingest endpoint
 // only: no REST route exposes it (httpapi.Exposed).
@@ -84,6 +84,7 @@ func TestCommandsHoldTheWorkspaceCommands(t *testing.T) {
 		"deal.reopen", "deal.restore", "deal.update", "deal.win",
 		"import.discard", "import.run", "import.upload",
 		"ingest.record", "ingest_key.create", "ingest_key.revoke",
+		"insight.accept", "insight.create", "insight.dismiss",
 		"invite.create", "invite.revoke",
 		"lead.convert", "lead.create", "lead.delete", "lead.disqualify", "lead.qualify", "lead.reopen", "lead.restore",
 		"lead.set_score", "lead.update",

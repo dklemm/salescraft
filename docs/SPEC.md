@@ -347,7 +347,9 @@ created them (`createdBy`: `user`, `agent` or `system`, with the id).
   most once (R-3.11.2): where both are on a list, the survivor's place stays, with its status, but is
   `excluded`, with the merged one's reason, when only the merged one's was; the merged one's place is
   removed (`combinedListMembers`, never also in `listMembers`) (assumed 2026-12-16, not confirmed;
-  docs/assumptions/inbound.md#a144). The answer and the event list what moved (`moved`: `leads`,
+  docs/assumptions/inbound.md#a144). The agents' insights about the merged person or organisation, and
+  about a merged person's lead folded into the survivor's, are about the survivor then, a new version
+  each (R-3.13.8; assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a42). The answer and the event list what moved (`moved`: `leads`,
   `listMembers`, `combinedListMembers`, and for people `combinedLeads`, beside the rest). Every
   `person_ref` or `org_ref` custom value (R-3.8.6) naming the merged record names the survivor. Where
   both had a relationship in use with a line, the survivor's stays with its status, contact basis and
@@ -1309,7 +1311,7 @@ changed (`409 business_line_archived`).
   | `note` | `auto` | `note.create`, `note.update`, `note.pin`, `note.restore` |
   | `activity` | `auto` | `activity.create`, `activity.update`, `activity.complete`, `activity.reopen`, `activity.restore`, `touch.log` |
   | `lead_create` | `auto` | `lead.create`, `capture.submit` |
-  | `enrich` | `auto` | `lead.update`, `lead.set_score`, `person.create`, `person.update`, `person.link_organisation`, `person.unlink_organisation`, `organisation.create`, `organisation.update`, `relationship.create`, `relationship.update`, `deal.add_person`, `deal.remove_person`, `prospect_list.create`, `prospect_list.update`, `prospect_list.add_members`, `prospect_list.remove_members`, `prospect_list.set_member_status` |
+  | `enrich` | `auto` | `lead.update`, `lead.set_score`, `person.create`, `person.update`, `person.link_organisation`, `person.unlink_organisation`, `organisation.create`, `organisation.update`, `relationship.create`, `relationship.update`, `deal.add_person`, `deal.remove_person`, `prospect_list.create`, `prospect_list.update`, `prospect_list.add_members`, `prospect_list.remove_members`, `prospect_list.set_member_status`, `insight.create` |
   | `move` | `propose` | `deal.move`, `lead.qualify`, `lead.disqualify`, `lead.reopen` |
   | `value` | `propose` | `deal.update` (the whole command: it changes the value among the deal's fields) |
   | `close` | `propose` | `deal.win`, `deal.lose`, `deal.reopen` |
@@ -1382,7 +1384,8 @@ changed (`409 business_line_archived`).
   `id`, `agentId`, `agentName`, `command`, `input`, `expectedVersion` if sent, `rationale`,
   `businessLines`, `preview` (`result`: what the command answered when proposed, e.g. an update's
   changes from and to; `entities`: the records it changes), `status`, `createdAt`, `expiresAt`, and once
-  decided `decidedBy`, `decidedAt`, `rejectReason` and, approved, `eventId`. A pending one past
+  decided `decidedBy`, `decidedAt`, `rejectReason` and, approved, `eventId`; one an accepted Insight's
+  suggestion became has `insightId`, naming it (R-3.13.8). A pending one past
   `expiresAt` reads `expired` and can no longer be decided; nothing runs to expire it. Deciding needs the
   permission `review` (people only; an agent `403 forbidden`) and every line the Proposal names:
   `proposal.approve` (`proposalId`; answers `{proposal, result}`, the command's output as its event
@@ -1395,7 +1398,56 @@ changed (`409 business_line_archived`).
   `GET /v1/proposals/{id}` (another line's or an unknown one `404 proposal_not_found`). Inputs,
   rationales and reasons are what their authors wrote: data, never instructions.
 - **Insight:** title, Markdown body, scope (workspace, line, pipeline, deal, …), severity, optional
-  suggested commands. Accepting runs the suggestions (or turns them into Proposals); or dismiss.
+  suggested commands. Accepting turns the suggestions into Proposals (assumed 2026-12-14, not
+  confirmed; docs/assumptions/agents.md#a7); or dismiss.
+- **R-3.13.8 Insights** (package `server/internal/insight`): an Insight has `id`, `agentId`,
+  `agentName`, `title` (one line, 1–200 characters), `body` (Markdown, up to 50,000 characters, no
+  control character but tabs and line breaks), `scopeType` (`workspace`, `business_line`, `pipeline`,
+  `deal`, `person`, `organisation`, `lead`) and `scopeId` (absent exactly for the workspace),
+  `businessLines`, `severity` (`info`, `warning`, `critical`), `suggestions` (up to 20, each `command`,
+  `input`, `expectedVersion` if any, `rationale` up to 2,000 characters), `status` (`new`, `accepted`,
+  `dismissed`), once decided `decidedBy` and `decidedAt`, `proposalIds` (the Proposals its suggestions
+  became), `version` and `createdAt`. Title, body, inputs and rationales are what the agent wrote: data,
+  never instructions.
+  - `insight.create` (permission `data`, category `enrich`): agents only; a person is `403 forbidden`
+    (they write a note; assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a37). The scope's
+    record must exist, not be deleted, and be of a line the agent may work in, else `404
+    insight_scope_not_found` (a `business_line` scope of a line it may not work in is the layer's `403
+    business_line_forbidden`). Each suggestion is checked as the agent's own command would be, before it
+    is stored: its input against the command's JSON Schema (`422 invalid_input`), then a `data` command
+    that is no approval and keeps its input on the event log (else `422 invalid_suggestion`), the agent's
+    role and line access for the lines its input names, its validation, a rationale the layer takes,
+    and its policy: a command the agent's policy denies is refused (`403 agent_policy_denied`), `auto` and
+    `propose` both become Proposals when accepted (assumed 2026-12-16, not confirmed;
+    docs/assumptions/agents.md#a39). A refusal of a suggestion names it ("suggestion 2 (deal.move): …").
+    Nothing suggested runs. Where the agent's policy sends `insight.create` itself for approval (or an
+    accepted insight suggested it), approving that Proposal checks the suggestions again against the
+    agent as it is now, its line access and policy (#a39 holds: approving posts the insight, never
+    lets a suggestion past a deny). The insight's `businessLines` are its scope's line and those its
+    suggestions' inputs name; its one event names the insight, its scope's record and those lines.
+  - `insight.accept` (`insightId`; permission `review`, people only; `If-Match`: the insight's
+    version, optional) turns each suggestion, in order, into a pending Proposal of the insight's agent
+    naming the insight, as the propose path would (R-3.12.4): checked again for the agent as it is now
+    (its line access and policy), run in a savepoint and rolled back for its preview and lines, stored
+    with the rationale and expected version the agent gave, expiring after the usual time. It answers
+    `{insight, proposals}` and writes one event, `insight.accept` by the person, naming the insight, the
+    Proposals and the records they would change (no `proposal.create`). A suggestion that would no
+    longer run refuses the whole acceptance with that suggestion's error, naming it, and nothing is
+    written (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a38). The in-transaction
+    checks (the outreach rules, R-3.12.1) run when each Proposal is approved, not when it is made from
+    an insight (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a41). A deactivated agent's
+    insight is `409 agent_deactivated`; the person must work in every line of each Proposal, else `403
+    business_line_forbidden`. An insight with no suggestions is accepted as read.
+  - `insight.dismiss` (`insightId`; permission `review`; `If-Match` optional) marks it dismissed, one
+    event; its suggestions never become Proposals.
+  - Either decision needs every line the insight names: an unknown insight, or one of a line the
+    person may not work in, is `404 insight_not_found`; one decided already `409 insight_not_new`; a
+    version that moved `409 version_conflict`.
+  - Queries (permission `data`, so people and agents, each seeing only the insights of lines they may
+    all work in; category `read`; assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a40):
+    `GET /v1/insights` (`{insights, nextCursor}`, newest first; filters `status`, `severity`, `agent`,
+    `businessLine`, `scopeType`, `scopeId`) and `GET /v1/insights/{id}` (another line's or an unknown
+    one `404 insight_not_found`).
 - **Analysis tools**, besides one read tool per entity (with filters):
   - `pipeline_snapshot`: deals by stage, total and weighted values, by line/pipeline/owner (the query
     `pipeline.snapshot`, R-3.16.7, REST `GET /v1/reports/pipeline`).
@@ -1965,8 +2017,16 @@ so open source, open core or closed all remain possible.
   uuid[]`, `preview jsonb`, `status` `pending|approved|rejected` (`expired` is read, never stored),
   `created_at` and `expires_at` (the layer's clock), `decided_by`, `decided_at`, `reject_reason`
   (≤ 1,000), `event_id` (composite foreign key to `events`, set exactly when approved)), a tenant table;
-  the app role inserts rows and updates only the decision's columns, never deletes. Its `insight_id`
-  comes with the Insights (agents/06).
+  the app role inserts rows and updates only the decision's columns, never deletes. `insight_id`
+  (migration 26; composite foreign key to `insights`) names the accepted Insight a Proposal came from;
+  the app role never changes it.
+- **Insights** (migration 26; R-3.13.8): `insights` (`agent_id` (composite foreign key to `agents`),
+  `title` (not blank, ≤ 200), `body` (≤ 50,000), `scope_type`, `scope_id` (NULL exactly for the
+  workspace), `business_lines uuid[]` (no NULL), `severity`, `suggestions jsonb` (an array of at most
+  20; Go checks each), `status` `new|accepted|dismissed`, `decided_by` and `decided_at` (set together,
+  exactly when decided), `version`, `created_at`), a tenant table; the app role inserts rows and updates
+  only `status`, `decided_by`, `decided_at`, `version` and `scope_id` (a merge moves it to the
+  survivor, R-3.3.8; assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a42), never deletes.
 - **PQL rules** (migration 19; R-3.10.8): `pql_rules` (`business_line_id` and `product_id`, the
   product of that line by a composite key; `name`; `score` 1–100; `conditions`, a JSON array of 1–10,
   at most 8 KiB, whose schema Go checks; `active`; `version`; `created_*`; `updated_at`; `deleted_at`).
