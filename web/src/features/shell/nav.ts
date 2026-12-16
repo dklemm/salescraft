@@ -2,7 +2,8 @@
 // CRM has or will have soon; the sidebar and the palette show a page once the app has a route for it
 // (app/routes.tsx), so a screen's own task makes it appear. Today is the home page (`/`); Leads, the
 // inbox, shows a badge of its new leads (inbound/03); Lists, the prospect lists, follows Organisations (inbound/12); Approvals,
-// the agents' proposals, follows Lists with a badge of the pending ones (agents/11); agents Insights; reports Reports. Each page is also a palette command
+// the agents' proposals, follows Lists with a badge of the pending ones (agents/11); Insights, the agents'
+// analyses, follows Approvals (agents/12); reports Reports. Each page is also a palette command
 // ("Go to …") with its `g` shortcut (R-5.1.5).
 import type { Role } from '../../api/client';
 import { Icon } from '../../ui/base';
@@ -11,6 +12,7 @@ import {
   ApprovalsGlyph,
   DealsGlyph,
   HomeGlyph,
+  InsightsGlyph,
   LeadsGlyph,
   MembersGlyph,
   OrganisationsGlyph,
@@ -30,6 +32,7 @@ export interface NavPage {
     | 'nav.organisations'
     | 'nav.lists'
     | 'nav.approvals'
+    | 'nav.insights'
     | 'nav.members'
     | 'nav.settings';
   icon: Glyph;
@@ -47,6 +50,7 @@ export const NAV: readonly NavPage[] = [
   { to: '/organisations', label: 'nav.organisations', icon: OrganisationsGlyph, key: 'o' },
   { to: '/lists', label: 'nav.lists', icon: Icon.ListChecks, key: 'i' },
   { to: APPROVALS_PATH, label: 'nav.approvals', icon: ApprovalsGlyph, key: 'a' },
+  { to: '/insights', label: 'nav.insights', icon: InsightsGlyph, key: 'n' },
   { to: '/members', label: 'nav.members', icon: MembersGlyph, key: 'm' },
   { to: '/settings', label: 'nav.settings', icon: SettingsGlyph, key: 's', roles: ['owner', 'admin'] },
 ];

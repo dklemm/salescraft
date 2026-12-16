@@ -17,7 +17,38 @@ function userAssigned(code: string): boolean {
   return code === 'AA' || code === 'ZZ' || a === 'X' || (a === 'Q' && b >= 'M');
 }
 
+/**
+ * Codes ISO 3166-1 reserves exceptionally or transitionally, or that name no country (the EU, the
+ * Eurozone, the UN, Ascension, Sark, the Canary Islands and the like): Intl names them, the server's list
+ * of officially assigned codes does not hold them, so it would refuse them.
+ */
+const NOT_ASSIGNED: ReadonlySet<string> = new Set([
+  'AC',
+  'CP',
+  'CQ',
+  'DG',
+  'EA',
+  'EU',
+  'EZ',
+  'IC',
+  'TA',
+  'UN',
+]);
+
 const countryCache = new Map<Locale, readonly { code: string; name: string }[]>();
+
+/**
+ * Whether the code is a region's own, not a deprecated alias Intl still names (DD for DE, FX for FR, UK
+ * for GB, SU for RU): an alias would list the country twice, by the same name, under a code the server
+ * does not know.
+ */
+function canonical(code: string): boolean {
+  try {
+    return Intl.getCanonicalLocales(`und-${code}`)[0] === `und-${code}`;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * The regions the platform's Intl names, as two-letter codes with their names in the locale, by name.
@@ -32,7 +63,7 @@ export function countries(locale: Locale): readonly { code: string; name: string
   for (const a of LETTERS) {
     for (const b of LETTERS) {
       const code = a + b;
-      if (userAssigned(code)) continue;
+      if (userAssigned(code) || NOT_ASSIGNED.has(code) || !canonical(code)) continue;
       let name: string | undefined;
       try {
         name = names.of(code);

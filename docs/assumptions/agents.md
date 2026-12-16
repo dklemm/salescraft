@@ -619,10 +619,10 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] From /v1/agents for owners and admins, and no Agent filter for members
   - [ ] Other:
 
-- [ ] **A92. How do people reach Settings › Agents?** — built (task agents/11 · web/src/features/shell/ShellCommands.tsx; docs/SPEC.md R-5.1.5)
-  The Settings section list lives in web/src/features/settings/Settings.tsx, which this task does not own.
-  - [x] A "Go to Agents" palette command for owners and admins (no shortcut letter), the Approvals empty-state link and the Agents link in the pending count; not yet in the Settings section list _(recommended, built)_
-  - [ ] Add it to the Settings section list (outside this task's paths)
+- [ ] **A92. How do people reach Settings › Agents?** — built (task agents/11 · web/src/features/shell/ShellCommands.tsx, web/src/features/settings/Settings.tsx; docs/SPEC.md R-5.1.5, R-5.1.8)
+  The Settings section list lives in web/src/features/settings/Settings.tsx, which agents/11 did not own; the review loop has since added Agents to it (web-agents#1).
+  - [x] In the Settings section list, plus a "Go to Agents" palette command for owners and admins (no shortcut letter), the Approvals empty-state link and the Agents link in the pending count _(recommended, built)_
+  - [ ] Only the palette command and the links, not in the Settings section list
   - [ ] Give it a `g` shortcut letter of its own
   - [ ] Other:
 
@@ -673,5 +673,66 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Current behaviour: the refusal disappears with the row, and the bar keeps counting the proposal as selected
   - [ ] Other:
   <!-- review: {"file": "web/src/features/approvals/ApprovalsPage.tsx", "lens": "behaviour", "title": "Refusals and selections of proposals that leave the pending list vanish: no row says why, while the bar still counts them as selected", "unit": "web-agents"} -->
+
+- [ ] **A100. Where does Insights sit in the sidebar, and what is its keyboard shortcut?** — built (task agents/12 · web/src/features/shell/nav.ts; docs/SPEC.md R-5.1.2, R-5.1.5 (#a100))
+  The proposal says there is an Insights feed but not where it goes in the navigation or which letter it uses. i (Lists) and a (Approvals) were already taken.
+  - [x] After Approvals, shortcut g n _(recommended, built)_
+  - [ ] After Today, shortcut g n
+  - [ ] Only as a panel on Today, with no page entry in the sidebar
+  - [ ] Other:
+
+- [ ] **A101. How does an admin reach Settings › Outreach?** — built (task agents/12 · web/src/features/shell/ShellCommands.tsx, web/src/features/settings/Settings.tsx; docs/SPEC.md R-5.1.5, R-5.1.8, R-5.1.25 (#a101))
+  The settings section list is in web/src/features/settings/Settings.tsx, outside agents/12's paths; the review loop has since added Outreach rules to it, after Agents (web-agents#1).
+  - [x] As a section in the settings sidebar after Agents, and from the palette ("Go to Outreach rules", owners and admins) _(recommended, built)_
+  - [ ] Only from the palette, not from the settings section list
+  - [ ] Other:
+
+- [ ] **A102. How is eligibility shown on contact pages and list rows?** — built (task agents/12 · web/src/features/outreach/Eligibility.tsx; docs/SPEC.md R-5.1.25 (#a102))
+  The proposal asks for chips with an explanation tooltip. A tooltip is hard to reach on touch screens and with the keyboard, so the explanation is plain text.
+  - [x] A panel per business line with one chip per channel ("Email allowed" / "Email denied by <rule>"), where the country came from, and each rule's explanation as visible text; list rows show the list's channel only _(recommended, built)_
+  - [ ] Chips only, with the explanation in a tooltip
+  - [ ] Only the best channel, shown in the page header
+  - [ ] Other:
+
+- [ ] **A103. Where is the override reason asked, and which length limits apply?** — built (task agents/12 · web/src/features/outreach/Override.tsx, lists/LogTouch.tsx, lists/ListDialogs.tsx, outreach/Drafts.tsx; docs/SPEC.md R-5.1.25 (#a103))
+  The server accepts any reason that is not blank and is at most 1,000 characters. A 10-character minimum in the client would refuse reasons the server accepts.
+  - [x] Inside the refused dialog itself: the button becomes "Log anyway" / "Add anyway" / "Mark sent anyway"; the reason must not be blank and may be at most 1,000 characters, as the server checks; changing line or channel clears the refusal _(recommended, built)_
+  - [ ] A separate override dialog opened from the refusal, requiring 10 to 1,000 characters as the proposal's text says
+  - [ ] Other:
+
+- [ ] **A104. Which drafts are shown, and what can be done with them?** — built (task agents/12 · web/src/features/outreach/Drafts.tsx; contacts/ContactPage.tsx; lists/ListPage.tsx; docs/SPEC.md R-5.1.25 (#a104))
+  The proposal lists the actions but not which drafts are shown or whether sending asks first.
+  - [x] Only drafts still waiting to be sent, with the panel hidden when there are none; Copy, Open in mail app (email drafts to someone with an address), Mark sent (asks first), Discard (asks first) _(recommended, built)_
+  - [ ] Every draft including sent and discarded ones, with a status filter
+  - [ ] Drafts only on a dedicated page
+  - [ ] Other:
+
+- [ ] **A105. What do the Insights feed's defaults and Accept do?** — built (task agents/12 · web/src/features/insights/InsightsPage.tsx; docs/SPEC.md R-5.1.26 (#a105))
+  The proposals list has no filter by insight, so filtering by the insight's agent is the closest view.
+  - [x] Status defaults to New and the feed follows the switcher's business line; Accept opens Approvals filtered to that agent when it produced proposals (there is no filter by insight) _(recommended, built)_
+  - [ ] Show every status by default; stay on the feed after Accept
+  - [ ] Accept opens each proposal in turn
+  - [ ] Other:
+
+- [ ] **A106. In "Add rule", what does leaving countries, channels or contact bases empty mean?** — built (task agents/12 · web/src/features/outreach/OutreachSettings.tsx AddRuleDialog; docs/SPEC.md R-5.1.25 (#a106))
+  The server treats a missing field as "every". The form says this under each field.
+  - [x] Every one; for countries this also covers contacts whose country is unknown _(recommended, built)_
+  - [ ] Nothing (the rule cannot be saved until something is chosen)
+  - [ ] Other:
+
+- [ ] **A107. How are links in an insight's body shown?** — built (task agents/12 · web/src/features/insights/InsightMarkdown.tsx; docs/SPEC.md R-5.1.26 (#a107))
+  Insight bodies are written by agents and are untrusted. Showing the host lets a reader spot a misleading link.
+  - [x] Only http, https and mailto links are kept; they open in a new tab with rel="noopener noreferrer nofollow" and the site's host shown after the link text; images are not shown _(recommended, built)_
+  - [ ] Show the link text only, without the host
+  - [ ] Turn links into plain text
+  - [ ] Other:
+
+- [ ] **A108. 'Add anyway' overrides the rules for every chosen member, but the dialog shows only one refusal** — built (web/src/features/lists/ListDialogs.tsx:186)
+  Review (behaviour): The spec says 'one override covers every target' of add_members (R-3.14.4), and R-5.1.25 says the dialog shows 'the rule, why and the country'. Neither says whether the person must be told what the reason they type will cover. Today the dialog shows one refusal for one unnamed target. The written reason ('Met her at the fair') then lifts the rules for all chosen members, up to 500, and every overridden target is recorded with that one reason. Someone overriding for one contact they know can unknowingly cold-contact hundreds of others. That matters for the outreach rules' purpose and for the audit record.
+  - [x] Say in the dialog that the reason covers all <n> chosen members, and name the refused one. This keeps the spec's single-override semantics and makes the scope visible before the person confirms. _(recommended, built)_
+  - [ ] Current: 'Add anyway' with one reason covers every chosen member, and the dialog says nothing about how many it covers
+  - [ ] Offer the override only when one member is chosen, and otherwise ask to remove the refused member or add them separately
+  - [ ] Other:
+  <!-- review: {"file": "web/src/features/lists/ListDialogs.tsx", "lens": "behaviour", "title": "'Add anyway' overrides the rules for every chosen member, but the dialog shows only one refusal", "unit": "web-inbound"} -->
 
 ## Settled

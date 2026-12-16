@@ -99,7 +99,9 @@
     "chosen": "Elegidos para añadir",
     "unchoose": "No añadir a {name}",
     "required": "Elige al menos una persona u organización.",
-    "tooMany": "Puedes añadir {max} como máximo de una vez."
+    "tooMany": "Puedes añadir {max} como máximo de una vez.",
+    "refusedFor": "Las reglas no permiten añadir a {name}.",
+    "covers": "{count, plural, other {Si los añades de todos modos, te saltas las reglas para los # miembros elegidos, y tu motivo queda registrado en cada uno.}}"
   },
   "remove": {
     "title": "{count, plural, one {¿Quitar # miembro de {name}?} other {¿Quitar # miembros de {name}?}}",

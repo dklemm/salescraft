@@ -2726,7 +2726,8 @@ Modelled on Pipedrive:
   (R-5.1.5), the navigation with icons (Today, Leads with its count of new leads (R-5.1.18), Deals, People, Organisations, Lists (R-5.1.21; after
   Organisations, (assumed 2026-12-16, not confirmed; docs/assumptions/inbound.md#a133)), Approvals with
   the number of proposals waiting for a decision in every line the reader works in, "99+" past the 100
-  it reads (R-5.1.24; after Lists, assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a88), Members, Settings; the
+  it reads (R-5.1.24; after Lists, assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a88), Insights (R-5.1.26; after
+  Approvals, (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a100)), Members, Settings; the
   list is `web/src/features/shell/nav.ts`; an entry shows only once the app has its page (R-5.1.7), and
   Settings only to owners and admins (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a115); a page is current on its own
   path and the paths below it, Today only on `/`) and, at its foot, the user menu (their name and email, the language, the theme, sign out).
@@ -2784,9 +2785,10 @@ Modelled on Pipedrive:
   each page of the navigation the reader is shown (R-5.1.2), with `g` then the page's letter as its
   shortcut (`g h` Today, the home page, keeping the letter it had as Home (assumed 2026-12-15, not
   confirmed; docs/assumptions/crm-core.md#a145), `g l` Leads, `g d` Deals, `g p` People, `g o` Organisations, `g i` Lists (assumed 2026-12-16, not confirmed; docs/assumptions/inbound.md#a133), `g a` Approvals
-  (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a88), `g m` Members, `g s` Settings;
+  (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a88), `g n` Insights (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a100), `g m` Members, `g s` Settings;
   the letters are the same in every language), and for owners and admins "Go to Agents" (Settings ›
-  Agents, R-5.1.23), without a shortcut (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a92); show all business lines or switch to one of
+  Agents, R-5.1.23), without a shortcut (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a92), and "Go to
+  Outreach rules" (Settings › Outreach, R-5.1.25) (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a101); show all business lines or switch to one of
   the lines the reader may see; use the system's, the light or the dark theme (R-5.1.4); change the
   language to any of the 12 (saved as their setting, as in the user menu, R-5.2.1); sign out. The
   shell also holds search and quick add (R-5.1.16). Screens add their own commands while they are
@@ -2805,11 +2807,12 @@ Modelled on Pipedrive:
   part of the built app passes Vite's 500 kB chunk-size warning
   (`web/src/app/bundle.test.ts`).
 - **R-5.1.8** Settings (`/settings`, which opens `/settings/lines`): owners and admins configure the
-  workspace on eight pages, each its own path with a section list beside it (assumed 2026-12-15, not
+  workspace on nine pages, each its own path with a section list beside it (assumed 2026-12-15, not
   confirmed; docs/assumptions/crm-core.md#a114): business lines (`/settings/lines`), pipelines (`/settings/pipelines`), products
   (`/settings/products`), custom fields (`/settings/fields`), activity types
   (`/settings/activity-types`), lost reasons (`/settings/lost-reasons`), integrations
-  (`/settings/integrations`, R-5.1.19) and agents (`/settings/agents`, R-5.1.23). A member sees "Settings are
+  (`/settings/integrations`, R-5.1.19), agents (`/settings/agents`, R-5.1.23) and outreach rules
+  (`/settings/outreach`, R-5.1.25). A member sees "Settings are
   for owners and admins" instead (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a106); the server refuses their commands
   anyway (R-2.2).
   - Business lines: a table (name, colour as its swatch beside its name, default currency, "Archived"),
@@ -2858,7 +2861,8 @@ Modelled on Pipedrive:
     filter by search, business line, relationship status, owner, country and "Show deleted", all kept
     in the address; the line filter starts at the line chosen in the switcher, `?line=all` shows every
     line (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a116). The country choices are the countries the browser can
-    name in the reader's language (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a117).
+    name in the reader's language (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a117), each once under its own
+    code, never under a deprecated alias the browser also names (DD, FX, UK, SU).
     Each list's header offers "Import a CSV" beside "New person" or "New organization": the import
     (R-5.1.20) of a file of people or organisations into the line the list shows
     (`/import?kind=people|organisations&line=<id>`; under "All lines" the line is left to choose), to
@@ -2876,6 +2880,9 @@ Modelled on Pipedrive:
     changed. Each change sends the version read (`If-Match`).
   - The page's header offers "Log touch" (R-5.1.21) for the person or organisation; a deleted record's
     page does not.
+  - The page shows what the outreach rules allow each line the reader works in (R-5.1.25: the
+    "Outreach" panel) and the drafts waiting to be sent to the person or organisation ("Drafts to
+    send", R-5.1.25); a deleted record's page shows neither panel's actions.
   - A required custom field a person or an organisation has no value for (ingest and `capture.submit`
     create records without them, R-3.9.3, R-3.10.6; docs/assumptions/inbound.md#a146) is shown as "Missing" on the
     page, the lists mark the record with the fields it misses, and the editor names them and asks for
@@ -3227,8 +3234,10 @@ Modelled on Pipedrive:
     sent; its first line becomes the activity's subject). One `touch.log`, at the moment it is sent:
     its time cannot be set yet (assumed 2026-12-16, not confirmed; docs/assumptions/inbound.md#a135). The toast says the touch was logged and, when it moved the
     member, that they are now Contacted (docs/assumptions/inbound.md#a14). A refusal is said in the
-    dialog, which stays open. The outreach override of R-3.11.4 is not offered until the outreach rules
-    are checked (§3.14) (assumed 2026-12-16, not confirmed; docs/assumptions/inbound.md#a136).
+    dialog, which stays open. A refusal by the outreach rules (§3.14) names the rule and why, and asks
+    for the reason to override it (R-5.1.25).
+  - A list's page has an "Outreach" column: the list's channel allowed, or denied by which rule, for
+    each member in the list's line (R-5.1.25), and above the tabs the list's drafts to send.
   - Tests: `web/src/features/lists/Lists.test.tsx`, `LogTouch.test.tsx`, `api.property.test.ts` (a bulk
     action's batches; the summary refused exactly where the server refuses it), and the journey
     `web/e2e/lists.spec.ts`, which builds a list, adds a person and an organisation, logs a touch that
@@ -3298,6 +3307,51 @@ Modelled on Pipedrive:
   - Tests: `web/src/features/approvals/Approvals.test.tsx`, the Shell and Today tests of the badge and
     panels, and the journey `web/e2e/agents.spec.ts` (an agent made in the UI proposes over REST; the
     owner approves with the keyboard; the deal moved; Activity says who approved).
+
+- **R-5.1.25** Outreach in the web app (`web/src/features/outreach/`; §3.14):
+  - Settings › Outreach (`/settings/outreach`), for owners and admins: a note, before anything else,
+    that the rules are a safety net and not legal advice; the rule set and its version; the rules in
+    force in plain words (the rule, its explanation, what it applies to: channels, contact bases or
+    statuses, countries; built in or the workspace's; "Until verified", "No override"); the verified
+    countries with what was checked, who verified them and when. "Verify a country" asks for the
+    country and what was checked (required, at most 1,000 characters); "Add rule" for a name (1–64
+    letters, digits and hyphens), countries, channels and contact bases (none chosen: every one, and
+    for countries also contacts whose country is unknown (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a106)) and an explanation (at
+    most 500 characters). A row's menu removes a workspace rule or a verification, each after asking.
+    It is reached from the settings section list (R-5.1.8) and from the palette (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a101).
+  - Eligibility: a person's or organisation's page shows, per line the reader works in, a chip per
+    channel ("Email allowed", or "Email denied by DACH-cold-email"), where the country came from (the
+    record, the email domain, or unknown and so treated as unverified) and each denying rule's
+    explanation as text, not a tooltip; a list's rows show the list's channel the same way
+    (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a102).
+  - Override: when `touch.log`, `prospect_list.add_members` or `outreach_draft.mark_sent` is refused
+    with `outreach_denied`, the dialog stays open and says the rule, why and the country; for a rule
+    people may override it asks "Why reach out anyway?" (required, at most 1,000 characters, as the
+    server checks) and its button becomes "Log anyway", "Add anyway" or "Mark sent anyway", which sends
+    the same command with `outreachOverride.reason`; for `do-not-contact` it says no one can override
+    it. Changing the line or channel forgets the refusal (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a103).
+  - Drafts: "Drafts to send" on a person's or organisation's page and on a list's page shows the drafts
+    waiting to be sent (hidden when there are none), each with its line, channel, who wrote it (an
+    agent's marked as written by one), subject and text, and "Copy", "Open in mail app" (email drafts
+    to someone with an address: a `mailto:` link), "Mark sent" (asks first, then one
+    `outreach_draft.mark_sent` with the draft's version) and "Discard" (asks first) (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a104).
+  - Tests: `web/src/features/outreach/Outreach.test.tsx` (the settings page, eligibility chips, the
+    override dialog, drafts; property tests of the refusal parser, the reason and note rules, rule
+    names and `mailto:` links) and the journey `web/e2e/outreach.spec.ts`.
+- **R-5.1.26** Insights (`/insights`, `web/src/features/insights/`), for owners, admins and members: the
+  agents' insights, newest first, 20 at a time with "Show more", filtered by status (New by default)
+  and severity, kept in the address, in the line chosen in the switcher (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a105). Each card
+  shows its severity, title, agent and age, what it is about (linked for a deal, person or
+  organisation), its body as Markdown marked as the agent's writing, and how many changes it suggests,
+  each in words with its rationale. A new one has "Accept" (one `insight.accept` with its version; its
+  suggestions become proposals, and the page then opens Approvals on that agent's proposals) and
+  "Dismiss"; a decided one says who decided it and when. The body is rendered without raw HTML or
+  images; links keep only `http`, `https` and `mailto`, open in a new tab with `rel="noopener noreferrer
+  nofollow"` and show their host (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a107). With none, "No new insights" and, for owners and
+  admins, a link to connect an agent.
+  - Tests: `web/src/features/insights/Insights.test.tsx` (including a property test that no generated
+    Markdown yields a script, an event handler or a link outside those schemes) and the journey
+    `web/e2e/outreach.spec.ts` (an agent's insight accepted, its proposal approved).
 
 ### 5.2 Languages and formats
 

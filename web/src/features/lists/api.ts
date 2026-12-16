@@ -11,7 +11,8 @@ import { useApi } from '../../api/context';
 import { timelineKeys } from '../timeline/api';
 
 export type ProspectList = Schemas['ListWithCounts'];
-export type ListMember = Schemas['ProspectListMember'];
+/** A member as the list's members answer it: with the outreach rules' answer on the list's channel. */
+export type ListMember = Schemas['ListedMember'];
 export type MemberStatus = ListMember['status'];
 export type Channel = ProspectList['channel'];
 export type MemberCounts = Schemas['ProspectListMemberCounts'];

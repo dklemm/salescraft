@@ -161,6 +161,35 @@ describe('Settings › Agents', () => {
     expect(await screen.findByRole('link', { name: 'Triage' })).toBeVisible();
   });
 
+  it('lists every settings section, Agents and Outreach rules last', async () => {
+    renderWith(
+      <ToastProvider>
+        <SettingsPage me={me('admin')}>
+          <AgentsPage />
+        </SettingsPage>
+      </ToastProvider>,
+      server().api,
+      { path: '/settings/agents' },
+    );
+    const sections = await screen.findByRole('navigation', { name: 'Settings' });
+    expect(
+      within(sections)
+        .getAllByRole('link')
+        .map((l) => l.getAttribute('href')),
+    ).toEqual([
+      '/settings/lines',
+      '/settings/pipelines',
+      '/settings/products',
+      '/settings/fields',
+      '/settings/activity-types',
+      '/settings/lost-reasons',
+      '/settings/integrations',
+      '/settings/agents',
+      '/settings/outreach',
+    ]);
+    expect(within(sections).getByRole('link', { name: 'Outreach rules' })).toBeVisible();
+  });
+
   // Review finding web-crm#1: an agent's page belongs to Settings › Agents, so its link stays current.
   it('keeps the Agents section current on an agent’s page', async () => {
     renderWith(

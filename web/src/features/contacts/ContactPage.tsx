@@ -41,6 +41,9 @@ import { Relationships } from './Relationships';
 import { useDefaultCurrency } from './useDefaultCurrency';
 import { useInvalid } from '../records/useInvalid';
 import { LogTouchButton } from '../lists/LogTouch';
+import { DraftsPanel } from '../outreach/Drafts';
+import { OutreachPanel } from '../outreach/Eligibility';
+import type { Eligibility } from '../outreach/api';
 
 type Contact = Person | Organisation;
 
@@ -54,9 +57,22 @@ interface ContactPageProps {
   details: Description[];
   /** Who works where: the person's organisations or the organisation's people. */
   links: ReactNode;
+  /** What the outreach rules allow each line the reader works in (absent for a deleted record). */
+  outreach?: readonly Eligibility[] | undefined;
+  /** The address the mail app opens a draft with (a person's first email). */
+  email?: string | undefined;
 }
 
-export function ContactPage({ kind, record, me, description, details, links }: ContactPageProps) {
+export function ContactPage({
+  kind,
+  record,
+  me,
+  description,
+  details,
+  links,
+  outreach,
+  email,
+}: ContactPageProps) {
   const { t } = useTranslation('shell');
   const { locale } = useLocale();
   const members = useMembers();
@@ -155,11 +171,17 @@ export function ContactPage({ kind, record, me, description, details, links }: C
             me={me}
             readOnly={deleted}
           />
+          <OutreachPanel outreach={deleted ? undefined : outreach} />
           <Card>
             <ContactDeals kind={kind} id={record.id} />
           </Card>
         </div>
         <div className={styles['main']}>
+          <DraftsPanel
+            filter={kind === 'person' ? { person: record.id } : { organisation: record.id }}
+            to={email}
+            readOnly={deleted}
+          />
           {deleted ? null : <Composer subject={subject} me={me} />}
           <Timeline subject={subject} me={me} readOnly={deleted} />
         </div>

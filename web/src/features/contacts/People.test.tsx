@@ -1,6 +1,9 @@
 // docs/SPEC.md R-3.3.6 and R-5.1.10: the people and organisations lists (search and filters kept in the
 // address, the switcher's line by default, a page at a time) and creating a record with the duplicate
 // hint (R-3.3.2, R-3.3.3).
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import fc from 'fast-check';
@@ -8,6 +11,7 @@ import fc from 'fast-check';
 import { LINE_A, LINE_B, json, me, problem } from '../../test/fakeApi';
 import { Link } from '../../app/router';
 import { countryName } from '../../i18n/format';
+import { LOCALES } from '../../i18n/locales';
 import { renderWith } from '../../test/render';
 import { ToastProvider } from '../../ui/overlay';
 import { SelectedLineContext } from '../shell/selectedLine';
@@ -524,6 +528,32 @@ describe('filters', () => {
     expect(names).toEqual([...names].sort(new Intl.Collator('de-DE').compare));
     expect(countries('de-DE')).toBe(list);
     expect(countryName('en-US', 'DE')).toBe('Germany');
+  });
+
+  // Regression (agents/12): Intl also names deprecated aliases (DD Germany, FX France, UK United Kingdom,
+  // SU Russia), which listed those countries twice under codes the server does not know.
+  it('names each country once, by its own code, never a deprecated alias', () => {
+    const list = countries('en-US');
+    for (const alias of ['DD', 'FX', 'UK', 'SU', 'YU', 'ZR', 'BU', 'TP']) {
+      expect(list.some((c) => c.code === alias)).toBe(false);
+    }
+    expect(list.filter((c) => c.name === 'Germany').map((c) => c.code)).toEqual(['DE']);
+    expect(list.filter((c) => c.name === 'France').map((c) => c.code)).toEqual(['FR']);
+    const names = list.map((c) => c.name);
+    expect(new Set(names).size).toBe(names.length);
+  });
+
+  // Regression: Intl names regions that are no officially assigned code (EU, UN, the Canary Islands…),
+  // which the server refuses. Every code offered is one of the server's own list.
+  it('offers only codes the server accepts, in every locale', () => {
+    const source = readFileSync(join(process.cwd(), '../server/internal/contact/countries.go'), 'utf8');
+    const block = /var countries = strings\.Fields\(`([^`]*)`\)/.exec(source)?.[1] ?? '';
+    const accepted = new Set(block.split(/\s+/).filter((c) => c !== ''));
+    expect(accepted.size).toBe(249);
+    for (const locale of LOCALES) {
+      const offered = countries(locale).map((c) => c.code);
+      expect(offered.filter((code) => !accepted.has(code))).toEqual([]);
+    }
   });
 });
 

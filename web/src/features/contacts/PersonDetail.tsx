@@ -44,6 +44,8 @@ export function PersonDetail({ me, id }: { me: Me; id: string }) {
       record={p}
       me={me}
       description={description === '' ? undefined : description}
+      outreach={p.outreach}
+      email={p.emails[0]}
       details={[
         {
           key: 'emails',

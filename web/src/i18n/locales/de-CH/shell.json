@@ -33,6 +33,7 @@
     "lists": "Listen",
     "settings": "Einstellungen",
     "approvals": "Freigaben",
+    "insights": "Erkenntnisse",
     "pendingProposals": ", {count, plural, one {{shown} offen} other {{shown} offen}}",
     "manyPending": "{count}+"
   },
@@ -48,7 +49,8 @@
     },
     "language": "Sprache wechseln: {language}",
     "account": "Konto",
-    "agents": "Agenten"
+    "agents": "Agenten",
+    "outreach": "Regeln für die Kontaktaufnahme"
   },
   "notFound": {
     "title": "Seite nicht gefunden",
@@ -67,7 +69,8 @@
       "activityTypes": "Aktivitätsarten",
       "lostReasons": "Verlustgründe",
       "integrations": "Integrationen",
-      "agents": "Agenten"
+      "agents": "Agenten",
+      "outreach": "Regeln für die Kontaktaufnahme"
     },
     "forbidden": {
       "title": "Die Einstellungen sind Inhabern und Administratoren vorbehalten",

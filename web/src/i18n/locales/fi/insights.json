@@ -1,0 +1,51 @@
+{
+  "title": "Havainnot",
+  "description": "Mitä agenttisi ovat huomanneet ja mitä muutoksia ne ehdottavat. Kun hyväksyt havainnon, sen muutosehdotukset siirtyvät hyväksyttäviksi Hyväksyntöihin.",
+  "list": "Havainnot",
+  "filters": {
+    "label": "Suodata havaintoja",
+    "status": "Tila",
+    "anyStatus": "Kaikki tilat",
+    "severity": "Vakavuus",
+    "anySeverity": "Kaikki vakavuustasot"
+  },
+  "status": {
+    "new": "Uusi",
+    "accepted": "Hyväksytty",
+    "dismissed": "Ohitettu"
+  },
+  "scope": {
+    "workspace": "Koko työtila",
+    "label": "Koskee"
+  },
+  "card": {
+    "meta": "{agent}, {when}",
+    "writtenBy": "Kirjoittanut {agent}",
+    "suggestions": "{count, plural, one {# muutosehdotus} other {# muutosehdotusta}}",
+    "accept": "Hyväksy",
+    "acceptNamed": "Hyväksy: {title}",
+    "dismiss": "Ohita",
+    "dismissNamed": "Ohita: {title}",
+    "decided": "{status}: {name}, {date}",
+    "someone": "entinen jäsen",
+    "openProposals": "Näytä sen ehdotukset Hyväksynnöissä"
+  },
+  "accepted": "{count, plural, =0 {Havainto hyväksytty} one {Havainto hyväksytty. Sen ehdotus odottaa Hyväksynnöissä.} other {Havainto hyväksytty. Sen # ehdotusta odottaa Hyväksynnöissä.}}",
+  "dismissed": "Havainto ohitettu",
+  "empty": {
+    "title": "Ei uusia havaintoja",
+    "text": "Agenttisi kertovat tässä, mitä ne huomaavat, esimerkiksi pysähtyneistä kaupoista tai kontakteista, joihin kannattaa palata, ja mitä muutoksia ne ehdottavat. Mitään ehdotettua ei tapahdu ennen kuin joku hyväksyy havainnon ja sen ehdotukset.",
+    "connect": "Yhdistä agentti",
+    "filtered": "Ei vastaavia havaintoja",
+    "filteredText": "Kokeile toista tilaa tai vakavuutta."
+  },
+  "more": "Näytä lisää havaintoja",
+  "errors": {
+    "gone": "Havaintoa ei enää ole, tai sinulla ei ole enää pääsyä siihen.",
+    "decided": "Joku on jo hyväksynyt tai ohittanut havainnon.",
+    "changed": "Havainto on muuttunut sillä välin. Katso se uudelleen.",
+    "agentDeactivated": "Havainnon lähettänyt agentti on poistettu käytöstä, joten sen ehdotuksista ei voi tehdä hyväksyttäviä ehdotuksia.",
+    "lineForbidden": "Yksi ehdotuksista koskee liiketoiminta-aluetta, jolla et työskentele.",
+    "suggestion": "Yhtä ehdotuksista ei voisi enää toteuttaa, joten mitään ei ehdotettu."
+  }
+}

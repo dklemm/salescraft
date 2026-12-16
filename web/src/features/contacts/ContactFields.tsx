@@ -1,6 +1,7 @@
 // The fields of a person's or an organisation's form, shared by the new-record dialog and the editor:
 // lists of addresses, numbers and domains a row each, the country by name, the owner, and the custom
 // fields of the kind of record (workspace-wide for people and organisations, crm-core#a4).
+import { memo, useCallback, useLayoutEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { useCustomFields } from '../../api/catalogue';
@@ -17,8 +18,8 @@ import { countries, useContactLabels } from './labels';
 /** The Select value for "no country" (codes are two letters). */
 const NO_COUNTRY = '-';
 
-/** A country by its name in the reader's language, or none. */
-export function CountrySelect({
+/** The country Select itself, memoised with its options. */
+const CountryOptions = memo(function CountryOptions({
   label,
   value,
   onChange,
@@ -30,10 +31,13 @@ export function CountrySelect({
   noneLabel: string;
 }) {
   const { locale } = useLocale();
-  const options = [
-    { value: NO_COUNTRY, label: noneLabel },
-    ...countries(locale).map((c) => ({ value: c.code, label: c.name })),
-  ];
+  const options = useMemo(
+    () => [
+      { value: NO_COUNTRY, label: noneLabel },
+      ...countries(locale).map((c) => ({ value: c.code, label: c.name })),
+    ],
+    [locale, noneLabel],
+  );
   return (
     <FormField label={label}>
       <Select
@@ -45,6 +49,33 @@ export function CountrySelect({
       />
     </FormField>
   );
+});
+
+/**
+ * A country by its name in the reader's language, or none. It holds some 250 options, and a form
+ * re-rendering on every keystroke must not re-render them each time: the options sit in a memoised
+ * component, which gets a change handler that never changes and calls the caller's latest one, so a
+ * caller's fresh arrow on every render (the forms' `set`) does not defeat the memo.
+ */
+export function CountrySelect({
+  label,
+  value,
+  onChange,
+  noneLabel,
+}: {
+  label: string;
+  value: string;
+  onChange: (code: string) => void;
+  noneLabel: string;
+}) {
+  const latest = useRef(onChange);
+  useLayoutEffect(() => {
+    latest.current = onChange;
+  });
+  const stable = useCallback((code: string) => {
+    latest.current(code);
+  }, []);
+  return <CountryOptions label={label} value={value} onChange={stable} noneLabel={noneLabel} />;
 }
 
 /** One text a row, with a button to remove a row and one to add a row. */

@@ -18,6 +18,8 @@ import { EmptyState, PageHeader, Tab, TabList, TabPanel, Table, Tabs, type Colum
 import { ErrorMessage } from '../../ui/messages';
 import { Confirm, useToast } from '../../ui/overlay';
 import { contactPath } from '../contacts/api';
+import { DraftsPanel } from '../outreach/Drafts';
+import { MemberOutreach } from '../outreach/Eligibility';
 import { LineName, RowMenu, useDialog } from '../records/dialogs';
 import {
   batches,
@@ -125,6 +127,11 @@ function ListBody({ list }: { list: ProspectList }) {
         </span>
       ),
     },
+    {
+      key: 'outreach',
+      header: t('outreach:eligibility.column'),
+      cell: (m) => <MemberOutreach eligibility={m.outreach} />,
+    },
     { key: 'added', header: t('members.added'), cell: (m) => formatDate(locale, m.addedAt) },
   ];
 
@@ -203,6 +210,7 @@ function ListBody({ list }: { list: ProspectList }) {
           {unarchive.error === null ? null : <ErrorMessage error={unarchive.error} messages={errors} />}
         </div>
       ) : null}
+      <DraftsPanel filter={{ list: list.id }} readOnly={archived} />
       <Tabs
         value={tab}
         onValueChange={(next) => {

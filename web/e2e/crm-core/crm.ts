@@ -66,10 +66,14 @@ export async function dealOf(api: Api, id: string): Promise<StoredDeal> {
   return api.get<StoredDeal>(`/v1/deals/${id}`);
 }
 
-/** A person of the test's own, with an email of their own. */
-export async function newPerson(api: Api, name = newName('Person')): Promise<{ id: string; name: string }> {
+/** A person of the test's own, with an email of their own and any other fields given (a country). */
+export async function newPerson(
+  api: Api,
+  name = newName('Person'),
+  extra: Record<string, unknown> = {},
+): Promise<{ id: string; name: string }> {
   const email = `${name.toLowerCase().replace(/[^a-z0-9]+/g, '.')}@e2e.example.com`;
-  const person = await api.command<{ id: string }>('person.create', { name, emails: [email] });
+  const person = await api.command<{ id: string }>('person.create', { ...extra, name, emails: [email] });
   return { id: person.id, name };
 }
 

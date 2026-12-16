@@ -33,6 +33,7 @@
     "lists": "Lister",
     "settings": "Innstillinger",
     "approvals": "Godkjenninger",
+    "insights": "Innsikt",
     "pendingProposals": ", {count, plural, one {{shown} venter} other {{shown} venter}}",
     "manyPending": "{count}+"
   },
@@ -48,7 +49,8 @@
     },
     "language": "Bytt språk til {language}",
     "account": "Konto",
-    "agents": "Agenter"
+    "agents": "Agenter",
+    "outreach": "Regler for kontakt"
   },
   "notFound": {
     "title": "Fant ikke siden",
@@ -67,7 +69,8 @@
       "activityTypes": "Aktivitetstyper",
       "lostReasons": "Tapsårsaker",
       "integrations": "Integrasjoner",
-      "agents": "Agenter"
+      "agents": "Agenter",
+      "outreach": "Regler for kontakt"
     },
     "forbidden": {
       "title": "Innstillingene er for eiere og administratorer",

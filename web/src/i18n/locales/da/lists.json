@@ -99,7 +99,9 @@
     "chosen": "Valgt til at blive tilføjet",
     "unchoose": "Tilføj ikke {name}",
     "required": "Vælg mindst én person eller organisation.",
-    "tooMany": "Du kan højst tilføje {max} ad gangen."
+    "tooMany": "Du kan højst tilføje {max} ad gangen.",
+    "refusedFor": "Reglerne tillader ikke, at {name} tilføjes.",
+    "covers": "{count, plural, other {Tilføjer du alligevel, gør du en undtagelse fra reglerne for alle # valgte medlemmer, og din begrundelse gemmes for hver af dem.}}"
   },
   "remove": {
     "title": "{count, plural, one {Fjern # medlem fra {name}?} other {Fjern # medlemmer fra {name}?}}",

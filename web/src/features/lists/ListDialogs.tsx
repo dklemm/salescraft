@@ -9,8 +9,10 @@ import { useTranslation } from 'react-i18next';
 import { useCommand, useRecordName } from '../../api/catalogue';
 import { useBusinessLines } from '../../api/queries';
 import { useRouter } from '../../app/router';
-import { FormField, Icon, IconButton, Select, Textarea, TextInput } from '../../ui/base';
+import { Button, FormField, Icon, IconButton, Select, Textarea, TextInput } from '../../ui/base';
 import { useToast } from '../../ui/overlay';
+import { useOutreachCommand } from '../outreach/api';
+import { useOverride } from '../outreach/Override';
 import { FormDialog } from '../records/dialogs';
 import { RecordPicker } from '../records/RecordPicker';
 import { useStartLine } from '../shell/selectedLine';
@@ -154,6 +156,47 @@ function ChosenItem({ item, onRemove }: { item: Chosen; onRemove: () => void }) 
   );
 }
 
+/**
+ * Which chosen member the rules refused (a batch is refused naming its first target denied, R-3.14.4),
+ * with a button to take them off, and, where the refusal may be overridden for a batch of more than one,
+ * that the one reason covers every chosen member (assumed 2026-12-16, not confirmed;
+ * docs/assumptions/agents.md).
+ */
+function RefusedMember({
+  refused,
+  count,
+  overridable,
+  onRemove,
+}: {
+  refused: Chosen | undefined;
+  count: number;
+  overridable: boolean;
+  onRemove: (item: Chosen) => void;
+}) {
+  const { t } = useTranslation('lists');
+  const name = useRecordName(refused?.kind ?? 'person', refused?.id ?? null);
+  const shown = name.data;
+  return (
+    <>
+      {refused === undefined || shown === undefined ? null : (
+        <p className={styles['refused']}>
+          {t('add.refusedFor', { name: shown })}{' '}
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => {
+              onRemove(refused);
+            }}
+          >
+            {t('add.unchoose', { name: shown })}
+          </Button>
+        </p>
+      )}
+      {overridable && count > 1 ? <p className={styles['muted']}>{t('add.covers', { count })}</p> : null}
+    </>
+  );
+}
+
 /** "Add members": people and organisations gathered one by one, then added in one command. */
 export function AddMembersDialog({
   list,
@@ -163,12 +206,14 @@ export function AddMembersDialog({
   const { t } = useTranslation('lists');
   const toast = useToast();
   const errors = useListErrors();
-  const add = useCommand('/v1/commands/prospect_list.add_members', listChanges);
+  const add = useOutreachCommand('/v1/commands/prospect_list.add_members', listChanges);
+  const override = useOverride(add);
   const [chosen, setChosen] = useState<Chosen[]>([]);
   const [tried, setTried] = useState(false);
   const choose = (kind: Chosen['kind']) => (id: string | null) => {
     if (id === null) return;
     setChosen((c) => (c.some((x) => x.kind === kind && x.id === id) ? c : [...c, { kind, id }]));
+    override.reset();
   };
   const ids = (kind: Chosen['kind']) => chosen.filter((c) => c.kind === kind).map((c) => c.id);
   const tooMany = chosen.length > BATCH;
@@ -178,13 +223,17 @@ export function AddMembersDialog({
       onOpenChange={onOpenChange}
       title={t('add.title', { name: list.name })}
       description={t('add.description')}
-      submitLabel={t('add.submit', { count: chosen.length })}
+      submitLabel={
+        override.denial?.overridable === true
+          ? t('outreach:override.addAnyway')
+          : t('add.submit', { count: chosen.length })
+      }
       busy={add.isPending}
-      error={add.error}
+      error={override.error}
       errors={errors}
       onSubmit={() => {
         setTried(true);
-        if (chosen.length === 0 || tooMany) return;
+        if (chosen.length === 0 || tooMany || !override.ready()) return;
         const personIds = ids('person');
         const organisationIds = ids('organisation');
         add.mutate(
@@ -195,6 +244,7 @@ export function AddMembersDialog({
               channel: list.channel,
               ...(personIds.length > 0 && { personIds }),
               ...(organisationIds.length > 0 && { organisationIds }),
+              ...override.body,
             },
           },
           {
@@ -223,6 +273,7 @@ export function AddMembersDialog({
               item={c}
               onRemove={() => {
                 setChosen((all) => all.filter((x) => x !== c));
+                override.reset();
               }}
             />
           ))}
@@ -238,6 +289,22 @@ export function AddMembersDialog({
           {t('add.tooMany', { max: BATCH })}
         </p>
       ) : null}
+      {override.fields}
+      {override.denial === null ? null : (
+        <RefusedMember
+          refused={chosen.find(
+            (c) =>
+              (c.kind === 'person' && c.id === override.denial?.personId) ||
+              (c.kind === 'organisation' && c.id === override.denial?.organisationId),
+          )}
+          count={chosen.length}
+          overridable={override.denial.overridable}
+          onRemove={(item) => {
+            setChosen((all) => all.filter((x) => x !== item));
+            override.reset();
+          }}
+        />
+      )}
     </FormDialog>
   );
 }

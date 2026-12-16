@@ -33,6 +33,7 @@
     "lists": "Listas",
     "settings": "Configuración",
     "approvals": "Aprobaciones",
+    "insights": "Análisis",
     "pendingProposals": ", {count, plural, one {{shown} pendiente} other {{shown} pendientes}}",
     "manyPending": "{count}+"
   },
@@ -48,7 +49,8 @@
     },
     "language": "Cambiar el idioma a {language}",
     "account": "Cuenta",
-    "agents": "Agentes"
+    "agents": "Agentes",
+    "outreach": "Reglas de prospección"
   },
   "notFound": {
     "title": "Página no encontrada",
@@ -67,7 +69,8 @@
       "activityTypes": "Tipos de actividad",
       "lostReasons": "Motivos de pérdida",
       "integrations": "Integraciones",
-      "agents": "Agentes"
+      "agents": "Agentes",
+      "outreach": "Reglas de prospección"
     },
     "forbidden": {
       "title": "La configuración es cosa de propietarios y administradores",

@@ -33,6 +33,7 @@
     "lists": "Liste",
     "settings": "Impostazioni",
     "approvals": "Approvazioni",
+    "insights": "Analisi",
     "pendingProposals": ", {count, plural, one {{shown} in attesa} other {{shown} in attesa}}",
     "manyPending": "{count}+"
   },
@@ -48,7 +49,8 @@
     },
     "language": "Cambia lingua: {language}",
     "account": "Il tuo account",
-    "agents": "Agenti"
+    "agents": "Agenti",
+    "outreach": "Regole di contatto"
   },
   "notFound": {
     "title": "Pagina non trovata",
@@ -67,7 +69,8 @@
       "activityTypes": "Tipi di attività",
       "lostReasons": "Motivi di perdita",
       "integrations": "Integrazioni",
-      "agents": "Agenti"
+      "agents": "Agenti",
+      "outreach": "Regole di contatto"
     },
     "forbidden": {
       "title": "Le impostazioni sono riservate a proprietari e amministratori",

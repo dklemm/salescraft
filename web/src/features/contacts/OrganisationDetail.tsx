@@ -43,6 +43,7 @@ export function OrganisationDetail({ me, id }: { me: Me; id: string }) {
       record={o}
       me={me}
       description={o.domains[0]}
+      outreach={o.outreach}
       details={[
         {
           key: 'domains',

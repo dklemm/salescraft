@@ -1,0 +1,51 @@
+{
+  "title": "Análisis",
+  "description": "Lo que han detectado tus agentes, con los cambios que sugieren. Si aceptas un análisis, sus sugerencias se convierten en propuestas para que las apruebes.",
+  "list": "Análisis",
+  "filters": {
+    "label": "Filtrar análisis",
+    "status": "Estado",
+    "anyStatus": "Cualquier estado",
+    "severity": "Gravedad",
+    "anySeverity": "Cualquier gravedad"
+  },
+  "status": {
+    "new": "Nuevo",
+    "accepted": "Aceptado",
+    "dismissed": "Descartado"
+  },
+  "scope": {
+    "workspace": "Todo el espacio de trabajo",
+    "label": "Sobre"
+  },
+  "card": {
+    "meta": "De {agent}, {when}",
+    "writtenBy": "Escrito por {agent}",
+    "suggestions": "{count, plural, one {Sugiere # cambio} other {Sugiere # cambios}}",
+    "accept": "Aceptar",
+    "acceptNamed": "Aceptar: {title}",
+    "dismiss": "Descartar",
+    "dismissNamed": "Descartar: {title}",
+    "decided": "{status} por {name} el {date}",
+    "someone": "un antiguo miembro",
+    "openProposals": "Ver sus propuestas en Aprobaciones"
+  },
+  "accepted": "{count, plural, =0 {Análisis aceptado} one {Análisis aceptado. Su sugerencia te espera en Aprobaciones.} other {Análisis aceptado. Sus # sugerencias te esperan en Aprobaciones.}}",
+  "dismissed": "Análisis descartado",
+  "empty": {
+    "title": "No hay análisis nuevos",
+    "text": "Aquí tus agentes publican lo que detectan, como tratos que se estancan o contactos a los que conviene dar seguimiento, junto con los cambios que sugieren. Nada de lo que sugieren ocurre hasta que alguien acepta el análisis y aprueba las propuestas.",
+    "connect": "Conectar un agente",
+    "filtered": "Ningún análisis coincide",
+    "filteredText": "Prueba con otro estado u otra gravedad."
+  },
+  "more": "Ver más análisis",
+  "errors": {
+    "gone": "Ese análisis ya no existe o ya no tienes acceso a él.",
+    "decided": "Alguien ha aceptado o descartado ese análisis mientras tanto.",
+    "changed": "Ese análisis ha cambiado mientras tanto. Vuelve a revisarlo.",
+    "agentDeactivated": "El agente que lo publicó se ha desactivado, así que sus sugerencias no pueden convertirse en propuestas.",
+    "lineForbidden": "Una de sus sugerencias es para una línea de negocio en la que no trabajas.",
+    "suggestion": "Una de sus sugerencias ya no se podría ejecutar, así que no se ha propuesto nada."
+  }
+}

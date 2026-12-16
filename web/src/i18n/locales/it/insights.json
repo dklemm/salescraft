@@ -1,0 +1,51 @@
+{
+  "title": "Analisi",
+  "description": "Ciò che i tuoi agenti hanno notato, con le modifiche che suggeriscono. Se accetti un’analisi, i suoi suggerimenti diventano proposte da approvare.",
+  "list": "Analisi",
+  "filters": {
+    "label": "Filtra le analisi",
+    "status": "Stato",
+    "anyStatus": "Qualsiasi stato",
+    "severity": "Gravità",
+    "anySeverity": "Qualsiasi gravità"
+  },
+  "status": {
+    "new": "Nuova",
+    "accepted": "Accettata",
+    "dismissed": "Scartata"
+  },
+  "scope": {
+    "workspace": "Intero spazio di lavoro",
+    "label": "Riguarda"
+  },
+  "card": {
+    "meta": "Di {agent}, {when}",
+    "writtenBy": "Scritto da {agent}",
+    "suggestions": "{count, plural, one {Suggerisce # modifica} other {Suggerisce # modifiche}}",
+    "accept": "Accetta",
+    "acceptNamed": "Accetta: {title}",
+    "dismiss": "Scarta",
+    "dismissNamed": "Scarta: {title}",
+    "decided": "{status} da {name} il {date}",
+    "someone": "un ex membro",
+    "openProposals": "Vedi le sue proposte in Approvazioni"
+  },
+  "accepted": "{count, plural, =0 {Analisi accettata} one {Analisi accettata. Il suo suggerimento ti aspetta in Approvazioni.} other {Analisi accettata. I suoi # suggerimenti ti aspettano in Approvazioni.}}",
+  "dismissed": "Analisi scartata",
+  "empty": {
+    "title": "Nessuna nuova analisi",
+    "text": "Qui i tuoi agenti pubblicano ciò che notano, come trattative ferme o contatti da ricontattare, insieme alle modifiche che suggeriscono. Nulla di ciò che suggeriscono succede finché qualcuno non accetta l’analisi e approva le proposte.",
+    "connect": "Collega un agente",
+    "filtered": "Nessuna analisi corrisponde",
+    "filteredText": "Prova con un altro stato o un’altra gravità."
+  },
+  "more": "Mostra altre analisi",
+  "errors": {
+    "gone": "Quell’analisi non esiste più o non hai più accesso.",
+    "decided": "Nel frattempo qualcuno ha accettato o scartato quell’analisi.",
+    "changed": "Nel frattempo quell’analisi è cambiata. Dacci un’altra occhiata.",
+    "agentDeactivated": "L’agente che l’ha pubblicata è stato disattivato, quindi i suoi suggerimenti non possono diventare proposte.",
+    "lineForbidden": "Uno dei suggerimenti riguarda una linea di business in cui non lavori.",
+    "suggestion": "Uno dei suggerimenti non sarebbe più eseguibile, quindi non è stato proposto nulla."
+  }
+}

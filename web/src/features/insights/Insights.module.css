@@ -1,0 +1,109 @@
+/* The Insights feed (docs/SPEC.md R-5.1.26): its filters and the agents' cards. Tokens only. */
+
+.filters {
+  composes: filters from '../contacts/Contacts.module.css';
+}
+
+.link {
+  composes: link from '../contacts/Contacts.module.css';
+}
+
+.muted {
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+}
+
+.more {
+  composes: more from '../contacts/Contacts.module.css';
+}
+
+.list {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+}
+
+.scope {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.subheading {
+  margin: 0;
+  font-weight: var(--weight-medium);
+}
+
+.suggestions {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.suggestionList {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-inline-start: var(--space-5);
+  font-size: var(--text-sm);
+}
+
+.command {
+  font-weight: var(--weight-medium);
+}
+
+.rationale {
+  display: block;
+  color: var(--fg-muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* The body: a note's Markdown styles, each link followed by its host. */
+.markdown {
+  composes: markdown from '../timeline/Timeline.module.css';
+}
+
+.host {
+  color: var(--fg-muted);
+  font-size: var(--text-sm);
+}

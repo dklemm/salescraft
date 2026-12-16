@@ -1,0 +1,51 @@
+{
+  "title": "Innsikt",
+  "description": "Det agentene dine har lagt merke til, med endringene de foreslår. Når du godtar en innsikt, blir forslagene saker som venter på godkjenningen din.",
+  "list": "Innsikt",
+  "filters": {
+    "label": "Filtrer innsikt",
+    "status": "Status",
+    "anyStatus": "Alle statuser",
+    "severity": "Alvorlighetsgrad",
+    "anySeverity": "Alle grader"
+  },
+  "status": {
+    "new": "Ny",
+    "accepted": "Godtatt",
+    "dismissed": "Avvist"
+  },
+  "scope": {
+    "workspace": "Hele arbeidsområdet",
+    "label": "Gjelder"
+  },
+  "card": {
+    "meta": "Fra {agent}, {when}",
+    "writtenBy": "Skrevet av {agent}",
+    "suggestions": "{count, plural, one {Foreslår # endring} other {Foreslår # endringer}}",
+    "accept": "Godta",
+    "acceptNamed": "Godta: {title}",
+    "dismiss": "Avvis",
+    "dismissNamed": "Avvis: {title}",
+    "decided": "{status} av {name} {date}",
+    "someone": "et tidligere medlem",
+    "openProposals": "Se forslagene under Godkjenninger"
+  },
+  "accepted": "{count, plural, =0 {Innsikten er godtatt} one {Innsikten er godtatt. Forslaget venter under Godkjenninger.} other {Innsikten er godtatt. De # forslagene venter under Godkjenninger.}}",
+  "dismissed": "Innsikten er avvist",
+  "empty": {
+    "title": "Ingen ny innsikt",
+    "text": "Her legger agentene dine ut det de merker seg, for eksempel salgsmuligheter som har stoppet opp eller kontakter som bør følges opp, sammen med endringene de foreslår. Ingenting av det de foreslår, skjer før noen har godtatt innsikten og godkjent forslagene.",
+    "connect": "Koble til en agent",
+    "filtered": "Ingen innsikt passer",
+    "filteredText": "Prøv en annen status eller alvorlighetsgrad."
+  },
+  "more": "Vis mer innsikt",
+  "errors": {
+    "gone": "Innsikten finnes ikke lenger, eller du har ikke lenger tilgang til den.",
+    "decided": "Noen har allerede godtatt eller avvist innsikten.",
+    "changed": "Innsikten er endret i mellomtiden. Se på den på nytt.",
+    "agentDeactivated": "Agenten som la den ut, er deaktivert, så forslagene kan ikke bli saker til godkjenning.",
+    "lineForbidden": "Ett av forslagene gjelder et forretningsområde du ikke jobber i.",
+    "suggestion": "Ett av forslagene lar seg ikke lenger gjennomføre, så ingenting er foreslått."
+  }
+}

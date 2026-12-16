@@ -1,0 +1,51 @@
+{
+  "title": "Insights",
+  "description": "What your agents noticed, with the changes they suggest. Accepting an insight turns its suggestions into proposals for you to approve.",
+  "list": "Insights",
+  "filters": {
+    "label": "Filter insights",
+    "status": "Status",
+    "anyStatus": "Any status",
+    "severity": "Severity",
+    "anySeverity": "Any severity"
+  },
+  "status": {
+    "new": "New",
+    "accepted": "Accepted",
+    "dismissed": "Dismissed"
+  },
+  "scope": {
+    "workspace": "Whole workspace",
+    "label": "About"
+  },
+  "card": {
+    "meta": "By {agent}, {when}",
+    "writtenBy": "Written by {agent}",
+    "suggestions": "{count, plural, one {Suggests # change} other {Suggests # changes}}",
+    "accept": "Accept",
+    "acceptNamed": "Accept: {title}",
+    "dismiss": "Dismiss",
+    "dismissNamed": "Dismiss: {title}",
+    "decided": "{status} by {name} on {date}",
+    "someone": "a former member",
+    "openProposals": "See its proposals in Approvals"
+  },
+  "accepted": "{count, plural, =0 {Insight accepted} one {Insight accepted. Its suggestion waits in Approvals.} other {Insight accepted. Its # suggestions wait in Approvals.}}",
+  "dismissed": "Insight dismissed",
+  "empty": {
+    "title": "No new insights",
+    "text": "Your agents post what they notice here, such as deals going stale or contacts to follow up, with the changes they suggest. Nothing they suggest happens until someone accepts it and approves the proposals.",
+    "connect": "Connect an agent",
+    "filtered": "No insights match",
+    "filteredText": "Try another status or severity."
+  },
+  "more": "Show more insights",
+  "errors": {
+    "gone": "That insight no longer exists, or you can no longer see it.",
+    "decided": "Someone has accepted or dismissed that insight in the meantime.",
+    "changed": "That insight changed in the meantime. Look at it again.",
+    "agentDeactivated": "The agent that posted it has been deactivated, so its suggestions can't become proposals.",
+    "lineForbidden": "One of its suggestions is for a business line you don't work in.",
+    "suggestion": "One of its suggestions would no longer run, so nothing was proposed."
+  }
+}

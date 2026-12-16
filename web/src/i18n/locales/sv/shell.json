@@ -33,6 +33,7 @@
     "lists": "Listor",
     "settings": "Inställningar",
     "approvals": "Godkännanden",
+    "insights": "Insikter",
     "pendingProposals": ", {count, plural, one {{shown} väntar} other {{shown} väntar}}",
     "manyPending": "{count}+"
   },
@@ -48,7 +49,8 @@
     },
     "language": "Byt språk till {language}",
     "account": "Konto",
-    "agents": "Agenter"
+    "agents": "Agenter",
+    "outreach": "Regler för kontakt"
   },
   "notFound": {
     "title": "Sidan hittades inte",
@@ -67,7 +69,8 @@
       "activityTypes": "Aktivitetstyper",
       "lostReasons": "Förlustorsaker",
       "integrations": "Integrationer",
-      "agents": "Agenter"
+      "agents": "Agenter",
+      "outreach": "Regler för kontakt"
     },
     "forbidden": {
       "title": "Inställningarna är till för ägare och administratörer",

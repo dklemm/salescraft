@@ -299,6 +299,25 @@ describe('the leads inbox', () => {
     });
   });
 
+  // Regression: moves pressed while a tab's list failed to come were kept, then all ran on the next
+  // list shown, moving the focus through a list they were never pressed on.
+  it('drops the j presses made while a list failed to come, so another tab starts unmoved', async () => {
+    const s = leadServer();
+    const { user } = show(s);
+    await screen.findByRole('button', { name: 'Anna Berg' });
+    s.on('GET /v1/leads', problem(503, 'unavailable'));
+    await user.click(screen.getByRole('tab', { name: /^Qualified/ }));
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Anna Berg' })).toBeNull();
+    });
+    await user.keyboard('jjj');
+    s.on('GET /v1/leads', json(200, { leads: [{ ...CARLA, status: 'disqualified' }] }));
+    await user.click(screen.getByRole('tab', { name: /^Disqualified/ }));
+    await screen.findByRole('button', { name: 'Carla Rossi' });
+    expect(title('Carla Rossi')).not.toHaveAttribute('data-current');
+    expect(title('Carla Rossi')).not.toHaveFocus();
+  });
+
   it('reopens a disqualified lead from its row menu, out of the Disqualified tab at once', async () => {
     const s = leadServer({ 'GET /v1/leads': json(200, { leads: [{ ...CARLA, status: 'disqualified' }] }) });
     const release = held(

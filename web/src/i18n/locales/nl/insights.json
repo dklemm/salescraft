@@ -1,0 +1,51 @@
+{
+  "title": "Inzichten",
+  "description": "Wat je agents is opgevallen, met de wijzigingen die ze voorstellen. Als je een inzicht accepteert, worden de suggesties voorstellen die op je goedkeuring wachten.",
+  "list": "Inzichten",
+  "filters": {
+    "label": "Inzichten filteren",
+    "status": "Status",
+    "anyStatus": "Elke status",
+    "severity": "Urgentie",
+    "anySeverity": "Elke urgentie"
+  },
+  "status": {
+    "new": "Nieuw",
+    "accepted": "Geaccepteerd",
+    "dismissed": "Genegeerd"
+  },
+  "scope": {
+    "workspace": "Hele werkruimte",
+    "label": "Over"
+  },
+  "card": {
+    "meta": "Van {agent}, {when}",
+    "writtenBy": "Geschreven door {agent}",
+    "suggestions": "{count, plural, one {Stelt # wijziging voor} other {Stelt # wijzigingen voor}}",
+    "accept": "Accepteren",
+    "acceptNamed": "Accepteren: {title}",
+    "dismiss": "Negeren",
+    "dismissNamed": "Negeren: {title}",
+    "decided": "{status} door {name} op {date}",
+    "someone": "een voormalig lid",
+    "openProposals": "Bekijk de voorstellen bij Goedkeuringen"
+  },
+  "accepted": "{count, plural, =0 {Inzicht geaccepteerd} one {Inzicht geaccepteerd. De suggestie wacht bij Goedkeuringen.} other {Inzicht geaccepteerd. De # suggesties wachten bij Goedkeuringen.}}",
+  "dismissed": "Inzicht genegeerd",
+  "empty": {
+    "title": "Geen nieuwe inzichten",
+    "text": "Hier plaatsen je agents wat hun opvalt, zoals verkoopkansen die stilvallen of contacten die opvolging nodig hebben, samen met de wijzigingen die ze voorstellen. Er gebeurt niets van wat ze voorstellen tot iemand het inzicht accepteert en de voorstellen goedkeurt.",
+    "connect": "Agent koppelen",
+    "filtered": "Geen inzichten gevonden",
+    "filteredText": "Probeer een andere status of urgentie."
+  },
+  "more": "Meer inzichten tonen",
+  "errors": {
+    "gone": "Dat inzicht bestaat niet meer, of je hebt er geen toegang meer toe.",
+    "decided": "Iemand heeft dat inzicht inmiddels geaccepteerd of genegeerd.",
+    "changed": "Dat inzicht is inmiddels gewijzigd. Bekijk het opnieuw.",
+    "agentDeactivated": "De agent die het plaatste, is gedeactiveerd. Daarom kunnen de suggesties geen voorstellen worden.",
+    "lineForbidden": "Een van de suggesties gaat over een bedrijfsonderdeel waarin je niet werkt.",
+    "suggestion": "Een van de suggesties kan niet meer worden uitgevoerd, dus er is niets voorgesteld."
+  }
+}

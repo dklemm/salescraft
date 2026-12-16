@@ -140,6 +140,7 @@ export function contactServer(routes: Parameters<typeof fakeServer>[0] = {}): Fa
     'GET /v1/pipelines': json(200, { pipelines: [] }),
     'GET /v1/deals': json(200, { deals: [] }),
     'GET /v1/timeline': json(200, { planned: [], pinned: [], items: [] }),
+    'GET /v1/outreach/drafts': json(200, { drafts: [] }),
     ...routes,
   });
 }

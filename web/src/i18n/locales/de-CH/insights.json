@@ -1,0 +1,51 @@
+{
+  "title": "Erkenntnisse",
+  "description": "Was Ihren Agenten aufgefallen ist, mit den Änderungen, die sie vorschlagen. Wenn Sie eine Erkenntnis übernehmen, werden die vorgeschlagenen Änderungen als Vorschläge zur Freigabe vorgelegt.",
+  "list": "Erkenntnisse",
+  "filters": {
+    "label": "Erkenntnisse filtern",
+    "status": "Status",
+    "anyStatus": "Jeder Status",
+    "severity": "Dringlichkeit",
+    "anySeverity": "Jede Dringlichkeit"
+  },
+  "status": {
+    "new": "Neu",
+    "accepted": "Übernommen",
+    "dismissed": "Verworfen"
+  },
+  "scope": {
+    "workspace": "Gesamter Arbeitsbereich",
+    "label": "Betrifft"
+  },
+  "card": {
+    "meta": "Von {agent}, {when}",
+    "writtenBy": "Verfasst von {agent}",
+    "suggestions": "{count, plural, one {# vorgeschlagene Änderung} other {# vorgeschlagene Änderungen}}",
+    "accept": "Übernehmen",
+    "acceptNamed": "Übernehmen: {title}",
+    "dismiss": "Verwerfen",
+    "dismissNamed": "Verwerfen: {title}",
+    "decided": "{status} von {name} am {date}",
+    "someone": "einem ehemaligen Mitglied",
+    "openProposals": "Zugehörige Vorschläge in den Freigaben ansehen"
+  },
+  "accepted": "{count, plural, =0 {Erkenntnis übernommen} one {Erkenntnis übernommen. Ihr Vorschlag wartet in den Freigaben.} other {Erkenntnis übernommen. Ihre # Vorschläge warten in den Freigaben.}}",
+  "dismissed": "Erkenntnis verworfen",
+  "empty": {
+    "title": "Keine neuen Erkenntnisse",
+    "text": "Hier melden Ihre Agenten, was ihnen auffällt – etwa Verkaufschancen, die liegen bleiben, oder Kontakte, bei denen Sie nachfassen sollten –, samt den Änderungen, die sie vorschlagen. Nichts davon geschieht, bevor jemand die Erkenntnis übernimmt und die Vorschläge freigibt.",
+    "connect": "Agent verbinden",
+    "filtered": "Keine passenden Erkenntnisse",
+    "filteredText": "Wählen Sie einen anderen Status oder eine andere Dringlichkeit."
+  },
+  "more": "Weitere Erkenntnisse anzeigen",
+  "errors": {
+    "gone": "Diese Erkenntnis gibt es nicht mehr, oder Sie haben keinen Zugriff mehr darauf.",
+    "decided": "Jemand hat diese Erkenntnis inzwischen übernommen oder verworfen.",
+    "changed": "Diese Erkenntnis wurde inzwischen geändert. Bitte sehen Sie sie sich noch einmal an.",
+    "agentDeactivated": "Der Agent, der sie gemeldet hat, wurde deaktiviert. Seine Vorschläge können daher nicht zur Freigabe vorgelegt werden.",
+    "lineForbidden": "Einer der Vorschläge betrifft einen Geschäftsbereich, in dem Sie nicht arbeiten.",
+    "suggestion": "Einer der Vorschläge liesse sich nicht mehr ausführen. Deshalb wurde nichts vorgeschlagen."
+  }
+}

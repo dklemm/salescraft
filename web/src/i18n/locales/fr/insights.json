@@ -1,0 +1,51 @@
+{
+  "title": "Analyses",
+  "description": "Ce que vos agents ont remarqué, avec les modifications qu’ils suggèrent. Si vous acceptez une analyse, ses suggestions deviennent des propositions à valider.",
+  "list": "Analyses",
+  "filters": {
+    "label": "Filtrer les analyses",
+    "status": "Statut",
+    "anyStatus": "Tous les statuts",
+    "severity": "Gravité",
+    "anySeverity": "Toutes les gravités"
+  },
+  "status": {
+    "new": "Nouvelle",
+    "accepted": "Acceptée",
+    "dismissed": "Écartée"
+  },
+  "scope": {
+    "workspace": "Tout l’espace de travail",
+    "label": "Concerne"
+  },
+  "card": {
+    "meta": "Par {agent}, {when}",
+    "writtenBy": "Rédigé par {agent}",
+    "suggestions": "{count, plural, one {# modification suggérée} other {# modifications suggérées}}",
+    "accept": "Accepter",
+    "acceptNamed": "Accepter : {title}",
+    "dismiss": "Écarter",
+    "dismissNamed": "Écarter : {title}",
+    "decided": "{status} par {name} le {date}",
+    "someone": "un ancien membre",
+    "openProposals": "Voir ses propositions dans les validations"
+  },
+  "accepted": "{count, plural, =0 {Analyse acceptée} one {Analyse acceptée. Sa suggestion attend dans les validations.} other {Analyse acceptée. Ses # suggestions attendent dans les validations.}}",
+  "dismissed": "Analyse écartée",
+  "empty": {
+    "title": "Aucune nouvelle analyse",
+    "text": "Vos agents publient ici ce qu’ils remarquent, par exemple des affaires qui stagnent ou des contacts à relancer, avec les modifications qu’ils suggèrent. Rien de ce qu’ils suggèrent ne se produit tant que personne n’a accepté l’analyse et validé les propositions.",
+    "connect": "Connecter un agent",
+    "filtered": "Aucune analyse ne correspond",
+    "filteredText": "Essayez un autre statut ou une autre gravité."
+  },
+  "more": "Afficher plus d’analyses",
+  "errors": {
+    "gone": "Cette analyse n’existe plus, ou vous n’y avez plus accès.",
+    "decided": "Quelqu’un a entre-temps accepté ou écarté cette analyse.",
+    "changed": "Cette analyse a été modifiée entre-temps. Consultez-la à nouveau.",
+    "agentDeactivated": "L’agent qui l’a publiée a été désactivé : ses suggestions ne peuvent donc pas devenir des propositions.",
+    "lineForbidden": "L’une de ses suggestions concerne un pôle d’activité dans lequel vous ne travaillez pas.",
+    "suggestion": "L’une de ses suggestions ne pourrait plus s’exécuter : rien n’a donc été proposé."
+  }
+}

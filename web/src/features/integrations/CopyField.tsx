@@ -3,21 +3,11 @@ import { useTranslation } from 'react-i18next';
 
 import { Button, FormField, Icon, Textarea, TextInput } from '../../ui/base';
 import a11y from '../../ui/base/a11y.module.css';
+import { copy } from '../../ui/clipboard';
 import styles from './Integrations.module.css';
 
 /** How long "Copied" shows on the button after a copy, in milliseconds. */
 const COPIED_FOR = 2000;
-
-/** Copies the text to the clipboard: true when it was, false when the browser refused. */
-async function copy(text: string): Promise<boolean> {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    // An insecure context or a denied permission: the text stays selectable in the field.
-    return false;
-  }
-}
 
 /**
  * The copy button beside a field, named for what it copies ("Copy token"); "Copied" for a moment after,

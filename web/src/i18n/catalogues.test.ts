@@ -317,6 +317,12 @@ const sameAsEnglish: Record<string, string> = {
   'de-DE/agents:list.status': 'the word is "Status" in this language too',
   'de-DE/agents:tokens.columns.state': 'the word is "Status" in this language too',
   'de-DE/approvals:filters.status': 'the word is "Status" in this language too',
+  'de-DE/insights:filters.status': 'the word is "Status" in this language too',
+  'de-CH/insights:filters.status': 'the word is "Status" in this language too',
+  'sv/insights:filters.status': 'the word is "Status" in this language too',
+  'nb/insights:filters.status': 'the word is "Status" in this language too',
+  'nl/insights:filters.status': 'the word is "Status" in this language too',
+  'da/insights:filters.status': 'the word is "Status" in this language too',
   'de-CH/agents:clients.columns.state': 'the word is "Status" in this language too',
   'de-CH/agents:list.status': 'the word is "Status" in this language too',
   'de-CH/agents:tokens.columns.state': 'the word is "Status" in this language too',
@@ -443,6 +449,25 @@ describe('catalogues', () => {
     for (const ns of NAMESPACES) {
       for (const [key, message] of flatten(resources['de-CH']?.[ns])) {
         expect(message, `de-CH/${ns}:${key}`).not.toMatch(/[„“]/);
+      }
+    }
+  });
+
+  // Italian elides with the typographic apostrophe (un’altra, l’elenco), as every Italian catalogue does,
+  // and Danish quotes with »…« (CLAUDE.md "Translations are written for the market"; the outreach and
+  // insights catalogues once broke both).
+  it('it elides with ’, never a straight apostrophe', () => {
+    for (const ns of NAMESPACES) {
+      for (const [key, message] of flatten(resources['it']?.[ns])) {
+        expect(message, `it/${ns}:${key}`).not.toMatch(/\p{L}'\p{L}/u);
+      }
+    }
+  });
+
+  it('da quotes with »…«, never ”…” or „…“', () => {
+    for (const ns of NAMESPACES) {
+      for (const [key, message] of flatten(resources['da']?.[ns])) {
+        expect(message, `da/${ns}:${key}`).not.toMatch(/[„“”]/);
       }
     }
   });

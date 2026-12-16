@@ -33,6 +33,7 @@
     "lists": "Lists",
     "settings": "Settings",
     "approvals": "Approvals",
+    "insights": "Insights",
     "pendingProposals": ", {count, plural, one {{shown} waiting} other {{shown} waiting}}",
     "manyPending": "{count}+"
   },
@@ -48,7 +49,8 @@
     },
     "language": "Change the language to {language}",
     "account": "Account",
-    "agents": "Agents"
+    "agents": "Agents",
+    "outreach": "Outreach rules"
   },
   "notFound": {
     "title": "Page not found",
@@ -67,7 +69,8 @@
       "activityTypes": "Activity types",
       "lostReasons": "Lost reasons",
       "integrations": "Integrations",
-      "agents": "Agents"
+      "agents": "Agents",
+      "outreach": "Outreach rules"
     },
     "forbidden": {
       "title": "Settings are for owners and admins",

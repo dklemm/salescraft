@@ -73,6 +73,7 @@ describe('Shell', () => {
     // (crm-core/12, R-5.1.15), named Today. Leads, the inbox, from features/leads/routes.tsx (inbound/03,
     // R-5.1.18), after Today. Lists from features/lists/routes.tsx (inbound/12, R-5.1.21), after
     // Organizations. Approvals from features/approvals/routes.tsx (agents/11, R-5.1.24), after Lists.
+    // Insights from features/insights/routes.tsx (agents/12, R-5.1.26), after Approvals.
     expect(links.map((l) => l.textContent)).toEqual([
       'Today',
       'Leads',
@@ -81,6 +82,7 @@ describe('Shell', () => {
       'Organizations',
       'Lists',
       'Approvals',
+      'Insights',
       'Members',
       'Settings',
     ]);
@@ -92,6 +94,7 @@ describe('Shell', () => {
       '/organisations',
       '/lists',
       '/approvals',
+      '/insights',
       '/members',
       '/settings',
     ]);
@@ -228,10 +231,13 @@ describe('Shell', () => {
       'Go to OrganizationsGthenO',
       'Go to ListsGthenI',
       'Go to ApprovalsGthenA',
+      'Go to InsightsGthenN',
       'Go to MembersGthenM',
       'Go to SettingsGthenS',
       // Settings › Agents, for owners and admins, without a letter of its own (agents/11, R-5.1.23).
       'Go to Agents',
+      // Settings › Outreach likewise (agents/12, R-5.1.25).
+      'Go to Outreach rules',
     ]);
     await waitFor(() => {
       expect(group('Business line')).toEqual([
@@ -250,6 +256,12 @@ describe('Shell', () => {
     renderShell(server());
     await runCommand(userEvent.setup(), 'Go to Agents');
     expect(window.location.pathname).toBe('/settings/agents');
+  });
+
+  it('goes to Settings › Outreach from the palette', async () => {
+    renderShell(server());
+    await runCommand(userEvent.setup(), 'Go to Outreach rules');
+    expect(window.location.pathname).toBe('/settings/outreach');
   });
 
   // R-5.1.2: the views below the switcher are scoped to the line it shows. A chosen line that drops out
@@ -501,6 +513,7 @@ describe('nav', () => {
       '/organisations',
       '/lists',
       '/approvals',
+      '/insights',
       '/members',
       '/settings',
     ]);
@@ -520,7 +533,17 @@ describe('nav', () => {
       within(nav)
         .getAllByRole('link')
         .map((l) => l.textContent),
-    ).toEqual(['Today', 'Leads', 'Deals', 'People', 'Organizations', 'Lists', 'Approvals', 'Members']);
+    ).toEqual([
+      'Today',
+      'Leads',
+      'Deals',
+      'People',
+      'Organizations',
+      'Lists',
+      'Approvals',
+      'Insights',
+      'Members',
+    ]);
     const user = userEvent.setup();
     await user.keyboard('gs');
     expect(window.location.pathname).toBe('/');
@@ -532,5 +555,6 @@ describe('nav', () => {
     expect(pages).toContain('Go to ApprovalsGthenA');
     expect(pages).not.toContain('Go to SettingsGthenS');
     expect(pages).not.toContain('Go to Agents');
+    expect(pages).not.toContain('Go to Outreach rules');
   });
 });

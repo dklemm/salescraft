@@ -12,6 +12,7 @@ import { hasRoute } from '../../app/routes';
 import type { Me } from '../../api/client';
 import { mayConfigure } from '../../ui/people';
 import { AGENTS_PATH } from '../agents/api';
+import { OUTREACH_PATH } from '../outreach/api';
 import { visibleNav } from './nav';
 import { ALL_LINES, useSelectedLine } from './selectedLine';
 
@@ -49,6 +50,18 @@ export function ShellCommands({ me }: { me: Me }) {
               label: t('commands.goTo', { page: t('commands.agents') }),
               run: () => {
                 navigate(AGENTS_PATH);
+              },
+            },
+          ]
+        : []),
+      // Settings › Outreach, for those who set the outreach rules (R-5.1.25): likewise without a letter.
+      ...(mayConfigure(me) && hasRoute(OUTREACH_PATH)
+        ? [
+            {
+              id: OUTREACH_PATH,
+              label: t('commands.goTo', { page: t('commands.outreach') }),
+              run: () => {
+                navigate(OUTREACH_PATH);
               },
             },
           ]

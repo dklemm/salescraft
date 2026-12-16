@@ -1,0 +1,51 @@
+{
+  "title": "Indsigter",
+  "description": "Det, dine agenter har lagt mærke til, med de ændringer, de foreslår. Når du accepterer en indsigt, bliver forslagene til sager, der venter på din godkendelse.",
+  "list": "Indsigter",
+  "filters": {
+    "label": "Filtrér indsigter",
+    "status": "Status",
+    "anyStatus": "Alle statusser",
+    "severity": "Alvorlighed",
+    "anySeverity": "Alle niveauer"
+  },
+  "status": {
+    "new": "Ny",
+    "accepted": "Accepteret",
+    "dismissed": "Afvist"
+  },
+  "scope": {
+    "workspace": "Hele arbejdsområdet",
+    "label": "Vedrører"
+  },
+  "card": {
+    "meta": "Fra {agent}, {when}",
+    "writtenBy": "Skrevet af {agent}",
+    "suggestions": "{count, plural, one {Foreslår # ændring} other {Foreslår # ændringer}}",
+    "accept": "Acceptér",
+    "acceptNamed": "Acceptér: {title}",
+    "dismiss": "Afvis",
+    "dismissNamed": "Afvis: {title}",
+    "decided": "{status} af {name} den {date}",
+    "someone": "et tidligere medlem",
+    "openProposals": "Se forslagene under Godkendelser"
+  },
+  "accepted": "{count, plural, =0 {Indsigten er accepteret} one {Indsigten er accepteret. Forslaget venter under Godkendelser.} other {Indsigten er accepteret. De # forslag venter under Godkendelser.}}",
+  "dismissed": "Indsigten er afvist",
+  "empty": {
+    "title": "Ingen nye indsigter",
+    "text": "Her deler dine agenter det, de bemærker, fx salgsmuligheder, der er gået i stå, eller kontakter, der bør følges op, sammen med de ændringer, de foreslår. Intet af det, de foreslår, sker, før nogen har accepteret indsigten og godkendt forslagene.",
+    "connect": "Forbind en agent",
+    "filtered": "Ingen indsigter passer",
+    "filteredText": "Prøv en anden status eller alvorlighed."
+  },
+  "more": "Vis flere indsigter",
+  "errors": {
+    "gone": "Indsigten findes ikke længere, eller du har ikke længere adgang til den.",
+    "decided": "Nogen har allerede accepteret eller afvist indsigten.",
+    "changed": "Indsigten er blevet ændret i mellemtiden. Se på den igen.",
+    "agentDeactivated": "Agenten, der delte den, er deaktiveret, så forslagene kan ikke blive til sager til godkendelse.",
+    "lineForbidden": "Et af forslagene gælder et forretningsområde, du ikke arbejder i.",
+    "suggestion": "Et af forslagene kan ikke længere gennemføres, så der er ikke foreslået noget."
+  }
+}

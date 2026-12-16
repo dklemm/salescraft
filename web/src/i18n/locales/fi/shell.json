@@ -33,6 +33,7 @@
     "lists": "Listat",
     "settings": "Asetukset",
     "approvals": "Hyväksynnät",
+    "insights": "Havainnot",
     "pendingProposals": ", {count, plural, one {{shown} odottaa} other {{shown} odottaa}}",
     "manyPending": "{count}+"
   },
@@ -48,7 +49,8 @@
     },
     "language": "Vaihda kieli: {language}",
     "account": "Tili",
-    "agents": "Agentit"
+    "agents": "Agentit",
+    "outreach": "Yhteydenottosäännöt"
   },
   "notFound": {
     "title": "Sivua ei löydy",
@@ -67,7 +69,8 @@
       "activityTypes": "Toimenpidetyypit",
       "lostReasons": "Häviön syyt",
       "integrations": "Integraatiot",
-      "agents": "Agentit"
+      "agents": "Agentit",
+      "outreach": "Yhteydenottosäännöt"
     },
     "forbidden": {
       "title": "Asetukset ovat omistajien ja ylläpitäjien käytössä",

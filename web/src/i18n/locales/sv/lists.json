@@ -99,7 +99,9 @@
     "chosen": "Valda att lägga till",
     "unchoose": "Lägg inte till {name}",
     "required": "Välj minst en person eller organisation.",
-    "tooMany": "Du kan lägga till högst {max} åt gången."
+    "tooMany": "Du kan lägga till högst {max} åt gången.",
+    "refusedFor": "Reglerna tillåter inte att {name} läggs till.",
+    "covers": "{count, plural, other {Lägger du till ändå gör du undantag från reglerna för alla # valda medlemmar, och din motivering sparas för var och en.}}"
   },
   "remove": {
     "title": "{count, plural, one {Ta bort # medlem från {name}?} other {Ta bort # medlemmar från {name}?}}",

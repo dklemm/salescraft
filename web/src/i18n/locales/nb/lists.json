@@ -99,7 +99,9 @@
     "chosen": "Valgt for å legges til",
     "unchoose": "Ikke legg til {name}",
     "required": "Velg minst én person eller organisasjon.",
-    "tooMany": "Du kan legge til maks {max} om gangen."
+    "tooMany": "Du kan legge til maks {max} om gangen.",
+    "refusedFor": "Reglene tillater ikke at {name} legges til.",
+    "covers": "{count, plural, other {Legger du dem til likevel, gjør du unntak fra reglene for alle de # valgte medlemmene, og begrunnelsen din lagres for hver av dem.}}"
   },
   "remove": {
     "title": "{count, plural, one {Fjerne # medlem fra {name}?} other {Fjerne # medlemmer fra {name}?}}",

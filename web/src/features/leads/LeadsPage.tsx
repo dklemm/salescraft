@@ -105,8 +105,13 @@ export function LeadsPage({ me }: { me: Me }) {
   // The rows shown are this list's only once it has come; until then (keepPreviousData) they are the
   // last list's, or there are none. A move by key meanwhile waits for the list and then starts there,
   // rather than moving through rows about to go (and losing the focus with them) or being dropped.
+  // The moves wait for the list they were pressed on only: another list (a tab or a filter changed) or
+  // one that failed to come drops them, so they never all run at once on a list they were not meant for.
   const shown = list.data !== undefined && !list.isPlaceholderData;
-  const [waiting, setWaiting] = useState<readonly number[]>([]);
+  const [waiting, setWaiting] = useState<{ listKey: string; moves: readonly number[] }>({
+    listKey,
+    moves: [],
+  });
   let now = current;
   if (before.ids !== ids) {
     setBefore({ ids, listKey });
@@ -121,9 +126,11 @@ export function LeadsPage({ me }: { me: Me }) {
       setFocus({ id: now, force: false });
     }
   }
-  if (shown && waiting.length > 0) {
-    setWaiting([]);
-    const moved = waiting.reduce<string | null>((at, delta) => step(ids, at, delta), now);
+  if (waiting.moves.length > 0 && (waiting.listKey !== listKey || list.isError)) {
+    setWaiting({ listKey, moves: [] });
+  } else if (shown && waiting.moves.length > 0) {
+    setWaiting({ listKey, moves: [] });
+    const moved = waiting.moves.reduce<string | null>((at, delta) => step(ids, at, delta), now);
     setCurrent(moved);
     setFocus({ id: moved, force: true });
   }
@@ -193,9 +200,20 @@ export function LeadsPage({ me }: { me: Me }) {
   // What the palette's commands run, as of the last render (the commands change only with the lead).
   // The shortcuts take a new set of commands a render later, so a lead's command still bound once
   // another list made it no longer current does nothing.
-  const latest = useRef({ actions, ids, current, lead, shown, openNew, open: drawer.show });
+  const listFailed = list.isError;
+  const latest = useRef({
+    actions,
+    ids,
+    current,
+    lead,
+    shown,
+    listFailed,
+    listKey,
+    openNew,
+    open: drawer.show,
+  });
   useEffect(() => {
-    latest.current = { actions, ids, current, lead, shown, openNew, open: drawer.show };
+    latest.current = { actions, ids, current, lead, shown, listFailed, listKey, openNew, open: drawer.show };
   });
   const onCurrent = (id: string, run: (l: Lead) => void) => {
     const now = latest.current.lead;
@@ -210,7 +228,10 @@ export function LeadsPage({ me }: { me: Me }) {
         run: () => {
           const delta = id === 'next' ? 1 : -1;
           if (!latest.current.shown) {
-            setWaiting((w) => [...w, delta]);
+            // A list that failed to come has nothing to move through: the press is dropped.
+            if (latest.current.listFailed) return;
+            const on = latest.current.listKey;
+            setWaiting((w) => ({ listKey: on, moves: w.listKey === on ? [...w.moves, delta] : [delta] }));
             return;
           }
           const next = step(latest.current.ids, latest.current.current, delta);

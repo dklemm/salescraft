@@ -33,6 +33,7 @@
     "lists": "Listes",
     "settings": "Paramètres",
     "approvals": "Validations",
+    "insights": "Analyses",
     "pendingProposals": ", {count, plural, one {{shown} en attente} other {{shown} en attente}}",
     "manyPending": "{count} et +"
   },
@@ -48,7 +49,8 @@
     },
     "language": "Changer de langue : {language}",
     "account": "Compte",
-    "agents": "Agents"
+    "agents": "Agents",
+    "outreach": "Règles de prospection"
   },
   "notFound": {
     "title": "Page introuvable",
@@ -67,7 +69,8 @@
       "activityTypes": "Types d’activité",
       "lostReasons": "Motifs de perte",
       "integrations": "Intégrations",
-      "agents": "Agents"
+      "agents": "Agents",
+      "outreach": "Règles de prospection"
     },
     "forbidden": {
       "title": "Les paramètres sont réservés aux propriétaires et aux administrateurs",

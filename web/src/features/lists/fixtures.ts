@@ -50,9 +50,7 @@ export const OLD_LIST = prospectList({
   counts: { toContact: 0, contacted: 3, replied: 0, converted: 0, excluded: 0, total: 3 },
 });
 
-export function listMember(
-  extra: Overrides<Schemas['ProspectListMember']> = {},
-): Schemas['ProspectListMember'] {
+export function listMember(extra: Overrides<Schemas['ListedMember']> = {}): Schemas['ListedMember'] {
   return withOverrides(
     {
       id: ANNA_MEMBER,

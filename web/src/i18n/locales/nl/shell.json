@@ -33,6 +33,7 @@
     "lists": "Lijsten",
     "settings": "Instellingen",
     "approvals": "Goedkeuringen",
+    "insights": "Inzichten",
     "pendingProposals": ", {count, plural, one {{shown} open} other {{shown} open}}",
     "manyPending": "{count}+"
   },
@@ -48,7 +49,8 @@
     },
     "language": "Taal wijzigen naar {language}",
     "account": "Je account",
-    "agents": "Agents"
+    "agents": "Agents",
+    "outreach": "Regels voor benadering"
   },
   "notFound": {
     "title": "Pagina niet gevonden",
@@ -67,7 +69,8 @@
       "activityTypes": "Activiteitstypen",
       "lostReasons": "Redenen van verlies",
       "integrations": "Integraties",
-      "agents": "Agents"
+      "agents": "Agents",
+      "outreach": "Regels voor benadering"
     },
     "forbidden": {
       "title": "De instellingen zijn voor eigenaars en beheerders",

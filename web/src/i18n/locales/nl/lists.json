@@ -99,7 +99,9 @@
     "chosen": "Gekozen om toe te voegen",
     "unchoose": "{name} niet toevoegen",
     "required": "Kies minstens één persoon of organisatie.",
-    "tooMany": "Je kunt er hooguit {max} tegelijk toevoegen."
+    "tooMany": "Je kunt er hooguit {max} tegelijk toevoegen.",
+    "refusedFor": "Volgens de regels mag {name} niet worden toegevoegd.",
+    "covers": "{count, plural, other {Voeg je ze toch toe, dan wijk je voor alle # gekozen leden af van de regels en wordt je reden bij elk van hen vastgelegd.}}"
   },
   "remove": {
     "title": "{count, plural, one {# lid van {name} halen?} other {# leden van {name} halen?}}",

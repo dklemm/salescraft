@@ -3,15 +3,18 @@
 // the list's channel comes first; from a person's or an organisation's page the line is the switcher's
 // (else the first) and a list of the line may be named; from a lead's drawer the line is the lead's.
 // With a list, a member to be contacted becomes contacted (docs/assumptions/inbound.md#a14), which the
-// toast says. The summary is checked as the server checks it before anything is sent.
+// toast says. The summary is checked as the server checks it before anything is sent. A touch the outreach
+// rules refuse says which rule and why, and offers the override: a written reason and "Log anyway"
+// (features/outreach/Override.tsx; docs/SPEC.md R-5.1.25).
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useCommand } from '../../api/catalogue';
 import { useBusinessLines } from '../../api/queries';
 import { Button, FormField, Select, Textarea, type ButtonVariant } from '../../ui/base';
 import { useErrorText } from '../../ui/messages';
 import { useToast } from '../../ui/overlay';
+import { useOutreachCommand } from '../outreach/api';
+import { useOverride } from '../outreach/Override';
 import { FormDialog, LineName } from '../records/dialogs';
 import { useSelectedLine, useStartLine } from '../shell/selectedLine';
 import {
@@ -53,7 +56,8 @@ export function LogTouchDialog({ target, line: fixedLine, list, open, onOpenChan
   const errorText = useErrorText();
   const lines = useBusinessLines();
   const selected = useSelectedLine();
-  const log = useCommand('/v1/commands/touch.log', touchChanges);
+  const log = useOutreachCommand('/v1/commands/touch.log', touchChanges);
+  const override = useOverride(log);
   const fixed = list?.businessLineId ?? fixedLine;
   const [chosenLine, setChosenLine] = useState<string | null>(null);
   const startLine = useStartLine(selected.line);
@@ -83,13 +87,15 @@ export function LogTouchDialog({ target, line: fixedLine, list, open, onOpenChan
       onOpenChange={onOpenChange}
       title={t('touch.title', { name: target.name })}
       description={t('touch.description')}
-      submitLabel={t('touch.submit')}
+      submitLabel={
+        override.denial?.overridable === true ? t('outreach:override.logAnyway') : t('touch.submit')
+      }
       busy={log.isPending}
-      error={log.error}
+      error={override.error}
       errors={errors}
       onSubmit={() => {
         setTried(true);
-        if (problem !== undefined || line === '') return;
+        if (problem !== undefined || line === '' || !override.ready()) return;
         log.mutate(
           {
             body: {
@@ -98,6 +104,7 @@ export function LogTouchDialog({ target, line: fixedLine, list, open, onOpenChan
               summary,
               ...(target.kind === 'person' ? { personId: target.id } : { organisationId: target.id }),
               ...(listId !== undefined && { listId }),
+              ...override.body,
             },
           },
           {
@@ -132,6 +139,7 @@ export function LogTouchDialog({ target, line: fixedLine, list, open, onOpenChan
             onValueChange={(value) => {
               setChosenLine(value);
               setChosenList(NO_LIST);
+              override.reset();
             }}
           />
         </FormField>
@@ -153,6 +161,7 @@ export function LogTouchDialog({ target, line: fixedLine, list, open, onOpenChan
           options={CHANNELS.map((c) => ({ value: c, label: labels.channel(c) }))}
           onValueChange={(value) => {
             setChannel(CHANNELS.find((c) => c === value) ?? 'email');
+            override.reset();
           }}
         />
       </FormField>
@@ -184,6 +193,7 @@ export function LogTouchDialog({ target, line: fixedLine, list, open, onOpenChan
           }}
         />
       </FormField>
+      {override.fields}
     </FormDialog>
   );
 }

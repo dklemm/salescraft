@@ -99,7 +99,9 @@
     "chosen": "Lisättäviksi valitut",
     "unchoose": "Älä lisää: {name}",
     "required": "Valitse vähintään yksi henkilö tai organisaatio.",
-    "tooMany": "Voit lisätä kerralla enintään {max}."
+    "tooMany": "Voit lisätä kerralla enintään {max}.",
+    "refusedFor": "Sääntöjen mukaan tätä ei voi lisätä: {name}.",
+    "covers": "{count, plural, other {Jos lisäät silti, poikkeat säännöistä kaikkien # valitun jäsenen kohdalla, ja perustelusi tallennetaan jokaiselle.}}"
   },
   "remove": {
     "title": "{count, plural, one {Poistetaanko # jäsen listalta {name}?} other {Poistetaanko # jäsentä listalta {name}?}}",

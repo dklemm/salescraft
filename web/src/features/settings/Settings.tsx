@@ -8,12 +8,14 @@ import { Icon } from '../../ui/base';
 import { EmptyState, PageHeader } from '../../ui/data';
 import { mayConfigure } from '../../ui/people';
 import { AGENTS_PATH } from '../agents/api';
+import { OUTREACH_PATH } from '../outreach/api';
 import { isCurrent } from '../shell/nav';
 import styles from './Settings.module.css';
 
 /**
- * The settings sections, in order, each a page of its own (docs/SPEC.md R-5.1.8); Integrations' and
- * Agents' pages are their features' own (features/integrations, R-5.1.19; features/agents, R-5.1.23).
+ * The settings sections, in order, each a page of its own (docs/SPEC.md R-5.1.8); Integrations',
+ * Agents' and Outreach's pages are their features' own (features/integrations, R-5.1.19;
+ * features/agents, R-5.1.23; features/outreach, R-5.1.25).
  */
 export const SECTIONS = [
   { path: '/settings/lines', label: 'settings.nav.lines' },
@@ -24,6 +26,7 @@ export const SECTIONS = [
   { path: '/settings/lost-reasons', label: 'settings.nav.lostReasons' },
   { path: '/settings/integrations', label: 'settings.nav.integrations' },
   { path: AGENTS_PATH, label: 'settings.nav.agents' },
+  { path: OUTREACH_PATH, label: 'settings.nav.outreach' },
 ] as const;
 
 /**

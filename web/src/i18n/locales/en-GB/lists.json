@@ -99,7 +99,9 @@
     "chosen": "Chosen to add",
     "unchoose": "Don't add {name}",
     "required": "Choose at least one person or organisation.",
-    "tooMany": "You can add up to {max} at a time."
+    "tooMany": "You can add up to {max} at a time.",
+    "refusedFor": "The rules refused {name}.",
+    "covers": "{count, plural, other {Adding anyway overrides the rules for all # chosen members, and your reason is recorded for each of them.}}"
   },
   "remove": {
     "title": "{count, plural, one {Remove # member from {name}?} other {Remove # members from {name}?}}",
