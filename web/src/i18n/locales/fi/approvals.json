@@ -157,7 +157,9 @@
       "delete": "Poista aktiviteetti"
     },
     "insight": {
-      "create": "Julkaise havainto"
+      "create": "Julkaise havainto",
+      "accept": "Hyväksy havainto",
+      "dismiss": "Ohita havainto"
     },
     "touch": {
       "log": "Kirjaa yhteydenotto"
@@ -188,6 +190,11 @@
       "upload": "Lataa tuotava tiedosto",
       "run": "Suorita tuonti",
       "discard": "Hylkää tuonti"
+    },
+    "proposal": {
+      "create": "Ehdota muutosta",
+      "approve": "Hyväksy ehdotus",
+      "reject": "Hylkää ehdotus"
     }
   }
 }

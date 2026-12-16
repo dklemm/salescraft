@@ -1,7 +1,9 @@
 // A record's timeline (docs/proposals/crm-core.md §3.5, docs/SPEC.md R-3.7.9, R-5.1.11): the planned
 // activities first (by when due, overdue ones marked; ticking one completes it and offers the next),
 // the pinned notes, then the history newest first: notes in Markdown, done activities and the events
-// as sentences, each with who did it (a member, an agent or the CRM itself).
+// as sentences, each with who did it (a member, an agent by name, or the CRM itself) and, for an
+// agent's proposal a person approved, who approved it (R-3.13.9, docs/proposals/agents.md §3.8). The
+// history's second view is the record's audit trail, read from the `history` query agents use.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -11,14 +13,18 @@ import { useMembers } from '../../api/queries';
 import { formatDateTime } from '../../i18n/format';
 import { useLocale } from '../../i18n/useLocale';
 import { Avatar, Badge, Button, Checkbox, FormField, Icon, IconButton, Textarea } from '../../ui/base';
-import { EmptyState } from '../../ui/data';
+import { EmptyState, Tab, TabList, TabPanel, Tabs } from '../../ui/data';
 import { ErrorMessage } from '../../ui/messages';
 import { Confirm, Menu, MenuItem, useToast } from '../../ui/overlay';
 import { displayName, mayConfigure } from '../../ui/people';
+import { useCommandWords } from '../approvals/labels';
 import {
   activityChanges,
+  useAgentNames,
+  useAuditTrail,
   useTimeline,
   type Activity,
+  type HistoryEvent,
   type Note,
   type Subject,
   type TimelineItem,
@@ -28,7 +34,7 @@ import { NOTE_MAX } from './Composer';
 import { Changes, Related, useEventSentence } from './events';
 import { useTypeName } from '../records/activityTypes';
 import { FormDialog } from '../records/dialogs';
-import { useActorName, useTimelineErrors } from './labels';
+import { AgentNames, useActorBy, useActorName, useApproverName, useTimelineErrors } from './labels';
 import { Markdown } from './Markdown';
 import { MarkDone, OpenActivityMeta } from './OpenActivity';
 import styles from './Timeline.module.css';
@@ -56,7 +62,15 @@ interface TimelineProps {
   readOnly?: boolean;
 }
 
-export function Timeline({ subject, me, readOnly = false }: TimelineProps) {
+export function Timeline(props: TimelineProps) {
+  return (
+    <AgentNames.Provider value={useAgentNames(props.me)}>
+      <TimelineBody {...props} />
+    </AgentNames.Provider>
+  );
+}
+
+function TimelineBody({ subject, me, readOnly = false }: TimelineProps) {
   const { t } = useTranslation('common');
   const timeline = useTimeline(subject);
   const [completing, setCompleting] = useState<{ activity: Activity; session: number } | null>(null);
@@ -118,31 +132,42 @@ export function Timeline({ subject, me, readOnly = false }: TimelineProps) {
         <h2 id="timeline-history" className={styles['heading']}>
           {t('timeline.history')}
         </h2>
-        {items.length === 0 ? (
-          <EmptyState
-            headingLevel={3}
-            title={t('timeline.emptyTitle')}
-            description={t('timeline.emptyText')}
-          />
-        ) : (
-          <ol className={styles['list']}>
-            {items.map((item) => (
-              <li key={itemKey(item)}>
-                <HistoryEntry item={item} subject={subject} me={me} readOnly={readOnly} />
-              </li>
-            ))}
-          </ol>
-        )}
-        {timeline.hasNextPage ? (
-          <Button
-            loading={timeline.isFetchingNextPage}
-            onClick={() => {
-              void timeline.fetchNextPage();
-            }}
-          >
-            {t('timeline.older')}
-          </Button>
-        ) : null}
+        <Tabs defaultValue="all">
+          <TabList label={t('timeline.views.label')}>
+            <Tab value="all">{t('timeline.views.all')}</Tab>
+            <Tab value="audit">{t('timeline.views.audit')}</Tab>
+          </TabList>
+          <TabPanel value="all" className={styles['panel']}>
+            {items.length === 0 ? (
+              <EmptyState
+                headingLevel={3}
+                title={t('timeline.emptyTitle')}
+                description={t('timeline.emptyText')}
+              />
+            ) : (
+              <ol className={styles['list']}>
+                {items.map((item) => (
+                  <li key={itemKey(item)}>
+                    <HistoryEntry item={item} subject={subject} me={me} readOnly={readOnly} />
+                  </li>
+                ))}
+              </ol>
+            )}
+            {timeline.hasNextPage ? (
+              <Button
+                loading={timeline.isFetchingNextPage}
+                onClick={() => {
+                  void timeline.fetchNextPage();
+                }}
+              >
+                {t('timeline.older')}
+              </Button>
+            ) : null}
+          </TabPanel>
+          <TabPanel value="audit" className={styles['panel']}>
+            <AuditTrail subject={subject} />
+          </TabPanel>
+        </Tabs>
       </section>
       {completing === null ? null : (
         <CompleteDialog
@@ -269,10 +294,13 @@ function EventEntry({
   at: string;
   subject: Subject;
 }) {
+  const { t } = useTranslation('common');
   const { locale } = useLocale();
   const actorName = useActorName();
+  const approverName = useApproverName();
   const sentence = useEventSentence(subject);
   const name = actorName(actor);
+  const approver = event.approvedBy === undefined ? undefined : approverName(event.approvedBy);
   return (
     <article className={styles['entry']}>
       <Who actor={actor} name={name} />
@@ -282,7 +310,84 @@ function EventEntry({
         </p>
         <Changes changes={event.changes} entities={event.entities} />
         <p className={styles['meta']}>
+          {approver === undefined ? null : <>{t('timeline.approval.by', { person: approver })} · </>}
           <time dateTime={at}>{formatDateTime(locale, at)}</time>
+        </p>
+      </div>
+    </article>
+  );
+}
+
+/**
+ * The record's audit trail: every command that named it (notes and activities too), newest first, from
+ * the `history` query (R-3.13.9): the command in words, the other records it named, what it changed, and
+ * who ran it and, for an agent's approved proposal, who approved it.
+ */
+function AuditTrail({ subject }: { subject: Subject }) {
+  const { t } = useTranslation('common');
+  const audit = useAuditTrail(subject);
+  if (audit.isPending) return <p className={styles['muted']}>{t('loading')}</p>;
+  const events = audit.data?.pages.flatMap((p) => p.events) ?? [];
+  return (
+    <>
+      {/* A failed read (or "Show older") is said above the events already read, which stay. */}
+      {audit.isError ? <ErrorMessage error={audit.error} /> : null}
+      {audit.data === undefined ? null : events.length === 0 ? (
+        <EmptyState
+          headingLevel={3}
+          title={t('timeline.audit.emptyTitle')}
+          description={t('timeline.audit.emptyText')}
+        />
+      ) : (
+        <ol className={styles['list']} aria-label={t('timeline.views.audit')}>
+          {events.map((e) => (
+            <li key={e.id}>
+              <AuditEntry event={e} subject={subject} />
+            </li>
+          ))}
+        </ol>
+      )}
+      {audit.hasNextPage ? (
+        <Button
+          loading={audit.isFetchingNextPage}
+          onClick={() => {
+            void audit.fetchNextPage();
+          }}
+        >
+          {t('timeline.older')}
+        </Button>
+      ) : null}
+    </>
+  );
+}
+
+/** One command of the audit trail: what ran, by whom ("By Triage, approved by Olive"), when. */
+function AuditEntry({ event, subject }: { event: HistoryEvent; subject: Subject }) {
+  const { t } = useTranslation('common');
+  const { locale } = useLocale();
+  const words = useCommandWords();
+  const actorName = useActorName();
+  const actorBy = useActorBy();
+  const approverName = useApproverName();
+  const approver = event.approvedBy === undefined ? undefined : approverName(event.approvedBy);
+  // German and Italian contract the preposition with the CRM's article ("Vom CRM", "dal CRM"), so the
+  // CRM's own changes have a sentence of their own; nothing approves them.
+  const by =
+    event.actor.kind === 'system' && approver === undefined
+      ? t('timeline.audit.bySystem')
+      : approver === undefined
+        ? t('timeline.audit.by', { actor: actorBy(event.actor) })
+        : t('timeline.audit.byApproved', { actor: actorBy(event.actor), person: approver });
+  return (
+    <article className={styles['entry']}>
+      <Who actor={event.actor} name={actorName(event.actor)} />
+      <div className={styles['body']}>
+        <p className={styles['sentence']}>
+          {words(event.command)} <Related event={event} subject={subject} />
+        </p>
+        <Changes changes={event.changes} entities={event.entities} />
+        <p className={styles['meta']}>
+          {by} · <time dateTime={event.occurredAt}>{formatDateTime(locale, event.occurredAt)}</time>
         </p>
       </div>
     </article>

@@ -735,4 +735,30 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "web/src/features/lists/ListDialogs.tsx", "lens": "behaviour", "title": "'Add anyway' overrides the rules for every chosen member, but the dialog shows only one refusal", "unit": "web-inbound"} -->
 
+- [ ] **A109. How is an agent named on a timeline for members, who may not list agents (R-3.13.3) and get no agent name from the timeline's Actor?** — built (task agents/15 · web/src/features/timeline/api.ts useAgentNames, labels.ts useActorName/useActorBy; docs/SPEC.md R-5.1.11)
+  The brief asks for "by <agent>" on every timeline, but Actor.name is empty for agents, and only owners and admins may read the agent list.
+  - [x] By name for owners and admins (from GET /v1/agents), "An agent" for members _(recommended, built)_
+  - [ ] Add the agent's name to Actor on the server so every reader sees it (outside this task's paths)
+  - [ ] "An agent" for everyone, as before
+  - [ ] Other:
+
+- [ ] **A110. What form does crm-core's audit-trail view take on a record page?** — built (task agents/15 · web/src/features/timeline/Timeline.tsx AuditTrail; docs/SPEC.md R-5.1.11)
+  The spec and proposals say the audit trail reads the history query but give it no UI. Record pages had only the timeline (GET /v1/timeline).
+  - [x] A second tab, "Audit trail", in the timeline's History section, reading GET /v1/analysis/history for the record, 50 at a time _(recommended, built)_
+  - [ ] Fetch the timeline's events from the history query and merge them with the timeline's notes and activities
+  - [ ] A separate tab or page on each record page
+  - [ ] Other:
+
+- [ ] **A111. How does an audit-trail entry read, and what does it include?** — built (task agents/15 · web/src/features/timeline/Timeline.tsx AuditEntry; common.json timeline.audit.*)
+  Built like the agent's own Activity tab and the brief's wording. The history query returns every event that names the record.
+  - [x] The command in words (approvals catalogue), the other records it named, its changes, and "By <actor>" or "By <agent>, approved by <person>"; it includes the note and activity commands the timeline leaves out _(recommended, built)_
+  - [ ] The same sentences as the timeline ("Triage moved this deal"), without note and activity commands
+  - [ ] Other:
+
+- [ ] **A112. Where does "approved by" go on a timeline event?** — built (task agents/15 · web/src/features/timeline/Timeline.tsx EventEntry)
+  Timeline events are already sentences with the actor as subject (R-5.1.11). Putting the approval in a separate line leaves every sentence in all 12 locales unchanged.
+  - [x] In the line below the event, before the time: "Approved by <person> · <time>", after the sentence that already names the agent _(recommended, built)_
+  - [ ] Inside the sentence: "Triage, approved by Olive, moved this deal"
+  - [ ] Other:
+
 ## Settled

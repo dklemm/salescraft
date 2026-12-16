@@ -765,3 +765,242 @@ describe('sentenceOf', () => {
     expect(noteUrl('data:text/html,x')).toBe('');
   });
 });
+
+// docs/SPEC.md R-3.13.9, R-5.1.11 and docs/proposals/agents.md §3.8 (task agents/15): a change an agent
+// made is "by <agent>", one a person approved "approved by <person>", on every timeline; the history's
+// audit trail reads the `history` query agents use.
+describe('Timeline: agents and the audit trail', () => {
+  const AGENT = {
+    id: 'agent-1',
+    name: 'Triage',
+    description: '',
+    allLines: true,
+    businessLines: [],
+    status: 'active',
+    version: 1,
+    createdAt: '2026-12-01T10:00:00Z',
+    createdBy: { kind: 'user', id: 'user-olive' },
+  } satisfies Schemas['Agent'];
+
+  const approved: Schemas['TimelineItem'] = {
+    kind: 'event',
+    at: '2026-12-12T09:00:00Z',
+    actor: { kind: 'agent', id: AGENT.id },
+    event: event('person.update', {
+      approvedBy: 'user-max',
+      changes: [{ field: 'title', from: 'Sales', to: 'CEO' }],
+    }),
+  };
+  const byAgent: Schemas['TimelineItem'] = {
+    kind: 'event',
+    at: '2026-12-11T09:00:00Z',
+    actor: { kind: 'agent', id: AGENT.id },
+    event: event('person.restore', { id: 'ev-auto' }),
+  };
+  const byGone: Schemas['TimelineItem'] = {
+    kind: 'event',
+    at: '2026-12-10T09:00:00Z',
+    actor: { kind: 'agent', id: AGENT.id },
+    event: event('person.create', { id: 'ev-gone', approvedBy: 'user-left' }),
+  };
+
+  function history(extra: Overrides<Schemas['HistoryEvent']> = {}): Schemas['HistoryEvent'] {
+    return withOverrides(
+      {
+        id: 'h-1',
+        command: 'person.update',
+        occurredAt: '2026-12-12T09:00:00Z',
+        actor: { kind: 'agent', id: AGENT.id },
+        approvedBy: 'user-max',
+        changes: [{ field: 'title', from: 'Sales', to: 'CEO' }],
+        entities: [{ type: 'person', id: ANNA_ID, name: 'Anna' }],
+      } satisfies Schemas['HistoryEvent'],
+      extra,
+    );
+  }
+
+  /** The audit trail's entries (each lists its changes in a list of its own). */
+  const entries = (trail: HTMLElement) => Array.from(trail.querySelectorAll(':scope > li'));
+
+  function agentServer(routes: Parameters<typeof contactServer>[0] = {}) {
+    return contactServer({
+      'GET /v1/timeline': json(200, { planned: [], pinned: [], items: [approved, byAgent, byGone] }),
+      'GET /v1/agents': json(200, { agents: [AGENT] }),
+      'GET /v1/analysis/history': (r) =>
+        r.query.get('cursor') === 'older'
+          ? json(200, {
+              events: [history({ id: 'h-3', command: 'note.create', actor: olive, changes: [] })],
+            })
+          : json(200, {
+              events: [
+                history(),
+                history({
+                  id: 'h-2',
+                  command: 'person.restore',
+                  approvedBy: undefined,
+                  changes: [],
+                  occurredAt: '2026-12-11T09:00:00Z',
+                }),
+              ],
+              nextCursor: 'older',
+            }),
+      ...routes,
+    });
+  }
+
+  it('names the agent and who approved its change, for an owner or admin', async () => {
+    const { s } = show(agentServer());
+    await screen.findByRole('heading', { name: 'History' });
+    const history = section('History');
+    expect(await within(history).findByText(/^Triage edited this person/)).toBeInTheDocument();
+    const [edited, restored, created] = within(history).getAllByRole('article');
+    expect(edited).toHaveTextContent('Approved by Max');
+    expect(edited).toHaveTextContent('Title: Sales → CEO');
+    expect(within(present(edited)).getByText('Agent')).toBeInTheDocument();
+    // An agent's own change (auto) has no approver.
+    expect(restored).toHaveTextContent('Triage restored this person');
+    expect(restored).not.toHaveTextContent('Approved by');
+    // An approver no longer a member is named as one.
+    expect(created).toHaveTextContent('Approved by a former member');
+    expect(s.to('GET /v1/agents')).toHaveLength(1);
+    // The history query is read only once the audit trail is opened.
+    expect(s.to('GET /v1/analysis/history')).toHaveLength(0);
+  });
+
+  it('names an agent as one for a member, who may not list the agents, and still says who approved', async () => {
+    const { s } = show(agentServer(), me('member'));
+    await screen.findByRole('heading', { name: 'History' });
+    const history = section('History');
+    const edited = await within(history).findByText(/^An agent edited this person/);
+    expect(present(edited.closest('article'))).toHaveTextContent('Approved by Max');
+    expect(s.to('GET /v1/agents')).toHaveLength(0);
+  });
+
+  it('shows the audit trail from the history query: by whom, approved by whom, what changed', async () => {
+    const { user, s } = show(agentServer());
+    await screen.findByRole('heading', { name: 'History' });
+    await user.click(screen.getByRole('tab', { name: 'Audit trail' }));
+    const trail = await screen.findByRole('list', { name: 'Audit trail' });
+    const query = s.to('GET /v1/analysis/history')[0]?.query;
+    expect(query?.get('entityType')).toBe('person');
+    expect(query?.get('entityId')).toBe(ANNA_ID);
+    expect(query?.get('limit')).toBe('50');
+    const [first, second] = entries(trail);
+    expect(first).toHaveTextContent('Edit a person');
+    expect(first).toHaveTextContent('By Triage, approved by Max');
+    expect(first).toHaveTextContent('Title: Sales → CEO');
+    expect(second).toHaveTextContent('Restore a person');
+    expect(second).toHaveTextContent('By Triage ·');
+    expect(second).not.toHaveTextContent('approved by');
+
+    await user.click(within(present(trail.parentElement)).getByRole('button', { name: 'Show older' }));
+    await waitFor(() => {
+      expect(entries(trail)).toHaveLength(3);
+    });
+    expect(s.to('GET /v1/analysis/history')[1]?.query.get('cursor')).toBe('older');
+    // Notes and activities are in the audit trail too, by their author.
+    expect(entries(trail)[2]).toHaveTextContent('Write a note');
+    expect(entries(trail)[2]).toHaveTextContent('By Olive Owner');
+  });
+
+  it('says "by an agent" in the audit trail where the reader may not read its name', async () => {
+    const { user } = show(agentServer(), me('member'));
+    await screen.findByRole('heading', { name: 'History' });
+    await user.click(screen.getByRole('tab', { name: 'Audit trail' }));
+    const trail = await screen.findByRole('list', { name: 'Audit trail' });
+    const [first] = entries(trail);
+    expect(first).toHaveTextContent('By an agent, approved by Max');
+  });
+
+  it('says when nothing is recorded in the audit trail', async () => {
+    const empty = show(agentServer({ 'GET /v1/analysis/history': json(200, { events: [] }) }));
+    await screen.findByRole('heading', { name: 'History' });
+    await empty.user.click(screen.getByRole('tab', { name: 'Audit trail' }));
+    expect(await screen.findByRole('heading', { name: 'Nothing recorded yet' })).toBeInTheDocument();
+  });
+
+  it('leaves the approver unnamed, not "a former member", while the member list loads or fails', async () => {
+    let answer: (r: Response) => void = () => undefined;
+    const members = new Promise<Response>((resolve) => {
+      answer = resolve;
+    });
+    const { user } = show(agentServer({ 'GET /v1/members': () => members }));
+    await screen.findByRole('heading', { name: 'History' });
+    const history = section('History');
+    const edited = await within(history).findByText(/^Triage edited this person/);
+    const entry = present(edited.closest('article'));
+    expect(entry).not.toHaveTextContent('former member');
+    expect(entry).not.toHaveTextContent('Approved by');
+    await user.click(screen.getByRole('tab', { name: 'Audit trail' }));
+    const trail = await screen.findByRole('list', { name: 'Audit trail' });
+    expect(entries(trail)[0]).toHaveTextContent('By Triage ·');
+    expect(entries(trail)[0]).not.toHaveTextContent('former member');
+    // Once the list is read, the approver is named, and one no longer listed is a former member.
+    answer(json(200, { members: MEMBERS }));
+    await waitFor(() => {
+      expect(entries(trail)[0]).toHaveTextContent('By Triage, approved by Max');
+    });
+  });
+
+  it('leaves the approver unnamed where the member list could not be read', async () => {
+    show(agentServer({ 'GET /v1/members': problem(503, 'unavailable') }));
+    await screen.findByRole('heading', { name: 'History' });
+    const history = section('History');
+    const edited = await within(history).findByText(/^Triage edited this person/);
+    const created = within(history).getAllByRole('article')[2];
+    expect(present(edited.closest('article'))).not.toHaveTextContent('Approved by');
+    expect(created).not.toHaveTextContent('former member');
+  });
+
+  it('names an agent with an empty name as an agent', async () => {
+    const { user } = show(agentServer({ 'GET /v1/agents': json(200, { agents: [{ ...AGENT, name: '' }] }) }));
+    await screen.findByRole('heading', { name: 'History' });
+    await user.click(screen.getByRole('tab', { name: 'Audit trail' }));
+    const trail = await screen.findByRole('list', { name: 'Audit trail' });
+    await waitFor(() => {
+      expect(entries(trail)[0]).toHaveTextContent('By an agent, approved by Max');
+    });
+    expect(entries(trail)[0]).not.toHaveTextContent('By ,');
+  });
+
+  it('says "By the CRM" for the changes the CRM makes itself', async () => {
+    const { user } = show(
+      agentServer({
+        'GET /v1/analysis/history': json(200, {
+          events: [history({ actor: { kind: 'system' }, approvedBy: undefined })],
+        }),
+      }),
+    );
+    await screen.findByRole('heading', { name: 'History' });
+    await user.click(screen.getByRole('tab', { name: 'Audit trail' }));
+    const trail = await screen.findByRole('list', { name: 'Audit trail' });
+    expect(entries(trail)[0]).toHaveTextContent('By the CRM ·');
+  });
+
+  it('keeps the events already read when "Show older" fails, and says so above them', async () => {
+    const { user } = show(
+      agentServer({
+        'GET /v1/analysis/history': (r) =>
+          r.query.get('cursor') === 'older'
+            ? problem(503, 'analysis_timeout')
+            : json(200, {
+                events: [history(), history({ id: 'h-2', approvedBy: undefined })],
+                nextCursor: 'older',
+              }),
+      }),
+    );
+    await screen.findByRole('heading', { name: 'History' });
+    await user.click(screen.getByRole('tab', { name: 'Audit trail' }));
+    const trail = await screen.findByRole('list', { name: 'Audit trail' });
+    await user.click(within(present(trail.parentElement)).getByRole('button', { name: 'Show older' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(entries(screen.getByRole('list', { name: 'Audit trail' }))).toHaveLength(2);
+  });
+
+  it('says a failed read of the audit trail', async () => {
+    const { user } = show(agentServer({ 'GET /v1/analysis/history': problem(503, 'analysis_timeout') }));
+    await screen.findByRole('heading', { name: 'History' });
+    await user.click(screen.getByRole('tab', { name: 'Audit trail' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+  });
+});

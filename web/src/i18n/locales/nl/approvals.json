@@ -157,7 +157,9 @@
       "delete": "Activiteit verwijderen"
     },
     "insight": {
-      "create": "Inzicht publiceren"
+      "create": "Inzicht publiceren",
+      "accept": "Inzicht accepteren",
+      "dismiss": "Inzicht negeren"
     },
     "touch": {
       "log": "Contactmoment vastleggen"
@@ -188,6 +190,11 @@
       "upload": "Bestand uploaden om te importeren",
       "run": "Import uitvoeren",
       "discard": "Import weggooien"
+    },
+    "proposal": {
+      "create": "Wijziging voorstellen",
+      "approve": "Voorstel goedkeuren",
+      "reject": "Voorstel afwijzen"
     }
   }
 }

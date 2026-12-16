@@ -298,6 +298,28 @@
         "day": "Dag",
         "hour": "Uur"
       }
+    },
+    "approval": {
+      "by": "Goedgekeurd door {person}",
+      "someone": "een voormalig lid"
+    },
+    "views": {
+      "label": "Weergaven van de geschiedenis",
+      "all": "Alles",
+      "audit": "Audittrail"
+    },
+    "audit": {
+      "by": "Door {actor}",
+      "byApproved": "Door {actor}, goedgekeurd door {person}",
+      "bySystem": "Door het CRM",
+      "who": {
+        "agent": "een AI-agent",
+        "system": "het CRM",
+        "integration": "een koppeling",
+        "someone": "een voormalig lid"
+      },
+      "emptyTitle": "Nog niets vastgelegd",
+      "emptyText": "Hier zie je elke wijziging aan dit record: wie die heeft aangebracht en wie die heeft goedgekeurd."
     }
   }
 }

@@ -157,7 +157,9 @@
       "delete": "Delete an activity"
     },
     "insight": {
-      "create": "Post an insight"
+      "create": "Post an insight",
+      "accept": "Accept an insight",
+      "dismiss": "Dismiss an insight"
     },
     "touch": {
       "log": "Log an outreach touch"
@@ -188,6 +190,11 @@
       "upload": "Upload a file to import",
       "run": "Run an import",
       "discard": "Discard an import"
+    },
+    "proposal": {
+      "create": "Propose a change",
+      "approve": "Approve a proposal",
+      "reject": "Reject a proposal"
     }
   }
 }

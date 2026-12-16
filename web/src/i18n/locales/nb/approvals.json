@@ -157,7 +157,9 @@
       "delete": "Slett en aktivitet"
     },
     "insight": {
-      "create": "Publiser en innsikt"
+      "create": "Publiser en innsikt",
+      "accept": "Godta en innsikt",
+      "dismiss": "Avvis en innsikt"
     },
     "touch": {
       "log": "Logg en kontakt"
@@ -188,6 +190,11 @@
       "upload": "Last opp en fil som skal importeres",
       "run": "Kjør en import",
       "discard": "Forkast en import"
+    },
+    "proposal": {
+      "create": "Foreslå en endring",
+      "approve": "Godkjenn et forslag",
+      "reject": "Avvis et forslag"
     }
   }
 }

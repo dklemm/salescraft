@@ -2908,7 +2908,14 @@ Modelled on Pipedrive:
   Markdown without raw HTML, without images, links only to `http`, `https` and `mailto` addresses;
   assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a125), done activities (unticking reopens), and events as sentences with
   what changed, by whom: a member by name, an agent or the CRM marked as such (assumed 2026-12-15, not
-  confirmed; docs/assumptions/crm-core.md#a126). A note offers Edit only to its author and Delete only to its author or an owner or admin,
+  confirmed; docs/assumptions/crm-core.md#a126); an agent by its name for owners and admins, who may
+  list the agents (R-3.13.3), and as "An agent" for members (assumed 2026-12-16, not confirmed;
+  docs/assumptions/agents.md#a109), and an agent's proposal a person approved with
+  "Approved by <person>" (R-3.13.9, proposal agents §3.8). The history has a second view, "Audit trail"
+  (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a110, #a111, #a112): the record's events
+  from the history query agents use (`GET /v1/analysis/history` with `entityType` and `entityId`,
+  R-3.13.9), notes' and activities' commands too, newest first, 50 at a time, each the command in words,
+  the other records it named, what changed and "By <actor>" or "By <agent>, approved by <person>". A note offers Edit only to its author and Delete only to its author or an owner or admin,
   as the server allows (R-3.7.5). A deleted record's timeline changes nothing.
 - **R-5.1.12** Line colours: each of the twelve line colours (R-3.2.1) has three tokens in
   `web/src/ui/theme/tokens.css`, in light and in dark: a solid swatch (`--line-<colour>`), a subtle

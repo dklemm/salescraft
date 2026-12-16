@@ -298,6 +298,28 @@
         "day": "Day",
         "hour": "Hour"
       }
+    },
+    "approval": {
+      "by": "Approved by {person}",
+      "someone": "a former member"
+    },
+    "views": {
+      "label": "History views",
+      "all": "Everything",
+      "audit": "Audit trail"
+    },
+    "audit": {
+      "by": "By {actor}",
+      "byApproved": "By {actor}, approved by {person}",
+      "bySystem": "By the CRM",
+      "who": {
+        "agent": "an agent",
+        "system": "the CRM",
+        "integration": "an integration",
+        "someone": "a former member"
+      },
+      "emptyTitle": "Nothing recorded yet",
+      "emptyText": "Every change to this record shows up here, with who made it and who approved it."
     }
   }
 }

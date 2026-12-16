@@ -298,6 +298,28 @@
         "day": "Tag",
         "hour": "Stunde"
       }
+    },
+    "approval": {
+      "by": "Freigegeben von {person}",
+      "someone": "einem ehemaligen Mitglied"
+    },
+    "views": {
+      "label": "Ansichten des Verlaufs",
+      "all": "Alles",
+      "audit": "Änderungsprotokoll"
+    },
+    "audit": {
+      "by": "Von {actor}",
+      "byApproved": "Von {actor}, freigegeben von {person}",
+      "bySystem": "Vom CRM",
+      "who": {
+        "agent": "einem KI-Agenten",
+        "system": "dem CRM",
+        "integration": "einer Integration",
+        "someone": "einem ehemaligen Mitglied"
+      },
+      "emptyTitle": "Noch nichts protokolliert",
+      "emptyText": "Hier steht jede Änderung an diesem Eintrag – samt Urheber und Freigabe."
     }
   }
 }

@@ -157,7 +157,9 @@
       "delete": "Radera en aktivitet"
     },
     "insight": {
-      "create": "Publicera en insikt"
+      "create": "Publicera en insikt",
+      "accept": "Godta en insikt",
+      "dismiss": "Avfärda en insikt"
     },
     "touch": {
       "log": "Logga en kontakt"
@@ -188,6 +190,11 @@
       "upload": "Ladda upp en fil att importera",
       "run": "Kör en import",
       "discard": "Släng en import"
+    },
+    "proposal": {
+      "create": "Föreslå en ändring",
+      "approve": "Godkänn ett förslag",
+      "reject": "Avvisa ett förslag"
     }
   }
 }

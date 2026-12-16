@@ -57,12 +57,16 @@ export const EXPIRY_DAYS = [30, 90, 365] as const;
 export type ExpiryDays = (typeof EXPIRY_DAYS)[number];
 export const DEFAULT_EXPIRY: ExpiryDays = 90;
 
-/** The workspace's agents, deactivated ones too, by name. */
-export function useAgents() {
+/**
+ * The workspace's agents, deactivated ones too, by name: the one definition of the list's query (the
+ * timeline reads names from it too, `enabled` only for those who may read the list).
+ */
+export function useAgents({ enabled = true }: { enabled?: boolean } = {}) {
   const api = useApi();
   return useQuery({
     queryKey: agentKeys.list,
     queryFn: async () => (await call(api.GET('/v1/agents'))).agents,
+    enabled,
   });
 }
 

@@ -298,6 +298,28 @@
         "day": "Día",
         "hour": "Hora"
       }
+    },
+    "approval": {
+      "by": "Aprobado por {person}",
+      "someone": "un antiguo miembro"
+    },
+    "views": {
+      "label": "Vistas del historial",
+      "all": "Todo",
+      "audit": "Registro de auditoría"
+    },
+    "audit": {
+      "by": "Por {actor}",
+      "byApproved": "Por {actor}, con la aprobación de {person}",
+      "bySystem": "Por el CRM",
+      "who": {
+        "agent": "un agente",
+        "system": "el CRM",
+        "integration": "una integración",
+        "someone": "un antiguo miembro"
+      },
+      "emptyTitle": "Aún no hay nada registrado",
+      "emptyText": "Aquí aparece cada cambio de este registro, con quién lo hizo y quién lo aprobó."
     }
   }
 }

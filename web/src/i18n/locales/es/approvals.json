@@ -157,7 +157,9 @@
       "delete": "Eliminar una actividad"
     },
     "insight": {
-      "create": "Publicar un análisis"
+      "create": "Publicar un análisis",
+      "accept": "Aceptar un análisis",
+      "dismiss": "Descartar un análisis"
     },
     "touch": {
       "log": "Registrar un contacto"
@@ -188,6 +190,11 @@
       "upload": "Subir un archivo para importar",
       "run": "Ejecutar una importación",
       "discard": "Descartar una importación"
+    },
+    "proposal": {
+      "create": "Proponer un cambio",
+      "approve": "Aprobar una propuesta",
+      "reject": "Rechazar una propuesta"
     }
   }
 }

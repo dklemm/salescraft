@@ -19,6 +19,16 @@
   justify-self: start;
 }
 
+/* A view of the history (everything, or the audit trail): laid out as the section it sits in. */
+.panel {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.panel > button {
+  justify-self: start;
+}
+
 .heading {
   margin: 0;
   font-size: var(--text-md);

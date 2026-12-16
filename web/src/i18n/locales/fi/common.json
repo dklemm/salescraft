@@ -298,6 +298,28 @@
         "day": "Päivä",
         "hour": "Tunti"
       }
+    },
+    "approval": {
+      "by": "Hyväksyjä: {person}",
+      "someone": "entinen jäsen"
+    },
+    "views": {
+      "label": "Historian näkymät",
+      "all": "Kaikki",
+      "audit": "Muutosloki"
+    },
+    "audit": {
+      "by": "Tekijä: {actor}",
+      "byApproved": "Tekijä: {actor}, hyväksyjä: {person}",
+      "bySystem": "Tekijä: CRM",
+      "who": {
+        "agent": "tekoälyagentti",
+        "system": "CRM",
+        "integration": "integraatio",
+        "someone": "entinen jäsen"
+      },
+      "emptyTitle": "Ei vielä kirjauksia",
+      "emptyText": "Tässä näkyy jokainen tietueeseen tehty muutos: kuka sen teki ja kuka sen hyväksyi."
     }
   }
 }

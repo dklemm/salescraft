@@ -298,6 +298,28 @@
         "day": "Dag",
         "hour": "Time"
       }
+    },
+    "approval": {
+      "by": "Godkjent av {person}",
+      "someone": "et tidligere medlem"
+    },
+    "views": {
+      "label": "Visninger av historikken",
+      "all": "Alt",
+      "audit": "Endringslogg"
+    },
+    "audit": {
+      "by": "Av {actor}",
+      "byApproved": "Av {actor}, godkjent av {person}",
+      "bySystem": "Av CRM-et",
+      "who": {
+        "agent": "en KI-agent",
+        "system": "CRM-et",
+        "integration": "en integrasjon",
+        "someone": "et tidligere medlem"
+      },
+      "emptyTitle": "Ingenting logget ennå",
+      "emptyText": "Her vises hver endring av oppføringen, hvem som gjorde den, og hvem som godkjente den."
     }
   }
 }

@@ -298,6 +298,28 @@
         "day": "Jour",
         "hour": "Heure"
       }
+    },
+    "approval": {
+      "by": "Validé par {person}",
+      "someone": "un ancien membre"
+    },
+    "views": {
+      "label": "Vues de l’historique",
+      "all": "Tout",
+      "audit": "Journal d’audit"
+    },
+    "audit": {
+      "by": "Par {actor}",
+      "byApproved": "Par {actor}, validé par {person}",
+      "bySystem": "Par le CRM",
+      "who": {
+        "agent": "un agent IA",
+        "system": "le CRM",
+        "integration": "une intégration",
+        "someone": "un ancien membre"
+      },
+      "emptyTitle": "Rien d’enregistré pour l’instant",
+      "emptyText": "Chaque modification de cette fiche s’affiche ici, avec son auteur et la personne qui l’a validée."
     }
   }
 }

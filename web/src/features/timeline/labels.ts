@@ -1,5 +1,6 @@
 // How the timeline names things: who did something, when, and the refusals of the
 // note and activity commands (docs/SPEC.md §3.7).
+import { createContext, useContext } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import type { Schemas } from '../../api/client';
@@ -9,21 +10,63 @@ import type { Locale } from '../../i18n/locales';
 import type { Messages } from '../../ui/messages';
 import { displayName } from '../../ui/people';
 
-/** Who did something, as a sentence names them: a member by name, an agent, an integration, or the CRM itself. */
-export function useActorName(): (actor: {
+/**
+ * The agents' names by id, where the reader may read them (the timeline provides them for owners and
+ * admins); empty elsewhere, where an agent is named as one.
+ */
+export const AgentNames = createContext<ReadonlyMap<string, string>>(new Map());
+
+interface ActorRef {
   kind: Schemas['Actor']['kind'];
   id?: string;
   name?: string;
-}) => string {
-  const { t } = useTranslation('common');
+}
+
+/** An actor's own name where the reader may know it: a member's, or an agent's (AgentNames); else none. */
+function useKnownName(): (actor: ActorRef) => string | undefined {
   const members = useMembers();
+  const agents = useContext(AgentNames);
   return (actor) => {
-    if (actor.kind === 'agent') return t('timeline.actor.agent');
-    if (actor.kind === 'system') return t('timeline.actor.system');
-    if (actor.kind === 'integration') return t('timeline.actor.integration');
+    if (actor.kind === 'agent') {
+      const name = actor.id === undefined ? undefined : agents.get(actor.id);
+      return name === '' ? undefined : name;
+    }
+    if (actor.kind !== 'user') return undefined;
     if (actor.name !== undefined && actor.name !== '') return actor.name;
     const member = members.data?.find((m) => m.userId === actor.id);
-    return member === undefined ? t('timeline.actor.someone') : displayName(member);
+    return member === undefined ? undefined : displayName(member);
+  };
+}
+
+/**
+ * Who did something, as a sentence names them: a member by name, an agent by its name where the reader
+ * may read it (else as an agent), an integration, or the CRM itself.
+ */
+export function useActorName(): (actor: ActorRef) => string {
+  const { t } = useTranslation('common');
+  const known = useKnownName();
+  return (actor) => known(actor) ?? t(`timeline.actor.${actor.kind === 'user' ? 'someone' : actor.kind}`);
+}
+
+/** Who did something, as "by …" names them ("By Triage", "By an agent"), in the reader's language. */
+export function useActorBy(): (actor: ActorRef) => string {
+  const { t } = useTranslation('common');
+  const known = useKnownName();
+  return (actor) => known(actor) ?? t(`timeline.audit.who.${actor.kind === 'user' ? 'someone' : actor.kind}`);
+}
+
+/**
+ * The person who approved an agent's proposal, by name; one no longer listed as "a former member". While
+ * the member list is still loading, or could not be read, it is not known who that is: undefined, and the
+ * approver is left unnamed rather than called a former member.
+ */
+export function useApproverName(): (userId: string) => string | undefined {
+  const { t } = useTranslation('common');
+  const members = useMembers();
+  return (userId) => {
+    if (members.data === undefined) return undefined;
+    const member = members.data.find((m) => m.userId === userId);
+    return member === undefined ? t('timeline.approval.someone') : displayName(member);
   };
 }
 

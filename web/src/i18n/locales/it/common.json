@@ -298,6 +298,28 @@
         "day": "Giorno",
         "hour": "Ora"
       }
+    },
+    "approval": {
+      "by": "Approvato da {person}",
+      "someone": "un ex membro"
+    },
+    "views": {
+      "label": "Viste della cronologia",
+      "all": "Tutto",
+      "audit": "Registro modifiche"
+    },
+    "audit": {
+      "by": "Eseguito da {actor}",
+      "byApproved": "Eseguito da {actor}, approvato da {person}",
+      "bySystem": "Eseguito dal CRM",
+      "who": {
+        "agent": "un agente",
+        "system": "il CRM",
+        "integration": "un’integrazione",
+        "someone": "un ex membro"
+      },
+      "emptyTitle": "Ancora nessuna modifica registrata",
+      "emptyText": "Qui compare ogni modifica a questa scheda, con chi l’ha fatta e chi l’ha approvata."
     }
   }
 }

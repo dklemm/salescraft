@@ -566,17 +566,22 @@ describe('the queue’s pure pieces', () => {
     );
   });
 
-  it('has words for every data command, which an agent may be made to propose (R-3.13.1, R-5.1.24)', () => {
-    // The data commands are the API's `/v1/commands/<name>` operations with `x-permission: data`
-    // (api/openapi.yaml, generated from the server's commands): the policy table's commands.
-    const data = new Set<string>();
+  it('has words for every command a proposal or a record’s audit trail can show (R-3.13.1, R-5.1.11, R-5.1.24)', () => {
+    // The API's `/v1/commands/<name>` operations with `x-permission: data` (the policy table's commands,
+    // which an agent may be made to propose) or `x-permission: review` (accepting an insight, approving a
+    // proposal), as api/openapi.yaml, generated from the server's commands, marks them; and
+    // proposal.create, which an agent's proposal records without a route of its own. The commands that
+    // change only the workspace's settings, members or agents name no record, so neither the approvals
+    // queue nor an audit trail shows them.
+    const data = new Set<string>(['proposal.create']);
     let command: string | null = null;
     for (const line of openapi.split('\n')) {
       const path = /^ {2}(\/\S+):$/.exec(line);
       if (path !== null) command = /^\/v1\/commands\/(.+)$/.exec(path[1] ?? '')?.[1] ?? null;
-      else if (command !== null && line.trim() === 'x-permission: data') data.add(command);
+      else if (command !== null && /^x-permission: (data|review)$/.test(line.trim())) data.add(command);
     }
     expect(data.has('deal.move')).toBe(true);
+    expect(data.has('proposal.approve')).toBe(true);
     expect(data.has('agent.create')).toBe(false);
     const words: { commands: Partial<Record<string, Partial<Record<string, string>>>> } = approvalsWords;
     const missing = [...data].filter((c) => {

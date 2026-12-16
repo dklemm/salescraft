@@ -157,7 +157,9 @@
       "delete": "Aktivität löschen"
     },
     "insight": {
-      "create": "Erkenntnis veröffentlichen"
+      "create": "Erkenntnis veröffentlichen",
+      "accept": "Erkenntnis übernehmen",
+      "dismiss": "Erkenntnis verwerfen"
     },
     "touch": {
       "log": "Kontaktaufnahme erfassen"
@@ -188,6 +190,11 @@
       "upload": "Datei für einen Import hochladen",
       "run": "Import ausführen",
       "discard": "Import verwerfen"
+    },
+    "proposal": {
+      "create": "Änderung vorschlagen",
+      "approve": "Vorschlag freigeben",
+      "reject": "Vorschlag ablehnen"
     }
   }
 }

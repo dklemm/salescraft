@@ -2,9 +2,9 @@
 // R-5.1.24): the owner creates an agent in Settings › Agents and its first API token, read once from the
 // dialog; the agent moves a deal over REST with that token, which its default policy turns into a
 // Proposal (202); the owner approves it from the Approvals queue with the keyboard, and the deal is in the
-// new stage, with the agent's Activity saying who approved it. The token also opens /mcp, at the URL the
-// Connect guide gives. A policy change in the grid is what the server keeps. Each page passes axe
-// (WCAG 2.2 AA); no console errors (the fixtures' guard).
+// new stage, with the agent's Activity, the deal's timeline and its audit trail saying who approved it
+// (R-5.1.11). The token also opens /mcp, at the URL the Connect guide gives. A policy change in the grid
+// is what the server keeps. Each page passes axe (WCAG 2.2 AA); no console errors (the fixtures' guard).
 import { newName, toast } from './app';
 import { dealOf, lineWithPipeline, newDeal } from './crm-core/crm';
 import { env } from './env';
@@ -127,7 +127,24 @@ test('an agent made in the UI proposes over REST, and its proposal is approved f
   await expect(activity.getByRole('listitem').first()).toContainText(`approved by ${approver}`);
   await axe(owner);
 
+  // The deal's timeline names the agent and who approved its move (R-5.1.11), and its audit trail,
+  // read from the same history query, says so too.
+  await owner.goto(`/deals/${deal.id}`);
+  const history = owner.getByRole('region', { name: 'History' });
+  const moved = history
+    .getByRole('article')
+    .filter({ hasText: `${agentName} moved this deal to another stage` });
+  await expect(moved).toHaveCount(1);
+  await expect(moved).toContainText(`Approved by ${approver}`);
+  await history.getByRole('tab', { name: 'Audit trail' }).click();
+  const trail = history.getByRole('list', { name: 'Audit trail' });
+  await expect(trail.getByRole('article').filter({ hasText: 'Move a deal to another stage' })).toContainText(
+    `By ${agentName}, approved by ${approver}`,
+  );
+  await axe(owner);
+
   // The policy grid: deal.move set to Auto is what the server keeps.
+  await owner.goto(`/settings/agents/${agentId}`);
   await owner.getByRole('tab', { name: 'Policy' }).click();
   const grid = owner.getByRole('radiogroup', { name: 'Policy: Move a deal to another stage' });
   await expect(grid.getByRole('radio', { name: 'Propose (default)' })).toBeChecked();

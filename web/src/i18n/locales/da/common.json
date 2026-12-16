@@ -298,6 +298,28 @@
         "day": "Dag",
         "hour": "Time"
       }
+    },
+    "approval": {
+      "by": "Godkendt af {person}",
+      "someone": "et tidligere medlem"
+    },
+    "views": {
+      "label": "Visninger af historikken",
+      "all": "Alt",
+      "audit": "Ændringslog"
+    },
+    "audit": {
+      "by": "Af {actor}",
+      "byApproved": "Af {actor}, godkendt af {person}",
+      "bySystem": "Af CRM'et",
+      "who": {
+        "agent": "en AI-agent",
+        "system": "CRM'et",
+        "integration": "en integration",
+        "someone": "et tidligere medlem"
+      },
+      "emptyTitle": "Intet logget endnu",
+      "emptyText": "Her vises hver ændring af posten, hvem der lavede den, og hvem der godkendte den."
     }
   }
 }
