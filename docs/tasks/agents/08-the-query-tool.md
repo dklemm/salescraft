@@ -2,7 +2,7 @@
 title: The query tool
 proposal: docs/proposals/agents.md
 status: ready                # draft | ready | building | built | blocked | dropped
-owns: [server/internal/analysis/, server/migrations/, server/internal/store/, server/internal/app/, api/, docs/SPEC.md, web/src/api/generated/, server/internal/command/policy.go] # the paths this task changes; nobody else edits them meanwhile
+owns: [server/internal/analysis/, server/migrations/, server/internal/store/, server/internal/app/, api/, docs/SPEC.md, web/src/api/generated/, server/internal/command/policy.go, server/internal/testutil/, deploy/] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [agents/04, agents/06, agents/07] # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 spec: []                     # the docs/SPEC.md section(s)

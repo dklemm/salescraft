@@ -101,3 +101,54 @@ WHERE workspace_id = @workspace_id AND id = ANY (@ids::uuid[]);
 SELECT m.user_id, u.name FROM memberships m
 JOIN users u ON u.id = m.user_id
 WHERE m.workspace_id = @workspace_id AND m.user_id = ANY (@ids::uuid[]);
+
+-- name: ReportFunnel :many
+-- The stage funnel of a pipeline (docs/SPEC.md R-3.16.11): the deals (not deleted) now in the pipeline,
+-- of the lines the reader may see, narrowed by line and owner, whose first entry into one of the
+-- pipeline's stages is in [period_start, period_end) (the cohort), counted by reach and status. A
+-- deal's entries are the stages its recorded stage changes entered, at their times, and the stage it
+-- was created in, at its creation: the first change's from stage, or its stage when no change is
+-- recorded (crm-core records creation as a change from none, so then the first change gives it).
+-- Entries into stages of another pipeline, or since deleted, do not count. Its reach is the highest
+-- current position among the pipeline's stages it entered; a won deal reaches the last. One pass over
+-- each deal's changes (the first entry and the highest stage they entered here, and the first
+-- change's from stage), then its creation entry; least and greatest ignore what is NULL.
+WITH stage AS (
+    SELECT s.id, s.position FROM stages s
+    WHERE s.workspace_id = @workspace_id AND s.pipeline_id = @pipeline_id
+), moves AS (
+    SELECT d.status, d.created_at,
+        (CASE WHEN count(c.id) = 0 THEN d.stage_id ELSE (array_agg(c.from_stage_id ORDER BY c.changed_at, c.id))[1] END) AS created_in,
+        min(c.changed_at) FILTER (WHERE s.id IS NOT NULL) AS first_at,
+        max(s.position) AS reach
+    FROM deals d
+    LEFT JOIN deal_stage_changes c ON c.workspace_id = d.workspace_id AND c.deal_id = d.id
+    LEFT JOIN stage s ON s.id = c.to_stage_id
+    WHERE d.workspace_id = @workspace_id AND d.pipeline_id = @pipeline_id AND d.deleted_at IS NULL
+      AND (@all_lines::boolean OR d.business_line_id = ANY (@lines::uuid[]))
+      AND (sqlc.narg(business_line_id)::uuid IS NULL OR d.business_line_id = sqlc.narg(business_line_id))
+      AND (sqlc.narg(owner_id)::uuid IS NULL OR d.owner_id = sqlc.narg(owner_id))
+    GROUP BY d.workspace_id, d.id
+), entered AS (
+    SELECT m.status,
+        least(m.first_at, CASE WHEN created.id IS NOT NULL THEN m.created_at END) AS first_at,
+        greatest(m.reach, created.position) AS reach
+    FROM moves m
+    LEFT JOIN stage created ON created.id = m.created_in
+)
+SELECT (CASE WHEN e.status = 'won' THEN (SELECT max(stage.position) FROM stage) ELSE e.reach END)::integer AS reach,
+    e.status, count(*)::bigint AS deals
+FROM entered e
+WHERE e.first_at >= @period_start::timestamptz AND e.first_at < @period_end::timestamptz
+GROUP BY 1, e.status;
+
+-- name: ReportLeads :many
+-- The leads (not deleted) of the lines the reader may see, narrowed by line, created in
+-- [period_start, period_end), counted by source and current status (docs/SPEC.md R-3.16.11).
+SELECT l.source, l.status, count(*)::bigint AS leads
+FROM leads l
+WHERE l.workspace_id = @workspace_id AND l.deleted_at IS NULL
+  AND l.created_at >= @period_start::timestamptz AND l.created_at < @period_end::timestamptz
+  AND (@all_lines::boolean OR l.business_line_id = ANY (@lines::uuid[]))
+  AND (sqlc.narg(business_line_id)::uuid IS NULL OR l.business_line_id = sqlc.narg(business_line_id))
+GROUP BY l.source, l.status;

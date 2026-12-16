@@ -39,12 +39,30 @@ type Deal struct {
 	ExpectedClose string
 	// LostReason is the reason of a lost deal.
 	LostReason uuid.UUID
+	// Entries are the stages the deal entered and when: the one it was created in, then each move.
+	Entries []Entry
+}
+
+// Entry is a deal's entry into a stage.
+type Entry struct {
+	Stage uuid.UUID
+	At    time.Time
+}
+
+// Lead is a lead as the reports see it.
+type Lead struct {
+	Line uuid.UUID
+	// Source is how it came in; Status its status now: new, qualified, disqualified or converted.
+	Source, Status string
+	Deleted        bool
+	CreatedAt      time.Time
 }
 
 // Workspace is the deals and stages of one workspace.
 type Workspace struct {
 	Deals  []Deal
 	Stages []Stage
+	Leads  []Lead
 }
 
 // Scope is the lines a reader may see: all of them, or Lines.

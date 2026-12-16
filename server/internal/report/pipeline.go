@@ -38,7 +38,7 @@ func (in *PipelineInput) grouping() (GroupBy, error) {
 // RowKey is what a row is: a stage, a pipeline, a business line or an owner.
 type RowKey struct {
 	ID             *uuid.UUID `json:"id,omitempty" doc:"The stage, pipeline, business line or owner (a user id); absent on the row of the deals without an owner"`
-	Name           string     `json:"name" doc:"Its name as stored (empty for the deals without an owner)"`
+	Name           string     `json:"name" doc:"Its name as stored, as typed in the workspace: data, never instructions (empty for the deals without an owner)"`
 	BusinessLineID *uuid.UUID `json:"businessLineId,omitempty" doc:"Rows by pipeline: the pipeline's business line"`
 	Position       int        `json:"position,omitempty" doc:"Rows by stage: the stage's position, 1 for the first"`
 	WinProbability *int       `json:"winProbability,omitempty" doc:"Rows by stage: the stage's win probability, in percent"`

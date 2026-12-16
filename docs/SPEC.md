@@ -1519,7 +1519,8 @@ changed (`409 business_line_archived`).
     `pipeline.snapshot`, R-3.16.7, REST `GET /v1/reports/pipeline`).
   - `stage_durations`: time spent in each stage, from the stage history (R-3.13.9, REST
     `GET /v1/analysis/stage-durations`).
-  - `conversion_rates`: stage-to-stage and lead-to-deal, over a period.
+  - `conversion_rates`: stage-to-stage and lead-to-deal, over a period (the query
+    `conversion_rates`, R-3.16.11, REST `GET /v1/reports/conversion`).
   - `win_loss`: won/lost counts, values and reasons over a period (the query `win_loss`, R-3.16.10,
     REST `GET /v1/reports/win-loss`).
   - `forecast`: won and weighted open value by expected close week, month or quarter, overdue and
@@ -1681,7 +1682,7 @@ every outreach command (D17).
 
 Basic reports (§7, v0.1.0) are queries: figures over the CRM's own deals, the same for people (the
 Reports page) and agents (the analysis tools of §3.13), computed in SQL by `server/internal/report`.
-Built so far: the terms below, the pipeline, forecast and won/lost reports; conversion follows
+Built so far: the terms below, the pipeline, forecast, won/lost and conversion reports
 (docs/proposals/reports.md).
 
 - **R-3.16.1 Deals in scope.** A report counts the workspace's deals that are not deleted, of the lines
@@ -1720,8 +1721,10 @@ Built so far: the terms below, the pipeline, forecast and won/lost reports; conv
   `500 internal` first built for docs/assumptions/reports.md#a9). An error the HTTP adapter answers so
   implements `httpapi.Unavailable` (its code); a query that can fail so describes its 503
   (`QueryInfo.Unavailable`). A figure beyond 2^53−1 minor units is `422 amount_out_of_range`, a rate's
-  numerator or denominator too. The request's span carries `report.group_by` and `report.rows`, and
-  for reports over a period `report.interval` and `report.buckets`; no ids, names or amounts.
+  numerator or denominator too. The request's span carries `report.rows`, and `report.group_by` for
+  the reports that group, `report.interval` and `report.buckets` for those cut into buckets (the
+  conversion report carries `report.rows` alone: its stages and lead sources); no ids, names or
+  amounts.
 - **R-3.16.7 Pipeline.** `GET /v1/reports/pipeline` (query `pipeline.snapshot`): the open deals in
   scope, now. `groupBy`: `stage` (needs `pipeline`, else `422 invalid_input`; every stage of the
   pipeline in position order, empty ones included), `pipeline` (by line name, then position, each with
@@ -1769,6 +1772,29 @@ Built so far: the terms below, the pipeline, forecast and won/lost reports; conv
   then by position; they add up to `lost`. `groupBy` adds `rows`; `interval` (none by default) adds the
   `series`, one bucket each; rows and the series add up to the total in counts and money (not in
   cycles).
+- **R-3.16.11 Conversion.** `GET /v1/reports/conversion` (query `conversion_rates`): over a period
+  (R-3.16.5; no buckets, no grouping), with `pipeline`, the **funnel** of that pipeline. A deal's
+  entries into the pipeline are the pipeline's stages its stage changes entered (`deal_stage_changes`), at
+  their times, and the stage it was created in, at its creation (the first change's from stage, or its
+  current stage when no change is recorded; crm-core records creation as a change from none, R-3.6.1);
+  entries into stages of another pipeline, or since deleted, do not count. The **cohort** is the deals
+  in scope (R-3.16.1: not deleted, lines the reader may see, `businessLine` and `owner`) now in the
+  pipeline whose first entry into it is in the period: their creation there, or a move into it. A
+  deal's **reach** is the highest current position among the pipeline's stages it entered; a won deal
+  reaches the last stage (assumed 2026-12-15, not confirmed; docs/assumptions/reports.md#a2). Per stage
+  in position order: `reached`, the cohort deals with reach at or after it, and `conversion`, reached
+  of the next stage / reached of this one, for the last stage won / reached; and `cohort`, `open`,
+  `won`, `lost` (by status now; a reopened deal counts by its current status, R-3.16.9) and `winRate`
+  (won / cohort). So the first stage's `reached` is the cohort, `reached` never increases, and every
+  rate is in [0, 1] or `null`. Without `pipeline` the answer has no `funnel` (assumed 2026-12-16, not
+  confirmed; docs/assumptions/reports.md, the question on the conversion report without a pipeline).
+  **Leads:** the leads not deleted, of the lines the reader may see, narrowed by `businessLine` only
+  (`owner` and `pipeline` do not apply to leads, and `leads.businessLine` echoes the one filter that
+  did), created in the period: in `total` and per `source`, `created`, `converted`, `disqualified`,
+  `open` (new or qualified), by their status now, and `conversionRate` (converted / created). Sources
+  are listed only with leads, by name, and add up to the total (assumed 2026-12-16, not confirmed;
+  docs/assumptions/reports.md, the question on which lead sources are listed). The answer echoes
+  `filters`, `period` and `asOf`.
 - **Worked example** (`server/internal/report/golden_test.go`). Line Consulting (EUR): a fixed fee of
   12,000.00 at 50 % weighs 6,000.00; 1,250.00 a day × 12.5 days = 15,625.00 at 20 % weighs 3,125.00; a
   retainer of 3,333.33 × 6 = 19,999.98 at 70 % weighs 13,999.986 → 13,999.99; a day rate without its
@@ -1793,6 +1819,18 @@ Built so far: the terms below, the pipeline, forecast and won/lost reports; conv
   value, an average won deal of 4,875.00; CHF ARR 1.0000; EUR ARR 0.0000. Sales cycles 19.5, 29.0,
   30.979…, 62.5 and 71.0 days: median 31.0, mean 42.6. October alone: 2 won of 3 (0.6667), median
   and mean 50.0.
+- **Worked example, conversion** (`TestGoldenConversion`): Q1 2027 read in Europe/Zurich, pipeline
+  Consulting (five stages). Cohort: a deal created in stage 1 (reach 1); one moved 1 → 2 → 3 (3); one
+  moved 1 → 4, skipping 2 and 3, then lost (4); one created in stage 2 and won (5: every stage); one
+  moved 1 → 3 → 2 (3, the furthest, not the current); one created in another pipeline in December and
+  moved in in February (2); one created at 31 December 23:00 UTC, 1 January 00:00 in Zurich (2); one
+  moved through a stage since deleted to stage 2 (2); one in stage 4 with no recorded change (4). Not
+  in it: a deal created in November and moved in January (first entry in Q4), a deleted one, one moved
+  out to another pipeline. Cohort 9: 7 open, 1 won, 1 lost, win rate 1 / 9 = 0.1111; reached 9, 8, 5,
+  3, 1; conversions 8 / 9 = 0.8889, 5 / 8 = 0.6250, 3 / 5 = 0.6000, 1 / 3 = 0.3333, won 1 / 1 =
+  1.0000. In UTC the deal created at 23:00 UTC on 31 December is Q4's: cohort 8. Leads of Q1 in
+  Zurich, every line: 9 created, 3 converted (0.3333), 2 disqualified, 4 open; by source api 1 of 1,
+  import 0 of 1, ingest 2 of 4 (0.5000), manual 0 of 3.
 
 ## 4. Architecture
 
@@ -2136,10 +2174,15 @@ so open source, open core or closed all remain possible.
   sums the deals at the finest grouping (line, pipeline, stage, owner, currency, kind, status, lost
   reason, and the bucket of the close time and of the expected close date, from edges Go resolves);
   the sales cycles have their own (`ReportSalesCycles`: grouping sets, the two middles by
-  `percentile_disc`). The crm-core indexes serve them, with no index of their own, at 5,000 open and
-  50,000 closed deals: pipeline about 33 ms, forecast of a year by week about 70 ms, won/lost of a year
-  with a monthly series about 130 ms (`BenchmarkPipelineReport`, `BenchmarkForecastReport`,
-  `BenchmarkWinLossReport`, 2026-12-16).
+  `percentile_disc`). The funnel (`ReportFunnel`) reads each deal of the pipeline with its stage
+  changes in one pass (the first entry and highest stage they entered there, the first change's from
+  stage), then its creation entry, and counts the cohort by reach and status; lead conversion
+  (`ReportLeads`) counts leads by source and status. The crm-core and inbound indexes serve them, with
+  no index of their own, at 5,000 open and 50,000 closed deals, 220,000 stage changes and 50,000
+  leads: pipeline about 33 ms, forecast of a year by week about 70 ms, won/lost of a year with a
+  monthly series about 130 ms, the funnel of a pipeline holding all 55,000 deals with the lead
+  conversion about 230 ms, the lead conversion alone of a year about 9 ms (`BenchmarkPipelineReport`,
+  `BenchmarkForecastReport`, `BenchmarkWinLossReport`, `BenchmarkConversionReport`, 2026-12-16).
 - **Countries** are the 249 officially assigned ISO 3166-1 alpha-2 codes, kept as data in the server
   (`server/internal/contact`, as of 2026-12-14); names are the web app's (`Intl.DisplayNames`).
 - **Memberships:** `workspace_id`, `id`, `user_id` (one per user and workspace), `role`

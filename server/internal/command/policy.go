@@ -136,7 +136,7 @@ var policyCategories = map[string]Category{
 	"import.upload": CategoryOther, "import.run": CategoryOther, "import.discard": CategoryOther,
 
 	// Every query reads: auto.
-	"forecast": CategoryRead, "win_loss": CategoryRead,
+	"forecast": CategoryRead, "win_loss": CategoryRead, "conversion_rates": CategoryRead,
 	"members.list": CategoryRead, "business_lines.list": CategoryRead, "products.list": CategoryRead,
 	"ingest_keys.list": CategoryRead, "capture_tokens.list": CategoryRead, "pipelines.list": CategoryRead,
 	"lost_reasons.list": CategoryRead, "custom_fields.list": CategoryRead, "people.list": CategoryRead,

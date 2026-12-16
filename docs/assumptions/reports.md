@@ -123,4 +123,16 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] forecast.get / win_loss.get, with step 4 renaming the tools
   - [ ] Other:
 
+- [ ] **A19. What does the conversion report answer when no pipeline is given?** — built (task reports/03 · server/internal/report/conversion.go (Reader.Conversion); docs/SPEC.md R-3.16.11 (marked as an open question in docs/assumptions/reports.md about the conversion report without a pipeline))
+  The proposal requires a pipeline for the stage funnel, but lead conversion doesn't depend on one. Agents (conversion_rates) and the Reports page can read lead conversion before a pipeline is chosen. The funnel is left out rather than sent as null, because huma can't mark an object field nullable.
+  - [x] Lead conversion only; the funnel is left out of the answer _(recommended, built)_
+  - [ ] 422 invalid_input: pipeline is required (the proposal says the funnel needs a pipeline)
+  - [ ] Other:
+
+- [ ] **A20. Which lead sources does the conversion report list?** — built (task reports/03 · server/internal/report/conversion.go (leadConversion); docs/SPEC.md R-3.16.11 (marked as an open question in docs/assumptions/reports.md about which lead sources are listed))
+  The proposal says 'by source' without saying whether empty sources appear. This matches the other reports, which list only groups that have data (a8).
+  - [x] Only sources that have leads in the period, alphabetical (agent, api, import, ingest, manual) _(recommended, built)_
+  - [ ] All five sources every time, with zeros where there are none, in the schema's order
+  - [ ] Other:
+
 ## Settled

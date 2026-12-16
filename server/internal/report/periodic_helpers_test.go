@@ -5,16 +5,20 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"pgregory.net/rapid"
 
 	"github.com/chaordic-io/crm/server/internal/app"
 	"github.com/chaordic-io/crm/server/internal/command"
+	"github.com/chaordic-io/crm/server/internal/contact"
 	"github.com/chaordic-io/crm/server/internal/deal"
+	"github.com/chaordic-io/crm/server/internal/lead"
 	"github.com/chaordic-io/crm/server/internal/money"
 	"github.com/chaordic-io/crm/server/internal/pipeline"
 	"github.com/chaordic-io/crm/server/internal/report"
 	"github.com/chaordic-io/crm/server/internal/report/model"
 	"github.com/chaordic-io/crm/server/internal/report/period"
+	"github.com/chaordic-io/crm/server/internal/store/db"
 )
 
 // clocked runs commands as crmd itself on a layer that dates each run at the time given (docs/SPEC.md
@@ -89,7 +93,65 @@ func (e env) newTimedWorld(t *rapid.T) *timedWorld {
 	for range rapid.IntRange(2, 12).Draw(t, "deals") {
 		w.timedDeal(t, c, edges)
 	}
+	for range rapid.IntRange(0, 5).Draw(t, "leads") {
+		w.timedLead(t, e, c, edges)
+	}
 	return w
+}
+
+// timedLead adds a lead to a drawn line, created at a drawn moment with a drawn source (both set as
+// fixtures: lead.create takes them from the clock and the actor), then qualified, disqualified,
+// converted (a deal of the model, opened at a later moment), deleted, or left new.
+func (w *timedWorld) timedLead(t *rapid.T, e env, c *clocked, edges []time.Time) {
+	line := rapid.SampledFrom(w.lines).Draw(t, "leadLine")
+	created, ok := c.run(t, readAt, "lead.create", lead.CreateLeadInput{BusinessLineID: line, Organisation: &contact.CreateOrganisationInput{Name: "Lead"}}).(lead.Lead)
+	if !ok {
+		t.Fatalf("lead.create answered no lead")
+	}
+	at := drawMoment(t, "leadAt", historyStart, edges)
+	l := model.Lead{Line: line, Source: string(rapid.SampledFrom(lead.Sources).Draw(t, "source")), Status: "new", CreatedAt: at}
+	e.setLead(t, w.c.ws, created.ID, at, l.Source)
+	target := lead.LeadTarget{LeadID: created.ID}
+	switch rapid.SampledFrom([]string{"new", "qualify", "disqualify", "convert", "delete"}).Draw(t, "leadOp") {
+	case "qualify":
+		c.run(t, at, "lead.qualify", target)
+		l.Status = "qualified"
+	case "disqualify":
+		c.run(t, at, "lead.disqualify", lead.DisqualifyInput{LeadID: created.ID, Reason: "other"})
+		l.Status = "disqualified"
+	case "convert":
+		convertAt := drawMoment(t, "convertAt", at, edges)
+		out, cok := c.run(t, convertAt, "lead.convert", lead.ConvertInput{LeadID: created.ID}).(lead.ConvertedLead)
+		if !cok {
+			t.Fatalf("lead.convert answered no deal")
+		}
+		l.Status = "converted"
+		d := tracked{Deal: model.Deal{
+			ID: out.Deal.ID, Line: out.Deal.BusinessLineID, Pipeline: out.Deal.PipelineID, Stage: out.Deal.StageID, Motion: string(out.Deal.MotionType),
+			Currency: string(out.Deal.Currency), Status: "open", CreatedAt: convertAt, Entries: []model.Entry{{Stage: out.Deal.StageID, At: convertAt}},
+		}}
+		if out.Deal.OwnerID != nil {
+			d.Owner = *out.Deal.OwnerID
+		}
+		d.price(t)
+		w.model.Deals = append(w.model.Deals, d.Deal)
+	case "delete":
+		c.run(t, at, "lead.delete", target)
+		l.Deleted = true
+	}
+	w.model.Leads = append(w.model.Leads, l)
+}
+
+// setLead sets a lead's creation time and source, as a fixture.
+func (e env) setLead(t fataler, ws, id uuid.UUID, at time.Time, source string) {
+	t.Helper()
+	err := e.store.WithTenant(context.Background(), ws, func(_ *db.Queries, tx pgx.Tx) error {
+		_, err := tx.Exec(context.Background(), "UPDATE leads SET created_at = $1, source = $2 WHERE workspace_id = $3 AND id = $4", at, source, ws, id)
+		return err
+	})
+	if err != nil {
+		t.Fatalf("set the lead: %v", err)
+	}
 }
 
 // drawMoment is a moment from at on, before readAt: often one of the edges.
@@ -130,6 +192,7 @@ func (w *timedWorld) timedDeal(t *rapid.T, c *clocked, edges []time.Time) {
 	at := drawMoment(t, "createdAt", historyStart, edges)
 	created := c.create(t, at, &in)
 	d.ID, d.CreatedAt, d.Currency = created.ID, at, string(created.Currency)
+	d.Entries = []model.Entry{{Stage: stage.ID, At: at}}
 	for range rapid.IntRange(1, 3).Draw(t, "ops") {
 		at = drawMoment(t, "at", at, edges)
 		w.timedStep(t, c, &d, at)
@@ -138,8 +201,9 @@ func (w *timedWorld) timedDeal(t *rapid.T, c *clocked, edges []time.Time) {
 	w.model.Deals = append(w.model.Deals, d.Deal)
 }
 
-// timedStep changes the deal at the moment as one command would: a win, a loss (for a drawn reason),
-// a reopen, a new expected close date, a delete or a restore.
+// timedStep changes the deal at the moment as one command would: a move (within its pipeline or to
+// another of its line and motion type), a win, a loss (for a drawn reason), a reopen, a new expected
+// close date, a delete or a restore.
 func (w *timedWorld) timedStep(t *rapid.T, c *clocked, d *tracked, at time.Time) {
 	target := deal.Target{DealID: d.ID}
 	switch {
@@ -153,7 +217,9 @@ func (w *timedWorld) timedStep(t *rapid.T, c *clocked, d *tracked, at time.Time)
 		c.run(t, at, "deal.reopen", target)
 		d.Status, d.ClosedAt, d.LostReason = "open", time.Time{}, uuid.Nil
 	default:
-		switch rapid.SampledFrom([]string{"win", "win", "lose", "date"}).Draw(t, "op") {
+		switch rapid.SampledFrom([]string{"win", "win", "lose", "date", "move", "move"}).Draw(t, "op") {
+		case "move":
+			w.timedMove(t, c, d, at)
 		case "win":
 			c.run(t, at, "deal.win", target)
 			d.Status, d.ClosedAt = "won", at
@@ -167,6 +233,24 @@ func (w *timedWorld) timedStep(t *rapid.T, c *clocked, d *tracked, at time.Time)
 			d.ExpectedClose = date
 		}
 	}
+}
+
+// timedMove moves the open deal at the moment to a drawn stage of a pipeline of its line and motion
+// type: a stage change it enters, unless it is the stage it is in (a move within the column).
+func (w *timedWorld) timedMove(t *rapid.T, c *clocked, d *tracked, at time.Time) {
+	var to []pipeline.Pipeline
+	for i := range w.pipelines {
+		if p := &w.pipelines[i]; p.BusinessLineID == d.Line && string(p.MotionType) == d.Motion {
+			to = append(to, *p)
+		}
+	}
+	p := to[rapid.IntRange(0, len(to)-1).Draw(t, "toPipeline")]
+	s := p.Stages[rapid.IntRange(0, len(p.Stages)-1).Draw(t, "toStage")]
+	c.run(t, at, "deal.move", deal.MoveDealInput{DealID: d.ID, StageID: s.ID})
+	if s.ID != d.Stage {
+		d.Entries = append(d.Entries, model.Entry{Stage: s.ID, At: at})
+	}
+	d.Pipeline, d.Stage = p.ID, s.ID
 }
 
 // drawPeriod is a random period around the history (all of it, one of its months, or any up to 401

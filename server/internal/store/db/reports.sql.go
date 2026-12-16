@@ -194,6 +194,147 @@ func (q *Queries) ReportDeals(ctx context.Context, arg ReportDealsParams) ([]Rep
 	return items, nil
 }
 
+const reportFunnel = `-- name: ReportFunnel :many
+WITH stage AS (
+    SELECT s.id, s.position FROM stages s
+    WHERE s.workspace_id = $3 AND s.pipeline_id = $4
+), moves AS (
+    SELECT d.status, d.created_at,
+        (CASE WHEN count(c.id) = 0 THEN d.stage_id ELSE (array_agg(c.from_stage_id ORDER BY c.changed_at, c.id))[1] END) AS created_in,
+        min(c.changed_at) FILTER (WHERE s.id IS NOT NULL) AS first_at,
+        max(s.position) AS reach
+    FROM deals d
+    LEFT JOIN deal_stage_changes c ON c.workspace_id = d.workspace_id AND c.deal_id = d.id
+    LEFT JOIN stage s ON s.id = c.to_stage_id
+    WHERE d.workspace_id = $3 AND d.pipeline_id = $4 AND d.deleted_at IS NULL
+      AND ($5::boolean OR d.business_line_id = ANY ($6::uuid[]))
+      AND ($7::uuid IS NULL OR d.business_line_id = $7)
+      AND ($8::uuid IS NULL OR d.owner_id = $8)
+    GROUP BY d.workspace_id, d.id
+), entered AS (
+    SELECT m.status,
+        least(m.first_at, CASE WHEN created.id IS NOT NULL THEN m.created_at END) AS first_at,
+        greatest(m.reach, created.position) AS reach
+    FROM moves m
+    LEFT JOIN stage created ON created.id = m.created_in
+)
+SELECT (CASE WHEN e.status = 'won' THEN (SELECT max(stage.position) FROM stage) ELSE e.reach END)::integer AS reach,
+    e.status, count(*)::bigint AS deals
+FROM entered e
+WHERE e.first_at >= $1::timestamptz AND e.first_at < $2::timestamptz
+GROUP BY 1, e.status
+`
+
+type ReportFunnelParams struct {
+	PeriodStart    time.Time
+	PeriodEnd      time.Time
+	WorkspaceID    uuid.UUID
+	PipelineID     uuid.UUID
+	AllLines       bool
+	Lines          []uuid.UUID
+	BusinessLineID *uuid.UUID
+	OwnerID        *uuid.UUID
+}
+
+type ReportFunnelRow struct {
+	Reach  int32
+	Status string
+	Deals  int64
+}
+
+// The stage funnel of a pipeline (docs/SPEC.md R-3.16.11): the deals (not deleted) now in the pipeline,
+// of the lines the reader may see, narrowed by line and owner, whose first entry into one of the
+// pipeline's stages is in [period_start, period_end) (the cohort), counted by reach and status. A
+// deal's entries are the stages its recorded stage changes entered, at their times, and the stage it
+// was created in, at its creation: the first change's from stage, or its stage when no change is
+// recorded (crm-core records creation as a change from none, so then the first change gives it).
+// Entries into stages of another pipeline, or since deleted, do not count. Its reach is the highest
+// current position among the pipeline's stages it entered; a won deal reaches the last. One pass over
+// each deal's changes (the first entry and the highest stage they entered here, and the first
+// change's from stage), then its creation entry; least and greatest ignore what is NULL.
+func (q *Queries) ReportFunnel(ctx context.Context, arg ReportFunnelParams) ([]ReportFunnelRow, error) {
+	rows, err := q.db.Query(ctx, reportFunnel,
+		arg.PeriodStart,
+		arg.PeriodEnd,
+		arg.WorkspaceID,
+		arg.PipelineID,
+		arg.AllLines,
+		arg.Lines,
+		arg.BusinessLineID,
+		arg.OwnerID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ReportFunnelRow
+	for rows.Next() {
+		var i ReportFunnelRow
+		if err := rows.Scan(&i.Reach, &i.Status, &i.Deals); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const reportLeads = `-- name: ReportLeads :many
+SELECT l.source, l.status, count(*)::bigint AS leads
+FROM leads l
+WHERE l.workspace_id = $1 AND l.deleted_at IS NULL
+  AND l.created_at >= $2::timestamptz AND l.created_at < $3::timestamptz
+  AND ($4::boolean OR l.business_line_id = ANY ($5::uuid[]))
+  AND ($6::uuid IS NULL OR l.business_line_id = $6)
+GROUP BY l.source, l.status
+`
+
+type ReportLeadsParams struct {
+	WorkspaceID    uuid.UUID
+	PeriodStart    time.Time
+	PeriodEnd      time.Time
+	AllLines       bool
+	Lines          []uuid.UUID
+	BusinessLineID *uuid.UUID
+}
+
+type ReportLeadsRow struct {
+	Source string
+	Status string
+	Leads  int64
+}
+
+// The leads (not deleted) of the lines the reader may see, narrowed by line, created in
+// [period_start, period_end), counted by source and current status (docs/SPEC.md R-3.16.11).
+func (q *Queries) ReportLeads(ctx context.Context, arg ReportLeadsParams) ([]ReportLeadsRow, error) {
+	rows, err := q.db.Query(ctx, reportLeads,
+		arg.WorkspaceID,
+		arg.PeriodStart,
+		arg.PeriodEnd,
+		arg.AllLines,
+		arg.Lines,
+		arg.BusinessLineID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ReportLeadsRow
+	for rows.Next() {
+		var i ReportLeadsRow
+		if err := rows.Scan(&i.Source, &i.Status, &i.Leads); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const reportLostReasons = `-- name: ReportLostReasons :many
 SELECT id, label, position, archived_at FROM lost_reasons
 WHERE workspace_id = $1 AND id = ANY ($2::uuid[])

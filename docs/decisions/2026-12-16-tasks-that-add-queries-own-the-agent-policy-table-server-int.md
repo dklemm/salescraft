@@ -28,7 +28,9 @@ Every task that adds a query also owns server/internal/command/policy.go and add
 reports/02's two entries (forecast, win_loss) were added by the agent when its verification failed.
 The same rule settles agents#a36: agents/05 wires its in-transaction outreach check into crmd's layer
 (app.NewLayer), so it owns server/internal/app/, and server/internal/demo/ for demo data the new check
-would refuse.
+would refuse. And agents#a57: agents/08 adds the crm_query role (NOLOGIN, no RLS bypass) that its
+analytics views are granted to, so it owns server/internal/testutil/ (the test cluster's roles) and
+deploy/ (db-init and its README), where the cluster's roles are created.
 
 ## Alternatives turned down
 

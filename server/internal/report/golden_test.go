@@ -1,18 +1,23 @@
 package report_test
 
 import (
+	"fmt"
 	"reflect"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 
 	"github.com/chaordic-io/crm/server/internal/command"
+	"github.com/chaordic-io/crm/server/internal/contact"
 	"github.com/chaordic-io/crm/server/internal/deal"
+	"github.com/chaordic-io/crm/server/internal/lead"
 	"github.com/chaordic-io/crm/server/internal/money"
 	"github.com/chaordic-io/crm/server/internal/pipeline"
 	"github.com/chaordic-io/crm/server/internal/report"
 	"github.com/chaordic-io/crm/server/internal/report/period"
+	"github.com/chaordic-io/crm/server/internal/store/db"
 )
 
 // golden is the hand-built workspace of the golden cases (docs/SPEC.md §3.16, worked examples):
@@ -450,5 +455,256 @@ func TestGoldenWinLoss(t *testing.T) {
 	product, err := g.reports.WinLoss(t.Context(), maxs, &report.WinLossInput{PeriodInput: q4})
 	if err != nil || product.Total.Won != 1 || product.Total.Lost != 1 || text(product.Total.SalesCycleDays.Median) != "19.5" {
 		t.Errorf("Product X only: %+v %v", product.Total, err)
+	}
+}
+
+// goldenConversion is the hand-built workspace of the conversion golden case (docs/SPEC.md §3.16,
+// worked example), its history dated by crmd itself; read for Q1 2027 in Zurich (CET, UTC+1). Line
+// Consulting (EUR): pipeline "Consulting" (stages 1-5, and a sixth, "Extra", added and deleted once D11
+// left it) and pipeline "Advisory" (the same motion). Line Product X (CHF, SaaS). Times are UTC; every
+// deal is Olive's but D3 (Mia's).
+//
+//	D1  created in stage 1 01-05; open.                                  reach 1
+//	D2  created in 1 01-10, moved to 2 01-20 and 3 02-01; open.          reach 3
+//	D3  created in 1 02-03, moved to 4 02-10 (skipping 2, 3); lost 02-20. reach 4
+//	D4  created in 2 01-15 (not the first stage); won 03-01.            reach 5 (won: every stage)
+//	D5  created in 1 01-08, moved to 3 01-09, back to 2 01-12; open.    reach 3 (the furthest, not the current)
+//	D6  created in Advisory 2026-12-01, moved to Consulting's 2 02-15.   reach 2 (its first entry here is the move)
+//	D7  created in 1 2026-12-31 23:00 (1 January 00:00 in Zurich), moved to 2 01-03; open. reach 2
+//	D8  created in 1 2026-11-01, moved to 3 01-10: entered in Q4, not of the cohort.
+//	D9  created in 1 01-20, deleted 01-25: never counted.
+//	D10 created in 1 01-06, moved to Advisory's 3 01-07: now in Advisory, of its cohort, not Consulting's.
+//	D11 created in 1 01-11, moved to Extra (6) 01-12 and to 2 01-13; Extra deleted: reach 2.
+//	D12 inserted as a deal of a history without its creation recorded (no stage change): in 4 since
+//	    01-04. reach 4 (its current stage, at its creation).
+//	D13 inserted with only a move recorded, from 1 to 3 at 01-14, created 2026-12-20: its first entry is
+//	    its creation in stage 1 (the first change's from stage), in Q4: not of the cohort.
+//
+// Leads (created_at and source set as fixtures; none converted in Consulting, so its funnel stays as
+// above): Consulting L1 manual qualified, L2 manual disqualified; Product X L3, L4 ingest converted, L5
+// ingest new, L6 ingest qualified, L7 manual disqualified, L8 api converted, L11 import new created
+// 2026-12-31 23:00 (Q1 in Zurich); out of it L9 ingest converted created 2026-12-31 22:59 (Q4 in
+// Zurich) and L10 manual new, deleted.
+type goldenConversion struct {
+	c                   cast
+	mia                 *command.Actor
+	consulting, product uuid.UUID
+	consult, advisory   pipeline.Pipeline
+	reports             *report.Reader
+}
+
+func (e env) newGoldenConversion(t *testing.T) goldenConversion {
+	t.Helper()
+	g := goldenConversion{c: e.newCast(t)}
+	g.mia = e.member(t, g.c.ws, "Mia", command.RoleMember)
+	g.consulting, g.consult = e.newLine(t, g.c.owner, "Consulting", "EUR", pipeline.TemplateConsulting)
+	g.advisory = e.newPipeline(t, g.c.owner, g.consulting, "Advisory", pipeline.TemplateConsulting)
+	var saas pipeline.Pipeline
+	g.product, saas = e.newLine(t, g.c.owner, "Product X", "CHF", pipeline.TemplateSaaSSales)
+	g.reports = report.NewReader(e.store, report.WithClock(func() time.Time { return time.Date(2027, time.April, 15, 9, 0, 0, 0, time.UTC) }))
+	extraID := mustRun[pipeline.StageCreated](t, e, g.c.owner, "stage.create", pipeline.CreateStageInput{PipelineID: g.consult.ID, Name: "Extra", WinProbability: 95}).Stage.ID
+	lost := e.lostReason(t, g.c.owner)
+
+	c := e.clocked(g.c.ws)
+	at := func(year int, month time.Month, day, hour int) time.Time {
+		return time.Date(year, month, day, hour, 0, 0, 0, time.UTC)
+	}
+	jan := func(day int) time.Time { return at(2027, time.January, day, 9) }
+	feb := func(day int) time.Time { return at(2027, time.February, day, 9) }
+	create := func(when time.Time, p *pipeline.Pipeline, stage int, owner *command.Actor) uuid.UUID {
+		in := deal.CreateDealInput{PipelineID: p.ID, StageID: &p.Stages[stage-1].ID, Title: "Deal", OwnerID: &owner.ID, Motion: deal.Motion{FeeType: deal.FeeFixed, FixedFeeMinor: i64(100_000)}}
+		return c.create(t, when, &in).ID
+	}
+	move := func(id, to uuid.UUID, when time.Time) {
+		c.run(t, when, "deal.move", deal.MoveDealInput{DealID: id, StageID: to})
+	}
+	st := func(p *pipeline.Pipeline, n int) uuid.UUID { return p.Stages[n-1].ID }
+	o := g.c.owner
+
+	create(jan(5), &g.consult, 1, o)
+	d2 := create(jan(10), &g.consult, 1, o)
+	move(d2, st(&g.consult, 2), jan(20))
+	move(d2, st(&g.consult, 3), feb(1))
+	d3 := create(feb(3), &g.consult, 1, g.mia)
+	move(d3, st(&g.consult, 4), feb(10))
+	c.run(t, feb(20), "deal.lose", deal.LoseDealInput{DealID: d3, LostReasonID: lost})
+	d4 := create(at(2027, time.January, 15, 9), &g.consult, 2, o)
+	c.run(t, at(2027, time.March, 1, 9), "deal.win", deal.Target{DealID: d4})
+	d5 := create(jan(8), &g.consult, 1, o)
+	move(d5, st(&g.consult, 3), jan(9))
+	move(d5, st(&g.consult, 2), jan(12))
+	d6 := create(at(2026, time.December, 1, 9), &g.advisory, 1, o)
+	move(d6, st(&g.consult, 2), feb(15))
+	d7 := create(at(2026, time.December, 31, 23), &g.consult, 1, o)
+	move(d7, st(&g.consult, 2), jan(3))
+	d8 := create(at(2026, time.November, 1, 9), &g.consult, 1, o)
+	move(d8, st(&g.consult, 3), jan(10))
+	d9 := create(jan(20), &g.consult, 1, o)
+	c.run(t, jan(25), "deal.delete", deal.Target{DealID: d9})
+	d10 := create(jan(6), &g.consult, 1, o)
+	move(d10, st(&g.advisory, 3), jan(7))
+	d11 := create(jan(11), &g.consult, 1, o)
+	move(d11, extraID, jan(12))
+	move(d11, st(&g.consult, 2), jan(13))
+	e.must(t, o, "stage.delete", pipeline.DeleteStageInput{StageID: extraID})
+
+	// D12 and D13: rows as a history from before crm-core recorded a deal's creation would hold them.
+	err := e.store.WithTenant(t.Context(), g.c.ws, func(_ *db.Queries, tx pgx.Tx) error {
+		for i, d := range []struct {
+			stage   uuid.UUID
+			created time.Time
+			from    uuid.UUID
+			movedAt time.Time
+		}{
+			{stage: st(&g.consult, 4), created: jan(4)},
+			{stage: st(&g.consult, 3), created: at(2026, time.December, 20, 9), from: st(&g.consult, 1), movedAt: jan(14)},
+		} {
+			id := uuid.Must(uuid.NewV7())
+			if _, err := tx.Exec(t.Context(), `INSERT INTO deals (workspace_id, id, business_line_id, pipeline_id, stage_id, motion_type, title, currency, rank, created_by_kind, created_at, owner_id)
+				VALUES ($1, $2, $3, $4, $5, 'consulting', 'Old', 'EUR', $8, 'system', $6, $7)`, g.c.ws, id, g.consulting, g.consult.ID, d.stage, d.created, o.ID, fmt.Sprintf("zz%d", i+1)); err != nil {
+				return err
+			}
+			if d.from != uuid.Nil {
+				if _, err := tx.Exec(t.Context(), `INSERT INTO deal_stage_changes (workspace_id, id, deal_id, from_stage_id, to_stage_id, changed_at, actor_kind)
+					VALUES ($1, uuidv7(), $2, $3, $4, $5, 'system')`, g.c.ws, id, d.from, d.stage, d.movedAt); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("the deals of an old history: %v", err)
+	}
+
+	newLead := func(line uuid.UUID, source lead.Source, created time.Time) uuid.UUID {
+		l := mustRun[lead.Lead](t, e, o, "lead.create", lead.CreateLeadInput{BusinessLineID: line, Organisation: &contact.CreateOrganisationInput{Name: "Lead"}})
+		e.setLead(t, g.c.ws, l.ID, created, string(source))
+		return l.ID
+	}
+	qualify := func(id uuid.UUID) { e.must(t, o, "lead.qualify", lead.LeadTarget{LeadID: id}) }
+	disqualify := func(id uuid.UUID) {
+		e.must(t, o, "lead.disqualify", lead.DisqualifyInput{LeadID: id, Reason: "not_a_fit"})
+	}
+	convert := func(id uuid.UUID) { e.must(t, o, "lead.convert", lead.ConvertInput{LeadID: id, PipelineID: &saas.ID}) }
+	qualify(newLead(g.consulting, lead.SourceManual, jan(2)))
+	disqualify(newLead(g.consulting, lead.SourceManual, feb(2)))
+	convert(newLead(g.product, lead.SourceIngest, jan(3)))
+	convert(newLead(g.product, lead.SourceIngest, at(2027, time.March, 31, 21))) // 31 March 23:00 in Zurich (CEST)
+	newLead(g.product, lead.SourceIngest, feb(4))
+	qualify(newLead(g.product, lead.SourceIngest, feb(5)))
+	disqualify(newLead(g.product, lead.SourceManual, feb(6)))
+	convert(newLead(g.product, lead.SourceAPI, feb(7)))
+	convert(newLead(g.product, lead.SourceIngest, time.Date(2026, time.December, 31, 22, 59, 0, 0, time.UTC)))
+	e.must(t, o, "lead.delete", lead.LeadTarget{LeadID: newLead(g.product, lead.SourceManual, feb(8))})
+	newLead(g.product, lead.SourceImport, at(2026, time.December, 31, 23))
+	return g
+}
+
+// rate4 is a rate's value and its numerator and denominator, written short.
+type rate4 struct {
+	value    string
+	num, den int64
+}
+
+func rateOf(r report.Rate) rate4 {
+	return rate4{value: text(r.Value), num: r.Numerator, den: r.Denominator}
+}
+
+// The conversion report of the golden workspace for Q1 2027 in Zurich, every figure worked by hand
+// (docs/SPEC.md R-3.16.11; docs/assumptions/reports.md#a2): the cohort by first entry into the
+// pipeline, reach by the stages' current positions, a won deal through every stage; leads by source.
+func TestGoldenConversion(t *testing.T) {
+	e := newEnv(t)
+	g := e.newGoldenConversion(t)
+	q1 := report.PeriodInput{From: "2027-01-01", To: "2027-03-31", TZ: "Europe/Zurich"}
+	r, err := g.reports.Conversion(t.Context(), g.c.owner, &report.ConversionInput{FilterInput: report.FilterInput{Pipeline: g.consult.ID}, PeriodInput: q1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Cohort: D1 (reach 1), D2 (3), D3 (4, lost), D4 (5, won), D5 (3), D6 (2), D7 (2), D11 (2), D12 (4):
+	// 9 deals, 7 open, 1 won, 1 lost; win rate 1 / 9 = 0.1111.
+	// Reached: stage 1 all 9; stage 2 all but D1: 8; stage 3 D2, D3, D4, D5, D12: 5; stage 4 D3, D4,
+	// D12: 3; stage 5 D4: 1. Conversions 8 / 9 = 0.8889, 5 / 8 = 0.6250, 3 / 5 = 0.6000, 1 / 3 =
+	// 0.3333, and after the last stage won 1 / 1 = 1.0000.
+	f := r.Funnel
+	if f == nil || f.Cohort != 9 || f.Open != 7 || f.Won != 1 || f.Lost != 1 || rateOf(f.WinRate) != (rate4{"0.1111", 1, 9}) || len(f.Stages) != 5 {
+		t.Fatalf("funnel %+v", f)
+	}
+	want := []struct {
+		reached int
+		rate    rate4
+	}{{9, rate4{"0.8889", 8, 9}}, {8, rate4{"0.6250", 5, 8}}, {5, rate4{"0.6000", 3, 5}}, {3, rate4{"0.3333", 1, 3}}, {1, rate4{"1.0000", 1, 1}}}
+	for i, w := range want {
+		if s := f.Stages[i]; s.Reached != w.reached || rateOf(s.Conversion) != w.rate || *s.Key.ID != g.consult.Stages[i].ID || s.Key.Position != i+1 {
+			t.Errorf("stage %d: %+v, want %+v", i+1, s, w)
+		}
+	}
+
+	// Leads, every line (the pipeline filter does not apply to leads): L1, L2, L3, L4 (31 March 23:00
+	// in Zurich), L5, L6, L7, L8, L11 (1 January 00:00 in Zurich); not L9 (31 December 23:59 in Zurich)
+	// nor L10 (deleted). Created 9; converted L3, L4, L8: 3 / 9 = 0.3333; disqualified L2, L7; open
+	// L1, L5, L6, L11. By source: api 1 of 1; import 0 of 1; ingest L3, L4, L5, L6: 2 of 4 = 0.5000;
+	// manual L1, L2, L7: 0 of 3, 2 disqualified.
+	l := r.Leads
+	if l.Total.Created != 9 || l.Total.Converted != 3 || l.Total.Disqualified != 2 || l.Total.Open != 4 || rateOf(l.Total.ConversionRate) != (rate4{"0.3333", 3, 9}) {
+		t.Errorf("leads %+v", l.Total)
+	}
+	sources := []struct {
+		source                    string
+		created, conv, disq, open int
+		rate                      string
+	}{{"api", 1, 1, 0, 0, "1.0000"}, {"import", 1, 0, 0, 1, "0.0000"}, {"ingest", 4, 2, 0, 2, "0.5000"}, {"manual", 3, 0, 2, 1, "0.0000"}}
+	if len(l.Sources) != len(sources) {
+		t.Fatalf("sources %+v", l.Sources)
+	}
+	for i, w := range sources {
+		s := l.Sources[i]
+		if s.Source != w.source || s.Created != w.created || s.Converted != w.conv || s.Disqualified != w.disq || s.Open != w.open || text(s.ConversionRate.Value) != w.rate {
+			t.Errorf("source %d: %+v, want %+v", i, s, w)
+		}
+	}
+
+	// In UTC, D7 (created 31 December 23:00) is Q4's, L11 too, and L4 (31 March 21:00) stays in Q1:
+	// a cohort of 8, stage 2 reached by 7; leads 8.
+	utc, err := g.reports.Conversion(t.Context(), g.c.owner, &report.ConversionInput{FilterInput: report.FilterInput{Pipeline: g.consult.ID}, PeriodInput: report.PeriodInput{From: q1.From, To: q1.To}})
+	if err != nil || utc.Funnel.Cohort != 8 || utc.Funnel.Stages[1].Reached != 7 || utc.Leads.Total.Created != 8 {
+		t.Errorf("in UTC: %+v %+v %v", utc.Funnel, utc.Leads.Total, err)
+	}
+
+	// Advisory: D10 alone (moved in 7 January to its stage 3): reached 1, 1, 1, 0, 0; conversions 1, 1,
+	// 0 / 1, then null (no deal reached stage 4), null.
+	adv, err := g.reports.Conversion(t.Context(), g.c.owner, &report.ConversionInput{FilterInput: report.FilterInput{Pipeline: g.advisory.ID}, PeriodInput: q1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var reached []int
+	var rates []string
+	for _, s := range adv.Funnel.Stages {
+		reached, rates = append(reached, s.Reached), append(rates, text(s.Conversion.Value))
+	}
+	if adv.Funnel.Cohort != 1 || !reflect.DeepEqual(reached, []int{1, 1, 1, 0, 0}) || !reflect.DeepEqual(rates, []string{"1.0000", "1.0000", "0.0000", "", ""}) {
+		t.Errorf("Advisory: %+v", adv.Funnel)
+	}
+
+	// Mia's deals of Consulting: D3 (reach 4, lost): reached 1, 1, 1, 1, 0; leads unchanged by the owner.
+	mias, err := g.reports.Conversion(t.Context(), g.c.owner, &report.ConversionInput{FilterInput: report.FilterInput{Pipeline: g.consult.ID, Owner: g.mia.ID}, PeriodInput: q1})
+	if err != nil || mias.Funnel.Cohort != 1 || mias.Funnel.Lost != 1 || mias.Funnel.Stages[3].Reached != 1 || mias.Funnel.Stages[4].Reached != 0 ||
+		text(mias.Funnel.Stages[3].Conversion.Value) != "0.0000" || mias.Funnel.Stages[4].Conversion.Value != nil || mias.Leads.Total.Created != 9 {
+		t.Errorf("Mia's: %+v %+v %v", mias.Funnel, mias.Leads.Total, err)
+	}
+
+	// A member who sees only Product X: its 7 leads in Q1 (3 converted: 0.4286), and Consulting's
+	// pipeline does not exist for them; the line filter narrows the leads to Consulting's 2.
+	maxs := e.member(t, g.c.ws, "Max", command.RoleMember, g.product)
+	product, err := g.reports.Conversion(t.Context(), maxs, &report.ConversionInput{PeriodInput: q1})
+	if err != nil || product.Funnel != nil || product.Leads.Total.Created != 7 || text(product.Leads.Total.ConversionRate.Value) != "0.4286" {
+		t.Errorf("Product X only: %+v %v", product.Leads, err)
+	}
+	_, err = g.reports.Conversion(t.Context(), maxs, &report.ConversionInput{FilterInput: report.FilterInput{Pipeline: g.consult.ID}, PeriodInput: q1})
+	wantError(t, err, pipeline.ErrPipelineNotFound)
+	consulting, err := g.reports.Conversion(t.Context(), g.c.owner, &report.ConversionInput{FilterInput: report.FilterInput{BusinessLine: g.consulting}, PeriodInput: q1})
+	if err != nil || consulting.Leads.Total.Created != 2 || consulting.Leads.Total.Disqualified != 1 || consulting.Leads.Total.Open != 1 || len(consulting.Leads.Sources) != 1 {
+		t.Errorf("Consulting's leads: %+v %v", consulting.Leads, err)
 	}
 }

@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
 	"github.com/chaordic-io/crm/server/internal/deal"
@@ -17,7 +18,8 @@ import (
 
 // benchSQL fills the workspace ($1) to the sizes reports are built for (docs/proposals/reports.md §5):
 // 5,000 open deals spread over the stages of the template deal's ($2) pipeline, 50,000 closed ones
-// (won and lost), and 200,000 stage changes.
+// (won and lost), 200,000 stage changes, and 50,000 leads (one per person at the expected 50,000
+// people, .agents/review-context.md) created over the last two years, of every source and status.
 var benchSQL = []string{
 	`INSERT INTO deals (workspace_id, id, business_line_id, pipeline_id, stage_id, motion_type, title, currency, amount_minor, rank, created_by_kind,
                    expected_close_date)
@@ -39,6 +41,17 @@ WHERE d.workspace_id = $1 AND d.id = $2`,
 SELECT d.workspace_id, uuidv7(), d.id, NULL, d.stage_id, d.created_at, 'system'
 FROM deals d, generate_series(1, 4) g
 WHERE d.workspace_id = $1`,
+	`WITH org AS (
+    INSERT INTO organisations (workspace_id, id, name, created_by_kind) VALUES ($1, uuidv7(), 'Lead source', 'system') RETURNING id
+)
+INSERT INTO leads (workspace_id, id, business_line_id, title, source, status, organisation_id, converted_deal_id, disqualify_reason,
+                   created_by_kind, created_at)
+SELECT d.workspace_id, uuidv7(), d.business_line_id, 'Lead ' || g, (ARRAY['manual','import','ingest','agent','api'])[g % 5 + 1],
+       (ARRAY['new','qualified','disqualified','converted'])[g % 4 + 1], org.id,
+       CASE WHEN g % 4 = 3 THEN d.id END, CASE WHEN g % 4 = 2 THEN 'not_a_fit' END,
+       'system', now() - (g % 730) * interval '1 day' - g * interval '1 minute'
+FROM deals d, org, generate_series(1, 50000) g
+WHERE d.workspace_id = $1 AND d.id = $2`,
 }
 
 // benchWorkspace is a workspace of the expected size (benchSQL), its owner and its pipeline.
@@ -59,11 +72,15 @@ func benchWorkspace(b *testing.B) (env, cast, pipeline.Pipeline) {
 				return err
 			}
 		}
-		_, err := tx.Exec(context.Background(), "ANALYZE deals")
-		return err
+		return nil
 	})
 	if err != nil {
 		b.Fatalf("seed: %v", err)
+	}
+	// As autovacuum would: only the tables' owner may analyze them (as the app role, ANALYZE skips them
+	// with a warning).
+	if _, err = e.db.Owner.Exec(context.Background(), "ANALYZE deals, deal_stage_changes, leads"); err != nil {
+		b.Fatalf("analyze: %v", err)
 	}
 	return e, c, p
 }
@@ -129,5 +146,29 @@ func BenchmarkWinLossReport(b *testing.B) {
 				}
 			}
 		})
+	}
+}
+
+// BenchmarkConversionReport reads the funnel of the pipeline and the lead conversion over the last
+// year (every deal of the workspace in its cohort, each with its stage changes, and half the leads)
+// and over the last month, and the lead conversion alone (no pipeline) over both, in a workspace of
+// the expected size. On the development machine (2026-12-16) the funnel with the leads takes about
+// 230 ms, the leads alone about 9 ms over the year (25,000 of the 50,000 leads): well within the
+// budget, so ReportLeads needs no (workspace_id, created_at) index of its own.
+func BenchmarkConversionReport(b *testing.B) {
+	e, c, p := benchWorkspace(b)
+	today := period.Today(time.Now(), time.UTC)
+	for name, from := range map[string]period.Date{"year": today.AddMonths(-12), "month": today.AddMonths(-1)} {
+		for kind, pipe := range map[string]uuid.UUID{"funnel": p.ID, "leads": uuid.Nil} {
+			in := &report.ConversionInput{FilterInput: report.FilterInput{Pipeline: pipe}, PeriodInput: report.PeriodInput{From: from.String(), To: today.String()}}
+			b.Run(name+"/"+kind, func(b *testing.B) {
+				for b.Loop() {
+					r, err := e.reports.Conversion(b.Context(), c.owner, in)
+					if err != nil || (pipe != uuid.Nil && (r.Funnel == nil || r.Funnel.Cohort == 0)) || r.Leads.Total.Created == 0 {
+						b.Fatalf("conversion: %+v, %+v, %v", r.Funnel, r.Leads.Total, err)
+					}
+				}
+			})
+		}
 	}
 }
