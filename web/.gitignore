@@ -5,3 +5,5 @@
 /report/
 # The browser suite's results (scripts/e2e.sh copies them here): report, traces, failure screenshots.
 /e2e/results/
+# A bare `npx playwright test` from web/ (outside scripts/e2e.sh) writes its results here.
+/test-results/

@@ -115,7 +115,7 @@ func TestMountAPI(t *testing.T) {
 		t.Fatal(err)
 	}
 	f := newFixture(t)
-	f.app.MountAPI(command.NewLayer(st, Commands(svc)), svc, Queries(st, svc))
+	f.app.MountAPI(command.NewLayer(st, Commands(svc)), svc, Queries(st, svc, f.reports...))
 	srv := f.server(t)
 	send := func(method, host, path string) (int, string) {
 		t.Helper()
@@ -157,6 +157,7 @@ func TestMountAPI(t *testing.T) {
 // sessionClient is a workspace whose owner is signed in, the API mounted for it, and query, which
 // GETs a path of it with the owner's session and answers the status and the JSON body.
 type sessionClient struct {
+	db    *testutil.DB
 	st    *store.Store
 	svc   *auth.Service
 	out   workspace.CreateOutput
@@ -189,7 +190,7 @@ func newSessionClient(t *testing.T, setup ...func(*fixture)) sessionClient {
 	for _, s := range setup {
 		s(&f)
 	}
-	f.app.MountAPI(command.NewLayer(st, Commands(svc)), svc, Queries(st, svc))
+	f.app.MountAPI(command.NewLayer(st, Commands(svc)), svc, Queries(st, svc, f.reports...))
 	srv := f.server(t)
 	host := out.Workspace.Slug + ".crm.test"
 	send := func(method, path string, payload []byte, key string) (int, map[string]any) {
@@ -232,7 +233,7 @@ func newSessionClient(t *testing.T, setup ...func(*fixture)) sessionClient {
 		t.Helper()
 		return postKeyed(name, "", body)
 	}
-	return sessionClient{st: st, svc: svc, out: out, query: query, post: post, postKeyed: postKeyed, f: f}
+	return sessionClient{db: d, st: st, svc: svc, out: out, query: query, post: post, postKeyed: postKeyed, f: f}
 }
 
 // The server's queries over REST with a session: every member reads the members and their own lines;

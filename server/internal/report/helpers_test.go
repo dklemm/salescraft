@@ -186,3 +186,56 @@ func wantError(t fataler, err error, want *command.Error) {
 }
 
 func i64(v int64) *int64 { return &v }
+
+// lockDeals holds an exclusive lock on the deals table, from another connection, until the function
+// it answers is called: every report waits on it.
+func (e env) lockDeals(t *testing.T) func() {
+	t.Helper()
+	lock, err := e.db.Owner.Begin(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err = lock.Exec(t.Context(), "LOCK TABLE deals IN ACCESS EXCLUSIVE MODE"); err != nil {
+		_ = lock.Rollback(context.Background())
+		t.Fatal(err)
+	}
+	return func() { _ = lock.Rollback(context.Background()) }
+}
+
+// isolation is two workspaces, a and b, each with a line of its own holding one deal: a's of 10, b's
+// of 1,000 minor units.
+type isolation struct {
+	a, b         cast
+	mine, theirs uuid.UUID
+	// foreign are filters naming b's line, pipeline and owner, and the refusal each must get in a.
+	foreign []foreignFilter
+}
+
+type foreignFilter struct {
+	in   report.FilterInput
+	want *command.Error
+}
+
+func (e env) newIsolation(t *testing.T) isolation {
+	t.Helper()
+	iso := isolation{a: e.newCast(t), b: e.newCast(t)}
+	_, pa := e.newLine(t, iso.a.owner, "Mine", "EUR", pipeline.TemplateGeneric)
+	lb, pb := e.newLine(t, iso.b.owner, "Theirs", "EUR", pipeline.TemplateGeneric)
+	iso.mine = mustRun[deal.Deal](t, e, iso.a.owner, "deal.create", deal.CreateDealInput{PipelineID: pa.ID, Title: "Mine", Motion: deal.Motion{AmountMinor: i64(10)}}).ID
+	iso.theirs = mustRun[deal.Deal](t, e, iso.b.owner, "deal.create", deal.CreateDealInput{PipelineID: pb.ID, Title: "Theirs", Motion: deal.Motion{AmountMinor: i64(1000)}}).ID
+	iso.foreign = []foreignFilter{
+		{report.FilterInput{BusinessLine: lb}, pipeline.ErrBusinessLineNotFound},
+		{report.FilterInput{Pipeline: pb.ID}, pipeline.ErrPipelineNotFound},
+		{report.FilterInput{Owner: iso.b.owner.ID}, report.ErrMemberNotFound},
+	}
+	return iso
+}
+
+// refusesForeign checks that a report read in a with a filter naming b's line, pipeline or owner is
+// not found, as if it did not exist.
+func (iso *isolation) refusesForeign(t *testing.T, read func(report.FilterInput) error) {
+	t.Helper()
+	for _, c := range iso.foreign {
+		wantError(t, read(c.in), c.want)
+	}
+}

@@ -591,3 +591,39 @@ func TestQueryConflictIsDescribed(t *testing.T) {
 		t.Error("a query without Conflict answers 409")
 	}
 }
+
+// busy is a failure the client may retry: an Unavailable with its code.
+type busy struct{}
+
+func (busy) Error() string       { return "the thing ran out of time" }
+func (busy) Unavailable() string { return "thing_busy" }
+
+// A query failing with an Unavailable error, however wrapped, answers 503 with its code (a report past
+// its time limit: report_timeout, docs/SPEC.md R-3.16.6), logged once at error level like any failure;
+// a query that sets Unavailable describes its 503, one that does not has none.
+func TestQueryUnavailable(t *testing.T) {
+	slow := httpapi.DefineQuery(&httpapi.QueryInfo{ID: "slow.get", Path: "slow", Summary: "Slow", Unavailable: "The thing ran out of time (thing_busy)."},
+		func(context.Context, *command.Actor, httpapi.NoInput) (namesOutput, error) {
+			return namesOutput{}, fmt.Errorf("read the thing: %w", busy{})
+		})
+	e := newQueryEnv(t, []httpapi.Query{slow})
+	e.logs.ExpectError("query failed")
+	if status, _, body := e.get(t, "/v1/slow", "owner"); status != http.StatusServiceUnavailable || body["code"] != "thing_busy" || body["status"] != 503.0 {
+		t.Errorf("slow: %d %v", status, body)
+	}
+	if rec, ok := e.logs.Find("query failed"); !ok || rec.Attrs["query"] != "slow.get" {
+		t.Errorf("the error log: %+v", rec)
+	}
+
+	data, err := httpapi.Spec(command.MustRegistry(), append(paramQueries(nil), slow)...)
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := parseSpec(t, data)
+	if d := doc.Paths["/v1/slow"]["get"].Responses["503"].Description; d != "The thing ran out of time (thing_busy)." {
+		t.Errorf("503: %q", d)
+	}
+	if _, ok := doc.Paths["/v1/thing-by-name"]["get"].Responses["503"]; ok {
+		t.Error("a query without Unavailable answers 503")
+	}
+}

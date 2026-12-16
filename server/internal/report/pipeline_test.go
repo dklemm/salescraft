@@ -86,10 +86,9 @@ func drawProbability(t *rapid.T, label string) int {
 	return rapid.OneOf(rapid.SampledFrom([]int{0, 100}), rapid.IntRange(0, 100)).Draw(t, label)
 }
 
-// newWorld builds a random workspace: lines in several currencies with pipelines of each motion,
-// stages with random probabilities, deals owned by the owner, another member or nobody, moved, won,
-// lost, reopened, deleted and restored.
-func (e env) newWorld(t *rapid.T) *world {
+// newShape builds a random workspace without deals: lines in several currencies with pipelines of
+// each motion, stages with random probabilities, an owner and another member with every line.
+func (e env) newShape(t *rapid.T) *world {
 	w := &world{c: e.newCast(t)}
 	w.mia = e.member(t, w.c.ws, "Mia", command.RoleMember)
 	templates := []pipeline.Template{pipeline.TemplateConsulting, pipeline.TemplateSaaSSales, pipeline.TemplateGeneric}
@@ -113,20 +112,33 @@ func (e env) newWorld(t *rapid.T) *world {
 			w.model.Stages = append(w.model.Stages, model.Stage{ID: s.ID, Pipeline: s.PipelineID, Position: s.Position, WinProbability: s.WinProbability})
 		}
 	}
+	return w
+}
+
+// newWorld builds a random workspace (newShape) with deals owned by the owner, another member or
+// nobody, moved, won, lost, reopened, deleted and restored.
+func (e env) newWorld(t *rapid.T) *world {
+	w := e.newShape(t)
 	lost := e.lostReason(t, w.c.owner)
 	for range rapid.IntRange(0, 10).Draw(t, "deals") {
 		d := e.newTrackedDeal(t, w)
 		for range rapid.IntRange(0, 3).Draw(t, "ops") {
 			e.step(t, w, &d, lost)
 		}
-		val, err := deal.Value(pipeline.MotionType(d.Motion), &d.motion)
-		if err != nil {
-			t.Fatalf("value: %v", err)
-		}
-		d.Value, d.Unpriced = val.Value, val.Incomplete != nil
+		d.price(t)
 		w.model.Deals = append(w.model.Deals, d.Deal)
 	}
 	return w
+}
+
+// price sets the deal's value as the model holds it, from its motion fields.
+func (d *tracked) price(t fataler) {
+	t.Helper()
+	val, err := deal.Value(pipeline.MotionType(d.Motion), &d.motion)
+	if err != nil {
+		t.Fatalf("value: %v", err)
+	}
+	d.Value, d.Unpriced = val.Value, val.Incomplete != nil
 }
 
 func (e env) newTrackedDeal(t *rapid.T, w *world) tracked {
@@ -257,8 +269,22 @@ func TestPipelineMatchesTheModel(t *testing.T) {
 
 // drawInput is a random input for the reader, and the refusal it must get, if any.
 func (w *world) drawInput(t *rapid.T, reader *command.Actor) (report.PipelineInput, *command.Error) {
+	var in report.PipelineInput
+	f, want := w.drawFilter(t, reader)
+	in.FilterInput = f
+	groupings := []report.GroupBy{"", report.GroupPipeline, report.GroupBusinessLine, report.GroupOwner, report.GroupNone}
+	if in.Pipeline != uuid.Nil {
+		groupings = append(groupings, report.GroupStage)
+	}
+	in.GroupBy = rapid.SampledFrom(groupings).Draw(t, "groupBy")
+	return in, want
+}
+
+// drawFilter is a random filter for the reader, and the refusal it must get, if any: a line,
+// pipeline or owner that exists or not, visible to the reader or not.
+func (w *world) drawFilter(t *rapid.T, reader *command.Actor) (report.FilterInput, *command.Error) {
 	var (
-		in   report.PipelineInput
+		in   report.FilterInput
 		want *command.Error
 	)
 	switch rapid.IntRange(0, 4).Draw(t, "filter") {
@@ -288,11 +314,6 @@ func (w *world) drawInput(t *rapid.T, reader *command.Actor) (report.PipelineInp
 			want = pipeline.ErrBusinessLineNotFound
 		}
 	}
-	groupings := []report.GroupBy{"", report.GroupPipeline, report.GroupBusinessLine, report.GroupOwner, report.GroupNone}
-	if in.Pipeline != uuid.Nil {
-		groupings = append(groupings, report.GroupStage)
-	}
-	in.GroupBy = rapid.SampledFrom(groupings).Draw(t, "groupBy")
 	return in, want
 }
 
@@ -444,26 +465,15 @@ func TestPipelineFigureOutOfRange(t *testing.T) {
 // found, as if it did not exist.
 func TestPipelineIsolation(t *testing.T) {
 	e := newEnv(t)
-	a, b := e.newCast(t), e.newCast(t)
-	_, pa := e.newLine(t, a.owner, "Mine", "EUR", pipeline.TemplateGeneric)
-	lb, pb := e.newLine(t, b.owner, "Theirs", "EUR", pipeline.TemplateGeneric)
-	mustRun[deal.Deal](t, e, a.owner, "deal.create", deal.CreateDealInput{PipelineID: pa.ID, Title: "Mine", Motion: deal.Motion{AmountMinor: i64(10)}})
-	mustRun[deal.Deal](t, e, b.owner, "deal.create", deal.CreateDealInput{PipelineID: pb.ID, Title: "Theirs", Motion: deal.Motion{AmountMinor: i64(1000)}})
-	r := e.pipelineReport(t, a.owner, &report.PipelineInput{GroupBy: report.GroupNone})
+	iso := e.newIsolation(t)
+	r := e.pipelineReport(t, iso.a.owner, &report.PipelineInput{GroupBy: report.GroupNone})
 	if r.Total.Count != 1 || r.Total.Values[0].TotalMinor != 10 {
 		t.Errorf("a's report: %+v", r.Total)
 	}
-	for _, c := range []struct {
-		in   report.FilterInput
-		want *command.Error
-	}{
-		{report.FilterInput{BusinessLine: lb}, pipeline.ErrBusinessLineNotFound},
-		{report.FilterInput{Pipeline: pb.ID}, pipeline.ErrPipelineNotFound},
-		{report.FilterInput{Owner: b.owner.ID}, report.ErrMemberNotFound},
-	} {
-		_, err := e.reports.Pipeline(t.Context(), a.owner, &report.PipelineInput{FilterInput: c.in})
-		wantError(t, err, c.want)
-	}
+	iso.refusesForeign(t, func(f report.FilterInput) error {
+		_, err := e.reports.Pipeline(t.Context(), iso.a.owner, &report.PipelineInput{FilterInput: f})
+		return err
+	})
 }
 
 // The report runs in a read-only REPEATABLE READ transaction with its statement timeout (docs/SPEC.md
@@ -487,16 +497,10 @@ func TestPipelineTimeoutAndSpan(t *testing.T) {
 		t.Errorf("span attributes %v", attrs)
 	}
 
-	lock, err := e.db.Owner.Begin(t.Context())
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = lock.Rollback(context.Background()) }()
-	if _, err = lock.Exec(t.Context(), "LOCK TABLE deals IN ACCESS EXCLUSIVE MODE"); err != nil {
-		t.Fatal(err)
-	}
+	unlock := e.lockDeals(t)
+	defer unlock()
 	quick := report.NewReader(e.store, report.WithTimeout(200*time.Millisecond))
-	_, err = quick.Pipeline(t.Context(), c.owner, &report.PipelineInput{})
+	_, err := quick.Pipeline(t.Context(), c.owner, &report.PipelineInput{})
 	if !errors.Is(err, report.ErrTimeout) {
 		t.Errorf("a report waiting past its timeout: %v", err)
 	}

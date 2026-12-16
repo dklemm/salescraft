@@ -92,4 +92,35 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other accent and grey steps, or line colours, with the bar behind drawn in a reduced-opacity solid
   - [ ] Other:
 
+- [ ] **A14. What is the default groupBy of the forecast and the won/lost report?** — built (task reports/02 · server/internal/report/params.go (groupingIn); docs/SPEC.md R-3.16.8)
+  The proposal lists pipeline, businessLine and owner as groupings for these reports but names no default. The pipeline report's default (stage or pipeline) does not carry over.
+  - [x] none: no rows, only the buckets and totals _(recommended, built)_
+  - [ ] owner
+  - [ ] pipeline (as the pipeline report without a pipeline)
+  - [ ] Other:
+
+- [ ] **A15. Does groupBy also split the overdue and undated deals of the forecast into rows?** — built (task reports/02 · server/internal/report/forecast.go (ForecastApart.Rows); docs/SPEC.md R-3.16.9)
+  The proposal says groupBy 'splits each bucket'. Overdue deals are the ones to update, so showing whose they are seemed useful.
+  - [x] yes: overdue and undated get rows by the grouping too _(recommended, built)_
+  - [ ] no: only the buckets are split
+  - [ ] Other:
+
+- [ ] **A16. How long is a day in a sales cycle?** — built (task reports/02 · server/internal/report/winloss.go (cycleOf); docs/SPEC.md R-3.16.8)
+  The proposal says close time minus created_at, in days to one place, without defining a day across DST changes.
+  - [x] 24 hours (close time minus creation in exact microseconds, divided by 86,400 s), whatever a DST change did in between _(recommended, built)_
+  - [ ] calendar days in the reader's zone
+  - [ ] Other:
+
+- [ ] **A17. What happens when a rate's numerator or denominator (e.g. wonMinor + lostMinor) is beyond 2^53-1, even though each figure fits?** — built (task reports/02 · server/internal/report/report.go (newRate); docs/SPEC.md R-3.16.6)
+  Rates must carry their numerator and denominator as exact integers, and the JSON API answers integers exactly only up to 2^53-1.
+  - [x] 422 amount_out_of_range, as for any figure the API cannot answer exactly _(recommended, built)_
+  - [ ] answer the rate with a null value
+  - [ ] Other:
+
+- [ ] **A18. Which query ids and MCP tool names do the forecast and the won/lost report get?** — built (task reports/02 · server/internal/app/reports.go; api/openapi.yaml)
+  The proposal (§3.4) says the ids are chosen so the tool names come out as §3.13's; the MCP adapter (agents/09) is not built yet.
+  - [x] forecast and win_loss, so the MCP adapter's '.' to '_' rule gives the tool names of SPEC §3.13 _(recommended, built)_
+  - [ ] forecast.get / win_loss.get, with step 4 renaming the tools
+  - [ ] Other:
+
 ## Settled

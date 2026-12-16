@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 const reportBegin = `-- name: ReportBegin :one
@@ -69,6 +70,174 @@ func (q *Queries) ReportBusinessLines(ctx context.Context, arg ReportBusinessLin
 	return items, nil
 }
 
+const reportDeals = `-- name: ReportDeals :many
+SELECT d.business_line_id, d.pipeline_id, d.stage_id, d.owner_id, d.currency,
+    (CASE WHEN d.motion_type = 'saas_sales' THEN 'arr' ELSE 'contract' END)::text AS kind,
+    d.status, d.lost_reason_id,
+    coalesce(width_bucket(d.expected_close_date, $1::date[]), -1)::integer AS close_bucket,
+    coalesce(d.expected_close_date < $2::date, false)::boolean AS overdue,
+    coalesce(width_bucket(coalesce(d.won_at, d.lost_at), $3::timestamptz[]), 0)::integer AS closed_bucket,
+    count(*)::bigint AS deals,
+    (count(*) FILTER (WHERE CASE d.motion_type
+        WHEN 'consulting' THEN CASE d.fee_type
+            WHEN 'fixed' THEN d.fixed_fee_minor IS NULL
+            WHEN 'time_and_materials' THEN d.rate_minor IS NULL OR d.estimated_units IS NULL
+            WHEN 'retainer' THEN d.monthly_fee_minor IS NULL OR d.retainer_months IS NULL
+            ELSE true END
+        WHEN 'saas_sales' THEN d.mrr_minor IS NULL
+        ELSE d.amount_minor IS NULL END))::bigint AS unpriced,
+    sum(d.value_minor)::text AS total_minor,
+    coalesce(sum(money_mul_round_pct(d.value_minor, s.win_probability)) FILTER (WHERE d.status = 'open'), 0)::text AS weighted_minor
+FROM deals d
+JOIN stages s ON s.workspace_id = d.workspace_id AND s.id = d.stage_id
+WHERE d.workspace_id = $4 AND d.deleted_at IS NULL AND d.status = ANY ($5::text[])
+  AND (d.status = 'open' OR (coalesce(d.won_at, d.lost_at) >= $6::timestamptz AND coalesce(d.won_at, d.lost_at) < $7::timestamptz))
+  AND ($8::boolean OR d.business_line_id = ANY ($9::uuid[]))
+  AND ($10::uuid IS NULL OR d.business_line_id = $10)
+  AND ($11::uuid IS NULL OR d.pipeline_id = $11)
+  AND ($12::uuid IS NULL OR d.owner_id = $12)
+GROUP BY d.business_line_id, d.pipeline_id, d.stage_id, d.owner_id, d.currency,
+    (CASE WHEN d.motion_type = 'saas_sales' THEN 'arr' ELSE 'contract' END), d.status, d.lost_reason_id,
+    close_bucket, overdue, closed_bucket
+`
+
+type ReportDealsParams struct {
+	CloseEdges     []pgtype.Date
+	Today          pgtype.Date
+	ClosedEdges    []time.Time
+	WorkspaceID    uuid.UUID
+	Statuses       []string
+	ClosedStart    time.Time
+	ClosedEnd      time.Time
+	AllLines       bool
+	Lines          []uuid.UUID
+	BusinessLineID *uuid.UUID
+	PipelineID     *uuid.UUID
+	OwnerID        *uuid.UUID
+}
+
+type ReportDealsRow struct {
+	BusinessLineID uuid.UUID
+	PipelineID     uuid.UUID
+	StageID        uuid.UUID
+	OwnerID        *uuid.UUID
+	Currency       string
+	Kind           string
+	Status         string
+	LostReasonID   *uuid.UUID
+	CloseBucket    int32
+	Overdue        bool
+	ClosedBucket   int32
+	Deals          int64
+	Unpriced       int64
+	TotalMinor     string
+	WeightedMinor  string
+}
+
+// The deals (not deleted) of the lines the reader may see whose status is among statuses, narrowed by
+// line, pipeline and owner, the won and lost ones only when they closed in [closed_start, closed_end):
+// counted and summed per line, pipeline, stage, owner, currency, value kind (arr for saas_sales deals,
+// contract for the others), status, lost reason and where they fall in the period. That is the finest
+// grouping, which each report adds up to the one asked for. close_bucket is the bucket of the expected
+// close date among close_edges (the buckets' first days, then the day after the period: 1 for the
+// first bucket, 0 before it, the number of edges after the last; -1 without a date), overdue whether
+// that date is before today; closed_bucket the bucket of the close time among closed_edges (0 for open
+// deals). A deal is unpriced while its value lacks a motion field (deal.Value's Incomplete). The sums
+// are numeric, sent as text: Go checks them against what the API answers exactly. Only open deals are
+// weighted (a closed deal's weighted sum is 0).
+func (q *Queries) ReportDeals(ctx context.Context, arg ReportDealsParams) ([]ReportDealsRow, error) {
+	rows, err := q.db.Query(ctx, reportDeals,
+		arg.CloseEdges,
+		arg.Today,
+		arg.ClosedEdges,
+		arg.WorkspaceID,
+		arg.Statuses,
+		arg.ClosedStart,
+		arg.ClosedEnd,
+		arg.AllLines,
+		arg.Lines,
+		arg.BusinessLineID,
+		arg.PipelineID,
+		arg.OwnerID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ReportDealsRow
+	for rows.Next() {
+		var i ReportDealsRow
+		if err := rows.Scan(
+			&i.BusinessLineID,
+			&i.PipelineID,
+			&i.StageID,
+			&i.OwnerID,
+			&i.Currency,
+			&i.Kind,
+			&i.Status,
+			&i.LostReasonID,
+			&i.CloseBucket,
+			&i.Overdue,
+			&i.ClosedBucket,
+			&i.Deals,
+			&i.Unpriced,
+			&i.TotalMinor,
+			&i.WeightedMinor,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const reportLostReasons = `-- name: ReportLostReasons :many
+SELECT id, label, position, archived_at FROM lost_reasons
+WHERE workspace_id = $1 AND id = ANY ($2::uuid[])
+`
+
+type ReportLostReasonsParams struct {
+	WorkspaceID uuid.UUID
+	Ids         []uuid.UUID
+}
+
+type ReportLostReasonsRow struct {
+	ID         uuid.UUID
+	Label      string
+	Position   int32
+	ArchivedAt *time.Time
+}
+
+// The labels, positions and archive times of the workspace's lost reasons among ids, archived ones
+// included.
+func (q *Queries) ReportLostReasons(ctx context.Context, arg ReportLostReasonsParams) ([]ReportLostReasonsRow, error) {
+	rows, err := q.db.Query(ctx, reportLostReasons, arg.WorkspaceID, arg.Ids)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ReportLostReasonsRow
+	for rows.Next() {
+		var i ReportLostReasonsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Label,
+			&i.Position,
+			&i.ArchivedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const reportMembers = `-- name: ReportMembers :many
 SELECT m.user_id, u.name FROM memberships m
 JOIN users u ON u.id = m.user_id
@@ -96,96 +265,6 @@ func (q *Queries) ReportMembers(ctx context.Context, arg ReportMembersParams) ([
 	for rows.Next() {
 		var i ReportMembersRow
 		if err := rows.Scan(&i.UserID, &i.Name); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const reportPipeline = `-- name: ReportPipeline :many
-SELECT d.business_line_id, d.pipeline_id, d.stage_id, d.owner_id, d.currency,
-    (CASE WHEN d.motion_type = 'saas_sales' THEN 'arr' ELSE 'contract' END)::text AS kind,
-    count(*)::bigint AS deals,
-    (count(*) FILTER (WHERE CASE d.motion_type
-        WHEN 'consulting' THEN CASE d.fee_type
-            WHEN 'fixed' THEN d.fixed_fee_minor IS NULL
-            WHEN 'time_and_materials' THEN d.rate_minor IS NULL OR d.estimated_units IS NULL
-            WHEN 'retainer' THEN d.monthly_fee_minor IS NULL OR d.retainer_months IS NULL
-            ELSE true END
-        WHEN 'saas_sales' THEN d.mrr_minor IS NULL
-        ELSE d.amount_minor IS NULL END))::bigint AS unpriced,
-    sum(d.value_minor)::text AS total_minor,
-    sum(money_mul_round_pct(d.value_minor, s.win_probability))::text AS weighted_minor
-FROM deals d
-JOIN stages s ON s.workspace_id = d.workspace_id AND s.id = d.stage_id
-WHERE d.workspace_id = $1 AND d.status = 'open' AND d.deleted_at IS NULL
-  AND ($2::boolean OR d.business_line_id = ANY ($3::uuid[]))
-  AND ($4::uuid IS NULL OR d.business_line_id = $4)
-  AND ($5::uuid IS NULL OR d.pipeline_id = $5)
-  AND ($6::uuid IS NULL OR d.owner_id = $6)
-GROUP BY d.business_line_id, d.pipeline_id, d.stage_id, d.owner_id, d.currency,
-    (CASE WHEN d.motion_type = 'saas_sales' THEN 'arr' ELSE 'contract' END)
-`
-
-type ReportPipelineParams struct {
-	WorkspaceID    uuid.UUID
-	AllLines       bool
-	Lines          []uuid.UUID
-	BusinessLineID *uuid.UUID
-	PipelineID     *uuid.UUID
-	OwnerID        *uuid.UUID
-}
-
-type ReportPipelineRow struct {
-	BusinessLineID uuid.UUID
-	PipelineID     uuid.UUID
-	StageID        uuid.UUID
-	OwnerID        *uuid.UUID
-	Currency       string
-	Kind           string
-	Deals          int64
-	Unpriced       int64
-	TotalMinor     string
-	WeightedMinor  string
-}
-
-// The open deals (not deleted) of the lines the reader may see, narrowed by line, pipeline and owner,
-// counted and summed per line, pipeline, stage, owner, currency and value kind (arr for saas_sales
-// deals, contract for the others): the finest grouping, which the report adds up to the one asked
-// for. A deal is unpriced while its value lacks a motion field (deal.Value's Incomplete). The sums are
-// numeric, sent as text: Go checks them against what the API answers exactly.
-func (q *Queries) ReportPipeline(ctx context.Context, arg ReportPipelineParams) ([]ReportPipelineRow, error) {
-	rows, err := q.db.Query(ctx, reportPipeline,
-		arg.WorkspaceID,
-		arg.AllLines,
-		arg.Lines,
-		arg.BusinessLineID,
-		arg.PipelineID,
-		arg.OwnerID,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ReportPipelineRow
-	for rows.Next() {
-		var i ReportPipelineRow
-		if err := rows.Scan(
-			&i.BusinessLineID,
-			&i.PipelineID,
-			&i.StageID,
-			&i.OwnerID,
-			&i.Currency,
-			&i.Kind,
-			&i.Deals,
-			&i.Unpriced,
-			&i.TotalMinor,
-			&i.WeightedMinor,
-		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -228,6 +307,104 @@ func (q *Queries) ReportPipelines(ctx context.Context, arg ReportPipelinesParams
 			&i.BusinessLineID,
 			&i.Name,
 			&i.Position,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const reportSalesCycles = `-- name: ReportSalesCycles :many
+WITH won AS (
+    SELECT (CASE $1::text
+            WHEN 'pipeline' THEN d.pipeline_id
+            WHEN 'businessLine' THEN d.business_line_id
+            WHEN 'owner' THEN d.owner_id END)::uuid AS grp,
+        coalesce(width_bucket(d.won_at, $2::timestamptz[]), 0)::integer AS bucket,
+        ((extract(epoch FROM d.won_at) - extract(epoch FROM d.created_at)) * 1000000)::bigint AS micros
+    FROM deals d
+    WHERE d.workspace_id = $3 AND d.deleted_at IS NULL AND d.status = 'won'
+      AND d.won_at >= $4::timestamptz AND d.won_at < $5::timestamptz
+      AND ($6::boolean OR d.business_line_id = ANY ($7::uuid[]))
+      AND ($8::uuid IS NULL OR d.business_line_id = $8)
+      AND ($9::uuid IS NULL OR d.pipeline_id = $9)
+      AND ($10::uuid IS NULL OR d.owner_id = $10)
+)
+SELECT coalesce(grp, '00000000-0000-0000-0000-000000000000')::uuid AS grp, coalesce(bucket, 0)::integer AS bucket,
+    (GROUPING(grp) = 0)::boolean AS grouped, (GROUPING(bucket) = 0)::boolean AS bucketed,
+    count(*)::bigint AS deals, coalesce(sum(micros), 0)::text AS sum_micros,
+    coalesce(percentile_disc(0.5) WITHIN GROUP (ORDER BY micros), 0)::bigint AS lower_micros,
+    coalesce(percentile_disc(0.5) WITHIN GROUP (ORDER BY micros DESC), 0)::bigint AS upper_micros
+FROM won
+GROUP BY GROUPING SETS ((), (grp), (bucket), (grp, bucket))
+`
+
+type ReportSalesCyclesParams struct {
+	GroupBy        string
+	ClosedEdges    []time.Time
+	WorkspaceID    uuid.UUID
+	ClosedStart    time.Time
+	ClosedEnd      time.Time
+	AllLines       bool
+	Lines          []uuid.UUID
+	BusinessLineID *uuid.UUID
+	PipelineID     *uuid.UUID
+	OwnerID        *uuid.UUID
+}
+
+type ReportSalesCyclesRow struct {
+	Grp         uuid.UUID
+	Bucket      int32
+	Grouped     bool
+	Bucketed    bool
+	Deals       int64
+	SumMicros   string
+	LowerMicros int64
+	UpperMicros int64
+}
+
+// The sales cycles of the won deals (not deleted) of the lines the reader may see, narrowed by line,
+// pipeline and owner, won in [closed_start, closed_end): each deal's close time minus its creation, in
+// microseconds (exact: epochs are numeric). Per grouping set (all of them; by group, the row the
+// report's group_by keys them to; by bucket of the close time among closed_edges; by both): the count,
+// the sum, and the two middle values (percentile_disc(0.5) ascending is the lower middle, descending
+// the upper; equal for an odd count), whose mean is the median percentile_cont(0.5) gives, without its
+// floating point. grouped and bucketed tell which set a row is of; grp is the nil id where it is NULL
+// (the deals without an owner, or a set without the group), bucket 0 in a set without buckets. Without
+// won deals the set of all of them is one row of count 0 (its sum and middles 0).
+func (q *Queries) ReportSalesCycles(ctx context.Context, arg ReportSalesCyclesParams) ([]ReportSalesCyclesRow, error) {
+	rows, err := q.db.Query(ctx, reportSalesCycles,
+		arg.GroupBy,
+		arg.ClosedEdges,
+		arg.WorkspaceID,
+		arg.ClosedStart,
+		arg.ClosedEnd,
+		arg.AllLines,
+		arg.Lines,
+		arg.BusinessLineID,
+		arg.PipelineID,
+		arg.OwnerID,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ReportSalesCyclesRow
+	for rows.Next() {
+		var i ReportSalesCyclesRow
+		if err := rows.Scan(
+			&i.Grp,
+			&i.Bucket,
+			&i.Grouped,
+			&i.Bucketed,
+			&i.Deals,
+			&i.SumMicros,
+			&i.LowerMicros,
+			&i.UpperMicros,
 		); err != nil {
 			return nil, err
 		}

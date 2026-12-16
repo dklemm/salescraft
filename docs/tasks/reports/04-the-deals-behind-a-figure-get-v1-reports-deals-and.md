@@ -2,7 +2,7 @@
 title: The deals behind a figure (GET /v1/reports/deals) and MCP
 proposal: docs/proposals/reports.md
 status: ready                # draft | ready | building | built | blocked | dropped
-owns: [server/internal/report/, server/internal/mcp/reports_test.go, server/internal/app/, api/, web/src/api/generated/, docs/SPEC.md] # the paths this task changes; nobody else edits them meanwhile
+owns: [server/internal/report/, server/internal/mcp/reports_test.go, server/internal/app/, api/, web/src/api/generated/, docs/SPEC.md, server/internal/command/policy.go] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [reports/03, agents/09] # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 spec: []                     # the docs/SPEC.md section(s)

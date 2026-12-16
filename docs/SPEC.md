@@ -337,7 +337,7 @@ created them (`createdBy`: `user`, `agent` or `system`, with the id).
   assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a95), product users, leads (deleted
   ones too) and places on prospect lists. Where both have a lead in use of a product (one per person
   and product, docs/assumptions/inbound.md#a7), the survivor's stays and the merged one's signals name
-  it; the merged one moves to the survivor deleted (`combinedLeads`, never also in `leads`). The activities and notes linked to the merged one are then linked to the survivor's lead (both are of the product's line) and listed in `activities` and `notes` (assumed 2026-12-16, not confirmed; docs/assumptions/inbound.md, the person-merge question on a folded lead's activities and notes). The
+  it; the merged one moves to the survivor deleted (`combinedLeads`, never also in `leads`). The activities and notes linked to the merged one are then linked to the survivor's lead (both are of the product's line) and listed in `activities` and `notes` (assumed 2026-12-16, not confirmed; docs/assumptions/inbound.md#a147, #a149). The
   survivor's lead keeps its status, score and PQL result until the product's next event evaluates it
   again (R-3.10.9) (assumed 2026-12-16, not confirmed; docs/assumptions/inbound.md#a145). For
   organisations: the domains (after the survivor's), the people's links (a person linked to both keeps
@@ -1302,7 +1302,10 @@ changed (`409 business_line_archived`).
     `pipeline.snapshot`, R-3.16.7, REST `GET /v1/reports/pipeline`).
   - `stage_durations`: time spent in each stage, from the event log.
   - `conversion_rates`: stage-to-stage and lead-to-deal, over a period.
-  - `win_loss`: won/lost counts, values and reasons over a period.
+  - `win_loss`: won/lost counts, values and reasons over a period (the query `win_loss`, R-3.16.10,
+    REST `GET /v1/reports/win-loss`).
+  - `forecast`: won and weighted open value by expected close week, month or quarter, overdue and
+    undated apart (the query `forecast`, R-3.16.9, REST `GET /v1/reports/forecast`).
   - `stale_records`: rotting deals, open deals with no next activity, dormant customer relationships.
   - `history`: events for an entity or a period.
   - `query`: read-only SQL over curated views, as a restricted database role under the same row-level
@@ -1363,7 +1366,7 @@ every outreach command (D17).
 
 Basic reports (§7, v0.1.0) are queries: figures over the CRM's own deals, the same for people (the
 Reports page) and agents (the analysis tools of §3.13), computed in SQL by `server/internal/report`.
-Built so far: the terms below and the pipeline report; forecast, won/lost and conversion follow
+Built so far: the terms below, the pipeline, forecast and won/lost reports; conversion follows
 (docs/proposals/reports.md).
 
 - **R-3.16.1 Deals in scope.** A report counts the workspace's deals that are not deleted, of the lines
@@ -1396,10 +1399,14 @@ Built so far: the terms below and the pipeline report; forecast, won/lost and co
   instants and dates and never interprets a zone.
 - **R-3.16.6 Consistency and limits.** A report reads in one read-only `REPEATABLE READ` tenant
   transaction (`store.ReadTenant`), so its parts agree; `asOf` is that transaction's start. Each
-  statement may run 10 s; one that runs longer fails the report as a server error (`500 internal`),
-  logged once at error level (at the sizes of §4 it is a performance bug) (assumed 2026-12-15, not confirmed; docs/assumptions/reports.md#a9). A figure beyond 2^53−1 minor units is
-  `422 amount_out_of_range`. The request's span carries `report.group_by` and `report.rows`, no ids,
-  names or amounts.
+  statement may run 10 s; one that runs longer fails the report with `503 report_timeout` (the client
+  may try again, or narrow it; an MCP error is to carry the same code, CLAUDE.md "Errors"), logged once at error level with the trace
+  id: at the sizes of §4 it is a performance bug (docs/proposals/reports.md §3.4; this replaces the
+  `500 internal` first built for docs/assumptions/reports.md#a9). An error the HTTP adapter answers so
+  implements `httpapi.Unavailable` (its code); a query that can fail so describes its 503
+  (`QueryInfo.Unavailable`). A figure beyond 2^53−1 minor units is `422 amount_out_of_range`, a rate's
+  numerator or denominator too. The request's span carries `report.group_by` and `report.rows`, and
+  for reports over a period `report.interval` and `report.buckets`; no ids, names or amounts.
 - **R-3.16.7 Pipeline.** `GET /v1/reports/pipeline` (query `pipeline.snapshot`): the open deals in
   scope, now. `groupBy`: `stage` (needs `pipeline`, else `422 invalid_input`; every stage of the
   pipeline in position order, empty ones included), `pipeline` (by line name, then position, each with
@@ -1409,6 +1416,44 @@ Built so far: the terms below and the pipeline report; forecast, won/lost and co
   for stages `position` and `winProbability`) and the `total` carry `count`, `unpriced` and per key
   `totalMinor` and `weightedMinor`; the rows, when there are any (not with `none`), add up to the total. The answer echoes its `filters`,
   `groupBy` and `asOf`.
+- **R-3.16.8 Rates and durations.** A rate is `{value, numerator, denominator}`: `value` is
+  numerator / denominator rounded half to even to 4 places, as a decimal string (never a float), in
+  [0, 1], `null` when the denominator is 0. A duration in days is a decimal string rounded half to
+  even to 1 place, `null` when there is nothing to measure; a day is 24 hours, whatever a DST change
+  did to the calendar days between (assumed 2026-12-16, not confirmed; docs/assumptions/reports.md, the
+  question on the length of a day in a sales cycle). Reports over a period answer
+  `period` (`from`, `to`, `tz`, and the instants `start` and `end`, the period being [start, end)),
+  and each bucket its `from`, `to`, `start`, `end` and `partial`. Their `groupBy` is `pipeline`,
+  `businessLine`, `owner` or `none` (the default: no rows; assumed 2026-12-16, not confirmed;
+  docs/assumptions/reports.md, the question on the default grouping of the reports over a period);
+  `stage` is the pipeline report's only (`422 invalid_input`). Rows are ordered as R-3.16.7 orders them and exist only for groups with deals
+  in what they split. Closed deals have no weighted value: their money is `{currency, kind,
+  amountMinor}` (or `wonMinor` and `lostMinor`).
+- **R-3.16.9 Forecast.** `GET /v1/reports/forecast` (query `forecast`): the deals in scope over a
+  period (R-3.16.5) cut into buckets by `interval` (default `month`). Per bucket and in `total` (the
+  buckets add up to it): `won`, the deals with status `won` whose close time (`wonAt`) is in the
+  bucket (count, unpriced, money per key), and `open`, the open deals whose expected close date is in
+  the bucket and today (in `tz`) or later (count, unpriced, total and weighted per key). Apart from the
+  buckets, whatever the period: `overdue`, the open deals expected to close before today, and
+  `undated`, those without an expected close date, each with its figures (assumed 2026-12-15, not
+  confirmed; docs/assumptions/reports.md#a3). A deal won, reopened and won again counts once, at its
+  latest close; one reopened and still open counts as open (assumed 2026-12-15, not confirmed;
+  docs/assumptions/reports.md#a4). `groupBy` splits every bucket, and `overdue` and `undated` too, into
+  rows (assumed 2026-12-16, not confirmed; docs/assumptions/reports.md, the question on splitting the
+  overdue and undated deals by the grouping).
+  The answer echoes `filters`, `period`, `today`, `interval`, `groupBy` and `asOf`.
+- **R-3.16.10 Won/lost.** `GET /v1/reports/win-loss` (query `win_loss`): the deals in scope with status
+  `won` or `lost` whose close time (`wonAt` or `lostAt`, the latest close, R-3.16.9) is in the period.
+  In `total`, each row and each bucket of the `series`: `won`, `lost`, `unpriced`, `winRate` (won /
+  (won + lost)); per key (by currency, then kind) `won`, `lost`, `wonMinor`, `lostMinor`,
+  `winRateByValue` (wonMinor / (wonMinor + lostMinor)) and `averageWonMinor` (wonMinor / won, rounded
+  half to even; `null` without won deals); `salesCycleDays` of the won deals (close time − creation):
+  `deals`, `median` (the mean of the two middle cycles for an even count, as `percentile_cont(0.5)`
+  gives it, computed exactly) and `mean`. `lostReasons`: the lost deals by lost reason (`key`: id,
+  label as `name`, `position`; `archived`), count, unpriced and money per key, the largest count first,
+  then by position; they add up to `lost`. `groupBy` adds `rows`; `interval` (none by default) adds the
+  `series`, one bucket each; rows and the series add up to the total in counts and money (not in
+  cycles).
 - **Worked example** (`server/internal/report/golden_test.go`). Line Consulting (EUR): a fixed fee of
   12,000.00 at 50 % weighs 6,000.00; 1,250.00 a day × 12.5 days = 15,625.00 at 20 % weighs 3,125.00; a
   retainer of 3,333.33 × 6 = 19,999.98 at 70 % weighs 13,999.986 → 13,999.99; a day rate without its
@@ -1419,6 +1464,20 @@ Built so far: the terms below and the pipeline report; forecast, won/lost and co
   50.00 → ARR 600.00, moved to a second pipeline's stage at 60 %, weighs 360.00; an EUR deal of MRR
   999.99 → ARR 11,999.88 at 40 % weighs 4,799.952 → 4,799.95. Product X: 3 deals, CHF ARR 15,414.60
   (weighted 4,063.65) and EUR ARR 11,999.88 (4,799.95), never added to Consulting's EUR contract value.
+- **Worked example, forecast and won/lost** (`TestGoldenForecast`, `TestGoldenWinLoss`): Q4 2026 read on
+  16 November in Europe/Zurich, by month. A deal won at 30 September 22:00 UTC (1 October 00:00 in
+  Zurich, the period's first instant) is October's, one won a second earlier Q3's; one won at 31
+  October 23:30 UTC (1 November 00:30 in Zurich) is November's, though October's in UTC. Open deals:
+  12,000.00 expected 20 November at 50 % weighs 6,000.00 in November; 8,000.00 expected 5 December at
+  70 % weighs 5,600.00 and an ARR of 12,000.00 CHF at 25 % weighs 3,000.00 in December; 3,000.00
+  expected 10 November is overdue (600.00 weighted), 2,500.00 without a date undated (250.00); one
+  expected in January is in neither. Won in Q4: 1,500.00, 10,000.00, 6,000.00 and 2,000.00 EUR
+  contract value and 6,000.00 CHF ARR; lost: 7,000.00, 1,000.00 (its reason archived since), an
+  unpriced deal (0) and 3,000.00 (won, reopened, lost: once, lost) EUR contract value and 3,000.00 EUR
+  ARR. Win rate 5 / 10 = 0.5000; EUR contract value 19,500.00 won of 30,500.00 closed, 0.6393 by
+  value, an average won deal of 4,875.00; CHF ARR 1.0000; EUR ARR 0.0000. Sales cycles 19.5, 29.0,
+  30.979…, 62.5 and 71.0 days: median 31.0, mean 42.6. October alone: 2 won of 3 (0.6667), median
+  and mean 50.0.
 
 ## 4. Architecture
 
@@ -1722,8 +1781,14 @@ so open source, open core or closed all remain possible.
   product or line, and never delete one. An index on a product's leads in use by status serves a rule
   change's evaluation.
 - **Reports** (migration 15): no tables; `money_mul_round_pct(bigint, smallint)`, immutable, the
-  weighted value of R-3.16.4 in SQL. The crm-core indexes serve the pipeline report (about 33 ms at
-  5,000 open and 50,000 closed deals, `BenchmarkPipelineReport`).
+  weighted value of R-3.16.4 in SQL, applied to open deals only. One query (`ReportDeals`) counts and
+  sums the deals at the finest grouping (line, pipeline, stage, owner, currency, kind, status, lost
+  reason, and the bucket of the close time and of the expected close date, from edges Go resolves);
+  the sales cycles have their own (`ReportSalesCycles`: grouping sets, the two middles by
+  `percentile_disc`). The crm-core indexes serve them, with no index of their own, at 5,000 open and
+  50,000 closed deals: pipeline about 33 ms, forecast of a year by week about 70 ms, won/lost of a year
+  with a monthly series about 130 ms (`BenchmarkPipelineReport`, `BenchmarkForecastReport`,
+  `BenchmarkWinLossReport`, 2026-12-16).
 - **Countries** are the 249 officially assigned ISO 3166-1 alpha-2 codes, kept as data in the server
   (`server/internal/contact`, as of 2026-12-14); names are the web app's (`Intl.DisplayNames`).
 - **Memberships:** `workspace_id`, `id`, `user_id` (one per user and workspace), `role`
@@ -2623,9 +2688,9 @@ Modelled on Pipedrive:
   | 429 | too many attempts | `too_many_attempts` (sign-in, invite acceptance, password set; R-4.5.7; a bearer token over its rate, R-3.9.2), `ingest_rate_limited` (R-3.10.3) |
   | 499 | the client abandoned the request (closed the connection) before the answer, and the work was cancelled with it | none: no body is written; the status is for the trace, metrics and access log; a debug record, never an error log |
   | 500 | the server failed | `internal` (no detail; logged once at error level with the trace id) |
-  | 503 | the server cannot do this now | `not_ready` (`/readyz`), `ingest_unavailable` (R-3.10.2) |
+  | 503 | the server cannot do this now | `not_ready` (`/readyz`), `ingest_unavailable` (R-3.10.2), `report_timeout` (a report past its time limit, R-3.16.6; logged once at error level with the trace id, as a 500 is) |
 
-  Only 500 is logged at error level; every other status is an expected outcome (CLAUDE.md "Observable,
+  Only 500 and `503 report_timeout` are logged at error level; every other status is an expected outcome (CLAUDE.md "Observable,
   with quiet logs"). Invalid input is 422 and a malformed request 400 (assumed 2026-12-14, not
   confirmed; docs/assumptions/foundation.md#a16).
 

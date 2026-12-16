@@ -59,11 +59,23 @@ var (
 	ErrFigureOutOfRange = command.Invalid(money.CodeOutOfRange,
 		fmt.Sprintf("a figure of the report is beyond %d minor units; narrow it by line, pipeline or owner", deal.MaxExactMinor))
 	// ErrTimeout is a report that ran past its statement timeout: at the sizes the CRM is built for, a
-	// performance bug, so a failure of the server rather than an expected outcome.
-	ErrTimeout = errors.New("report: the report ran past its statement timeout")
+	// performance bug, so a failure of the server rather than an expected outcome. Adapters answer it
+	// as unavailable with its code, report_timeout (HTTP 503, docs/SPEC.md R-3.16.6).
+	ErrTimeout error = timeoutError{}
 	// errNoActor is a bug in the caller: a report needs the actor it reads for.
 	errNoActor = errors.New("report: a report needs an actor with a workspace")
 )
+
+// CodeTimeout is the code of ErrTimeout.
+const CodeTimeout = "report_timeout"
+
+// timeoutError is ErrTimeout's type: a failure the client may retry later, with its code.
+type timeoutError struct{}
+
+func (timeoutError) Error() string { return "report: the report ran past its statement timeout" }
+
+// Unavailable is the code an adapter answers it with (httpapi: 503).
+func (timeoutError) Unavailable() string { return CodeTimeout }
 
 // DefaultTimeout bounds each statement of a report.
 const DefaultTimeout = 10 * time.Second
@@ -73,6 +85,7 @@ const DefaultTimeout = 10 * time.Second
 type Reader struct {
 	store   *store.Store
 	timeout time.Duration
+	now     func() time.Time
 }
 
 // Option configures a Reader.
@@ -81,9 +94,12 @@ type Option func(*Reader)
 // WithTimeout sets the statement timeout of the reports (tests).
 func WithTimeout(d time.Duration) Option { return func(r *Reader) { r.timeout = d } }
 
-// NewReader reads through the store, with DefaultTimeout unless an option sets another.
+// WithClock sets the clock today and the default period are read from (tests).
+func WithClock(now func() time.Time) Option { return func(r *Reader) { r.now = now } }
+
+// NewReader reads through the store, with DefaultTimeout and the real clock unless options set others.
 func NewReader(st *store.Store, opts ...Option) *Reader {
-	r := &Reader{store: st, timeout: DefaultTimeout}
+	r := &Reader{store: st, timeout: DefaultTimeout, now: time.Now}
 	for _, o := range opts {
 		o(r)
 	}
@@ -119,8 +135,11 @@ type valueKey struct {
 	kind     Kind
 }
 
-// amounts are the exact sums of one key.
-type amounts struct{ total, weighted big.Int }
+// amounts are the exact sums of one key, and how many deals they are of.
+type amounts struct {
+	count           int64
+	total, weighted big.Int
+}
 
 // sums accumulates figures exactly, in big integers, until they are answered.
 type sums struct {
@@ -141,6 +160,7 @@ func (s *sums) add(count, unpriced int64, currency string, kind Kind, total, wei
 		a = &amounts{}
 		s.values[k] = a
 	}
+	a.count += count
 	for _, v := range []struct {
 		sum  *big.Int
 		text string
@@ -161,14 +181,106 @@ var maxExact = big.NewInt(deal.MaxExactMinor)
 // beyond what the API answers exactly.
 func (s *sums) figures() (DealFigures, error) {
 	out := DealFigures{Count: int(s.count), Unpriced: int(s.unpriced), Values: make([]MoneyFigure, 0, len(s.values))}
-	for k, a := range s.values {
+	for _, k := range s.keys() {
+		a := s.values[k]
 		if a.total.Cmp(maxExact) > 0 || a.weighted.Cmp(maxExact) > 0 {
 			return DealFigures{}, ErrFigureOutOfRange
 		}
 		out.Values = append(out.Values, MoneyFigure{Currency: money.Code(k.currency), Kind: k.kind, TotalMinor: a.total.Int64(), WeightedMinor: a.weighted.Int64()})
 	}
-	slices.SortFunc(out.Values, func(a, b MoneyFigure) int {
-		return cmp.Or(strings.Compare(string(a.Currency), string(b.Currency)), strings.Compare(string(a.Kind), string(b.Kind)))
-	})
 	return out, nil
 }
+
+// keys are the sums' keys, by currency, then kind.
+func (s *sums) keys() []valueKey {
+	keys := make([]valueKey, 0, len(s.values))
+	for k := range s.values {
+		keys = append(keys, k)
+	}
+	slices.SortFunc(keys, func(a, b valueKey) int {
+		return cmp.Or(strings.Compare(a.currency, b.currency), strings.Compare(string(a.kind), string(b.kind)))
+	})
+	return keys
+}
+
+// AmountFigure is the money of some closed deals in one currency and of one kind.
+type AmountFigure struct {
+	Currency    money.Code `json:"currency" doc:"The ISO 4217 code"`
+	Kind        Kind       `json:"kind" enum:"arr,contract" doc:"arr: the ARR of saas_sales deals; contract: the value of consulting and generic deals. Never added to each other."`
+	AmountMinor int64      `json:"amountMinor" doc:"The sum of their values, in minor units"`
+}
+
+// ClosedFigures are the count of some closed deals and their money per currency and kind (a closed
+// deal has no weighted value).
+type ClosedFigures struct {
+	Count    int            `json:"count" doc:"The deals, whatever their currency and kind"`
+	Unpriced int            `json:"unpriced" doc:"Of them, the deals whose value still lacks a motion field (counted, adding 0)"`
+	Values   []AmountFigure `json:"values" nullable:"false" doc:"Per currency and kind, by currency, then kind; never added across"`
+}
+
+// closed are the sums as closed deals' figures: their totals, without weighted values.
+func (s *sums) closed() (ClosedFigures, error) {
+	out := ClosedFigures{Count: int(s.count), Unpriced: int(s.unpriced), Values: make([]AmountFigure, 0, len(s.values))}
+	for _, k := range s.keys() {
+		a := s.values[k]
+		if a.total.Cmp(maxExact) > 0 {
+			return ClosedFigures{}, ErrFigureOutOfRange
+		}
+		out.Values = append(out.Values, AmountFigure{Currency: money.Code(k.currency), Kind: k.kind, AmountMinor: a.total.Int64()})
+	}
+	return out, nil
+}
+
+// roundDiv is num / den rounded half to even, den > 0.
+func roundDiv(num, den *big.Int) *big.Int {
+	q, r := new(big.Int).QuoRem(num, den, new(big.Int))
+	twice := new(big.Int).Abs(r)
+	twice.Lsh(twice, 1)
+	if c := twice.Cmp(den); c > 0 || (c == 0 && q.Bit(0) == 1) {
+		if num.Sign() < 0 {
+			q.Sub(q, big.NewInt(1))
+		} else {
+			q.Add(q, big.NewInt(1))
+		}
+	}
+	return q
+}
+
+// decimal is n / 10^places as a decimal string with exactly that many places.
+func decimal(n *big.Int, places int) string {
+	sign, abs := "", new(big.Int).Abs(n)
+	if n.Sign() < 0 {
+		sign = "-"
+	}
+	digits := abs.String()
+	if len(digits) <= places {
+		digits = strings.Repeat("0", places-len(digits)+1) + digits
+	}
+	return sign + digits[:len(digits)-places] + "." + digits[len(digits)-places:]
+}
+
+// Rate is a share of deals or money (docs/SPEC.md R-3.16.8): numerator / denominator.
+type Rate struct {
+	Value       *string `json:"value" doc:"numerator / denominator, in [0, 1], rounded half to even to 4 places, as a decimal string (never a float); null when the denominator is 0"`
+	Numerator   int64   `json:"numerator" doc:"What is counted (deals, or minor units)"`
+	Denominator int64   `json:"denominator" doc:"Out of what (deals, or minor units)"`
+}
+
+// RatePlaces is how many decimal places a rate is answered with.
+const RatePlaces = 4
+
+// newRate is the rate num / den; ErrFigureOutOfRange when either is beyond what the API answers
+// exactly.
+func newRate(num, den *big.Int) (Rate, error) {
+	if num.Cmp(maxExact) > 0 || den.Cmp(maxExact) > 0 {
+		return Rate{}, ErrFigureOutOfRange
+	}
+	r := Rate{Numerator: num.Int64(), Denominator: den.Int64()}
+	if den.Sign() > 0 {
+		v := decimal(roundDiv(new(big.Int).Mul(num, pow10(RatePlaces)), den), RatePlaces)
+		r.Value = &v
+	}
+	return r, nil
+}
+
+func pow10(n int) *big.Int { return new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(n)), nil) }

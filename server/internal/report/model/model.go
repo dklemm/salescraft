@@ -5,6 +5,8 @@
 package model
 
 import (
+	"time"
+
 	"github.com/google/uuid"
 
 	"github.com/chaordic-io/crm/server/internal/money"
@@ -31,6 +33,12 @@ type Deal struct {
 	// Status is open, won or lost.
 	Status  string
 	Deleted bool
+	// CreatedAt is when the deal was created; ClosedAt when it was last won or lost (zero while open).
+	CreatedAt, ClosedAt time.Time
+	// ExpectedClose is the expected close date as YYYY-MM-DD, "" for none.
+	ExpectedClose string
+	// LostReason is the reason of a lost deal.
+	LostReason uuid.UUID
 }
 
 // Workspace is the deals and stages of one workspace.
@@ -143,30 +151,40 @@ func PipelineReport(ws *Workspace, scope Scope, f Filter, groupBy string) Pipeli
 	}
 	for i := range ws.Deals {
 		d := &ws.Deals[i]
-		if d.Status != "open" || d.Deleted || !scope.sees(d.Line) ||
-			(f.BusinessLine != uuid.Nil && d.Line != f.BusinessLine) ||
-			(f.Pipeline != uuid.Nil && d.Pipeline != f.Pipeline) ||
-			(f.Owner != uuid.Nil && d.Owner != f.Owner) {
+		if d.Status != "open" || !keeps(d, scope, f) {
 			continue
 		}
 		w := Weighted(d.Value, stages[d.Stage].WinProbability)
 		out.Total.add(d, w)
-		var id uuid.UUID
-		switch groupBy {
-		case "stage":
-			id = d.Stage
-		case "pipeline":
-			id = d.Pipeline
-		case "businessLine":
-			id = d.Line
-		case "owner":
-			id = d.Owner
-		default:
+		if groupBy == "none" || groupBy == "" {
 			continue
 		}
+		id := group(d, groupBy)
 		row := out.Rows[id]
 		row.add(d, w)
 		out.Rows[id] = row
 	}
 	return out
+}
+
+// keeps reports whether a report counts the deal: not deleted, of a line in scope, kept by the filter.
+func keeps(d *Deal, scope Scope, f Filter) bool {
+	return !d.Deleted && scope.sees(d.Line) &&
+		(f.BusinessLine == uuid.Nil || d.Line == f.BusinessLine) &&
+		(f.Pipeline == uuid.Nil || d.Pipeline == f.Pipeline) &&
+		(f.Owner == uuid.Nil || d.Owner == f.Owner)
+}
+
+// group is the row the deal is in by the grouping.
+func group(d *Deal, groupBy string) uuid.UUID {
+	switch groupBy {
+	case "stage":
+		return d.Stage
+	case "pipeline":
+		return d.Pipeline
+	case "businessLine":
+		return d.Line
+	default:
+		return d.Owner
+	}
 }

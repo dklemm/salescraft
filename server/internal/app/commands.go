@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"slices"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -398,8 +399,9 @@ func searchQuery(r *search.Reader) func(ctx context.Context, actor *command.Acto
 }
 
 // Queries is every query the server offers, as GET /v1/<path>. st and svc may be nil where only the
-// definitions are needed (the OpenAPI document).
-func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
+// definitions are needed (the OpenAPI document). The reports read with the options given (tests: a
+// shorter statement timeout).
+func Queries(st *store.Store, svc *auth.Service, reports ...report.Option) []httpapi.Query {
 	reader := workspace.NewReader(st)
 	catalogue := pipeline.NewReader(st)
 	fields := customfield.NewReader(st)
@@ -411,7 +413,6 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 	tokens := capture.NewReader(st)
 	lists := prospect.NewReader(st)
 	leads := lead.NewReader(st)
-	reports := report.NewReader(st)
 	return append([]httpapi.Query{
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "members.list", Path: "members", Tag: "membership", Summary: "List the members",
@@ -557,16 +558,6 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 			},
 		}, board(deals)),
 		httpapi.DefineQuery(&httpapi.QueryInfo{
-			ID: "pipeline.snapshot", Path: "reports/pipeline", Tag: "report", Summary: "Report the open pipeline",
-			Description: "The open deals (not deleted) of the business lines you may see, now, narrowed by businessLine, pipeline and owner: per row (stage, pipeline, line or owner) and in total, their count, how many are unpriced (value still lacking a motion field), and per currency and value kind (arr for SaaS deals, contract for consulting and generic ones; never added to each other, no conversion) their value and weighted value (each deal's value × its stage's win probability, rounded half to even, then summed: a stage's figures equal the board's). Every member and agent may read it.",
-			Errors: map[string]string{
-				"404": "business_line_not_found, pipeline_not_found: the filter names a line or pipeline that does not exist or that you may not see; member_not_found: owner is no member.",
-				"422": "invalid_input: groupBy=stage without pipeline. amount_out_of_range: a figure is beyond what the API can answer exactly (2^53-1 minor units); narrow the report.",
-			},
-		}, func(ctx context.Context, actor *command.Actor, in report.PipelineInput) (report.PipelineReport, error) {
-			return reports.Pipeline(ctx, actor, &in)
-		}),
-		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "activity_types.list", Path: "activity-types", Tag: "activity_type", Summary: "List the activity types",
 			Description: "The built-in types (call, meeting, email, task, deadline), then the workspace's own by label, whatever its case; archived ones only with archived=true. Every member may read it.",
 		}, func(ctx context.Context, actor *command.Actor, in ArchivedInput) (ActivityTypesOutput, error) {
@@ -656,7 +647,7 @@ func Queries(st *store.Store, svc *auth.Service) []httpapi.Query {
 		}, func(context.Context, *command.Actor, httpapi.NoInput) (CurrenciesOutput, error) {
 			return CurrenciesOutput{Currencies: money.Currencies()}, nil
 		}),
-	}, append(pqlQueries(st), importQueries(st)...)...)
+	}, slices.Concat(pqlQueries(st), importQueries(st), reportQueries(report.NewReader(st, reports...)))...)
 }
 
 // board answers a pipeline's board, each column cut to the limit with the cursor of its next cards. A

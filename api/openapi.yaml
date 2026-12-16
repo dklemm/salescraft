@@ -335,6 +335,27 @@ components:
         - added
         - alreadyMembers
       type: object
+    AmountFigure:
+      properties:
+        amountMinor:
+          description: The sum of their values, in minor units
+          format: int64
+          type: integer
+        currency:
+          description: The ISO 4217 code
+          pattern: ^[A-Z]{3}$
+          type: string
+        kind:
+          description: "arr: the ARR of saas_sales deals; contract: the value of consulting and generic deals. Never added to each other."
+          enum:
+            - arr
+            - contract
+          type: string
+      required:
+        - currency
+        - kind
+        - amountMinor
+      type: object
     AppliedFilters:
       properties:
         businessLine:
@@ -702,6 +723,26 @@ components:
         - kind
         - message
         - path
+      type: object
+    ClosedFigures:
+      properties:
+        count:
+          description: The deals, whatever their currency and kind
+          format: int64
+          type: integer
+        unpriced:
+          description: Of them, the deals whose value still lacks a motion field (counted, adding 0)
+          format: int64
+          type: integer
+        values:
+          description: Per currency and kind, by currency, then kind; never added across
+          items:
+            $ref: "#/components/schemas/AmountFigure"
+          type: array
+      required:
+        - count
+        - unpriced
+        - values
       type: object
     Column:
       properties:
@@ -2294,6 +2335,158 @@ components:
         - location
         - message
       type: object
+    ForecastApart:
+      properties:
+        count:
+          description: The deals, whatever their currency and kind
+          format: int64
+          type: integer
+        rows:
+          description: "With groupBy: the groups with such deals; they add up to the figures"
+          items:
+            $ref: "#/components/schemas/PipelineRow"
+          type: array
+        unpriced:
+          description: Of them, the deals whose value still lacks a motion field (counted, adding 0)
+          format: int64
+          type: integer
+        values:
+          description: Per currency and kind, by currency, then kind; never added across
+          items:
+            $ref: "#/components/schemas/MoneyFigure"
+          type: array
+      required:
+        - rows
+        - count
+        - unpriced
+        - values
+      type: object
+    ForecastBucket:
+      properties:
+        end:
+          description: The first instant after it
+          format: date-time
+          type: string
+        from:
+          description: Its first day
+          format: date
+          type: string
+        open:
+          $ref: "#/components/schemas/DealFigures"
+          description: The open deals expected to close in it, today or later (an earlier date is overdue)
+        partial:
+          description: "The period cuts it: it starts after its week, month or quarter does, or ends before"
+          type: boolean
+        rows:
+          description: "With groupBy: the groups with deals in the bucket, ordered as the pipeline report orders them; they add up to the bucket"
+          items:
+            $ref: "#/components/schemas/ForecastRow"
+          type: array
+        start:
+          description: Its first instant
+          format: date-time
+          type: string
+        to:
+          description: Its last day, included
+          format: date
+          type: string
+        won:
+          $ref: "#/components/schemas/ClosedFigures"
+          description: "The deals won in it: status won, their close time in it"
+      required:
+        - rows
+        - from
+        - to
+        - start
+        - end
+        - partial
+        - won
+        - open
+      type: object
+    ForecastFigures:
+      properties:
+        open:
+          $ref: "#/components/schemas/DealFigures"
+          description: The open deals expected to close in it, today or later (an earlier date is overdue)
+        won:
+          $ref: "#/components/schemas/ClosedFigures"
+          description: "The deals won in it: status won, their close time in it"
+      required:
+        - won
+        - open
+      type: object
+    ForecastReport:
+      properties:
+        asOf:
+          description: The moment the report read the deals as of
+          format: date-time
+          type: string
+        buckets:
+          description: The period's weeks, months or quarters, in order; the first and last cut by the period are partial
+          items:
+            $ref: "#/components/schemas/ForecastBucket"
+          type: array
+        filters:
+          $ref: "#/components/schemas/AppliedFilters"
+          description: The filters it applied
+        groupBy:
+          description: What the rows are
+          enum:
+            - pipeline
+            - businessLine
+            - owner
+            - none
+          type: string
+        interval:
+          description: How the period is cut
+          enum:
+            - week
+            - month
+            - quarter
+          type: string
+        overdue:
+          $ref: "#/components/schemas/ForecastApart"
+          description: "The open deals expected to close before today, whatever the period: in no bucket"
+        period:
+          $ref: "#/components/schemas/PeriodApplied"
+          description: The period it covers
+        today:
+          description: "Today in tz: open deals expected to close before it are overdue"
+          format: date
+          type: string
+        total:
+          $ref: "#/components/schemas/ForecastFigures"
+          description: "The period: the buckets add up to it"
+        undated:
+          $ref: "#/components/schemas/ForecastApart"
+          description: "The open deals without an expected close date: in no bucket"
+      required:
+        - asOf
+        - filters
+        - period
+        - today
+        - interval
+        - groupBy
+        - buckets
+        - total
+        - overdue
+        - undated
+      type: object
+    ForecastRow:
+      properties:
+        key:
+          $ref: "#/components/schemas/RowKey"
+        open:
+          $ref: "#/components/schemas/DealFigures"
+          description: The open deals expected to close in it, today or later (an earlier date is overdue)
+        won:
+          $ref: "#/components/schemas/ClosedFigures"
+          description: "The deals won in it: status won, their close time in it"
+      required:
+        - key
+        - won
+        - open
+      type: object
     Import:
       properties:
         businessLineId:
@@ -3342,6 +3535,34 @@ components:
         - position
         - version
         - createdAt
+      type: object
+    LostReasonRow:
+      properties:
+        archived:
+          description: The reason is archived (no longer offered)
+          type: boolean
+        count:
+          description: The deals, whatever their currency and kind
+          format: int64
+          type: integer
+        key:
+          $ref: "#/components/schemas/RowKey"
+          description: "The reason: its id and label as stored, position its place in the workspace's list"
+        unpriced:
+          description: Of them, the deals whose value still lacks a motion field (counted, adding 0)
+          format: int64
+          type: integer
+        values:
+          description: Per currency and kind, by currency, then kind; never added across
+          items:
+            $ref: "#/components/schemas/AmountFigure"
+          type: array
+      required:
+        - key
+        - archived
+        - count
+        - unpriced
+        - values
       type: object
     LostReasonsOutput:
       properties:
@@ -4490,6 +4711,34 @@ components:
       required:
         - people
       type: object
+    PeriodApplied:
+      properties:
+        end:
+          description: "The first instant of the day after to in tz: the period is [start, end)"
+          format: date-time
+          type: string
+        from:
+          description: The first day
+          format: date
+          type: string
+        start:
+          description: The first instant of from in tz
+          format: date-time
+          type: string
+        to:
+          description: The last day, included
+          format: date
+          type: string
+        tz:
+          description: The IANA zone the days are read in (UTC when none was given)
+          type: string
+      required:
+        - from
+        - to
+        - tz
+        - start
+        - end
+      type: object
     Person:
       properties:
         country:
@@ -5244,6 +5493,26 @@ components:
       required:
         - prospectLists
       type: object
+    Rate:
+      properties:
+        denominator:
+          description: Out of what (deals, or minor units)
+          format: int64
+          type: integer
+        numerator:
+          description: What is counted (deals, or minor units)
+          format: int64
+          type: integer
+        value:
+          description: numerator / denominator, in [0, 1], rounded half to even to 4 places, as a decimal string (never a float); null when the denominator is 0
+          type:
+            - string
+            - "null"
+      required:
+        - value
+        - numerator
+        - denominator
+      type: object
     RecordRef:
       properties:
         id:
@@ -5600,6 +5869,27 @@ components:
       required:
         - importId
         - mapping
+      type: object
+    SalesCycle:
+      properties:
+        deals:
+          description: The won deals measured
+          format: int64
+          type: integer
+        mean:
+          description: The mean, in days, rounded the same way; null without won deals
+          type:
+            - string
+            - "null"
+        median:
+          description: The median, in days (24 hours), rounded half to even to 1 place, as a decimal string; null without won deals
+          type:
+            - string
+            - "null"
+      required:
+        - deals
+        - median
+        - mean
       type: object
     SearchOutput:
       properties:
@@ -7937,6 +8227,240 @@ components:
         - title
         - status
         - code
+      type: object
+    WinLossBucket:
+      properties:
+        end:
+          description: The first instant after it
+          format: date-time
+          type: string
+        from:
+          description: Its first day
+          format: date
+          type: string
+        lost:
+          description: The deals lost
+          format: int64
+          type: integer
+        partial:
+          description: "The period cuts it: it starts after its week, month or quarter does, or ends before"
+          type: boolean
+        rows:
+          description: "With groupBy: the groups with deals closed in the bucket"
+          items:
+            $ref: "#/components/schemas/WinLossRow"
+          type: array
+        salesCycleDays:
+          $ref: "#/components/schemas/SalesCycle"
+          description: "Of the won deals: close time minus creation"
+        start:
+          description: Its first instant
+          format: date-time
+          type: string
+        to:
+          description: Its last day, included
+          format: date
+          type: string
+        unpriced:
+          description: Of them, the deals whose value still lacks a motion field (counted, adding 0)
+          format: int64
+          type: integer
+        values:
+          description: Per currency and kind, by currency, then kind; never added across
+          items:
+            $ref: "#/components/schemas/WinLossMoney"
+          type: array
+        winRate:
+          $ref: "#/components/schemas/Rate"
+          description: won / (won + lost), by count
+        won:
+          description: The deals won
+          format: int64
+          type: integer
+      required:
+        - rows
+        - from
+        - to
+        - start
+        - end
+        - partial
+        - won
+        - lost
+        - unpriced
+        - winRate
+        - values
+        - salesCycleDays
+      type: object
+    WinLossFigures:
+      properties:
+        lost:
+          description: The deals lost
+          format: int64
+          type: integer
+        salesCycleDays:
+          $ref: "#/components/schemas/SalesCycle"
+          description: "Of the won deals: close time minus creation"
+        unpriced:
+          description: Of them, the deals whose value still lacks a motion field (counted, adding 0)
+          format: int64
+          type: integer
+        values:
+          description: Per currency and kind, by currency, then kind; never added across
+          items:
+            $ref: "#/components/schemas/WinLossMoney"
+          type: array
+        winRate:
+          $ref: "#/components/schemas/Rate"
+          description: won / (won + lost), by count
+        won:
+          description: The deals won
+          format: int64
+          type: integer
+      required:
+        - won
+        - lost
+        - unpriced
+        - winRate
+        - values
+        - salesCycleDays
+      type: object
+    WinLossMoney:
+      properties:
+        averageWonMinor:
+          description: wonMinor / won, rounded half to even to a minor unit; null without won deals
+          format: int64
+          type:
+            - integer
+            - "null"
+        currency:
+          description: The ISO 4217 code
+          pattern: ^[A-Z]{3}$
+          type: string
+        kind:
+          description: "arr: the ARR of saas_sales deals; contract: the value of consulting and generic deals. Never added to each other."
+          enum:
+            - arr
+            - contract
+          type: string
+        lost:
+          description: The lost deals of this currency and kind
+          format: int64
+          type: integer
+        lostMinor:
+          description: The sum of the lost deals' values, in minor units
+          format: int64
+          type: integer
+        winRateByValue:
+          $ref: "#/components/schemas/Rate"
+          description: wonMinor / (wonMinor + lostMinor)
+        won:
+          description: The won deals of this currency and kind
+          format: int64
+          type: integer
+        wonMinor:
+          description: The sum of the won deals' values, in minor units
+          format: int64
+          type: integer
+      required:
+        - currency
+        - kind
+        - won
+        - lost
+        - wonMinor
+        - lostMinor
+        - winRateByValue
+        - averageWonMinor
+      type: object
+    WinLossReport:
+      properties:
+        asOf:
+          description: The moment the report read the deals as of
+          format: date-time
+          type: string
+        filters:
+          $ref: "#/components/schemas/AppliedFilters"
+          description: The filters it applied
+        groupBy:
+          description: What the rows are
+          enum:
+            - pipeline
+            - businessLine
+            - owner
+            - none
+          type: string
+        interval:
+          description: How the series cuts the period; absent without a series
+          enum:
+            - week
+            - month
+            - quarter
+          type: string
+        lostReasons:
+          description: "The lost deals by reason, archived reasons included: the largest count first, then by the reasons' order"
+          items:
+            $ref: "#/components/schemas/LostReasonRow"
+          type: array
+        period:
+          $ref: "#/components/schemas/PeriodApplied"
+          description: The period it covers
+        rows:
+          description: "With groupBy: the groups with deals closed in the period, ordered as the pipeline report orders them; counts and amounts add up to the total"
+          items:
+            $ref: "#/components/schemas/WinLossRow"
+          type: array
+        series:
+          description: "With interval: the same figures per bucket, in order; they add up to the total (but for the cycles)"
+          items:
+            $ref: "#/components/schemas/WinLossBucket"
+          type: array
+        total:
+          $ref: "#/components/schemas/WinLossFigures"
+          description: The deals closed in the period
+      required:
+        - asOf
+        - filters
+        - period
+        - groupBy
+        - total
+        - rows
+        - lostReasons
+        - series
+      type: object
+    WinLossRow:
+      properties:
+        key:
+          $ref: "#/components/schemas/RowKey"
+        lost:
+          description: The deals lost
+          format: int64
+          type: integer
+        salesCycleDays:
+          $ref: "#/components/schemas/SalesCycle"
+          description: "Of the won deals: close time minus creation"
+        unpriced:
+          description: Of them, the deals whose value still lacks a motion field (counted, adding 0)
+          format: int64
+          type: integer
+        values:
+          description: Per currency and kind, by currency, then kind; never added across
+          items:
+            $ref: "#/components/schemas/WinLossMoney"
+          type: array
+        winRate:
+          $ref: "#/components/schemas/Rate"
+          description: won / (won + lost), by count
+        won:
+          description: The deals won
+          format: int64
+          type: integer
+      required:
+        - key
+        - won
+        - lost
+        - unpriced
+        - winRate
+        - values
+        - salesCycleDays
       type: object
     Workspace:
       properties:
@@ -21690,6 +22214,122 @@ paths:
       summary: List a prospect list's members
       tags:
         - prospect_list
+  /v1/reports/forecast:
+    get:
+      description: "The deals (not deleted) of the business lines you may see, narrowed by businessLine, pipeline and owner, over a period (from and to, calendar dates in tz; neither: this quarter) cut into buckets (interval: week, ISO from Monday; month, the default; quarter): per bucket, the deals won in it (status won, close time in it: count, unpriced, and per currency and value kind their value) and the open deals expected to close in it, today (in tz) or later (count, unpriced, value and weighted value: each deal's value × its stage's win probability, rounded half to even, then summed). Apart from the buckets, whatever the period: the open deals overdue (expected close date before today) and those without an expected close date. Money is per currency and kind (arr for SaaS deals, contract for consulting and generic ones), never added across, no conversion. groupBy splits every bucket and both apart into rows. Every member and agent may read it."
+      operationId: forecast
+      parameters:
+        - description: Only the deals of this business line, one you may see (404 business_line_not_found otherwise)
+          in: query
+          name: businessLine
+          schema:
+            description: Only the deals of this business line, one you may see (404 business_line_not_found otherwise)
+            format: uuid
+            type: string
+        - description: Only the deals of this pipeline, archived or not, of a line you may see (404 pipeline_not_found otherwise)
+          in: query
+          name: pipeline
+          schema:
+            description: Only the deals of this pipeline, archived or not, of a line you may see (404 pipeline_not_found otherwise)
+            format: uuid
+            type: string
+        - description: Only the deals this member owns, a user id (404 member_not_found otherwise)
+          in: query
+          name: owner
+          schema:
+            description: Only the deals this member owns, a user id (404 member_not_found otherwise)
+            format: uuid
+            type: string
+        - description: "The first day, in tz; with to. Absent with to: this quarter"
+          in: query
+          name: from
+          schema:
+            description: "The first day, in tz; with to. Absent with to: this quarter"
+            format: date
+            type: string
+        - description: The last day, included, in tz; with from, under 5 years after it
+          in: query
+          name: to
+          schema:
+            description: The last day, included, in tz; with from, under 5 years after it
+            format: date
+            type: string
+        - description: "Your IANA time zone (e.g. Europe/Zurich): the days, today and the buckets are yours; absent: UTC"
+          in: query
+          name: tz
+          schema:
+            description: "Your IANA time zone (e.g. Europe/Zurich): the days, today and the buckets are yours; absent: UTC"
+            maxLength: 64
+            type: string
+        - description: "week: ISO weeks from Monday; month; quarter: calendar quarters"
+          in: query
+          name: interval
+          schema:
+            description: "week: ISO weeks from Monday; month; quarter: calendar quarters"
+            enum:
+              - week
+              - month
+              - quarter
+            type: string
+        - description: "Splits each bucket, and the overdue and undated deals, into rows by pipeline, businessLine or owner; none (the default): no rows"
+          in: query
+          name: groupBy
+          schema:
+            description: "Splits each bucket, and the overdue and undated deals, into rows by pipeline, businessLine or owner; none (the default): no rows"
+            enum:
+              - pipeline
+              - businessLine
+              - owner
+              - none
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ForecastReport"
+          description: The answer, as of now.
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: No valid credentials (unauthenticated).
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not read this (forbidden).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "The host names no workspace (workspace_not_found). business_line_not_found, pipeline_not_found: the filter names a line or pipeline that does not exist or that you may not see; member_not_found: owner is no member."
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: "A path or query parameter is invalid (invalid_input with every reason). invalid_input: tz is no IANA zone, one date without the other, to before from, to on or after from plus 5 years, groupBy stage. amount_out_of_range: a figure is beyond what the API can answer exactly (2^53-1 minor units); narrow the report."
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "report_timeout: the report ran past its time limit (a failure of the server); try again, or narrow it."
+      security:
+        - session: []
+      summary: Report the forecast
+      tags:
+        - report
   /v1/reports/pipeline:
     get:
       description: "The open deals (not deleted) of the business lines you may see, now, narrowed by businessLine, pipeline and owner: per row (stage, pipeline, line or owner) and in total, their count, how many are unpriced (value still lacking a motion field), and per currency and value kind (arr for SaaS deals, contract for consulting and generic ones; never added to each other, no conversion) their value and weighted value (each deal's value × its stage's win probability, rounded half to even, then summed: a stage's figures equal the board's). Every member and agent may read it."
@@ -21765,9 +22405,131 @@ paths:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: The server failed.
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "report_timeout: the report ran past its time limit (a failure of the server); try again, or narrow it."
       security:
         - session: []
       summary: Report the open pipeline
+      tags:
+        - report
+  /v1/reports/win-loss:
+    get:
+      description: "The deals (not deleted) of the business lines you may see, narrowed by businessLine, pipeline and owner, won or lost in a period (from and to, calendar dates in tz; neither: this quarter; a deal reopened and closed again counts once, at its latest close, with its current status): the won and lost counts and the win rate (won / (won + lost)); per currency and value kind (arr for SaaS deals, contract for consulting and generic ones; never added across, no conversion) the won and lost values, the win rate by value and the average won deal (rounded half to even); the sales cycle of the won deals (close time minus creation, median and mean in days to 1 place); the lost deals by lost reason, archived reasons included. Rates are decimal strings to 4 places, null when their denominator is 0 (nothing closed, or for the rate by value, no value closed), with their numerator and denominator. groupBy adds rows; interval (week, month, quarter) adds a series of the same figures per bucket. Every member and agent may read it."
+      operationId: win_loss
+      parameters:
+        - description: Only the deals of this business line, one you may see (404 business_line_not_found otherwise)
+          in: query
+          name: businessLine
+          schema:
+            description: Only the deals of this business line, one you may see (404 business_line_not_found otherwise)
+            format: uuid
+            type: string
+        - description: Only the deals of this pipeline, archived or not, of a line you may see (404 pipeline_not_found otherwise)
+          in: query
+          name: pipeline
+          schema:
+            description: Only the deals of this pipeline, archived or not, of a line you may see (404 pipeline_not_found otherwise)
+            format: uuid
+            type: string
+        - description: Only the deals this member owns, a user id (404 member_not_found otherwise)
+          in: query
+          name: owner
+          schema:
+            description: Only the deals this member owns, a user id (404 member_not_found otherwise)
+            format: uuid
+            type: string
+        - description: "The first day, in tz; with to. Absent with to: this quarter"
+          in: query
+          name: from
+          schema:
+            description: "The first day, in tz; with to. Absent with to: this quarter"
+            format: date
+            type: string
+        - description: The last day, included, in tz; with from, under 5 years after it
+          in: query
+          name: to
+          schema:
+            description: The last day, included, in tz; with from, under 5 years after it
+            format: date
+            type: string
+        - description: "Your IANA time zone (e.g. Europe/Zurich): the days, today and the buckets are yours; absent: UTC"
+          in: query
+          name: tz
+          schema:
+            description: "Your IANA time zone (e.g. Europe/Zurich): the days, today and the buckets are yours; absent: UTC"
+            maxLength: 64
+            type: string
+        - description: "week: ISO weeks from Monday; month; quarter: calendar quarters"
+          in: query
+          name: interval
+          schema:
+            description: "week: ISO weeks from Monday; month; quarter: calendar quarters"
+            enum:
+              - week
+              - month
+              - quarter
+            type: string
+        - description: "Rows by pipeline, businessLine or owner, in the period and in each bucket of the series; none (the default): no rows"
+          in: query
+          name: groupBy
+          schema:
+            description: "Rows by pipeline, businessLine or owner, in the period and in each bucket of the series; none (the default): no rows"
+            enum:
+              - pipeline
+              - businessLine
+              - owner
+              - none
+            type: string
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WinLossReport"
+          description: The answer, as of now.
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: No valid credentials (unauthenticated).
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The actor may not read this (forbidden).
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "The host names no workspace (workspace_not_found). business_line_not_found, pipeline_not_found: the filter names a line or pipeline that does not exist or that you may not see; member_not_found: owner is no member."
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ValidationProblem"
+          description: "A path or query parameter is invalid (invalid_input with every reason). invalid_input: tz is no IANA zone, one date without the other, to before from, to on or after from plus 5 years, groupBy stage. amount_out_of_range: a figure is beyond what the API can answer exactly (2^53-1 minor units); narrow the report."
+        "500":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: The server failed.
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "report_timeout: the report ran past its time limit (a failure of the server); try again, or narrow it."
+      security:
+        - session: []
+      summary: Report the won and lost deals
       tags:
         - report
   /v1/search:

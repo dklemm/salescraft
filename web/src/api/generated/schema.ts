@@ -2559,6 +2559,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/reports/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report the forecast
+         * @description The deals (not deleted) of the business lines you may see, narrowed by businessLine, pipeline and owner, over a period (from and to, calendar dates in tz; neither: this quarter) cut into buckets (interval: week, ISO from Monday; month, the default; quarter): per bucket, the deals won in it (status won, close time in it: count, unpriced, and per currency and value kind their value) and the open deals expected to close in it, today (in tz) or later (count, unpriced, value and weighted value: each deal's value × its stage's win probability, rounded half to even, then summed). Apart from the buckets, whatever the period: the open deals overdue (expected close date before today) and those without an expected close date. Money is per currency and kind (arr for SaaS deals, contract for consulting and generic ones), never added across, no conversion. groupBy splits every bucket and both apart into rows. Every member and agent may read it.
+         */
+        get: operations["forecast"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/reports/pipeline": {
         parameters: {
             query?: never;
@@ -2571,6 +2591,26 @@ export interface paths {
          * @description The open deals (not deleted) of the business lines you may see, now, narrowed by businessLine, pipeline and owner: per row (stage, pipeline, line or owner) and in total, their count, how many are unpriced (value still lacking a motion field), and per currency and value kind (arr for SaaS deals, contract for consulting and generic ones; never added to each other, no conversion) their value and weighted value (each deal's value × its stage's win probability, rounded half to even, then summed: a stage's figures equal the board's). Every member and agent may read it.
          */
         get: operations["pipeline.snapshot"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/reports/win-loss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Report the won and lost deals
+         * @description The deals (not deleted) of the business lines you may see, narrowed by businessLine, pipeline and owner, won or lost in a period (from and to, calendar dates in tz; neither: this quarter; a deal reopened and closed again counts once, at its latest close, with its current status): the won and lost counts and the win rate (won / (won + lost)); per currency and value kind (arr for SaaS deals, contract for consulting and generic ones; never added across, no conversion) the won and lost values, the win rate by value and the average won deal (rounded half to even); the sales cycle of the won deals (close time minus creation, median and mean in days to 1 place); the lost deals by lost reason, archived reasons included. Rates are decimal strings to 4 places, null when their denominator is 0 (nothing closed, or for the rate by value, no value closed), with their numerator and denominator. groupBy adds rows; interval (week, month, quarter) adds a series of the same figures per bucket. Every member and agent may read it.
+         */
+        get: operations["win_loss"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2847,6 +2887,20 @@ export interface components {
              */
             alreadyMembers: number;
         };
+        AmountFigure: {
+            /**
+             * Format: int64
+             * @description The sum of their values, in minor units
+             */
+            amountMinor: number;
+            /** @description The ISO 4217 code */
+            currency: string;
+            /**
+             * @description arr: the ARR of saas_sales deals; contract: the value of consulting and generic deals. Never added to each other.
+             * @enum {string}
+             */
+            kind: "arr" | "contract";
+        };
         AppliedFilters: {
             /** Format: uuid */
             businessLine?: string;
@@ -3034,6 +3088,20 @@ export interface components {
             status?: number;
             /** @description The trace id of the API answer the failure followed, if any. */
             traceId?: string;
+        };
+        ClosedFigures: {
+            /**
+             * Format: int64
+             * @description The deals, whatever their currency and kind
+             */
+            count: number;
+            /**
+             * Format: int64
+             * @description Of them, the deals whose value still lacks a motion field (counted, adding 0)
+             */
+            unpriced: number;
+            /** @description Per currency and kind, by currency, then kind; never added across */
+            values: components["schemas"]["AmountFigure"][];
         };
         Column: {
             /**
@@ -3985,6 +4053,99 @@ export interface components {
             /** @description What is wrong there */
             message: string;
         };
+        ForecastApart: {
+            /**
+             * Format: int64
+             * @description The deals, whatever their currency and kind
+             */
+            count: number;
+            /** @description With groupBy: the groups with such deals; they add up to the figures */
+            rows: components["schemas"]["PipelineRow"][];
+            /**
+             * Format: int64
+             * @description Of them, the deals whose value still lacks a motion field (counted, adding 0)
+             */
+            unpriced: number;
+            /** @description Per currency and kind, by currency, then kind; never added across */
+            values: components["schemas"]["MoneyFigure"][];
+        };
+        ForecastBucket: {
+            /**
+             * Format: date-time
+             * @description The first instant after it
+             */
+            end: string;
+            /**
+             * Format: date
+             * @description Its first day
+             */
+            from: string;
+            /** @description The open deals expected to close in it, today or later (an earlier date is overdue) */
+            open: components["schemas"]["DealFigures"];
+            /** @description The period cuts it: it starts after its week, month or quarter does, or ends before */
+            partial: boolean;
+            /** @description With groupBy: the groups with deals in the bucket, ordered as the pipeline report orders them; they add up to the bucket */
+            rows: components["schemas"]["ForecastRow"][];
+            /**
+             * Format: date-time
+             * @description Its first instant
+             */
+            start: string;
+            /**
+             * Format: date
+             * @description Its last day, included
+             */
+            to: string;
+            /** @description The deals won in it: status won, their close time in it */
+            won: components["schemas"]["ClosedFigures"];
+        };
+        ForecastFigures: {
+            /** @description The open deals expected to close in it, today or later (an earlier date is overdue) */
+            open: components["schemas"]["DealFigures"];
+            /** @description The deals won in it: status won, their close time in it */
+            won: components["schemas"]["ClosedFigures"];
+        };
+        ForecastReport: {
+            /**
+             * Format: date-time
+             * @description The moment the report read the deals as of
+             */
+            asOf: string;
+            /** @description The period's weeks, months or quarters, in order; the first and last cut by the period are partial */
+            buckets: components["schemas"]["ForecastBucket"][];
+            /** @description The filters it applied */
+            filters: components["schemas"]["AppliedFilters"];
+            /**
+             * @description What the rows are
+             * @enum {string}
+             */
+            groupBy: "pipeline" | "businessLine" | "owner" | "none";
+            /**
+             * @description How the period is cut
+             * @enum {string}
+             */
+            interval: "week" | "month" | "quarter";
+            /** @description The open deals expected to close before today, whatever the period: in no bucket */
+            overdue: components["schemas"]["ForecastApart"];
+            /** @description The period it covers */
+            period: components["schemas"]["PeriodApplied"];
+            /**
+             * Format: date
+             * @description Today in tz: open deals expected to close before it are overdue
+             */
+            today: string;
+            /** @description The period: the buckets add up to it */
+            total: components["schemas"]["ForecastFigures"];
+            /** @description The open deals without an expected close date: in no bucket */
+            undated: components["schemas"]["ForecastApart"];
+        };
+        ForecastRow: {
+            key: components["schemas"]["RowKey"];
+            /** @description The open deals expected to close in it, today or later (an earlier date is overdue) */
+            open: components["schemas"]["DealFigures"];
+            /** @description The deals won in it: status won, their close time in it */
+            won: components["schemas"]["ClosedFigures"];
+        };
         Import: {
             /**
              * Format: uuid
@@ -4538,6 +4699,24 @@ export interface components {
             position: number;
             /** Format: int64 */
             version: number;
+        };
+        LostReasonRow: {
+            /** @description The reason is archived (no longer offered) */
+            archived: boolean;
+            /**
+             * Format: int64
+             * @description The deals, whatever their currency and kind
+             */
+            count: number;
+            /** @description The reason: its id and label as stored, position its place in the workspace's list */
+            key: components["schemas"]["RowKey"];
+            /**
+             * Format: int64
+             * @description Of them, the deals whose value still lacks a motion field (counted, adding 0)
+             */
+            unpriced: number;
+            /** @description Per currency and kind, by currency, then kind; never added across */
+            values: components["schemas"]["AmountFigure"][];
         };
         LostReasonsOutput: {
             lostReasons: components["schemas"]["LostReason"][];
@@ -5209,6 +5388,30 @@ export interface components {
             nextCursor?: string;
             people: components["schemas"]["Person"][];
         };
+        PeriodApplied: {
+            /**
+             * Format: date-time
+             * @description The first instant of the day after to in tz: the period is [start, end)
+             */
+            end: string;
+            /**
+             * Format: date
+             * @description The first day
+             */
+            from: string;
+            /**
+             * Format: date-time
+             * @description The first instant of from in tz
+             */
+            start: string;
+            /**
+             * Format: date
+             * @description The last day, included
+             */
+            to: string;
+            /** @description The IANA zone the days are read in (UTC when none was given) */
+            tz: string;
+        };
         Person: {
             /** @description ISO 3166-1 alpha-2 code; absent when not known */
             country?: string;
@@ -5593,6 +5796,20 @@ export interface components {
         ProspectListsOutput: {
             prospectLists: components["schemas"]["ListWithCounts"][];
         };
+        Rate: {
+            /**
+             * Format: int64
+             * @description Out of what (deals, or minor units)
+             */
+            denominator: number;
+            /**
+             * Format: int64
+             * @description What is counted (deals, or minor units)
+             */
+            numerator: number;
+            /** @description numerator / denominator, in [0, 1], rounded half to even to 4 places, as a decimal string (never a float); null when the denominator is 0 */
+            value: string | null;
+        };
         RecordRef: {
             /** Format: uuid */
             id: string;
@@ -5779,6 +5996,17 @@ export interface components {
             relationshipStatus?: "prospect" | "active" | "customer" | "former" | "partner" | "do_not_contact";
             /** @description Tags for every row's relationships (and a leads import's leads) */
             tags?: string[] | null;
+        };
+        SalesCycle: {
+            /**
+             * Format: int64
+             * @description The won deals measured
+             */
+            deals: number;
+            /** @description The mean, in days, rounded the same way; null without won deals */
+            mean: string | null;
+            /** @description The median, in days (24 hours), rounded half to even to 1 place, as a decimal string; null without won deals */
+            median: string | null;
         };
         SearchOutput: {
             deals: components["schemas"]["DealHit"][];
@@ -7071,6 +7299,165 @@ export interface components {
             traceId?: string;
             /** @description A URI reference for the problem type; about:blank, as the code identifies it */
             type: string;
+        };
+        WinLossBucket: {
+            /**
+             * Format: date-time
+             * @description The first instant after it
+             */
+            end: string;
+            /**
+             * Format: date
+             * @description Its first day
+             */
+            from: string;
+            /**
+             * Format: int64
+             * @description The deals lost
+             */
+            lost: number;
+            /** @description The period cuts it: it starts after its week, month or quarter does, or ends before */
+            partial: boolean;
+            /** @description With groupBy: the groups with deals closed in the bucket */
+            rows: components["schemas"]["WinLossRow"][];
+            /** @description Of the won deals: close time minus creation */
+            salesCycleDays: components["schemas"]["SalesCycle"];
+            /**
+             * Format: date-time
+             * @description Its first instant
+             */
+            start: string;
+            /**
+             * Format: date
+             * @description Its last day, included
+             */
+            to: string;
+            /**
+             * Format: int64
+             * @description Of them, the deals whose value still lacks a motion field (counted, adding 0)
+             */
+            unpriced: number;
+            /** @description Per currency and kind, by currency, then kind; never added across */
+            values: components["schemas"]["WinLossMoney"][];
+            /** @description won / (won + lost), by count */
+            winRate: components["schemas"]["Rate"];
+            /**
+             * Format: int64
+             * @description The deals won
+             */
+            won: number;
+        };
+        WinLossFigures: {
+            /**
+             * Format: int64
+             * @description The deals lost
+             */
+            lost: number;
+            /** @description Of the won deals: close time minus creation */
+            salesCycleDays: components["schemas"]["SalesCycle"];
+            /**
+             * Format: int64
+             * @description Of them, the deals whose value still lacks a motion field (counted, adding 0)
+             */
+            unpriced: number;
+            /** @description Per currency and kind, by currency, then kind; never added across */
+            values: components["schemas"]["WinLossMoney"][];
+            /** @description won / (won + lost), by count */
+            winRate: components["schemas"]["Rate"];
+            /**
+             * Format: int64
+             * @description The deals won
+             */
+            won: number;
+        };
+        WinLossMoney: {
+            /**
+             * Format: int64
+             * @description wonMinor / won, rounded half to even to a minor unit; null without won deals
+             */
+            averageWonMinor: number | null;
+            /** @description The ISO 4217 code */
+            currency: string;
+            /**
+             * @description arr: the ARR of saas_sales deals; contract: the value of consulting and generic deals. Never added to each other.
+             * @enum {string}
+             */
+            kind: "arr" | "contract";
+            /**
+             * Format: int64
+             * @description The lost deals of this currency and kind
+             */
+            lost: number;
+            /**
+             * Format: int64
+             * @description The sum of the lost deals' values, in minor units
+             */
+            lostMinor: number;
+            /** @description wonMinor / (wonMinor + lostMinor) */
+            winRateByValue: components["schemas"]["Rate"];
+            /**
+             * Format: int64
+             * @description The won deals of this currency and kind
+             */
+            won: number;
+            /**
+             * Format: int64
+             * @description The sum of the won deals' values, in minor units
+             */
+            wonMinor: number;
+        };
+        WinLossReport: {
+            /**
+             * Format: date-time
+             * @description The moment the report read the deals as of
+             */
+            asOf: string;
+            /** @description The filters it applied */
+            filters: components["schemas"]["AppliedFilters"];
+            /**
+             * @description What the rows are
+             * @enum {string}
+             */
+            groupBy: "pipeline" | "businessLine" | "owner" | "none";
+            /**
+             * @description How the series cuts the period; absent without a series
+             * @enum {string}
+             */
+            interval?: "week" | "month" | "quarter";
+            /** @description The lost deals by reason, archived reasons included: the largest count first, then by the reasons' order */
+            lostReasons: components["schemas"]["LostReasonRow"][];
+            /** @description The period it covers */
+            period: components["schemas"]["PeriodApplied"];
+            /** @description With groupBy: the groups with deals closed in the period, ordered as the pipeline report orders them; counts and amounts add up to the total */
+            rows: components["schemas"]["WinLossRow"][];
+            /** @description With interval: the same figures per bucket, in order; they add up to the total (but for the cycles) */
+            series: components["schemas"]["WinLossBucket"][];
+            /** @description The deals closed in the period */
+            total: components["schemas"]["WinLossFigures"];
+        };
+        WinLossRow: {
+            key: components["schemas"]["RowKey"];
+            /**
+             * Format: int64
+             * @description The deals lost
+             */
+            lost: number;
+            /** @description Of the won deals: close time minus creation */
+            salesCycleDays: components["schemas"]["SalesCycle"];
+            /**
+             * Format: int64
+             * @description Of them, the deals whose value still lacks a motion field (counted, adding 0)
+             */
+            unpriced: number;
+            /** @description Per currency and kind, by currency, then kind; never added across */
+            values: components["schemas"]["WinLossMoney"][];
+            /** @description won / (won + lost), by count */
+            winRate: components["schemas"]["Rate"];
+            /**
+             * Format: int64
+             * @description The deals won
+             */
+            won: number;
         };
         Workspace: {
             /** Format: date-time */
@@ -22094,6 +22481,97 @@ export interface operations {
             };
         };
     };
+    forecast: {
+        parameters: {
+            query?: {
+                /** @description Only the deals of this business line, one you may see (404 business_line_not_found otherwise) */
+                businessLine?: string;
+                /** @description Only the deals of this pipeline, archived or not, of a line you may see (404 pipeline_not_found otherwise) */
+                pipeline?: string;
+                /** @description Only the deals this member owns, a user id (404 member_not_found otherwise) */
+                owner?: string;
+                /** @description The first day, in tz; with to. Absent with to: this quarter */
+                from?: string;
+                /** @description The last day, included, in tz; with from, under 5 years after it */
+                to?: string;
+                /** @description Your IANA time zone (e.g. Europe/Zurich): the days, today and the buckets are yours; absent: UTC */
+                tz?: string;
+                /** @description week: ISO weeks from Monday; month; quarter: calendar quarters */
+                interval?: "week" | "month" | "quarter";
+                /** @description Splits each bucket, and the overdue and undated deals, into rows by pipeline, businessLine or owner; none (the default): no rows */
+                groupBy?: "pipeline" | "businessLine" | "owner" | "none";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer, as of now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastReport"];
+                };
+            };
+            /** @description No valid credentials (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not read this (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found). business_line_not_found, pipeline_not_found: the filter names a line or pipeline that does not exist or that you may not see; member_not_found: owner is no member. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A path or query parameter is invalid (invalid_input with every reason). invalid_input: tz is no IANA zone, one date without the other, to before from, to on or after from plus 5 years, groupBy stage. amount_out_of_range: a figure is beyond what the API can answer exactly (2^53-1 minor units); narrow the report. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description report_timeout: the report ran past its time limit (a failure of the server); try again, or narrow it. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     "pipeline.snapshot": {
         parameters: {
             query?: {
@@ -22159,6 +22637,106 @@ export interface operations {
             };
             /** @description The server failed. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description report_timeout: the report ran past its time limit (a failure of the server); try again, or narrow it. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    win_loss: {
+        parameters: {
+            query?: {
+                /** @description Only the deals of this business line, one you may see (404 business_line_not_found otherwise) */
+                businessLine?: string;
+                /** @description Only the deals of this pipeline, archived or not, of a line you may see (404 pipeline_not_found otherwise) */
+                pipeline?: string;
+                /** @description Only the deals this member owns, a user id (404 member_not_found otherwise) */
+                owner?: string;
+                /** @description The first day, in tz; with to. Absent with to: this quarter */
+                from?: string;
+                /** @description The last day, included, in tz; with from, under 5 years after it */
+                to?: string;
+                /** @description Your IANA time zone (e.g. Europe/Zurich): the days, today and the buckets are yours; absent: UTC */
+                tz?: string;
+                /** @description week: ISO weeks from Monday; month; quarter: calendar quarters */
+                interval?: "week" | "month" | "quarter";
+                /** @description Rows by pipeline, businessLine or owner, in the period and in each bucket of the series; none (the default): no rows */
+                groupBy?: "pipeline" | "businessLine" | "owner" | "none";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer, as of now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WinLossReport"];
+                };
+            };
+            /** @description No valid credentials (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not read this (forbidden). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found). business_line_not_found, pipeline_not_found: the filter names a line or pipeline that does not exist or that you may not see; member_not_found: owner is no member. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A path or query parameter is invalid (invalid_input with every reason). invalid_input: tz is no IANA zone, one date without the other, to before from, to on or after from plus 5 years, groupBy stage. amount_out_of_range: a figure is beyond what the API can answer exactly (2^53-1 minor units); narrow the report. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description report_timeout: the report ran past its time limit (a failure of the server); try again, or narrow it. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

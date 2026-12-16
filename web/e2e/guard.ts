@@ -21,6 +21,31 @@ const CLIENT_ERROR_STATUS_LOG = /^Failed to load resource: the server responded 
  * failure of the server or the network. Chromium says net::ERR_ABORTED, Firefox NS_BINDING_ABORTED,
  * WebKit "cancelled" or, for a load the page abandoned on navigating, "Load request cancelled".
  */
+/**
+ * WebKit's performance hint for a script it preloaded (a lazy page's chunk and the chunks it imports,
+ * which Vite preloads with it) that ran more than "a few seconds" after the page's load event. Under a
+ * loaded machine the page chunk can take that long, so the hint comes and goes with timing; it is not
+ * an error of the app, which loads and runs the chunk all the same (decision "The browser tests ignore
+ * WebKit's unused-preload hint for the app's own chunks"). Only the app's own /assets/ chunks.
+ */
+const UNUSED_PRELOAD_HINT =
+  /^The resource (\S+) was preloaded using link preload but not used within a few seconds from the window's load event\. Please make sure it wasn't preloaded for nothing\.$/;
+
+/** A chunk of the app: a script under /assets/. */
+const APP_CHUNK_PATH = /^\/assets\/[\w.-]+\.js$/;
+
+/**
+ * Whether a console message is WebKit's unused-preload hint, in its exact words (Chromium's hint opens
+ * with the same sentence and then names another fault, a wrong `as` value), for one of the app's
+ * chunks on the app's own origin.
+ */
+export function unusedPreloadHint(text: string, origin: string): boolean {
+  const url = UNUSED_PRELOAD_HINT.exec(text)?.[1];
+  if (url === undefined || !URL.canParse(url)) return false;
+  const u = new URL(url);
+  return u.origin === origin && APP_CHUNK_PATH.test(u.pathname);
+}
+
 const ABORTED = /ERR_ABORTED|NS_BINDING_ABORTED|^(load request )?cancell?ed$/i;
 
 /** Whether a failed request's reason (request.failure().errorText) says the page abandoned it. */
@@ -115,6 +140,7 @@ export class BrowserGuard {
     if (type !== 'error' && type !== 'warning') return;
     const text = message.text();
     if (CLIENT_ERROR_STATUS_LOG.test(text)) return;
+    if (type === 'warning' && unusedPreloadHint(text, this.#origin)) return;
     if (this.#allowed.some((pattern) => pattern.test(text))) return;
     this.#add(`console ${type}: ${text}`);
   }

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/chaordic-io/crm/server/internal/command"
 	"github.com/chaordic-io/crm/server/internal/deal"
@@ -87,10 +88,11 @@ func (in *FilterInput) check(ctx context.Context, q *db.Queries, actor *command.
 	return &ps[0], nil
 }
 
-// params are the filters and the actor's line scope as the queries take them.
-func (in *FilterInput) params(actor *command.Actor) db.ReportPipelineParams {
-	return db.ReportPipelineParams{
-		WorkspaceID: actor.Workspace, AllLines: actor.HasAllLines(), Lines: actor.LineList(),
+// params are the filters and the actor's line scope as ReportDeals takes them, for the deals of the
+// statuses; a report over a period adds its buckets (periodic.edges).
+func (in *FilterInput) params(actor *command.Actor, statuses []string) db.ReportDealsParams {
+	return db.ReportDealsParams{
+		WorkspaceID: actor.Workspace, Statuses: statuses, AllLines: actor.HasAllLines(), Lines: actor.LineList(),
 		BusinessLineID: store.IDFilter(in.BusinessLine), PipelineID: store.IDFilter(in.Pipeline), OwnerID: store.IDFilter(in.Owner),
 	}
 }
@@ -103,13 +105,13 @@ func invalid(param, reason string) *command.Error {
 // PeriodInput is a report's period (docs/SPEC.md R-3.16.5): calendar dates read in the reader's zone.
 type PeriodInput struct {
 	From string `query:"from" format:"date" doc:"The first day, in tz; with to. Absent with to: this quarter"`
-	To   string `query:"to" format:"date" doc:"The last day, included, in tz; with from, at most 5 years after it"`
+	To   string `query:"to" format:"date" doc:"The last day, included, in tz; with from, under 5 years after it"`
 	TZ   string `query:"tz" maxLength:"64" doc:"Your IANA time zone (e.g. Europe/Zurich): the days, today and the buckets are yours; absent: UTC"`
 }
 
 // Resolve is the period the input names, as of now: this quarter in the zone when neither date is
 // given. A zone that is none, one date without the other, a date that is none, an end before the start
-// or a period of 5 years or more is 422 invalid_input.
+// or an end on or after the start plus period.MaxYears years is 422 invalid_input.
 func (in *PeriodInput) Resolve(now time.Time) (period.Period, error) {
 	loc, err := deal.Zone(in.TZ)
 	if err != nil {
@@ -147,4 +149,95 @@ func (in IntervalInput) Or(def period.Interval) period.Interval {
 		return def
 	}
 	return in.Interval
+}
+
+// PeriodApplied is the period a report read, as it answers it.
+type PeriodApplied struct {
+	From  string    `json:"from" format:"date" doc:"The first day"`
+	To    string    `json:"to" format:"date" doc:"The last day, included"`
+	TZ    string    `json:"tz" doc:"The IANA zone the days are read in (UTC when none was given)"`
+	Start time.Time `json:"start" doc:"The first instant of from in tz"`
+	End   time.Time `json:"end" doc:"The first instant of the day after to in tz: the period is [start, end)"`
+}
+
+// BucketSpan is the part of a period a bucket is.
+type BucketSpan struct {
+	From    string    `json:"from" format:"date" doc:"Its first day"`
+	To      string    `json:"to" format:"date" doc:"Its last day, included"`
+	Start   time.Time `json:"start" doc:"Its first instant"`
+	End     time.Time `json:"end" doc:"The first instant after it"`
+	Partial bool      `json:"partial" doc:"The period cuts it: it starts after its week, month or quarter does, or ends before"`
+}
+
+// periodic is a report's period and its buckets as SQL receives them.
+type periodic struct {
+	p       period.Period
+	buckets []period.Bucket
+}
+
+// newPeriodic is the period cut by the interval, or in one bucket (the whole period) without one.
+func newPeriodic(p *period.Period, iv period.Interval) periodic {
+	if iv == "" {
+		return periodic{p: *p, buckets: []period.Bucket{{From: p.From, To: p.To, Start: p.Start, End: p.End}}}
+	}
+	return periodic{p: *p, buckets: p.Buckets(iv)}
+}
+
+// applied is the period as answered.
+func (pc *periodic) applied() PeriodApplied {
+	return PeriodApplied{From: pc.p.From.String(), To: pc.p.To.String(), TZ: pc.p.Loc.String(), Start: pc.p.Start, End: pc.p.End}
+}
+
+// spans are the buckets as answered.
+func (pc *periodic) spans() []BucketSpan {
+	out := make([]BucketSpan, len(pc.buckets))
+	for i, b := range pc.buckets {
+		out[i] = BucketSpan{From: b.From.String(), To: b.To.String(), Start: b.Start, End: b.End, Partial: b.Partial}
+	}
+	return out
+}
+
+// edges sets the period's buckets on the parameters: the instants each starts at, then the period's
+// end (close times), and the dates each starts on, then the day after the period (expected close
+// dates), so a bucket's number is its index plus 1; and today.
+func (pc *periodic) edges(params *db.ReportDealsParams, today period.Date) {
+	params.ClosedStart, params.ClosedEnd = pc.p.Start, pc.p.End
+	params.ClosedEdges = pc.instants()
+	params.CloseEdges = make([]pgtype.Date, 0, len(pc.buckets)+1)
+	for _, b := range pc.buckets {
+		params.CloseEdges = append(params.CloseEdges, pgDate(b.From))
+	}
+	params.CloseEdges = append(params.CloseEdges, pgDate(pc.p.To.AddDays(1)))
+	params.Today = pgDate(today)
+}
+
+// instants are the instants the buckets start at, then the period's end.
+func (pc *periodic) instants() []time.Time {
+	out := make([]time.Time, 0, len(pc.buckets)+1)
+	for _, b := range pc.buckets {
+		out = append(out, b.Start)
+	}
+	return append(out, pc.p.End)
+}
+
+// bucket is the index of the bucket numbered n by SQL, and whether there is one.
+func (pc *periodic) bucket(n int32) (int, bool) {
+	return int(n) - 1, n >= 1 && int(n) <= len(pc.buckets)
+}
+
+func pgDate(d period.Date) pgtype.Date {
+	return pgtype.Date{Time: time.Date(d.Year, d.Month, d.Day, 0, 0, 0, 0, time.UTC), Valid: true}
+}
+
+// groupingIn is a grouping of a report over a period: pipeline, businessLine, owner or none (the
+// default). By stage is the pipeline report's only.
+func groupingIn(g GroupBy) (GroupBy, error) {
+	switch g {
+	case "":
+		return GroupNone, nil
+	case GroupPipeline, GroupBusinessLine, GroupOwner, GroupNone:
+		return g, nil
+	case GroupStage:
+	}
+	return "", invalid("groupBy", "not a grouping of this report")
 }

@@ -509,6 +509,12 @@ func writeErrorFor(w http.ResponseWriter, r *http.Request, at inputRefusal, logg
 		writeProblem(w, http.StatusUnprocessableEntity, ValidationProblem{Problem: p, Errors: e.errs})
 		return
 	}
+	if e, ok := errors.AsType[Unavailable](err); ok && !clientGone(r, err) {
+		// A failure of the server, logged as one, that the client may retry: its own code, not internal.
+		logger.ErrorContext(r.Context(), msg, append(attrs, "error", err.Error())...)
+		WriteProblem(w, r, http.StatusServiceUnavailable, e.Unavailable(), "")
+		return
+	}
 	if clientGone(r, err) {
 		// An expected outcome, not a failure: the client stopped waiting (a page left, a fetch aborted)
 		// and the work was cancelled with its request. Nobody reads the answer; the status is for the
@@ -519,6 +525,14 @@ func writeErrorFor(w http.ResponseWriter, r *http.Request, at inputRefusal, logg
 	}
 	logger.ErrorContext(r.Context(), msg, append(attrs, "error", err.Error())...)
 	WriteProblem(w, r, http.StatusInternalServerError, "internal", "")
+}
+
+// Unavailable is a failure of the server that the client may retry later, with the code it is answered
+// with (report.ErrTimeout: report_timeout): 503 with that code, logged once at error level like any
+// failure, rather than 500 internal. A query that can fail so says when (QueryInfo.Unavailable).
+type Unavailable interface {
+	error
+	Unavailable() string
 }
 
 // StatusClientClosedRequest is the status recorded for a request its client abandoned before the

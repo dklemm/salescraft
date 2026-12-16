@@ -12,7 +12,7 @@ import type { Page } from '@playwright/test';
 
 import { env } from './env';
 import { expect, test } from './fixtures';
-import { abandoned } from './guard';
+import { abandoned, unusedPreloadHint } from './guard';
 
 /** A condition, how a test causes it, and how the guard names it. */
 interface Condition {
@@ -177,6 +177,31 @@ test('the guard tells a request the page abandoned from one that failed', () => 
     'unknown',
   ]) {
     expect(abandoned(reason), reason).toBe(false);
+  }
+});
+
+// WebKit's hint that a preloaded chunk of the app ran late is timing, not a fault (it once failed
+// leads.spec.ts on a loaded machine); the same hint for another origin's or a non-chunk resource,
+// Chromium's hint for a wrong `as` value, and every other warning, still fails a test. The hint for
+// another host's /assets/ fails since the decision "The browser tests ignore WebKit's unused-preload
+// hint for the app's own chunks" says another origin's hint still fails the test.
+test("the guard lets WebKit's unused-preload hint for the app's chunks pass, and nothing else", () => {
+  const origin = 'http://crm.e2e.test:8080';
+  const hint = (url: string) =>
+    `The resource ${url} was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it wasn't preloaded for nothing.`;
+  expect(unusedPreloadHint(hint('http://crm.e2e.test:8080/assets/markdown-DE9zZMYZ.js'), origin)).toBe(true);
+  for (const text of [
+    hint('https://acme.crm.example/assets/LeadsPage-a1b2.js'),
+    hint('https://cdn.example/assets/x.js'),
+    hint('https://cdn.example/tracker.js'),
+    hint('http://crm.e2e.test:8080/assets/app.css'),
+    hint('http://crm.e2e.test:8080/fonts/x.js'),
+    hint('not a url'),
+    "The resource http://crm.e2e.test:8080/assets/markdown-DE9zZMYZ.js was preloaded using link preload but not used within a few seconds from the window's load event. Please make sure it has an appropriate `as` value and it is preloaded intentionally.",
+    'Warning: Each child in a list should have a unique "key" prop.',
+    'The resource was preloaded using link preload but not used',
+  ]) {
+    expect(unusedPreloadHint(text, origin), text).toBe(false);
   }
 });
 

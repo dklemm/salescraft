@@ -51,6 +51,9 @@ type QueryInfo struct {
 	// Conflict, when set, says when the query answers 409: a record in a state it cannot be read in
 	// (an import whose file is gone). Most queries never answer 409.
 	Conflict string
+	// Unavailable, when set, says when the query answers 503: a failure the client may retry later
+	// (a report past its time limit), an error with an Unavailable code (Unavailable).
+	Unavailable string
 }
 
 // NoInput is the input of a query that takes no parameters.
@@ -233,6 +236,9 @@ func describeQuery(api huma.API, q *Query) (*huma.Operation, []queryParam) {
 	}
 	if q.Conflict != "" {
 		op.Responses["409"] = problem(q.Conflict)
+	}
+	if q.Unavailable != "" {
+		op.Responses["503"] = problem(q.Unavailable)
 	}
 	if pathSegment.MatchString(q.Path) {
 		op.Responses["404"] = problem("The host names no workspace (workspace_not_found), or the record the path names does not exist or is hidden from you (<thing>_not_found).")

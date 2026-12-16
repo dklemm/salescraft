@@ -1,6 +1,8 @@
 package report_test
 
 import (
+	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -32,6 +34,7 @@ func TestPeriodInput(t *testing.T) {
 		{in: report.PeriodInput{From: "2027-02-30", To: "2027-03-01"}, refused: "from:"},
 		{in: report.PeriodInput{From: "2027-02-01", To: "1 March"}, refused: "to:"},
 		{in: report.PeriodInput{From: "2027-02-02", To: "2027-02-01"}, refused: "to: to is before from"},
+		{in: report.PeriodInput{From: "2027-01-01", To: "2031-12-31"}, from: "2027-01-01", to: "2031-12-31", zone: "UTC"},
 		{in: report.PeriodInput{From: "2027-01-01", To: "2032-01-01"}, refused: "to: a period is at most 5 years"},
 		{in: report.PeriodInput{TZ: "Mars/Olympus"}, refused: "tz:"},
 		{in: report.PeriodInput{TZ: "Local"}, refused: "tz:"},
@@ -56,5 +59,17 @@ func TestIntervalInput(t *testing.T) {
 	}
 	if got := (report.IntervalInput{Interval: period.Week}).Or(period.Month); got != period.Week {
 		t.Errorf("week: %s", got)
+	}
+}
+
+// The published doc of to states the limit period.New enforces: under period.MaxYears years after from
+// (docs/SPEC.md R-3.16.5), so the contract follows the constant.
+func TestPeriodInputToDocStatesTheLimit(t *testing.T) {
+	f, ok := reflect.TypeFor[report.PeriodInput]().FieldByName("To")
+	if !ok {
+		t.Fatal("PeriodInput has no To")
+	}
+	if want := fmt.Sprintf("under %d years after it", period.MaxYears); !strings.Contains(f.Tag.Get("doc"), want) {
+		t.Errorf("to's doc %q, want it to say %q", f.Tag.Get("doc"), want)
 	}
 }

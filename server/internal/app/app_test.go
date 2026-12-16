@@ -22,6 +22,7 @@ import (
 
 	"github.com/chaordic-io/crm/server/internal/config"
 	"github.com/chaordic-io/crm/server/internal/httpapi"
+	"github.com/chaordic-io/crm/server/internal/report"
 	"github.com/chaordic-io/crm/server/internal/telemetry"
 	"github.com/chaordic-io/crm/server/internal/testutil"
 )
@@ -32,6 +33,8 @@ type fixture struct {
 	app   *App
 	logs  *testutil.Logs
 	spans *tracetest.SpanRecorder
+	// reports are the options the session client's reports read with.
+	reports []report.Option
 }
 
 func newFixture(t *testing.T, checks ...ReadinessCheck) fixture {
