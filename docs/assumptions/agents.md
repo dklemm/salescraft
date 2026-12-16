@@ -390,4 +390,66 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Build agents/08 in its current paths with a migration that skips the role and grants when crm_query is missing. The query tool would then answer 503 everywhere, in tests and production alike, until a later task adds the role. The acceptance tests (query_test, query_security_test, role_test) could not pass.
   - [ ] Other:
 
+- [ ] **A58. How does a REST caller send the query tool its SQL: in the query string of a GET, or in the body of a POST as the proposal wrote?** — built (task agents/08 · server/internal/app/analysis.go (query definition); api/openapi.yaml /v1/analysis/query; docs/SPEC.md R-3.13.10 (marker #a58))
+  httpapi.DefineQuery serves GET with path and query parameters only, and httpapi is outside this task's paths. The policy table's registry test requires the tool to be one of app.Queries. URL queries are already redacted in spans (telemetry/redact.go) and the Caddy block logs nothing. MCP (agents/09) passes JSON arguments either way.
+  - [x] GET /v1/analysis/query?sql=…&param=…&param=…, an ordinary query like the other analysis tools (built) _(recommended, built)_
+  - [ ] POST /v1/analysis/query with a JSON body {sql, params}: needs server/internal/httpapi to accept queries with a body, a change a task owning httpapi would make
+  - [ ] Other:
+
+- [ ] **A59. Who takes set_config, the advisory locks, pg_notify and setseed away from the query role, given that only a superuser can revoke them?** — built (task agents/08 · server/internal/store/analytics.go (SessionFunctionsSQL); server/migrations/00028_analytics.sql (app_query_role_problem); deploy/compose.yml db-init; docs/SPEC.md §4.4 'The query role' (marker #a59))
+  A57 said migration 28 would revoke them, but the functions belong to the bootstrap superuser. A self-hoster who does not use the Compose file must run this SQL as a superuser before upgrading, or the upgrade's migration stops with a message.
+  - [x] The deployment's superuser: deploy/compose.yml db-init runs store.SessionFunctionsSQL in the crm database at every start, and so does testutil. Migration 28 refuses a database where crm_query may still call one, naming db-init. The query tool checks again before every query and answers 500 (logged once) if not (built) _(recommended, built)_
+  - [ ] Only the run-time check: migrate anyway, and the query tool answers 500 until the database is prepared
+  - [ ] Give the migration owner superuser so migration 28 can revoke them itself (turned down by the 2026-12-14 role decisions)
+  - [ ] Other:
+
+- [ ] **A60. What are the query tool's input limits, and how are parameters typed?** — built (task agents/08 · server/internal/analysis/query.go (QueryMaxSQL, QueryMaxParams, QueryMaxParam, checkQueryInput); docs/SPEC.md R-3.13.10 (marker #a60))
+  The proposal gives sql and params but no limits. A GET query string carries strings only, and Postgres reads text parameters as whatever type the SQL needs (a uuid, a number, a date).
+  - [x] SQL at most 20,000 characters, trailing semicolons dropped. At most 100 parameters ($1…), each at most 10,000 characters, sent as text that Postgres types from the SQL. No NULL parameter (write NULL in the SQL). A NUL or invalid UTF-8 is 422 invalid_input, as is a parameter count different from what the SQL takes (built) _(recommended, built)_
+  - [ ] Typed JSON parameters (numbers, booleans, null) with explicit casts required in the SQL
+  - [ ] Other:
+
+- [ ] **A61. What does the query tool answer?** — built (task agents/08 · server/internal/analysis/query.go (QueryResult, runQuery); docs/SPEC.md R-3.13.10 (marker #a61))
+  The proposal gives the limits but not the shape. bigint and numeric arrive as exact JSON number text; a client parsing them as float64 would lose precision only beyond 2^53 minor units.
+  - [x] {columns: [{name, type}], rows, truncated}. Each row is an array of the columns' values as JSON, as row_to_json writes them: integers and numerics as JSON numbers, timestamps and uuids as strings, arrays as arrays, json columns as they are. At most 1,000 rows and 1 MiB of the rows' JSON, the first ones; truncated is set exactly when rows were left out (built) _(recommended, built)_
+  - [ ] Rows as objects keyed by column name (loses duplicate column names and order)
+  - [ ] All values as Postgres text strings, with the types beside them
+  - [ ] Other:
+
+- [ ] **A62. What do the analytics views show beyond the proposal's list of views?** — built (task agents/08 · server/migrations/00028_analytics.sql (the views and their comments); docs/SPEC.md R-3.13.10 (marker #a62))
+  The proposal names the views and says events carries no arguments; which columns and rows each shows was open. Including deleted records lets agents analyse history; leaving out emails and phones keeps contact details to the per-record queries.
+  - [x] Deleted, merged and archived records are included, with the columns that say so. People and organisations (which belong to no line) every reader sees. Activities and notes of no line every reader sees. Signals are scoped by their product's line. events shows command, actor, approver, entities, occurred_at and the event's lines, never arguments or result. proposals and insights show only those whose lines the reader may all see, with a pending Proposal past expires_at read as 'expired'. Leads include attribution and consent. No views of members, users, email addresses, phones or domains (built) _(recommended, built)_
+  - [ ] Only records in use (no deleted, merged or archived rows)
+  - [ ] Add views of members and of people's email addresses and phones
+  - [ ] Other:
+
+- [ ] **A63. What shape does the outreach_eligibility view have?** — built (task agents/08 · server/migrations/00028_analytics.sql (analytics.outreach_eligibility, app_outreach_rules); server/internal/analysis/eligibility_test.go; docs/SPEC.md R-3.13.10 (marker #a63))
+  The proposal says 'person × line × channel, from outreach_decide'. The facts are collected in SQL as outreach.Collect does in Go, pinned together by a property test. Reading the whole view decides every person in every line, so the description tells callers to filter by person_id.
+  - [x] One row per person in use × line in use (not archived) the reader may see × channel (email, phone, linkedin, sms), with allowed, rules (the denying rule keys, in outreach_decide's order), countries and country_source (record, email_domain, unknown). People only, not organisations (built) _(recommended, built)_
+  - [ ] Organisations too, as a second kind of subject
+  - [ ] Only lines and channels the caller filters on, as a function rather than a view
+  - [ ] Other:
+
+- [ ] **A64. How many queries may run at once, and how long may a query's request be?** — built (task agents/08 · server/internal/analysis/query.go (querySlots, QueryMaxEncoded); server/internal/store/store.go (DefaultMaxConns); docs/SPEC.md R-3.13.10 (marker #a64))
+  The proposal bounds each query (timeout, rows) but not how many run at once, how long a GET's query string may be, or how big the connection pool is; the review loop found the query tool could take every connection and that a long query string was refused by the HTTP server before the tool.
+  - [x] A quarter of the pool (default 16 connections unless pool_max_conns is set) for queries at once, half of that per workspace; a query that finds no slot within 250 ms is 429 too_many_attempts (metric outcome busy). SQL and parameters at most 262,144 bytes percent-encoded (422 invalid_input), within a 1 MiB request head _(recommended, built)_
+  - [ ] No concurrency limit: queries wait for a pool connection
+  - [ ] Other:
+
+- [ ] **A65. E9: one agent's query tool calls can take every pooled connection and stall all tenants** — built (server/internal/analysis/query.go:144)
+  Review (performance): The spec does not say how many query-tool runs may happen at once, how big the pool is, or what a caller gets when the limit is reached.
+  - [x] Each workspace gets half of those, at least 1. A query with no free slot is refused with 429 too_many_attempts (outcome label 'busy'). It is refused at once when its workspace's share is used up, or after waiting 250 ms for a server slot. store.Open sizes the pool at 16 connections unless pool_max_conns is set. The query tool runs on at most a quarter of the pool's connections across the whole server (at least 1). _(recommended, built)_
+  - [ ] Run the query tool on its own small pool instead
+  - [ ] No limit (current behaviour)
+  - [ ] Other:
+  <!-- review: {"file": "server/internal/analysis/query.go", "lens": "performance", "title": "E9: one agent's query tool calls can take every pooled connection and stall all tenants", "unit": "server-agents"} -->
+
+- [ ] **A66. The query tool advertises parameter limits that a GET request line cannot carry: valid requests within them get a bare 431, not problem+json** — built (server/internal/app/analysis.go:88)
+  Review (contracts): R-3.13.10 sets limits per item only. Taken together, those limits do not fit in the request line of a GET (Go's 1 MiB limit on a request's head).
+  - [x] Cap the SQL and parameters together at 262,144 bytes percent-encoded, refuse anything larger with 422 invalid_input, and publish the cap in the param doc. MaxHeaderBytes is pinned to 1 MiB. _(recommended, built)_
+  - [ ] Lower QueryMaxParam
+  - [ ] Move the query to POST with a JSON body (A58 alternative)
+  - [ ] Other:
+  <!-- review: {"file": "server/internal/app/analysis.go", "lens": "contracts", "title": "The query tool advertises parameter limits that a GET request line cannot carry: valid requests within them get a bare 431, not problem+json", "unit": "server-core"} -->
+
 ## Settled

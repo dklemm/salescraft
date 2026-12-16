@@ -48,4 +48,11 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "docs/SPEC.md", "lens": "contracts", "title": "The assumption that both labels taken gives 409 activity_type_label_taken was built in code but not added to R-3.11.4", "unit": null} -->
 
+- [ ] **A6. Spec R-3.13.10 not updated for the new busy outcome, 429, encoded-size cap and default pool size** — built (docs/SPEC.md:1535)
+  Review (contracts): The proposal bounds each query (timeout, rows) but does not say how many queries may run at once, how long a GET query string may be, or how big the connection pool is. The spec text added for these is marked assumed (docs/assumptions/agents.md#a64).
+  - [x] A quarter of the pool (default 16 unless pool_max_conns is set) runs queries at once, half of that per workspace; no free slot within 250 ms gives 429 too_many_attempts (outcome busy); SQL and parameters capped at 262,144 bytes percent-encoded (422 invalid_input) within a 1 MiB request head _(recommended, built)_
+  - [ ] No concurrency limit: queries wait for a pool connection
+  - [ ] Other:
+  <!-- review: {"file": "docs/SPEC.md", "lens": "contracts", "title": "Spec R-3.13.10 not updated for the new busy outcome, 429, encoded-size cap and default pool size", "unit": null} -->
+
 ## Settled

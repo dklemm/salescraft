@@ -359,3 +359,51 @@ func (q *Queries) AnalysisStageStays(ctx context.Context, arg AnalysisStageStays
 	}
 	return items, nil
 }
+
+const analyticsSchemaColumns = `-- name: AnalyticsSchemaColumns :many
+SELECT c.relname::text AS view_name, coalesce(obj_description(c.oid, 'pg_class'), '')::text AS view_description,
+       a.attname::text AS column_name, format_type(a.atttypid, a.atttypmod)::text AS column_type,
+       coalesce(col_description(c.oid, a.attnum), '')::text AS column_description
+FROM pg_catalog.pg_class c
+JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid
+WHERE n.nspname = 'analytics' AND c.relkind = 'v' AND a.attnum > 0 AND NOT a.attisdropped
+ORDER BY c.relname, a.attnum
+`
+
+type AnalyticsSchemaColumnsRow struct {
+	ViewName          string
+	ViewDescription   string
+	ColumnName        string
+	ColumnType        string
+	ColumnDescription string
+}
+
+// The views of the schema analytics (the query tool's, migration 28), each column with its type and
+// the views' and columns' comments, by view name and column order: from the catalog, so the
+// description is always the views as they are.
+func (q *Queries) AnalyticsSchemaColumns(ctx context.Context) ([]AnalyticsSchemaColumnsRow, error) {
+	rows, err := q.db.Query(ctx, analyticsSchemaColumns)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AnalyticsSchemaColumnsRow
+	for rows.Next() {
+		var i AnalyticsSchemaColumnsRow
+		if err := rows.Scan(
+			&i.ViewName,
+			&i.ViewDescription,
+			&i.ColumnName,
+			&i.ColumnType,
+			&i.ColumnDescription,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

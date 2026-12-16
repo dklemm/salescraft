@@ -11,6 +11,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/exaring/otelpgx"
 	"github.com/google/uuid"
@@ -32,13 +33,22 @@ type Store struct {
 	pool *pgxpool.Pool
 }
 
+// DefaultMaxConns is the size of the pool Open makes when the database URL names none
+// (pool_max_conns): a known number, of which the query tool takes a share (analysis.Reader), well
+// within Postgres's default max_connections of 100.
+const DefaultMaxConns = 16
+
 // Open connects to the database at url (credentials of AppRole), traced through tp, and verifies that
-// the role is one row-level security applies to. The caller closes the store.
+// the role is one row-level security applies to. The pool has DefaultMaxConns connections unless the
+// URL's pool_max_conns says otherwise. The caller closes the store.
 func Open(ctx context.Context, url string, tp trace.TracerProvider) (*Store, error) {
 	cfg, err := pgxpool.ParseConfig(url)
 	if err != nil {
 		// The parse error can quote the URL, password included.
 		return nil, errors.New("store: the database URL is not a valid connection string")
+	}
+	if !strings.Contains(url, "pool_max_conns") {
+		cfg.MaxConns = DefaultMaxConns
 	}
 	cfg.ConnConfig.Tracer = otelpgx.NewTracer(otelpgx.WithTracerProvider(tp), otelpgx.WithDisableConnectionDetailsInAttributes())
 	pool, err := pgxpool.NewWithConfig(ctx, cfg)
@@ -55,6 +65,15 @@ func Open(ctx context.Context, url string, tp trace.TracerProvider) (*Store, err
 
 // New wraps a pool that is already connected as AppRole.
 func New(pool *pgxpool.Pool) *Store { return &Store{pool: pool} }
+
+// MaxConns is the most connections the pool opens; 0 for no store (the contract's generator defines
+// the API without a database).
+func (s *Store) MaxConns() int {
+	if s == nil || s.pool == nil {
+		return 0
+	}
+	return int(s.pool.Config().MaxConns)
+}
 
 // Close closes the pool.
 func (s *Store) Close() { s.pool.Close() }

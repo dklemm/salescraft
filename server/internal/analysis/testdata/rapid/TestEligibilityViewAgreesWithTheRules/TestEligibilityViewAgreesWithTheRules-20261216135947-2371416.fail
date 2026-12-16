@@ -1,0 +1,95 @@
+# 2026/12/16 13:59:47.065486 [TestEligibilityViewAgreesWithTheRules] [rapid] draw verify FR: true
+# 2026/12/16 13:59:47.065489 [TestEligibilityViewAgreesWithTheRules] [rapid] draw verify US: false
+# 2026/12/16 13:59:47.065490 [TestEligibilityViewAgreesWithTheRules] [rapid] draw verify DE: false
+# 2026/12/16 13:59:47.065494 [TestEligibilityViewAgreesWithTheRules] [rapid] draw people: 3
+# 2026/12/16 13:59:47.065495 [TestEligibilityViewAgreesWithTheRules] [rapid] draw emails: 2
+# 2026/12/16 13:59:47.065497 [TestEligibilityViewAgreesWithTheRules] [rapid] draw tld: "uk"
+# 2026/12/16 13:59:47.065498 [TestEligibilityViewAgreesWithTheRules] [rapid] draw tld: "de"
+# 2026/12/16 13:59:47.065499 [TestEligibilityViewAgreesWithTheRules] [rapid] draw country: "US"
+# 2026/12/16 13:59:47.067915 [TestEligibilityViewAgreesWithTheRules] [rapid] draw person 0 has a relationship: true
+# 2026/12/16 13:59:47.067916 [TestEligibilityViewAgreesWithTheRules] [rapid] draw person 0 status: "partner"
+# 2026/12/16 13:59:47.067925 [TestEligibilityViewAgreesWithTheRules] [rapid] draw person 0 basis: "inbound"
+# 2026/12/16 13:59:47.069195 [TestEligibilityViewAgreesWithTheRules] [rapid] draw organisations: 0
+# 2026/12/16 13:59:47.069197 [TestEligibilityViewAgreesWithTheRules] [rapid] draw emails: 1
+# 2026/12/16 13:59:47.069197 [TestEligibilityViewAgreesWithTheRules] [rapid] draw tld: "ch"
+# 2026/12/16 13:59:47.069198 [TestEligibilityViewAgreesWithTheRules] [rapid] draw country: "AT"
+# 2026/12/16 13:59:47.070963 [TestEligibilityViewAgreesWithTheRules] [rapid] draw person 1 has a relationship: true
+# 2026/12/16 13:59:47.070966 [TestEligibilityViewAgreesWithTheRules] [rapid] draw person 1 status: "former"
+# 2026/12/16 13:59:47.070967 [TestEligibilityViewAgreesWithTheRules] [rapid] draw person 1 basis: "inbound"
+# 2026/12/16 13:59:47.072203 [TestEligibilityViewAgreesWithTheRules] [rapid] draw organisations: 0
+# 2026/12/16 13:59:47.072205 [TestEligibilityViewAgreesWithTheRules] [rapid] draw emails: 0
+# 2026/12/16 13:59:47.072206 [TestEligibilityViewAgreesWithTheRules] [rapid] draw country: "US"
+# 2026/12/16 13:59:47.073285 [TestEligibilityViewAgreesWithTheRules] [rapid] draw person 2 has a relationship: true
+# 2026/12/16 13:59:47.073286 [TestEligibilityViewAgreesWithTheRules] [rapid] draw person 2 status: "active"
+# 2026/12/16 13:59:47.073287 [TestEligibilityViewAgreesWithTheRules] [rapid] draw person 2 basis: "existing_customer"
+# 2026/12/16 13:59:47.074477 [TestEligibilityViewAgreesWithTheRules] [rapid] draw organisations: 1
+# 2026/12/16 13:59:47.074479 [TestEligibilityViewAgreesWithTheRules] [rapid] draw organisation country: ""
+# 2026/12/16 13:59:47.077185 [TestEligibilityViewAgreesWithTheRules] [rapid] draw organisation 0 has a relationship: true
+# 2026/12/16 13:59:47.077187 [TestEligibilityViewAgreesWithTheRules] [rapid] draw organisation 0 status: "active"
+# 2026/12/16 13:59:47.077187 [TestEligibilityViewAgreesWithTheRules] [rapid] draw organisation 0 basis: "cold"
+# 2026/12/16 13:59:47.142944 [TestEligibilityViewAgreesWithTheRules] person 01a27f26-ec80-77fc-949e-e7ef88cfad04 on email: view allowed false rules [unverified-cold-email] countries [US] (record); the rules: true [] [US] (record)
+# 
+v0.4.8#17890993130907448410
+0x1
+0x0
+0x0
+0x2539dd9adf5f1
+0x14339964660610
+0x2
+0x1ab749d0ac6b44
+0x160760a1c5e0d9
+0x2
+0x1a2276cd62361d
+0x5
+0x1e9e227538bd6b
+0x0
+0x1b2d15bf90c35a
+0x6
+0x5
+0x3
+0x1
+0x92758f8c3a564
+0x4
+0xa49c60352a90f
+0x5
+0x1
+0x1fc0ba350d54cc
+0x1eb7490778c0
+0x0
+0x6c42276e8d839
+0x83c3b778f7217
+0x1
+0x1da99cca48eadc
+0x1
+0x10a5987fe7e32a
+0x5
+0x4
+0x1
+0x1d70e219696de4
+0x3
+0x1a0c5e875b3322
+0x1
+0x111ff577d7907d
+0x2fc92b051b5ff
+0x0
+0x12553637d4025c
+0x1e93aadf2282ec
+0x0
+0xdc475c9ce7b29
+0x3
+0x1
+0x124b5071688efc
+0x1
+0x15b4b938c5a151
+0x3
+0x1afa4ae77329ba
+0x109ecb36dbafb7
+0x3
+0x1
+0x4eae8756a92e3
+0x0
+0x1
+0x282a5a6c84b51
+0x1
+0x16a343b1727a53
+0x0

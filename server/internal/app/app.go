@@ -103,12 +103,18 @@ func (a *App) Run(ctx context.Context) error {
 	return a.Serve(ctx, ln)
 }
 
+// MaxHeaderBytes is the most a request's head (its request line, query string included, and its
+// headers) may take: Go's default, named so the query tool's limit on its query string
+// (analysis.QueryMaxEncoded) is checked to fit well within it.
+const MaxHeaderBytes = http.DefaultMaxHeaderBytes
+
 // Serve serves on ln until ctx is canceled, then stops accepting connections and waits up to
 // ShutdownTimeout for in-flight requests. Requests are not canceled by ctx.
 func (a *App) Serve(ctx context.Context, ln net.Listener) error {
 	srv := &http.Server{
 		Handler:           a.handler,
 		ReadHeaderTimeout: 10 * time.Second,
+		MaxHeaderBytes:    MaxHeaderBytes,
 		IdleTimeout:       2 * time.Minute,
 		ErrorLog:          slog.NewLogLogger(a.log.Handler(), slog.LevelWarn),
 		BaseContext:       func(net.Listener) context.Context { return context.WithoutCancel(ctx) },

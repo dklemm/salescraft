@@ -1,6 +1,8 @@
 // Package analysis is the agents' analysis tools that are queries (docs/SPEC.md §3.13, "Analysis
 // tools"): history (the event log for a record or a period), stale_records (rotting deals, open deals
-// without a next activity, dormant customer relationships) and stage_durations (time spent per stage).
+// without a next activity, dormant customer relationships), stage_durations (time spent per stage) and
+// query (read-only SQL over the curated views of the schema analytics, as the role crm_query, R-3.13.10)
+// with analysis_schema, which describes those views.
 // Each reads in one read-only REPEATABLE READ tenant transaction with a statement timeout, over the
 // business lines the reader may see (R-2.6), for REST and (through the query definitions) MCP alike.
 package analysis
@@ -13,6 +15,10 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"go.opentelemetry.io/otel/metric"
+	metricnoop "go.opentelemetry.io/otel/metric/noop"
+	"go.opentelemetry.io/otel/trace"
+	tracenoop "go.opentelemetry.io/otel/trace/noop"
 
 	"github.com/chaordic-io/crm/server/internal/command"
 	"github.com/chaordic-io/crm/server/internal/report"
@@ -49,6 +55,12 @@ type Reader struct {
 	now     func() time.Time
 	// openDealCap bounds the open deals stale_records reads (maxOpenDeals unless a test sets less).
 	openDealCap int32
+	// query is the query tool's limits, slots how many of its queries run at once; tracer and seconds
+	// trace and time its runs.
+	query   queryLimits
+	slots   *querySlots
+	tracer  trace.Tracer
+	seconds metric.Float64Histogram
 }
 
 // Option configures a Reader.
@@ -65,7 +77,13 @@ func WithOpenDealCap(n int32) Option { return func(r *Reader) { r.openDealCap = 
 
 // NewReader reads through the store, with DefaultTimeout and the real clock unless options set others.
 func NewReader(st *store.Store, opts ...Option) *Reader {
-	r := &Reader{store: st, timeout: DefaultTimeout, now: time.Now, openDealCap: maxOpenDeals}
+	r := &Reader{
+		store: st, timeout: DefaultTimeout, now: time.Now, openDealCap: maxOpenDeals,
+		query:  queryLimits{timeout: QueryTimeout, maxRows: QueryMaxRows, maxBytes: QueryMaxBytes},
+		tracer: tracenoop.NewTracerProvider().Tracer(""),
+		slots:  slotsFor(st.MaxConns()),
+	}
+	r.seconds, _ = metricnoop.NewMeterProvider().Meter("").Float64Histogram("") // a no-op instrument never fails
 	for _, o := range opts {
 		o(r)
 	}

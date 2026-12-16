@@ -91,6 +91,327 @@ type AgentToken struct {
 	LastUsedAt    *time.Time
 }
 
+// The activities you may see: those of a deal or lead of a line you may see (business_line_id), and those of people and organisations only (no line); deleted ones too. due_date for a day, due_at for a time.
+type AnalyticsActivity struct {
+	ID              uuid.UUID
+	Type            string
+	Subject         string
+	DueDate         pgtype.Date
+	DueAt           *time.Time
+	DurationMinutes *int32
+	AssigneeID      *uuid.UUID
+	DoneAt          *time.Time
+	DoneByKind      *string
+	DoneByID        *uuid.UUID
+	DealID          *uuid.UUID
+	LeadID          *uuid.UUID
+	PersonID        *uuid.UUID
+	OrganisationID  *uuid.UUID
+	BusinessLineID  *uuid.UUID
+	Direction       *string
+	Body            string
+	CreatedAt       time.Time
+	CreatedByKind   string
+	CreatedByID     *uuid.UUID
+	DeletedAt       *time.Time
+}
+
+// The business lines you may see, archived ones too.
+type AnalyticsBusinessLine struct {
+	ID              uuid.UUID
+	Name            string
+	Colour          string
+	DefaultCurrency string
+	CreatedAt       time.Time
+	ArchivedAt      *time.Time
+}
+
+// The deals of the lines you may see, deleted ones too (deleted_at). Amounts are integer minor units of currency (value_minor: the deal's value); status open, won or lost.
+type AnalyticsDeal struct {
+	ID                uuid.UUID
+	BusinessLineID    uuid.UUID
+	PipelineID        uuid.UUID
+	StageID           uuid.UUID
+	MotionType        string
+	Title             string
+	OrganisationID    *uuid.UUID
+	OwnerID           *uuid.UUID
+	Status            string
+	WonAt             *time.Time
+	LostAt            *time.Time
+	LostReasonID      *uuid.UUID
+	LostComment       string
+	ExpectedCloseDate pgtype.Date
+	Currency          string
+	ValueMinor        int64
+	FeeType           *string
+	FixedFeeMinor     *int64
+	RateMinor         *int64
+	RateUnit          *string
+	EstimatedUnits    pgtype.Numeric
+	MonthlyFeeMinor   *int64
+	RetainerMonths    *int32
+	ExpectedStart     pgtype.Date
+	ProductID         *uuid.UUID
+	Plan              *string
+	Seats             *int32
+	MrrMinor          *int64
+	TermMonths        *int32
+	TrialStart        pgtype.Date
+	TrialEnd          pgtype.Date
+	AmountMinor       *int64
+	Tags              []string
+	Custom            []byte
+	StageEnteredAt    time.Time
+	TouchedAt         time.Time
+	CreatedAt         time.Time
+	CreatedByKind     string
+	CreatedByID       *uuid.UUID
+	DeletedAt         *time.Time
+}
+
+// The people on the deals you may see, with their role on the deal.
+type AnalyticsDealPerson struct {
+	DealID    uuid.UUID
+	PersonID  uuid.UUID
+	Role      string
+	CreatedAt time.Time
+}
+
+// The event log: each command that ran, who ran it (actor_kind, actor_id), who approved it, the records it named (entities) and its lines; never its arguments. An event naming a line you may not see is left out.
+type AnalyticsEvent struct {
+	ID            uuid.UUID
+	Command       string
+	ActorKind     string
+	ActorID       uuid.UUID
+	ApprovedBy    *uuid.UUID
+	Entities      []byte
+	OccurredAt    time.Time
+	BusinessLines interface{}
+}
+
+// The agents' insights whose lines you may all see.
+type AnalyticsInsight struct {
+	ID            uuid.UUID
+	AgentID       uuid.UUID
+	Title         string
+	Body          string
+	ScopeType     string
+	ScopeID       *uuid.UUID
+	BusinessLines []uuid.UUID
+	Severity      string
+	Suggestions   []byte
+	Status        string
+	DecidedBy     *uuid.UUID
+	DecidedAt     *time.Time
+	CreatedAt     time.Time
+}
+
+// The leads of the lines you may see, deleted ones too.
+type AnalyticsLead struct {
+	ID               uuid.UUID
+	BusinessLineID   uuid.UUID
+	Title            string
+	Source           string
+	Status           string
+	TargetPipelineID *uuid.UUID
+	PersonID         *uuid.UUID
+	OrganisationID   *uuid.UUID
+	ProductID        *uuid.UUID
+	OwnerID          *uuid.UUID
+	Score            *int16
+	ScoreByKind      *string
+	ScoreByID        *uuid.UUID
+	PqlRuleIds       []uuid.UUID
+	PqlScore         *int16
+	DisqualifyReason *string
+	DisqualifyNote   string
+	ConvertedDealID  *uuid.UUID
+	Attribution      []byte
+	Consent          []byte
+	Tags             []string
+	Custom           []byte
+	CreatedAt        time.Time
+	CreatedByKind    string
+	CreatedByID      *uuid.UUID
+	UpdatedAt        time.Time
+	DeletedAt        *time.Time
+}
+
+// The notes you may see, as for activities; deleted ones too.
+type AnalyticsNote struct {
+	ID             uuid.UUID
+	Body           string
+	Pinned         bool
+	DealID         *uuid.UUID
+	LeadID         *uuid.UUID
+	PersonID       *uuid.UUID
+	OrganisationID *uuid.UUID
+	BusinessLineID *uuid.UUID
+	AuthorKind     string
+	AuthorID       *uuid.UUID
+	CreatedAt      time.Time
+	EditedAt       *time.Time
+	DeletedAt      *time.Time
+}
+
+// Every organisation of the workspace, deleted and merged ones too (deleted_at, merged_into).
+type AnalyticsOrganisation struct {
+	ID            uuid.UUID
+	Name          string
+	Street        string
+	PostalCode    string
+	City          string
+	Region        string
+	Country       string
+	Size          string
+	Industry      string
+	Custom        []byte
+	OwnerID       *uuid.UUID
+	MergedInto    *uuid.UUID
+	CreatedAt     time.Time
+	CreatedByKind string
+	CreatedByID   *uuid.UUID
+	DeletedAt     *time.Time
+}
+
+// For each person (not deleted), line you may see (not archived) and channel (email, phone, linkedin, sms): whether the outreach rules allow an outreach, the rules that deny it (rules, by key), and the jurisdiction candidates they decided on (countries; country_source record, email_domain or unknown). Filter by person_id: the whole view decides every person in every line.
+type AnalyticsOutreachEligibility struct {
+	PersonID       uuid.UUID
+	BusinessLineID uuid.UUID
+	Channel        interface{}
+	Allowed        bool
+	Rules          string
+	Countries      interface{}
+	CountrySource  string
+}
+
+// Every person of the workspace, deleted and merged ones too (deleted_at, merged_into); country an ISO 3166-1 alpha-2 code or empty.
+type AnalyticsPerson struct {
+	ID            uuid.UUID
+	Name          string
+	Title         string
+	Country       string
+	Custom        []byte
+	OwnerID       *uuid.UUID
+	MergedInto    *uuid.UUID
+	CreatedAt     time.Time
+	CreatedByKind string
+	CreatedByID   *uuid.UUID
+	DeletedAt     *time.Time
+}
+
+// The pipelines of the lines you may see, archived ones too; motion_type: consulting, sales_saas or plg_saas.
+type AnalyticsPipeline struct {
+	ID             uuid.UUID
+	BusinessLineID uuid.UUID
+	Name           string
+	MotionType     string
+	Position       int32
+	CreatedAt      time.Time
+	ArchivedAt     *time.Time
+}
+
+// The products of the lines you may see, archived ones too.
+type AnalyticsProduct struct {
+	ID             uuid.UUID
+	BusinessLineID uuid.UUID
+	Name           string
+	CreatedAt      time.Time
+	ArchivedAt     *time.Time
+}
+
+// The agents' proposals whose lines you may all see; status pending, approved, rejected or expired (pending past expires_at).
+type AnalyticsProposal struct {
+	ID              uuid.UUID
+	AgentID         uuid.UUID
+	Command         string
+	Input           []byte
+	ExpectedVersion *int64
+	Rationale       string
+	BusinessLines   []uuid.UUID
+	Preview         []byte
+	Status          interface{}
+	CreatedAt       time.Time
+	ExpiresAt       time.Time
+	DecidedBy       *uuid.UUID
+	DecidedAt       *time.Time
+	RejectReason    *string
+	EventID         *uuid.UUID
+	InsightID       *uuid.UUID
+}
+
+// The prospect lists of the lines you may see, archived ones too.
+type AnalyticsProspectList struct {
+	ID             uuid.UUID
+	BusinessLineID uuid.UUID
+	Name           string
+	Description    string
+	Channel        string
+	OwnerID        *uuid.UUID
+	CreatedAt      time.Time
+	CreatedByKind  string
+	CreatedByID    *uuid.UUID
+	ArchivedAt     *time.Time
+}
+
+// The members of the prospect lists you may see, each a person or an organisation.
+type AnalyticsProspectListMember struct {
+	ID              uuid.UUID
+	ListID          uuid.UUID
+	BusinessLineID  uuid.UUID
+	PersonID        *uuid.UUID
+	OrganisationID  *uuid.UUID
+	Status          string
+	ExcludedReason  *string
+	AddedByKind     string
+	AddedByID       *uuid.UUID
+	AddedAt         time.Time
+	StatusChangedAt time.Time
+}
+
+// The relationships of the lines you may see, of a person or an organisation (one of the two), deleted ones too.
+type AnalyticsRelationship struct {
+	ID             uuid.UUID
+	BusinessLineID uuid.UUID
+	PersonID       *uuid.UUID
+	OrganisationID *uuid.UUID
+	Status         string
+	ContactBasis   string
+	OwnerID        *uuid.UUID
+	Tags           []string
+	Custom         []byte
+	CreatedAt      time.Time
+	CreatedByKind  string
+	CreatedByID    *uuid.UUID
+	DeletedAt      *time.Time
+}
+
+// The product signals of the products of the lines you may see; properties are what the product sent.
+type AnalyticsSignal struct {
+	ID             uuid.UUID
+	ProductID      uuid.UUID
+	BusinessLineID uuid.UUID
+	PersonID       uuid.UUID
+	LeadID         uuid.UUID
+	Type           string
+	Properties     []byte
+	OccurredAt     time.Time
+	ReceivedAt     time.Time
+}
+
+// The stages of the pipelines you may see, in position order within each; win_probability in percent, rotting_days NULL when the stage never rots.
+type AnalyticsStage struct {
+	ID             uuid.UUID
+	PipelineID     uuid.UUID
+	BusinessLineID uuid.UUID
+	Name           string
+	Position       int32
+	WinProbability int16
+	RottingDays    *int32
+	CreatedAt      time.Time
+}
+
 type BusinessLine struct {
 	WorkspaceID     uuid.UUID
 	ID              uuid.UUID

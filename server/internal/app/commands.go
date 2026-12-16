@@ -131,7 +131,7 @@ func withOutreach(mp metric.MeterProvider) command.LayerOption {
 // it: an agent's token is never served by a layer without the policy (docs/SPEC.md R-3.13.2, R-3.12.4).
 func (a *App) MountCRM(st *store.Store, svc *auth.Service, opts ...Option) *command.Layer {
 	layer := NewLayer(st, Commands(svc, opts...), command.WithTracerProvider(a.tel.TracerProvider), withOutreach(a.tel.MeterProvider))
-	a.MountAPI(layer, svc, Queries(st, svc), opts...)
+	a.MountAPI(layer, svc, Queries(st, svc, WithAnalysis(analysis.WithTelemetry(a.tel.TracerProvider, a.tel.MeterProvider))), opts...)
 	return layer
 }
 

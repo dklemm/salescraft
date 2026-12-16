@@ -16,6 +16,7 @@ var (
 	LockSettingError = lockSettingError
 	PinReaper        = pinReaper
 	ReaperRefs       = reaperRefs
+	TemplateKeyOf    = templateKey
 )
 
 // BuildTemplate builds a migrated template under a name of its own and returns a database cloned from
@@ -69,4 +70,48 @@ func EnsureRole(t *testing.T, name string) (login, super, bypassRLS bool) {
 		t.Fatal(err)
 	}
 	return login, super, bypassRLS
+}
+
+// PrepareDB prepares the named database of the shared container as a deployment's superuser does.
+func PrepareDB(t *testing.T, name string) error {
+	t.Helper()
+	return sharedServer(t).prepareDB(t.Context(), name)
+}
+
+// EnsureQueryRole gives the query role its attributes and grant again, twice, as every test run's
+// first package does (the role exists by then: the shared container created it).
+func EnsureQueryRole(t *testing.T) {
+	t.Helper()
+	srv := sharedServer(t)
+	conn, err := srv.admin.Acquire(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Release()
+	for range 2 {
+		if err := ensureQueryRole(t.Context(), conn); err != nil {
+			t.Fatalf("ensureQueryRole: %v", err)
+		}
+	}
+}
+
+// EnsureRoleWith creates the role with the statements as ensureQueryRole does the query role, twice,
+// dropped when the test ends, and answers the second call's error.
+func EnsureRoleWith(t *testing.T, name string, stmts []string) error {
+	t.Helper()
+	srv := sharedServer(t)
+	conn, err := srv.admin.Acquire(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Release()
+	t.Cleanup(func() {
+		if _, err := srv.admin.Exec(context.Background(), "DROP ROLE IF EXISTS "+pgx.Identifier{name}.Sanitize()); err != nil {
+			t.Errorf("drop role: %v", err)
+		}
+	})
+	if err := ensureRoleWith(t.Context(), conn, name, stmts); err != nil {
+		return err
+	}
+	return ensureRoleWith(t.Context(), conn, name, stmts)
 }

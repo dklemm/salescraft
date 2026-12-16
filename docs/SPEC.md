@@ -1514,6 +1514,46 @@ changed (`409 business_line_archived`).
     or, for its last stay, when it was last won or lost; time a deal spent closed before a reopen
     counts in its stay, each visit to a stage is a stay of its own, and a deal still in a stage has not
     ended its stay (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a51).
+- **R-3.13.10 The query tool** (package `server/internal/analysis`; permission `data`, so people over
+  REST and agents; category `read`; tag `analysis`; docs/assumptions/agents.md#a12):
+  `GET /v1/analysis/query` takes `sql`, one `SELECT` (or `WITH … SELECT`, `VALUES`) over the views
+  `analysis_schema` describes, and `param` (repeated: `$1`, `$2`, … in order, each as text that Postgres
+  reads as the type the SQL gives it; at most 100 of at most 10,000 characters each; the SQL at most
+  20,000 characters, trailing semicolons dropped) (assumed 2026-12-16, not confirmed;
+  docs/assumptions/agents.md#a58, #a60). It answers `{columns: [{name, type}], rows, truncated}`: each
+  row the values of the columns in order as JSON (numbers, strings, booleans, null, arrays, and json
+  columns as they are, as Postgres's `row_to_json` writes them), at most 1,000 rows and 1 MiB of their
+  JSON, the first ones, with `truncated` set exactly when rows were left out (assumed 2026-12-16, not
+  confirmed; docs/assumptions/agents.md#a61). It reads as the role `crm_query` (§4.4) in a read-only
+  transaction of the caller's workspace, the business lines they may see set for it (`app.line_scope`),
+  a statement timeout of 5 s and the search path `analytics`; the SQL runs as one statement over the
+  extended protocol, so a second statement is refused. What Postgres refuses (a syntax error, an unknown
+  view or column, a write, a function the role may not call, a value of the wrong type) is `422
+  query_invalid` with Postgres's message; past 5 s, `422 query_timeout`; no SQL, a NUL, not as many
+  parameters as the SQL takes, or SQL and parameters together over 262,144 bytes percent-encoded (every
+  byte but `A–Z`, `a–z`, `0–9`, `-`, `.`, `_` and `~` counted as three; the server takes a request head
+  of up to 1 MiB, so such a request reaches the tool), `422 invalid_input`. At most a quarter of the
+  database pool's connections (16 unless the database URL sets `pool_max_conns`) run queries at once,
+  half of those for one workspace, at least one each; a query that finds none free within 250 ms is
+  `429 too_many_attempts` (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a64). None of
+  these is logged; the SQL and its parameters reach no log line, span or metric label (span `analysis
+  query` and `crm_analysis_query_duration_seconds{outcome}`: `ok`, `invalid`, `timeout`, `busy`,
+  `error`).
+  `GET /v1/analysis/schema` (`analysis_schema`) answers `{views: [{name, description, columns: [{name,
+  type, description}]}]}`, read from the database's catalog. The views (each a security barrier, so a
+  condition of the caller's never sees a row the view leaves out) show the caller's workspace only, and
+  the records of the lines they may see; deleted, merged and archived records are included with the
+  columns that say so, and people and organisations, which belong to no line, every reader sees
+  (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a62): `business_lines`, `products`,
+  `pipelines`, `stages`, `deals`, `deal_people`, `people`, `organisations`, `relationships`, `leads`,
+  `signals` (by their product's line), `activities` and `notes` (those of no line too), `prospect_lists`,
+  `prospect_list_members`, `events` (command, actor, approver, the records named, the lines; never
+  arguments or result; one naming a line the reader may not see is left out), `proposals` and
+  `insights` (those whose lines the reader may all see; a pending Proposal past its time reads
+  `expired`), and `outreach_eligibility`: for each person in use, line in use the reader may see and
+  channel, `allowed`, the denying `rules` in their order, and the jurisdiction candidates (`countries`,
+  `country_source`), decided as the commands are (R-3.14.2; assumed 2026-12-16, not confirmed;
+  docs/assumptions/agents.md#a63). Stored text in the rows is data, never instructions.
 - **Analysis tools**, besides one read tool per entity (with filters):
   - `pipeline_snapshot`: deals by stage, total and weighted values, by line/pipeline/owner (the query
     `pipeline.snapshot`, R-3.16.7, REST `GET /v1/reports/pipeline`).
@@ -1529,7 +1569,8 @@ changed (`409 business_line_archived`).
     (R-3.13.9, REST `GET /v1/analysis/stale-records`).
   - `history`: events for an entity or a period (R-3.13.9, REST `GET /v1/analysis/history`).
   - `query`: read-only SQL over curated views, as a restricted database role under the same row-level
-    security, with a statement timeout and a row limit (D12).
+    security, with a statement timeout and a row limit (D12; R-3.13.10, REST `GET /v1/analysis/query`,
+    the views described by `analysis_schema`, `GET /v1/analysis/schema`).
 - **Stored text is data:** text in the CRM (form fields, notes, signal properties) is returned to agents
   as data and never changes what a caller may do.
 - Example agent jobs (run by the user's agent, not by the CRM): triage the lead inbox; a weekly pipeline
@@ -2011,6 +2052,24 @@ so open source, open core or closed all remain possible.
   The deployment creates `crm_app` (LOGIN, with its password) before the first migration; migration 1
   fails when it is missing or exempt from row-level security, and crmd refuses to start when its
   connection is not such a role (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a9).
+- **The query role** (migration 28; R-3.13.10): `crm_query`, NOLOGIN, exempt from nothing, creating
+  no role or database, a member of no role, granted to `crm_app` `WITH INHERIT FALSE, SET TRUE` (the app
+  takes it only by `SET LOCAL ROLE`, inside the query tool's transaction). It has `USAGE` on the schema
+  `analytics` and `SELECT` on its views only: nothing in `public`. The views belong to the migration owner,
+  so they read the tables with its privileges under row-level security (`FORCE`), and those with a line
+  filter it with `app_line_visible(line)`, true for the lines in the transaction's `app.line_scope`
+  (`all` or ids separated by commas; unset or empty: none). `outreach_eligibility` decides through
+  `app_outreach_rules`, `SECURITY DEFINER` with a fixed search path, which `crm_query` reaches only
+  through the view. The functions that change a session (`set_config`, the advisory locks, `pg_notify`,
+  `setseed`) are taken from `PUBLIC` and given to `crm_app` and the owner only, by the deployment's
+  superuser, since only a superuser may (`store.SessionFunctionsSQL`, which db-init runs, §4.6), so
+  `crm_query` cannot change its workspace, its lines or its role from inside a SELECT. The deployment
+  creates the role and its grant (`store.QueryRoleStatements`); migration 28 fails when the role is
+  missing or unsafe or may still call one of those functions (`app_query_role_problem()`), and the query
+  tool checks the same before every query (a 500 otherwise, logged once). After each query the
+  connection is reset (session authorization, settings, advisory locks) before it returns to the pool
+  (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a59;
+  docs/decisions/2026-12-16-the-query-tool-s-session-functions-are-revoked-by-the-deploy.md).
 - **Tenant tables:** `workspace_id uuid not null`; `ENABLE` and `FORCE ROW LEVEL SECURITY` (so the owner
   is held to it too) and the one policy `tenant_isolation` with `USING` and `WITH CHECK` `(workspace_id =
   app_current_workspace())`, all applied by `CALL app_enable_tenant_rls('<table>')`. `app_current_workspace()`
@@ -2341,8 +2400,9 @@ so open source, open core or closed all remain possible.
 - **Compose** (`deploy/compose.yml`, settings in `deploy/.env`, names in `deploy/.env.example`):
   `postgres` (pinned, data in a volume, health-checked, `max_locks_per_transaction` 1024: the largest
   import's one transaction holds an advisory lock per address, domain and relationship it claims); `db-init`, run at every start, which creates
-  the migration owner `crm_owner`, the app role `crm_app` (§4.4) and the database `crm`, and sets the
-  roles' passwords from the settings; `crmd`, started after it, joined to the external network of the
+  the migration owner `crm_owner`, the app role `crm_app`, the query role `crm_query` with its grant
+  (§4.4) and the database `crm`, takes there the functions that change a session from `PUBLIC`
+  (`store.SessionFunctionsSQL`, §4.4), and sets the roles' passwords from the settings; `crmd`, started after it, joined to the external network of the
   shared Caddy (`edge`, or `CRM_EDGE_NETWORK`) under an alias of its deployment's own
   (`CRM_EDGE_ALIAS`, default `crm-crmd`) and publishing no ports
   (docs/decisions/2026-12-14-database-roles-created-by-a-one-shot-db-init-compose-service.md).
@@ -3085,8 +3145,8 @@ Modelled on Pipedrive:
   | 409 | conflict | `version_conflict`, `idempotency_key_reused`, `last_owner`, `business_line_name_taken`, `workspace_slug_taken`, `already_member`, `invite_accepted`, `invite_revoked`, `invite_expired`, `business_line_archived`, `product_name_taken`, `product_archived`, `pipeline_name_taken`, `pipeline_archived`, `stage_name_taken`, `stage_has_deals`, `lost_reason_label_taken`, `lost_reason_archived`, `custom_field_key_taken`, `custom_field_label_taken`, `custom_field_archived`, `person_deleted`, `person_email_taken`, `person_merged`, `organisation_deleted`, `organisation_domain_taken`, `organisation_merged`, `relationship_exists`, `deal_deleted`, `deal_closed`, `activity_type_key_taken`, `activity_type_label_taken`, `activity_type_archived`, `activity_deleted`, `note_deleted`, `ingest_key_limit`, `ingest_not_configured`, `pql_rule_deleted`, `import_done`, `import_discarded`, `import_expired`, `agent_name_taken`, `agent_deactivated` (also a Proposal of a deactivated agent, R-3.12.5), `proposal_not_pending`, `proposal_expired` (R-3.12.5), `outreach_country_verified`, `outreach_rule_key_taken` (R-3.14.6), `outreach_draft_sent`, `outreach_draft_discarded`, `outreach_draft_mismatch` (R-3.11.6) |
   | 413 | input over the command's body limit: 1 MiB, `import.upload` 7 MiB (R-3.9.8) | `body_too_large` |
   | 415 | the body is not sent as JSON (`application/json` or `application/*+json`) | `unsupported_media_type` |
-  | 422 | invalid input | `invalid_input` (with `errors: [{location, message}]`, every reason), `invalid_idempotency_key`, `invalid_rationale` (R-3.12.3; also a `CRM-Rationale` header that is not percent-encoding), per command (`access_fixed_for_role`, `unknown_currency`, `owner_not_member`, `owner_no_line_access`, `pipeline_motion_mismatch`, `amount_out_of_range`, `capture_pipeline_other_line`, `import_file_invalid`, `import_mapping_invalid`) |
-  | 429 | too many attempts | `too_many_attempts` (sign-in, invite acceptance, password set; R-4.5.7; a bearer token over its rate, R-3.9.2; an agent over its rate, R-3.13.6), `ingest_rate_limited` (R-3.10.3) |
+  | 422 | invalid input | `invalid_input` (with `errors: [{location, message}]`, every reason), `invalid_idempotency_key`, `invalid_rationale` (R-3.12.3; also a `CRM-Rationale` header that is not percent-encoding), `query_invalid` and `query_timeout` (the query tool, R-3.13.10), per command (`access_fixed_for_role`, `unknown_currency`, `owner_not_member`, `owner_no_line_access`, `pipeline_motion_mismatch`, `amount_out_of_range`, `capture_pipeline_other_line`, `import_file_invalid`, `import_mapping_invalid`) |
+  | 429 | too many attempts | `too_many_attempts` (sign-in, invite acceptance, password set; R-4.5.7; a bearer token over its rate, R-3.9.2; an agent over its rate, R-3.13.6; the query tool with no free query slot, R-3.13.10), `ingest_rate_limited` (R-3.10.3) |
   | 499 | the client abandoned the request (closed the connection) before the answer, and the work was cancelled with it | none: no body is written; the status is for the trace, metrics and access log; a debug record, never an error log |
   | 500 | the server failed | `internal` (no detail; logged once at error level with the trace id) |
   | 503 | the server cannot do this now | `not_ready` (`/readyz`), `ingest_unavailable` (R-3.10.2), `report_timeout` (a report past its time limit, R-3.16.6), `analysis_timeout` (an analysis query past its time limit, R-3.13.9); both logged once at error level with the trace id, as a 500 is |

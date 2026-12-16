@@ -37,9 +37,14 @@ services:
     networks: [default]
 
   # Creates what migrations do not (docs/SPEC.md §4.4): the migration owner crm_owner, the app role
-  # crm_app (no superuser, no BYPASSRLS) and the database crm owned by crm_owner. Runs at every start,
-  # idempotent; it also sets the roles' passwords from deploy/.env, so changing one there and running
-  # `up -d` again rotates it.
+  # crm_app (no superuser, no BYPASSRLS), the query role crm_query (NOLOGIN; crm_app may only SET ROLE
+  # to it, for the query tool) and the database crm owned by crm_owner, in which it takes the functions
+  # that change a session's state (set_config, the advisory locks, pg_notify, setseed) from PUBLIC and
+  # gives them to crm_app and crm_owner only, which only a superuser can (migration 28 refuses a
+  # database where crm_query may still call one). Runs at every start, idempotent; it also sets the
+  # roles' passwords from deploy/.env, so changing one there and running `up -d` again rotates it. The
+  # SQL after \c crm is server/internal/store's SessionFunctionsSQL, with each $ written $$ for
+  # Compose (TestComposePreparesTheDatabase pins the two together).
   db-init:
     image: postgres:19.0-alpine3.25@sha256:5ff02674c0b20dbb699e58729e56619dec69c9f3f691f303b629c0326f552c89
     restart: "no"
@@ -66,9 +71,28 @@ services:
         SELECT 'CREATE ROLE crm_app' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'crm_app') \gexec
         ALTER ROLE crm_owner WITH LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB PASSWORD :'owner_pw';
         ALTER ROLE crm_app WITH LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB PASSWORD :'app_pw';
+        SELECT 'CREATE ROLE crm_query' WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'crm_query') \gexec
+        ALTER ROLE crm_query WITH NOLOGIN NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB NOREPLICATION;
+        GRANT crm_query TO crm_app WITH INHERIT FALSE, SET TRUE;
         SELECT 'CREATE DATABASE crm OWNER crm_owner' WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'crm') \gexec
+        \c crm
+        DO $$$$
+        DECLARE
+            f regprocedure;
+            owner_name name := (SELECT pg_get_userbyid(datdba) FROM pg_database WHERE datname = current_database());
+        BEGIN
+            FOR f IN
+                SELECT p.oid::regprocedure FROM pg_proc p
+                WHERE p.pronamespace = 'pg_catalog'::regnamespace
+                  AND (p.proname IN ('set_config', 'pg_notify', 'setseed') OR p.proname ~ '^pg_(try_)?advisory_')
+            LOOP
+                EXECUTE format('REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC', f);
+                EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO crm_app, %I', f, owner_name);
+            END LOOP;
+        END
+        $$$$;
         SQL
-        echo "db-init: roles crm_owner and crm_app and database crm are in place"
+        echo "db-init: roles crm_owner, crm_app and crm_query and database crm are in place"
     networks: [default]
 
   crmd:

@@ -121,8 +121,11 @@ docker compose -f deploy/compose.yml up -d
   emails, links included, to its stdout (`docker compose logs crmd`): for trying it out only.
 
 What starts: `postgres` (data in the volume `crm_pgdata`); `db-init`, which creates the roles
-`crm_owner` (owns the schema, migrates) and `crm_app` (what crmd works as, held to row-level security)
-and the database `crm`, then exits; `crmd`, which applies pending migrations and serves on the `edge`
+`crm_owner` (owns the schema, migrates), `crm_app` (what crmd works as, held to row-level security) and
+`crm_query` (no login: crmd switches to it for the agents' read-only SQL tool, which sees only the views
+of the schema `analytics`) and the database `crm`, takes the functions that change a database session
+(`set_config`, the advisory locks, `pg_notify`, `setseed`) from everyone but `crm_app` and `crm_owner`
+there (only a superuser can; crmd refuses to migrate a database where this was not done), then exits; `crmd`, which applies pending migrations and serves on the `edge`
 network. `docker compose -f deploy/compose.yml ps` shows them; `GET /readyz` through Caddy answers
 `ok` once the database is reachable.
 

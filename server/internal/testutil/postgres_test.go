@@ -289,3 +289,85 @@ func TestNewRoleLivesForTheTest(t *testing.T) {
 		t.Errorf("role %s with LOGIN: exists %v, login %v", login, exists, canLogin)
 	}
 }
+
+// An empty database is handed over as a deployment prepares it (store.SessionFunctionsSQL): the query
+// role may not call set_config or take an advisory lock, the app role and the owner may. Preparing it
+// again changes nothing; a database that does not exist is an error.
+func TestNewEmptyDBIsPreparedForTheQueryRole(t *testing.T) {
+	d := testutil.NewEmptyDB(t)
+	check := func() {
+		t.Helper()
+		var query, app, owner bool
+		err := d.Owner.QueryRow(t.Context(), `SELECT has_function_privilege($1, 'set_config(text,text,boolean)', 'EXECUTE'),
+			has_function_privilege($2, 'set_config(text,text,boolean)', 'EXECUTE'), has_function_privilege($3, 'pg_try_advisory_lock(bigint)', 'EXECUTE')`,
+			store.QueryRole, store.AppRole, testutil.OwnerRole).Scan(&query, &app, &owner)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if query || !app || !owner {
+			t.Errorf("set_config for crm_query %v, crm_app %v; goose's lock for the owner %v; want false, true, true", query, app, owner)
+		}
+	}
+	check()
+	if err := testutil.PrepareDB(t, d.Name); err != nil {
+		t.Fatalf("preparing again: %v", err)
+	}
+	check()
+	if err := testutil.PrepareDB(t, "t_no_such_database"); err == nil {
+		t.Error("preparing a database that does not exist succeeded")
+	}
+}
+
+// The query role, as testutil keeps it: NOLOGIN, and the app role may SET ROLE to it without inheriting
+// its privileges; giving it its attributes and grant again changes nothing.
+func TestQueryRoleAsADeploymentHasIt(t *testing.T) {
+	testutil.EnsureQueryRole(t)
+	d := testutil.NewDB(t)
+	var login, inherits, sets bool
+	err := d.Owner.QueryRow(t.Context(), `SELECT r.rolcanlogin, pg_has_role($2, r.oid, 'USAGE'), pg_has_role($2, r.oid, 'SET')
+		FROM pg_roles r WHERE r.rolname = $1`, store.QueryRole, store.AppRole).Scan(&login, &inherits, &sets)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if login || inherits || !sets {
+		t.Errorf("crm_query logs in %v; crm_app inherits it %v, may SET ROLE to it %v; want false, false, true", login, inherits, sets)
+	}
+}
+
+// A role made as the query role is (ensureRoleWith) is created NOLOGIN once, then given what the
+// statements say each time; a statement that fails is the error.
+func TestEnsureRoleWithCreatesOnce(t *testing.T) {
+	name := "t_role_" + strings.ToLower(rand.Text()[:12])
+	if err := testutil.EnsureRoleWith(t, name, []string{"ALTER ROLE " + name + " NOCREATEDB"}); err != nil {
+		t.Fatalf("EnsureRoleWith: %v", err)
+	}
+	other := "t_role_" + strings.ToLower(rand.Text()[:12])
+	if err := testutil.EnsureRoleWith(t, other, []string{"ALTER ROLE no_such_role_at_all NOCREATEDB"}); err == nil || !strings.Contains(err.Error(), other) {
+		t.Errorf("a failing statement: %v", err)
+	}
+}
+
+// The template's key covers what prepareDB runs before the migrations, not only the migrations: a
+// change to store.SessionFunctionsSQL builds a new template rather than reusing a kept container's.
+func TestTemplateKeyCoversThePreparation(t *testing.T) {
+	migrationsOnly, err := testutil.MigrationHash()
+	if err != nil {
+		t.Fatal(err)
+	}
+	key, err := testutil.TemplateKey()
+	if err != nil {
+		t.Fatal(err)
+	}
+	changed, err := testutil.TemplateKeyOf(store.SessionFunctionsSQL + "\nSELECT 1;")
+	if err != nil {
+		t.Fatal(err)
+	}
+	same, err := testutil.TemplateKeyOf(store.SessionFunctionsSQL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if key == migrationsOnly || key == changed || key != same {
+		t.Errorf("TemplateKey %s, migrations only %s, with a changed preparation %s, again %s: want it to follow the preparation",
+			key, migrationsOnly, changed, same)
+	}
+}

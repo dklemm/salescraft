@@ -125,10 +125,16 @@ func NewDB(tb testing.TB) *DB {
 	return srv.newDB(tb, tmpl)
 }
 
-// NewEmptyDB returns a fresh database without migrations, owned by the migration owner.
+// NewEmptyDB returns a fresh database without migrations, owned by the migration owner, as a
+// deployment hands it to the first migration (prepared by the superuser: store.SessionFunctionsSQL).
 func NewEmptyDB(tb testing.TB) *DB {
 	tb.Helper()
-	return sharedServer(tb).newDB(tb, "template0")
+	srv := sharedServer(tb)
+	d := srv.newDB(tb, "template0")
+	if err := srv.prepareDB(tb.Context(), d.Name); err != nil {
+		tb.Fatalf("test database: %v", err)
+	}
+	return d
 }
 
 // server is the shared Postgres container, reached as the superuser.
@@ -342,8 +348,50 @@ func (s *server) createRoles(ctx context.Context) error {
 		if err := ensureRole(ctx, conn, OwnerRole, ownerPassword); err != nil {
 			return err
 		}
-		return ensureRole(ctx, conn, store.AppRole, appPassword)
+		if err := ensureRole(ctx, conn, store.AppRole, appPassword); err != nil {
+			return err
+		}
+		return ensureQueryRole(ctx, conn)
 	})
+}
+
+// ensureQueryRole creates the query role (store.QueryRole) unless it exists, and gives it its
+// attributes and its grant to the app role (store.QueryRoleStatements), as deploy/compose.yml's db-init
+// does.
+func ensureQueryRole(ctx context.Context, conn *pgxpool.Conn) error {
+	return ensureRoleWith(ctx, conn, store.QueryRole, store.QueryRoleStatements)
+}
+
+// ensureRoleWith creates the role (NOLOGIN) unless it exists, then runs the statements, which give it
+// what it should have; each must be idempotent.
+func ensureRoleWith(ctx context.Context, conn *pgxpool.Conn, name string, stmts []string) error {
+	var exists bool
+	if err := conn.QueryRow(ctx, "SELECT EXISTS (SELECT FROM pg_roles WHERE rolname = $1)", name).Scan(&exists); err != nil {
+		return fmt.Errorf("look up role %s: %w", name, err)
+	}
+	if !exists {
+		stmts = append([]string{"CREATE ROLE " + pgx.Identifier{name}.Sanitize() + " NOLOGIN"}, stmts...)
+	}
+	for _, q := range stmts {
+		if _, err := conn.Exec(ctx, q); err != nil {
+			return fmt.Errorf("role %s: %s: %w", name, q, err)
+		}
+	}
+	return nil
+}
+
+// prepareDB does in the database what a deployment's superuser does before the first migration
+// (store.SessionFunctionsSQL): the query role may not execute the functions that change a session.
+func (s *server) prepareDB(ctx context.Context, name string) error {
+	conn, err := pgx.Connect(ctx, s.url(superUser, superPassword, name))
+	if err != nil {
+		return fmt.Errorf("prepare %s: %w", name, err)
+	}
+	defer func() { _ = conn.Close(ctx) }() // a failed close of a finished connection leaves nothing to do
+	if _, err := conn.Exec(ctx, store.SessionFunctionsSQL); err != nil {
+		return fmt.Errorf("prepare %s: %w", name, err)
+	}
+	return nil
 }
 
 // ensureRole creates a login role that is no superuser and is held to row-level security, unless it
@@ -381,8 +429,21 @@ func (s *server) locked(ctx context.Context, key string, fn func(*pgxpool.Conn) 
 	return fn(conn)
 }
 
-// MigrationHash is the SHA-256 of the embedded migrations, names and contents: it names the template.
+// MigrationHash is the SHA-256 of the embedded migrations, names and contents.
 func MigrationHash() (string, error) {
+	return templateKey("")
+}
+
+// TemplateKey names the template: the SHA-256 of the embedded migrations and of what prepareDB runs
+// before them (store.SessionFunctionsSQL), so a change to either builds a new template rather than
+// reusing one prepared with the old text in a container kept from an earlier run.
+func TemplateKey() (string, error) {
+	return templateKey(store.SessionFunctionsSQL)
+}
+
+// templateKey is the SHA-256 of the embedded migrations, names and contents, and then of preparation
+// when it is not empty.
+func templateKey(preparation string) (string, error) {
 	names, err := fs.Glob(migrations.FS, "*.sql")
 	if err != nil {
 		return "", fmt.Errorf("list migrations: %w", err)
@@ -397,13 +458,17 @@ func MigrationHash() (string, error) {
 		_, _ = fmt.Fprintf(h, "%s\x00%d\x00", n, len(b)) // a hash.Hash never fails to write
 		_, _ = h.Write(b)
 	}
+	if preparation != "" {
+		_, _ = fmt.Fprintf(h, "prepare\x00%d\x00%s", len(preparation), preparation) // a hash.Hash never fails to write
+	}
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
-// template returns the template database for the current migrations, creating and migrating it once
-// per hash in the container (other packages of the run may have done so already).
+// template returns the template database for the current migrations and preparation, creating and
+// migrating it once per key (TemplateKey) in the container (other packages of the run may have done so
+// already).
 func (s *server) template(ctx context.Context) (string, error) {
-	hash, err := MigrationHash()
+	hash, err := TemplateKey()
 	if err != nil {
 		return "", err
 	}
@@ -442,6 +507,9 @@ func (s *server) buildTemplate(ctx context.Context, conn *pgxpool.Conn, name str
 		if _, err := conn.Exec(ctx, q); err != nil {
 			return fmt.Errorf("create template: %w", err)
 		}
+	}
+	if err := s.prepareDB(ctx, name+"_building"); err != nil {
+		return err
 	}
 	if _, err := store.Migrate(ctx, s.url(OwnerRole, ownerPassword, name+"_building")); err != nil {
 		return fmt.Errorf("migrate template: %w", err)

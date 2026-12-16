@@ -8,6 +8,9 @@ decisions that concern you with `discipline decisions list --area <area>` (or `-
 
 | Date | Decision | Kind | Decided by | Area | |
 |---|---|---|---|---|---|
+| 2026-12-16 | [The query tool's session functions are revoked by the deployment's superuser; migration 28 and every query check it](decisions/2026-12-16-the-query-tool-s-session-functions-are-revoked-by-the-deploy.md) | technical | agent | agents/analysis |  |
+| 2026-12-16 | [The query tool runs on the raw extended protocol inside a row_to_json wrapper that bounds rows and bytes on the server](decisions/2026-12-16-the-query-tool-runs-on-the-raw-extended-protocol-inside-a-ro.md) | technical | agent | agents/analysis |  |
+| 2026-12-16 | [The outreach_eligibility view decides through a SECURITY DEFINER function, pinned to outreach.Check by a property test](decisions/2026-12-16-the-outreach-eligibility-view-decides-through-a-security-def.md) | technical | agent | agents/analysis |  |
 | 2026-12-16 | [The list page reads its list from GET /v1/prospect-lists, and bulk member commands go in batches of 500](decisions/2026-12-16-the-list-page-reads-its-list-from-get-v1-prospect-lists-and-.md) | technical | agent | web, inbound |  |
 | 2026-12-16 | [The import picks its file through a transient file input, not a design-system control](decisions/2026-12-16-the-import-picks-its-file-through-a-transient-file-input-not.md) | technical | agent | web/inbound |  |
 | 2026-12-16 | [The browser tests ignore WebKit's unused-preload hint for the app's own chunks](decisions/2026-12-16-the-browser-tests-ignore-webkit-s-unused-preload-hint-for-th.md) | technical | agent | design-system |  |
