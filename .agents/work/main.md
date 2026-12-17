@@ -16,7 +16,7 @@ this file. Budget: 80 lines. -->
 
 ## Continuation point (start here)
 
-v0.1.0 is built (all 73 tasks committed, last 74e61ba; backup fix 1b41a1c; board drag crash Wille hit fixed 4f686e5, preview runs it). Gate green, smoke 21/21,
+v0.1.0 is built (all 73 tasks committed, last 74e61ba; backup fix 1b41a1c; board drag crash Wille hit fixed 4f686e5; filter-bar alignment d010c30; preview runs d010c30). Gate green, smoke 21/21,
 preview on 8081 refreshed (crm-local, socat to the crmd container's 10.89.0.x address; ENVIRONMENT.md).
 Waiting for Wille: tick assumptions (agents A74–A86 first), look at the preview, push. After his push:
 remove the api/oasdiff-ignore.txt entries. Then process his answers (`/discipline:answers`), which turn
@@ -24,7 +24,7 @@ changes into tasks, and run the build loop on them.
 
 ## In progress
 
-- Filter-bar alignment committed; next: rebuild the preview (`make image`, `up -d` crm-local, socat to the new crmd IP).
+nothing
 
 ## Goal of this branch
 
