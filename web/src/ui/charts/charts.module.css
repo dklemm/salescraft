@@ -231,12 +231,18 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Stat tiles: one figure under its label, and its parts where it has them. */
+/* Stat tiles: one figure under its label, and its parts where it has them. In a grid of tiles each is
+   a subgrid of three rows (label, figure, parts), so the figures of a row of tiles line up however many
+   lines their labels take; alone, the rows are its own. */
 .tile {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-1);
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  /* One column no wider than the tile, whatever the figure's width. */
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  justify-items: start;
+  row-gap: var(--space-1);
   min-width: 0;
   padding: var(--space-4);
   border: 1px solid var(--border);
@@ -269,12 +275,39 @@ button.tile:focus-visible {
   font-size: var(--text-sm);
 }
 
+/* As wide as the tile, on one line, at the largest size at which it fits (StatTile's useFit); on the
+   baseline of the other figures of its row of tiles, whatever their sizes. */
 .tileValue {
+  align-self: baseline;
+  justify-self: stretch;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
   font-size: var(--text-2xl);
   font-weight: var(--weight-semibold);
   letter-spacing: var(--tracking-tighter);
   line-height: var(--leading-tight);
   font-variant-numeric: tabular-nums;
+}
+
+.tileValue[data-fit='xl'] {
+  font-size: var(--text-xl);
+}
+
+.tileValue[data-fit='lg'] {
+  font-size: var(--text-lg);
+}
+
+.tileValue[data-fit='md'],
+.tileValue[data-fit='wrap'] {
+  font-size: var(--text-md);
+}
+
+/* Below the smallest size, it breaks where it must rather than leave the tile. */
+.tileValue[data-fit='wrap'] {
+  overflow: visible;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .tileDetail {

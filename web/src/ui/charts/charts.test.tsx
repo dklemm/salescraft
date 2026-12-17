@@ -398,6 +398,95 @@ describe('ColumnChart', () => {
 });
 
 describe('StatTile', () => {
+  // A figure takes the largest size at which it fits its tile, and wraps below the smallest (Wille,
+  // 2026-12-17: "large numbers popping out of their frames"). jsdom lays nothing out, so the tile is 150px
+  // wide and the figure as wide as its size makes it.
+  describe('fits its figure to the tile', () => {
+    const fitOf = (widths: Readonly<Record<string, number>>) => {
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(150);
+      vi.spyOn(HTMLElement.prototype, 'scrollWidth', 'get').mockImplementation(function (this: HTMLElement) {
+        return widths[this.dataset['fit'] ?? ''] ?? 0;
+      });
+      renderUi(<StatTile label="Value" value="€12,345,678.00" />);
+      return screen.getByText('€12,345,678.00').dataset['fit'];
+    };
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('keeps the largest size when the figure fits', () => {
+      expect(fitOf({ '2xl': 120 })).toBe('2xl');
+    });
+
+    it('steps down until it fits', () => {
+      expect(fitOf({ '2xl': 260, xl: 210, lg: 150, md: 130 })).toBe('lg');
+    });
+
+    it('wraps when it fits at no size', () => {
+      expect(fitOf({ '2xl': 400, xl: 330, lg: 270, md: 240, wrap: 150 })).toBe('wrap');
+    });
+
+    it('fits again when the width of its tile changes, and only then', () => {
+      // The setup's ResizeObserver does nothing; this one hands its callback to the test, to fire.
+      let report: ResizeObserverCallback = () => undefined;
+      const disconnect = vi.fn();
+      const original = globalThis.ResizeObserver;
+      globalThis.ResizeObserver = class {
+        constructor(callback: ResizeObserverCallback) {
+          report = callback;
+        }
+        observe() {
+          return undefined;
+        }
+        unobserve() {
+          return undefined;
+        }
+        disconnect() {
+          disconnect();
+        }
+      };
+      try {
+        let tile = 150;
+        vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(() => tile);
+        const widths: Readonly<Record<string, number>> = { '2xl': 140, xl: 120, lg: 110, md: 100 };
+        const scrollWidth = vi
+          .spyOn(HTMLElement.prototype, 'scrollWidth', 'get')
+          .mockImplementation(function (this: HTMLElement) {
+            return widths[this.dataset['fit'] ?? ''] ?? 0;
+          });
+        const { unmount } = renderUi(<StatTile label="Value" value="€12,345,678.00" />);
+        const figure = screen.getByText('€12,345,678.00');
+        expect(figure.dataset['fit']).toBe('2xl');
+        const fire = () => {
+          act(() => {
+            report([], {} as ResizeObserver);
+          });
+        };
+
+        // The tile narrows: only the smallest size fits.
+        tile = 100;
+        fire();
+        expect(figure.dataset['fit']).toBe('md');
+
+        // Reported again at the same width (the figure's own size changed, say): nothing is measured.
+        scrollWidth.mockClear();
+        fire();
+        expect(scrollWidth).not.toHaveBeenCalled();
+        expect(figure.dataset['fit']).toBe('md');
+
+        // The tile widens again: the figure grows back.
+        tile = 150;
+        fire();
+        expect(figure.dataset['fit']).toBe('2xl');
+
+        unmount();
+        expect(disconnect).toHaveBeenCalledTimes(1);
+      } finally {
+        globalThis.ResizeObserver = original;
+      }
+    });
+  });
+
   it('shows its figure under its label, with its parts', () => {
     renderUi(<StatTile label="Win rate" value="25%" numerator="3" denominator="12" />);
     expect(screen.getByText('Win rate')).toBeInTheDocument();

@@ -2742,3 +2742,16 @@
 {"at": 1797503606182, "hash": "8453c74651432f9f", "lens": "architecture", "unit": "infra"}
 {"at": 1797503606182, "hash": "8453c74651432f9f", "lens": "duplication", "unit": "infra"}
 {"at": 1797503606182, "hash": "8453c74651432f9f", "lens": "supply-chain", "unit": "infra"}
+{"at": 1797508608023, "hash": "e37182c1858b4ffe", "lens": "security", "unit": "web-ui"}
+{"at": 1797508608023, "hash": "e37182c1858b4ffe", "lens": "behaviour", "unit": "web-ui"}
+{"at": 1797508608023, "hash": "e37182c1858b4ffe", "lens": "tests", "unit": "web-ui"}
+{"at": 1797508608023, "hash": "e37182c1858b4ffe", "lens": "architecture", "unit": "web-ui"}
+{"at": 1797508608023, "hash": "e37182c1858b4ffe", "lens": "duplication", "unit": "web-ui"}
+{"at": 1797508608023, "hash": "e37182c1858b4ffe", "lens": "simplicity", "unit": "web-ui"}
+{"at": 1797508608023, "hash": "e37182c1858b4ffe", "lens": "performance", "unit": "web-ui"}
+{"at": 1797508608023, "hash": "136d6ada6a3e43ef", "lens": "contracts", "unit": "web-ui"}
+{"at": 1797508608023, "hash": "e37182c1858b4ffe", "lens": "localisation", "unit": "web-ui"}
+{"at": 1797508608023, "hash": "c00d0ae7d1832a02", "lens": "tests", "unit": "web-e2e"}
+{"at": 1797508608023, "hash": "c00d0ae7d1832a02", "lens": "behaviour", "unit": "web-e2e"}
+{"at": 1797508608023, "hash": "c00d0ae7d1832a02", "lens": "duplication", "unit": "web-e2e"}
+{"at": 1797508608023, "hash": "c00d0ae7d1832a02", "lens": "security", "unit": "web-e2e"}

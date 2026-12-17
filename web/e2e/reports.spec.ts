@@ -326,6 +326,92 @@ test('@cross a chart is one tab stop: arrow keys between its bars, a tooltip on 
   await expect(bar(chart, firstStage)).toBeFocused();
 });
 
+// Wille, 2026-12-17: "large numbers popping out of their frames, and also, long guidance texts making the
+// numbers below sit at different heights". A figure shrinks to fit its tile, and the figures of a row of
+// tiles line up however many lines their labels take (docs/SPEC.md R-5.1.27, the tiles).
+test('the key figures stay inside their tiles and line up across a row', async ({ owner, api }) => {
+  const s = await seed(api, 'Large');
+  const stage = s.pipeline.stages[0]?.id;
+  if (stage === undefined) throw new Error('the pipeline has no stage');
+  await api.command('deal.create', {
+    pipelineId: s.pipeline.id,
+    stageId: stage,
+    title: newName('Large'),
+    currency: CURRENCY,
+    motion: { amountMinor: 9_876_543_210_00 },
+    expectedCloseDate: day(0),
+  });
+  await owner.goto('/reports/pipeline');
+  await chooseLine(owner, s.line.name);
+  const figures = owner.getByRole('region', { name: 'Key figures' });
+  await loaded(owner);
+  await expectTile(owner, 'Value (Contract value)', eur(1_000_00 + 2_500_50 + 333_33 + 9_876_543_210_00));
+
+  /** Each tile's figure (its second part): its baseline, the lines it takes, whether it is wider than the
+   * tile lets it be, whether it could have been larger and whether it is smaller than the largest size; and
+   * the lines its label (the first part) takes. */
+  const measure = () =>
+    figures.getByRole('button').evaluateAll((tiles) =>
+      tiles.map((tile) => {
+        const value = tile.children[1];
+        if (!(value instanceof HTMLElement)) throw new Error('a tile has no figure');
+        const outer = tile.getBoundingClientRect();
+        const box = value.getBoundingClientRect();
+        // The figure's baseline: where an empty inline box put at its end sits.
+        const probe = document.createElement('span');
+        probe.style.display = 'inline-block';
+        value.append(probe);
+        const baseline = probe.getBoundingClientRect().bottom;
+        probe.remove();
+        // The lines it takes: the distinct tops of its text's boxes.
+        const range = document.createRange();
+        range.selectNodeContents(value);
+        const lines = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+        const label = document.createRange();
+        label.selectNodeContents(tile.children[0] ?? tile);
+        const labelLines = new Set([...label.getClientRects()].map((rect) => Math.round(rect.top))).size;
+        // Whether a larger figure size of the type scale would also have fitted (with 2% to spare).
+        const root = getComputedStyle(document.documentElement);
+        const size = parseFloat(getComputedStyle(value).fontSize);
+        const width = range.getBoundingClientRect().width;
+        const larger = ['--text-2xl', '--text-xl', '--text-lg']
+          .map((token) => parseFloat(root.getPropertyValue(token)))
+          .some((bigger) => bigger > size && (width * bigger) / size < value.clientWidth * 0.98);
+        return {
+          lines,
+          labelLines,
+          larger,
+          shrunk: size < parseFloat(root.getPropertyValue('--text-2xl')),
+          tileTop: Math.round(outer.top),
+          baseline: Math.round(baseline),
+          inside: box.right <= outer.right && value.scrollWidth <= value.clientWidth,
+        };
+      }),
+    );
+  // Once the fonts have loaded and every figure has been fitted: inside its tile, on one line (even the
+  // largest of these fits on one at a smaller size), and no smaller than it must be (measured in the middle
+  // of a transition, as under reduced motion, every figure that did not fit fell to the smallest size).
+  await expect
+    .poll(async () => (await measure()).every((one) => one.inside && one.lines === 1 && !one.larger))
+    .toBe(true);
+  // The large deal's figure is fitted, not merely shown at the largest size: else the check above is vacuous.
+  expect((await measure()).some((one) => one.shrunk)).toBe(true);
+
+  // The forecast's tiles: "Weighted value expected" takes two lines in a tile of this width.
+  await owner.getByRole('tab', { name: 'Forecast' }).click();
+  await loaded(owner);
+  await expect
+    .poll(async () => (await measure()).every((one) => one.inside && one.lines === 1 && !one.larger))
+    .toBe(true);
+  const forecast = await measure();
+  const firstRow = forecast.filter((one) => one.tileTop === forecast[0]?.tileTop);
+  expect(firstRow.length).toBeGreaterThan(1);
+  // A label in the row wraps: with every label on one line the figures would line up without the fix too.
+  expect(firstRow.some((one) => one.labelLines > 1)).toBe(true);
+  for (const one of firstRow)
+    expect(Math.abs(one.baseline - (firstRow[0]?.baseline ?? 0))).toBeLessThanOrEqual(1);
+});
+
 test('a member with one line sees only that line in Reports', async ({ api, signedIn }) => {
   const mine = await seed(api, 'Member line');
   const other = await seed(api, 'Other line');

@@ -3083,6 +3083,11 @@ Modelled on Pipedrive:
     2 or 5 × 10ⁿ; whole numbers for counts; compact numbers in the reader's locale); below 32 px per
     column it keeps its width and scrolls sideways, and bucket labels that would collide are thinned
     out. `StatTile`: one figure under its label, with "<numerator> of <denominator>" where it has them.
+    A figure is shown on one line at the largest size of the type scale (24, 20, 16 or 14 px) at which it
+    fits its tile, and breaks onto further lines only when it fits at none; in a row of tiles the labels,
+    figures and parts each share a row, so a label of two lines does not push its figure below the others,
+    and the figures stand on one baseline (`web/e2e/reports.spec.ts`). Under reduced motion nothing
+    transitions (rather than transitioning in 0.01 ms), so a size read just after a change is the new one.
     Values below 0 or not numbers are drawn as 0: no bar is negative or leaves the plot
     (`web/src/ui/charts/scale.test.ts`).
   - Every bar or column is named by its values ("Qualified: Weighted: €4,000, Total: €40,000") and

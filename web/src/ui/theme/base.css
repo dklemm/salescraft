@@ -119,13 +119,17 @@ samp {
   outline-offset: var(--focus-ring-offset);
 }
 
+/* No transitions at all: a duration of 0.01ms would give every element a transition of every property
+   (transition-property is `all` by default), and a script that reads a size just after changing a
+   class would read the old one (StatTile's fitting). Nothing waits for transitionend. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+    transition-duration: 0s !important;
+    transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
 }
