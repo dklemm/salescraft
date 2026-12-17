@@ -343,10 +343,12 @@ describe('Pipeline tab', () => {
     expect(await tile(/^Value \(Contract value\)/)).toHaveTextContent('€25,000.00');
     expect(screen.getByRole('button', { name: /^Weighted value/ })).toHaveTextContent('€4,500.00');
     expect(screen.getByText('1 deal has no value yet and counts as zero.')).toBeInTheDocument();
-    // The bar of a stage is named by its values in the chosen key.
+    // The bar of a stage is named by the values it shows in the chosen key, and described by them with
+    // their series alone (docs/SPEC.md R-5.1.17: a button is named by its text, WCAG 2.5.3 Label in
+    // Name, and described by its values with their series, so the label is not read twice).
     expect(
-      screen.getByRole('button', { name: 'Lead: Weighted value: €2,000.00, Value: €20,000.00' }),
-    ).toBeInTheDocument();
+      screen.getByRole('button', { name: /^Lead €2,000\.00 ?\/ €20,000\.00$/ }),
+    ).toHaveAccessibleDescription('Weighted value: €2,000.00, Value: €20,000.00');
     // The table lists every key of a row.
     const table = screen.getByRole('table', { name: 'Open deals in every currency' });
     expect(within(table).getByText('€20,000.00 · CHF 50,000.00 ARR')).toBeInTheDocument();
@@ -359,7 +361,7 @@ describe('Pipeline tab', () => {
 
   it('opens the deals behind a stage, each linking to its page, and the board', async () => {
     const { s, user } = show(server(), { search: `?pipeline=${PIPELINE_ID}` });
-    await user.click(await screen.findByRole('button', { name: /^Lead: / }));
+    await user.click(await screen.findByRole('button', { name: /^Lead €/ }));
     const drawer = await screen.findByRole('dialog', { name: 'Lead' });
     expect(await within(drawer).findByRole('link', { name: 'Acme rollout' })).toHaveAttribute(
       'href',
@@ -454,7 +456,7 @@ describe('Rows by owner', () => {
     const { user } = show(s, { search: '?groupBy=owner' });
     const table = await screen.findByRole('table', { name: 'Open deals in every currency' });
     expect(within(table).getByText('No owner')).toBeInTheDocument();
-    await user.click(within(table).getByRole('button', { name: 'Show the deals of No owner' }));
+    await user.click(within(table).getByRole('button', { name: 'Show deals: No owner' }));
     await screen.findByRole('dialog', { name: 'No owner' });
     const q = lastQuery(s, 'GET /v1/reports/deals');
     expect([q?.get('unowned'), q?.has('owner')]).toEqual(['true', false]);
@@ -609,7 +611,7 @@ describe('Won and lost tab', () => {
     const table = await screen.findByRole('table', { name: 'Won and lost by owner' });
     expect(within(table).getByText('Olive')).toBeInTheDocument();
     expect(lastQuery(s, 'GET /v1/reports/win-loss')?.get('groupBy')).toBe('owner');
-    await user.click(within(table).getByRole('button', { name: 'Show the deals of Olive' }));
+    await user.click(within(table).getByRole('button', { name: 'Show deals: Olive' }));
     const drawer = await screen.findByRole('dialog', { name: 'Olive' });
     expect(await within(drawer).findAllByRole('link', { name: 'Acme rollout' })).toHaveLength(2);
     const [won, lost] = s.to('GET /v1/reports/deals').map((x) => x.query);
@@ -650,7 +652,8 @@ describe('Won and lost tab', () => {
 
   it('opens the deals lost for a reason', async () => {
     const { s, user } = show(server(), { tab: 'win-loss' });
-    await user.click(await screen.findByRole('button', { name: 'Price: Lost: 1' }));
+    // Described by its values with their series alone (docs/SPEC.md R-5.1.17).
+    await user.click(await screen.findByRole('button', { name: /^Price/, description: 'Lost: 1' }));
     await screen.findByRole('dialog', { name: 'Price' });
     const q = lastQuery(s, 'GET /v1/reports/deals');
     expect([q?.get('when'), q?.get('status'), q?.get('lostReason')]).toEqual(['closed', 'lost', REASON]);
@@ -680,11 +683,18 @@ describe('Conversion tab', () => {
 
   it('shows the funnel with its conversions, the days per stage beside it, and opens who reached a stage', async () => {
     const { s, user } = show(server(), { tab: 'conversion', search: `?pipeline=${PIPELINE_ID}` });
+    // A stage's bar is named by what it shows and described by its values with their series
+    // alone (docs/SPEC.md R-5.1.17, WCAG 2.5.3 Label in Name): the label and the note are in the name,
+    // so the description does not read them a second time.
     const lead = await screen.findByRole('button', {
-      name: 'Lead: Reached: 4. 50% moved on to the next stage',
+      name: /^Lead 4.*50% moved on to the next stage$/,
+      description: 'Reached: 4',
     });
     expect(
-      screen.getByRole('button', { name: /^Negotiation: Reached: 1\. 100% were won$/ }),
+      screen.getByRole('button', {
+        name: /^Negotiation 1.*100% were won$/,
+        description: 'Reached: 1',
+      }),
     ).toBeInTheDocument();
     const durations = await screen.findByRole('table', { name: 'Time spent in each stage' });
     expect(await within(durations).findByText('4.5 days')).toBeInTheDocument();

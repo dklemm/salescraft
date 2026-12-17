@@ -2600,7 +2600,9 @@ so open source, open core or closed all remain possible.
   product and an ingest key and sends a signed event (and one with a wrong signature, refused with
   `401`), finds both leads in the line's `GET /v1/leads`, invites a member to one line through
   Mailpit, checks the member sees only that line, fills workspace B with the demo data (`crmd admin
-  seed-demo`) and checks a board of B answers cards, checks that B's session is refused on A, then
+  seed-demo`), checks a board of B answers cards and that B's owner reads the pipeline report
+  (`GET /v1/reports/pipeline`: grouped by pipeline, some open deals, the rows adding up to the total),
+  checks that B's session is refused on A, then
   backs up and restores and finds the data again. It stops at the first failed step and names it.
 - **Browser end-to-end suite** (`make e2e`, `scripts/e2e.sh`, tests in `web/e2e/`; part of `make
   check`, see docs/decisions/2026-12-15-the-gate-runs-the-browser-journeys-make-check-includes-make-.md): builds the image, starts Compose with the overlay `deploy/compose.e2e.yml` (crmd as one
@@ -2620,7 +2622,17 @@ so open source, open core or closed all remain possible.
   inviting a member to one line in the invite dialog and their accepting in a browser of their own,
   changing a member's access and role in the drawer, revoking an invitation through its
   confirmation, language and theme held across a reload, the theme applied by `/theme.js` before the
-  app runs, the palette and the shortcuts by keyboard, the sidebar as a drawer at phone width); axe
+  app runs, the palette and the shortcuts by keyboard, the sidebar as a drawer at phone width; Reports,
+  `web/e2e/reports.spec.ts`: opened from the sidebar, the pipeline tab's tiles, table and bars equal
+  what `GET /v1/reports/pipeline` answers for the line chosen in the switcher, with and without a
+  pipeline, the tabs and the period kept in the address, the deals behind a forecast column equal to
+  what `GET /v1/reports/deals` answers and each leading to its deal, a chart walked by keyboard (one tab
+  stop, arrow keys, Home and End, its tooltip on focus closed by Escape, Enter opening the deals, the
+  focus back on the bar when the drawer closes), and a member with one line seeing only that line's
+  figures and pipelines, the other line `404`; each tab, and the deals behind its first tile, passing
+  axe in the light and the dark theme with the theme applied and the chart drawn, a picture of each
+  attached to the run's report rather than compared with a baseline (assumed 2026-12-17, not
+  confirmed; docs/assumptions/reports.md, the question on the Reports tabs' visual smoke)); axe
   (WCAG 2.2 A and AA) on every screen of the shell, Members and the pages before sign-in, and each of
   their overlays open, in the light and the dark theme (`web/e2e/a11y.spec.ts`); and screenshot
   baselines (`web/e2e/__screenshots__/`, made in the runner image) of sign-in, Home, Members, the
@@ -3069,7 +3081,11 @@ Modelled on Pipedrive:
     Escape (WCAG 1.4.13). A chart's bars are one tab stop: the arrow keys move between them, Home and
     End to the first and last (assumed 2026-12-15, not confirmed; docs/assumptions/reports.md#a12).
     Where a figure opens the deals behind it, its bar, column or tile is a button (a click, Enter or
-    Space).
+    Space). A button that shows text is named by that text, which its name must contain (WCAG 2.5.3
+    Label in Name): a `BarList` row that is a button is named by its label and values as shown
+    ("Qualified €4,000 / €40,000") and described by its values with their series; a table row's
+    button is named "Show deals: <row>" (`web/src/ui/charts/charts.test.tsx`,
+    `web/e2e/reports.spec.ts`).
   - Series differ by fill as well as colour (WCAG 1.4.1): solid, hatched (diagonal stripes, outlined:
     weighted values, lost deals) or outlined (a pale fill with an outline: the lighter bar behind).
     Four chart colours, `.chart1` … `.chart4` in `web/src/ui/charts/charts.module.css`, built from the

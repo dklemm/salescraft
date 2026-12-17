@@ -61,7 +61,7 @@
   "noOwner": "Sin responsable",
   "figures": "Cifras clave",
   "showDeals": "Ver tratos",
-  "showDealsOf": "Ver los tratos de {name}",
+  "showDealsOf": "Ver tratos: {name}",
   "lastYear": "Ver los últimos 12 meses",
   "status": {
     "won": "Ganado",

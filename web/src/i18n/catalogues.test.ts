@@ -588,4 +588,31 @@ describe('catalogues', () => {
     expect(all('de-CH')).not.toMatch(word('du|dich|dir|dein|deine|deinen|deinem|deiner'));
     expect(all('fr')).not.toMatch(word('tu|toi|ton|ta|tes'));
   });
+
+  // A report row's button shows showDeals and is named by showDealsOf, so the name has to begin with
+  // the text the button shows (WCAG 2.5.3 Label in Name: a voice-control user says what they see).
+  const nameStartsWithLabel = (label: string | undefined, name: string | undefined) =>
+    label !== undefined && label !== '' && name?.startsWith(label) === true;
+
+  it('names each report row button by a name that begins with the text it shows, in every locale', () => {
+    for (const locale of LOCALES) {
+      const reports = flatten(resources[locale]?.['reports']);
+      const label = reports.get('showDeals');
+      const name = reports.get('showDealsOf');
+      expect(
+        nameStartsWithLabel(label, name),
+        `${locale}/reports: "${String(name)}" / "${String(label)}"`,
+      ).toBe(true);
+    }
+  });
+
+  it('would catch a row button name that does not begin with its label', () => {
+    expect(nameStartsWithLabel('Verkaufschancen anzeigen', 'Verkaufschancen von {name} anzeigen')).toBe(
+      false,
+    );
+    expect(nameStartsWithLabel('Verkoopkansen tonen', 'Verkoopkansen van {name} tonen')).toBe(false);
+    expect(nameStartsWithLabel(undefined, 'Show deals: {name}')).toBe(false);
+    expect(nameStartsWithLabel('Show deals', 'Show deals: {name}')).toBe(true);
+    expect(nameStartsWithLabel('Voir les affaires', 'Voir les affaires\u202f: {name}')).toBe(true);
+  });
 });

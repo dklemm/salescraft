@@ -61,7 +61,7 @@
   "noOwner": "Senza responsabile",
   "figures": "Dati principali",
   "showDeals": "Mostra trattative",
-  "showDealsOf": "Mostra le trattative di {name}",
+  "showDealsOf": "Mostra trattative: {name}",
   "lastYear": "Mostra gli ultimi 12 mesi",
   "status": {
     "won": "Vinta",

@@ -1,7 +1,16 @@
 import { useId } from 'react';
 
+import a11y from '../base/a11y.module.css';
 import { cx } from '../base/cx';
-import { ChartTooltip, TooltipScope, useCaptionId, useItemName, useRovingFocus, useWidth } from './behaviour';
+import {
+  ChartTooltip,
+  TooltipScope,
+  useCaptionId,
+  useItemName,
+  useItemValues,
+  useRovingFocus,
+  useWidth,
+} from './behaviour';
 import styles from './charts.module.css';
 import { HatchDefs, Mark } from './marks';
 import { linearScale, plottable } from './scale';
@@ -29,11 +38,14 @@ export interface BarListProps {
  * Horizontal bars, one row per datum: its name and value above its bar, an optional lighter bar behind
  * and a note under it (the conversion to the next stage). The longest bar spans the width. The rows are
  * one tab stop (arrow keys between them), each named with its values and showing them in a tooltip.
+ * A row that is a button is named by the text it shows and described by its values with their series,
+ * so its name contains its visible label (WCAG 2.5.3 Label in Name, axe label-content-name-mismatch).
  */
 export function BarList({ data, series, behind, formatValue, onSelect }: BarListProps) {
   const prefix = domId(useId(), 'bars');
   const captionId = useCaptionId();
   const itemName = useItemName();
+  const itemValues = useItemValues();
   const roving = useRovingFocus(data.length);
   const [ref, width] = useWidth<HTMLDivElement>();
   const shown = behind ? [series, behind] : [series];
@@ -45,6 +57,8 @@ export function BarList({ data, series, behind, formatValue, onSelect }: BarList
       <div ref={ref} role="group" aria-labelledby={captionId} className={styles['barList']}>
         <HatchDefs prefix={prefix} />
         {data.map((datum, index) => {
+          const name = itemName(datum, shown, formatValue);
+          const descriptionId = `${prefix}-${String(index)}-values`;
           const select =
             onSelect &&
             (() => {
@@ -64,7 +78,8 @@ export function BarList({ data, series, behind, formatValue, onSelect }: BarList
                 ref={roving.ref(index)}
                 role={select ? 'button' : 'img'}
                 tabIndex={roving.tabIndex(index)}
-                aria-label={itemName(datum, shown, formatValue)}
+                aria-label={select ? undefined : name}
+                aria-describedby={select ? descriptionId : undefined}
                 className={cx(styles['row'], select && styles['selectable'])}
                 onFocus={() => {
                   roving.onFocus(index);
@@ -75,7 +90,7 @@ export function BarList({ data, series, behind, formatValue, onSelect }: BarList
                 onClick={select}
               >
                 <div className={styles['rowHead']}>
-                  <span className={styles['rowLabel']}>{datum.label}</span>
+                  <span className={styles['rowLabel']}>{datum.label}</span>{' '}
                   <span className={styles['rowValue']}>
                     {formatValue(valueOf(datum, series), series)}
                     {behind && (
@@ -115,6 +130,11 @@ export function BarList({ data, series, behind, formatValue, onSelect }: BarList
                 </svg>
                 {datum.note !== undefined && <span className={styles['note']}>{datum.note}</span>}
               </div>
+              {select && (
+                <span id={descriptionId} className={a11y['visuallyHidden']}>
+                  {itemValues(datum, shown, formatValue)}
+                </span>
+              )}
             </ChartTooltip>
           );
         })}

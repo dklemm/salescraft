@@ -158,7 +158,10 @@ export function useRowName(): (key: RowKey) => string {
   return (key) => (key.id === undefined ? t('noOwner') : key.name);
 }
 
-/** A table row's "Show deals", named by the row. */
+/**
+ * A table row's "Show deals", named "Show deals: <row>" so the name begins with the text shown
+ * (WCAG 2.5.3 Label in Name).
+ */
 export function RowDeals({ name, onOpen }: { name: string; onOpen: () => void }) {
   const { t } = useTranslation('reports');
   return (

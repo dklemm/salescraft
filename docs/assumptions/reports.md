@@ -236,4 +236,16 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Whenever there are no open deals, filtered or not
   - [ ] Other:
 
+- [ ] **A37. What is the light/dark visual smoke of each Reports tab: a check that the page renders, or screenshot baselines compared pixel by pixel?** — built (task reports/07 · web/e2e/reports.spec.ts (the light and dark theme tests); docs/SPEC.md §4.6 browser suite text (marked as assumed 2026-12-17))
+  Baselines would be files under web/e2e/__screenshots__/, outside this task's paths, and would need the reports API mocked (as decided for visual.spec.ts) so tests running alongside can't change the pictures.
+  - [x] A render check: the theme is applied, axe passes, the chart is drawn, and a picture of each tab (and its drawer) is attached to the run's report without comparing it _(recommended, built)_
+  - [ ] Screenshot baselines in web/e2e/__screenshots__/ made with make e2e-update, on mocked data with a fixed clock, like visual.spec.ts
+  - [ ] Other:
+
+- [ ] **A38. Where do the journeys get their data: the proposal says 'on the seeded workspace', but the e2e workspace has no demo data** — built (task reports/07 · web/e2e/reports.spec.ts (seed))
+  Tests share one workspace and run in parallel, so only data each test creates itself gives exact figures to compare with the API.
+  - [x] Each test creates its own line and deals through the API (the pattern every other journey uses), so the figures are its alone _(recommended, built)_
+  - [ ] Run crmd admin seed-demo on the e2e workspace first and read its figures
+  - [ ] Other:
+
 ## Settled

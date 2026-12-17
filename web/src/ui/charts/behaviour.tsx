@@ -100,10 +100,10 @@ export function useCaptionId(): string | undefined {
 }
 
 /**
- * What a bar or a column is called for screen readers: its name, each series' value and its note
- * ("Qualified: Weighted: €12,000, Total: €40,000").
+ * A bar's or a column's values with their series, for screen readers ("Weighted: €12,000, Total:
+ * €40,000"): what describes a row that is a button, whose name is the text it shows (R-5.1.17).
  */
-export function useItemName(): (
+export function useItemValues(): (
   datum: ChartDatum,
   series: readonly ChartSeries[],
   format: FormatValue,
@@ -114,8 +114,23 @@ export function useItemName(): (
     const parts = series.map((s) =>
       t('ui.charts.value', { series: s.label, value: format(valueOf(datum, s), s) }),
     );
-    const values = new Intl.ListFormat(locale, { type: 'unit', style: 'short' }).format(parts);
-    const name = t('ui.charts.item', { label: datum.label, values });
+    return new Intl.ListFormat(locale, { type: 'unit', style: 'short' }).format(parts);
+  };
+}
+
+/**
+ * What a bar or a column is called for screen readers: its name, each series' value and its note
+ * ("Qualified: Weighted: €12,000, Total: €40,000").
+ */
+export function useItemName(): (
+  datum: ChartDatum,
+  series: readonly ChartSeries[],
+  format: FormatValue,
+) => string {
+  const { t } = useTranslation('common');
+  const itemValues = useItemValues();
+  return (datum, series, format) => {
+    const name = t('ui.charts.item', { label: datum.label, values: itemValues(datum, series, format) });
     return datum.note === undefined ? name : `${name}. ${datum.note}`;
   };
 }

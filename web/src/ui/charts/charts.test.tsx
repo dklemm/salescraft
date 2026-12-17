@@ -232,10 +232,18 @@ describe('BarList', () => {
     const onSelect = vi.fn();
     renderUi(<Pipeline onSelect={onSelect} />);
     expect(screen.queryAllByRole('img')).toHaveLength(0);
-    await user.click(screen.getByRole('button', { name: /^Proposal:/ }));
+    // A row that is a button is named by the text it shows and described by its values with their
+    // series (docs/SPEC.md R-5.1.17, WCAG 2.5.3 Label in Name); the description holds the values
+    // alone, not the label or the note the name already says.
+    const proposal = screen.getByRole('button', { name: /^Proposal / });
+    expect(proposal).toHaveAccessibleDescription('Weighted: €15,000, Total: €30,000');
+    const qualified = screen.getByRole('button', { name: /^Qualified / });
+    expect(qualified).toHaveAccessibleName(/50% went on$/);
+    expect(qualified).toHaveAccessibleDescription('Weighted: €4,000, Total: €40,000');
+    await user.click(proposal);
     expect(onSelect).toHaveBeenLastCalledWith(stages[1]);
     act(() => {
-      screen.getByRole('button', { name: /^Qualified:/ }).focus();
+      screen.getByRole('button', { name: /^Qualified / }).focus();
     });
     await user.keyboard('{Enter}');
     expect(onSelect).toHaveBeenLastCalledWith(stages[0]);

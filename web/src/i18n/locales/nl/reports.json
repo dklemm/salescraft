@@ -61,7 +61,7 @@
   "noOwner": "Geen eigenaar",
   "figures": "Kerncijfers",
   "showDeals": "Verkoopkansen tonen",
-  "showDealsOf": "Verkoopkansen van {name} tonen",
+  "showDealsOf": "Verkoopkansen tonen: {name}",
   "lastYear": "Afgelopen 12 maanden tonen",
   "status": {
     "won": "Gewonnen",

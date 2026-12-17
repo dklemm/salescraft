@@ -12,7 +12,8 @@
 # a product and an ingest key and send a signed product event, and find both leads in GET /v1/leads
 # (docs/proposals/inbound.md §5 "Smoke"); invite a member restricted to one of them and accept through the link in
 # Mailpit; check the member sees only that line; create workspace B, fill it with the demo data
-# (`crmd admin seed-demo`) and check a board answers cards; check B's session is refused on A; back
+# (`crmd admin seed-demo`), check a board answers cards and its owner reads the pipeline report
+# (docs/proposals/reports.md §5 "Smoke"); check B's session is refused on A; back
 # up, restore and check the data is back. Exits non-zero at the first failed step and names it.
 #
 # Environment: SMOKE_IMAGE=<image> skips the build and tests that image; SMOKE_KEEP=1 leaves the stack
@@ -344,6 +345,17 @@ req GET "$host_b" "/v1/pipelines/$pipeline_b/board"
 expect 200
 cards=$(jq '[.stages[].deals | length] | add // 0' "$work/body")
 [[ $cards -gt 0 ]] || fail "the board of a seeded pipeline answers no cards: $(head -c 600 "$work/body")"
+
+step "the owner of B reads the pipeline report of the seeded data (GET /v1/reports/pipeline)"
+# docs/proposals/reports.md §5 "Smoke"; docs/SPEC.md R-3.16.7: by pipeline without one given, and the
+# rows add up to the total.
+req GET "$host_b" /v1/reports/pipeline
+expect 200
+[[ $(jq -r .groupBy "$work/body") == pipeline ]] || fail "the pipeline report is grouped by $(jq -r .groupBy "$work/body"), not pipeline"
+open_deals=$(jq '.total.count' "$work/body")
+[[ $open_deals -gt 0 ]] || fail "the pipeline report of the seeded workspace counts no open deals: $(head -c 600 "$work/body")"
+[[ $(jq '[.rows[].count] | add // 0' "$work/body") == "$open_deals" ]] ||
+	fail "the pipeline report's rows do not add up to its $open_deals open deals: $(head -c 600 "$work/body")"
 
 step "B's session is refused on workspace A"
 req GET "$host_a" /v1/auth/me

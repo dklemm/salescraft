@@ -61,7 +61,7 @@
   "noOwner": "Ingen ansvarig",
   "figures": "Nyckeltal",
   "showDeals": "Visa affärer",
-  "showDealsOf": "Visa affärerna för {name}",
+  "showDealsOf": "Visa affärer: {name}",
   "lastYear": "Visa de senaste 12 månaderna",
   "status": {
     "won": "Vunnen",

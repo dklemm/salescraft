@@ -61,7 +61,7 @@
   "noOwner": "No owner",
   "figures": "Key figures",
   "showDeals": "Show deals",
-  "showDealsOf": "Show the deals of {name}",
+  "showDealsOf": "Show deals: {name}",
   "lastYear": "Show the last 12 months",
   "status": {
     "won": "Won",

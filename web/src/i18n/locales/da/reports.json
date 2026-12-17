@@ -61,7 +61,7 @@
   "noOwner": "Ingen ansvarlig",
   "figures": "Nøgletal",
   "showDeals": "Vis salgsmuligheder",
-  "showDealsOf": "Vis salgsmulighederne for {name}",
+  "showDealsOf": "Vis salgsmuligheder: {name}",
   "lastYear": "Vis de seneste 12 måneder",
   "status": {
     "won": "Vundet",

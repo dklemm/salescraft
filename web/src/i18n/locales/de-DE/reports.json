@@ -61,7 +61,7 @@
   "noOwner": "Ohne Verantwortlichen",
   "figures": "Kennzahlen",
   "showDeals": "Verkaufschancen anzeigen",
-  "showDealsOf": "Verkaufschancen von {name} anzeigen",
+  "showDealsOf": "Verkaufschancen anzeigen: {name}",
   "lastYear": "Letzte 12 Monate anzeigen",
   "status": {
     "won": "Gewonnen",
