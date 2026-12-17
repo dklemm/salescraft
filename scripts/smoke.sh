@@ -370,7 +370,9 @@ expect 200
 [[ $(line_names) == "Consulting,SaaS" ]] || fail "after B's attempts A has lines $(line_names)"
 
 step "back up the database (scripts/backup.sh)"
-dump=$("$here/backup.sh" "$work/backups") || fail "backup.sh failed"
+dump=$("$here/backup.sh" "$work/backups" 2>"$work/backup.err") || fail "backup.sh failed: $(cat "$work/backup.err")"
+# A backup that succeeds says nothing on stderr (the Docker CLI's "connection reset by peer" was one).
+[[ ! -s $work/backup.err ]] || fail "backup.sh wrote to stderr: $(cat "$work/backup.err")"
 [[ -s $dump ]] || fail "backup.sh wrote no dump"
 
 step "restore the backup (scripts/restore.sh) and find the data again"

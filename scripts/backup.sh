@@ -33,8 +33,10 @@ trap 'rm -f "$partial"' EXIT
 # As the cluster's superuser over the container's local socket, so the dump holds every table whatever
 # its row-level security.
 "$here/compose.sh" exec -T postgres pg_dump --username=postgres --dbname=crm --format=custom >"$partial"
-# A dump that pg_restore cannot read is no backup.
-"$here/compose.sh" exec -T postgres pg_restore --list >/dev/null <"$partial"
+# A dump that pg_restore cannot read is no backup. It reads the whole dump (as SQL, thrown away): `--list`
+# reads only the table of contents, so it passes a dump cut short after it, and exits before the Docker CLI
+# has sent the rest, which then fails with "read unixpacket …/attach: connection reset by peer".
+"$here/compose.sh" exec -T postgres pg_restore --file=/dev/null <"$partial"
 mv "$partial" "$dump"
 trap - EXIT
 

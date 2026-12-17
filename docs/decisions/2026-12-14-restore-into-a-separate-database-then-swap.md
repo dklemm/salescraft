@@ -18,8 +18,11 @@ docs/SPEC.md §4.6 asks for nightly `pg_dump` backups "with a documented restore
 ## Decision
 
 - `scripts/backup.sh <dir>`: `pg_dump --format=custom` of `crm` as the superuser inside the postgres
-  container, written atomically (a `.partial` file renamed when complete) with mode 0600, checked with
-  `pg_restore --list`, and dumps older than `CRM_BACKUP_KEEP_DAYS` (default 14) deleted.
+  container, written atomically (a `.partial` file renamed when complete) with mode 0600, checked by
+  reading the whole dump with `pg_restore --file=/dev/null`, and dumps older than `CRM_BACKUP_KEEP_DAYS`
+  (default 14) deleted. (Amended 2026-12-17 by the agent: the check was `pg_restore --list`, which
+  reads only the table of contents, so it passed a dump cut short after it, and exited before the
+  Docker CLI had sent the rest of the dump, which printed "connection reset by peer" in every backup.)
 - `scripts/restore.sh --yes <dump>`: stops crmd, restores into a new database `crm_restoring`, and only
   when that succeeds drops `crm` and renames `crm_restoring` to `crm`; starts crmd again either way. A
   scripted restore is what the smoke test runs, so the documented restore is tested.
