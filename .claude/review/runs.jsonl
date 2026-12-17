@@ -149,3 +149,4 @@
 {"agents": 10, "finished": 1797465079106, "flakes": [], "loop": "review", "repairs": 0, "run": "review-2026-12-16T23:45:07.317Z", "started": 1797464707317, "units": ["web-reports", "web", "web-i18n"]}
 {"agents": 16, "finished": 1797466107192, "flakes": [], "loop": "build", "repairs": 1, "run": "build-2026-12-16T23:14:11.999Z", "started": 1797462851999, "tasks": ["reports/06", "reports/07"]}
 {"agents": 13, "finished": 1797467938945, "flakes": [], "loop": "review", "repairs": 0, "run": "review-2026-12-17T00:33:00.817Z", "started": 1797467580817, "units": ["web-ui", "web-i18n", "web-reports", "web-e2e", "infra"]}
+{"agents": 9, "finished": 1797498610672, "flakes": [], "loop": "review", "repairs": 0, "run": "review-2026-12-17T09:06:09.443Z", "started": 1797498369443, "units": ["web-ui", "web-e2e"]}

@@ -1,19 +1,17 @@
 import {
-  closestCorners,
   DndContext,
   DragOverlay,
   MouseSensor,
-  pointerWithin,
   TouchSensor,
   useDroppable,
   useSensor,
   useSensors,
+  type Active,
   type Announcements,
-  type CollisionDetection,
   type DragEndEvent,
   type DragOverEvent,
   type DragStartEvent,
-  type UniqueIdentifier,
+  type Over,
 } from '@dnd-kit/core';
 import {
   useCallback,
@@ -33,6 +31,7 @@ import a11y from '../base/a11y.module.css';
 import { cx } from '../base/cx';
 import styles from './Board.module.css';
 import { Card, cardDragId } from './Card';
+import { collisions, target, zoneDragId } from './collisions';
 import { Column } from './Column';
 import { track } from './elements';
 import {
@@ -100,37 +99,6 @@ const keySteps: Readonly<Record<string, Step>> = {
   ArrowDown: 'down',
   ArrowLeft: 'left',
   ArrowRight: 'right',
-};
-
-const zoneDragId = (zoneId: string) => `zone:${zoneId}`;
-
-/** What a dnd-kit id names: a card, a column's list or a drop zone. */
-function target(
-  id: UniqueIdentifier | undefined,
-): { card: string } | { column: string } | { zone: string } | undefined {
-  const value = String(id ?? '');
-  const colon = value.indexOf(':');
-  const kind = value.slice(0, colon);
-  const rest = value.slice(colon + 1);
-  if (kind === 'card') return { card: rest };
-  if (kind === 'column') return { column: rest };
-  if (kind === 'zone') return { zone: rest };
-  return undefined;
-}
-
-const isZone = (id: UniqueIdentifier) => String(id).startsWith('zone:');
-
-/** Zones win when the pointer is inside one; otherwise the card or column nearest the dragged card. */
-const collisions: CollisionDetection = (args) => {
-  const zones = pointerWithin({
-    ...args,
-    droppableContainers: args.droppableContainers.filter((container) => isZone(container.id)),
-  });
-  if (zones.length > 0) return zones;
-  return closestCorners({
-    ...args,
-    droppableContainers: args.droppableContainers.filter((container) => !isZone(container.id)),
-  });
 };
 
 /** dnd-kit announces nothing itself: the board announces pointer and keyboard moves in its own words. */
@@ -318,16 +286,22 @@ export function Board<C extends BoardCard>({
     setAnnouncement(t('ui.kanban.pickedUp', placeOf(columns, dragged.card)));
   };
 
-  /** Where the pointer would drop the card now, or undefined over nothing or a zone. */
-  const pointerIntent = (activeId: UniqueIdentifier, overId: UniqueIdentifier | undefined) => {
-    const card = target(activeId);
-    const over = target(overId);
-    if (!card || !('card' in card) || !over || 'zone' in over) return undefined;
-    return dropTarget(shown, card.card, over);
+  /**
+   * Where the pointer would drop the card now, or undefined over nothing or a zone: before or after
+   * the card it is over by which half of that card the dragged card's middle is in (move.ts dropTarget).
+   */
+  const pointerIntent = (active: Active, over: Over | null) => {
+    const card = target(active.id);
+    const place = target(over?.id);
+    if (!card || !('card' in card) || !over || !place || 'zone' in place) return undefined;
+    if ('column' in place) return dropTarget(shown, card.card, place);
+    const dragged = active.rect.current.translated;
+    const below = dragged !== null && dragged.top + dragged.height / 2 > over.rect.top + over.rect.height / 2;
+    return dropTarget(shown, card.card, { card: place.card, below });
   };
 
   const onDragOver = ({ active, over }: DragOverEvent) => {
-    const intent = pointerIntent(active.id, over?.id);
+    const intent = pointerIntent(active, over);
     if (lift?.mode === 'pointer' && intent && !samePlace(intent, lift.intent)) setLift({ ...lift, intent });
   };
 
@@ -344,7 +318,7 @@ export function Board<C extends BoardCard>({
       }
       return;
     }
-    const intent = pointerIntent(active.id, over?.id) ?? lift.intent;
+    const intent = pointerIntent(active, over) ?? lift.intent;
     setAnnouncement(t('ui.kanban.dropped', placeOf(move(columns, intent), cardId)));
     commit(intent, lift.origin);
   };

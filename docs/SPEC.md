@@ -2126,7 +2126,12 @@ See `docs/decisions/2026-12-14-working-method-set-up-with-discipline-0-6-0.md` f
   and one below its cards; a card is a button named by its content and described by the board's
   instructions. A card moves three ways: with the pointer (dnd-kit; a drag with the mouse, a long press
   then a drag on touch, so a swipe still scrolls; drop zones the caller names, such as Won and Lost,
-  shown while a card is dragged); with the keyboard, computed from the board's model, never from where
+  shown while a card is dragged; a dragged card is over the column under its middle, by the columns'
+  left and right edges alone, and goes before that column's card nearest it, or after that card when
+  its middle is in the card's bottom half, or to the column's end when it has no cards, so cards
+  shifting as it moves never change where it is going and the drag never flips between two places,
+  `web/src/ui/kanban/collisions.test.ts`, `web/src/ui/kanban/move.test.ts`,
+  `web/e2e/crm-core/board.spec.ts`); with the keyboard, computed from the board's model, never from where
   things are drawn (Space or Enter picks up the focused card, the arrows move it up and down its column
   and left and right to the next column at the same height or that column's end, Space or Enter drops
   it, and Escape, Tab or a press elsewhere puts it back); or from the card's menu (to the top of another

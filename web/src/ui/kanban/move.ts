@@ -110,19 +110,29 @@ export function step(board: readonly BoardColumn[], cardId: string, direction: S
 }
 
 /**
- * Where a dragged card goes when the pointer is over another card or a column: into the other card's
- * place (before it in another column; where it was in the same column, so a card dragged down a column
- * lands below the one it passed), or the end of a column over which there is no card.
+ * Where a dragged card goes when it is over another card or a column: before the other card when the
+ * dragged card's middle is in that card's top half, after it when in its bottom half (`below`); over
+ * itself, where it is; over a column, that column's end.
+ *
+ * Placing by the half is what keeps a drag still: the card that is passed moves away from the dragged
+ * card's middle, never back under it, so the next reading of the pointer asks for the same place. The
+ * earlier rule ("into the other card's place") flipped between the places above and below a card taller
+ * than the dragged one at every render, until React stopped it ("Maximum update depth exceeded").
  */
 export function dropTarget(
   board: readonly BoardColumn[],
   cardId: string,
-  over: { readonly card: string } | { readonly column: string },
+  over: { readonly card: string; readonly below: boolean } | { readonly column: string },
 ): MoveIntent | undefined {
-  if (!locate(board, cardId)) return undefined;
+  const from = locate(board, cardId);
+  if (!from) return undefined;
   if ('card' in over) {
+    if (over.card === cardId) return stay(from, cardId);
     const at = locate(board, over.card);
-    return at && { cardId, toColumn: at.columnId, index: at.index };
+    if (!at) return undefined;
+    // The other card's index once the dragged one has left the column.
+    const index = at.columnId === from.columnId && from.index < at.index ? at.index - 1 : at.index;
+    return { cardId, toColumn: at.columnId, index: index + (over.below ? 1 : 0) };
   }
   const column = board.find((col) => col.id === over.column);
   if (!column) return undefined;

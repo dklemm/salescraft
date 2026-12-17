@@ -340,6 +340,24 @@ describe('Board, dragged with the pointer', () => {
     expect(announced()).toHaveTextContent('Dropped Acme. Lead, position 2 of 2.');
   });
 
+  // Regression: the column's sortable strategy drew the placeholder at the slot of the card under the
+  // pointer while the board's own model kept the card where it was (a middle in the top half of the
+  // next card down stays put), so the board showed a place the drop would not land in.
+  it('shows the placeholder where the card will land, not displaced by the card it is over', async () => {
+    const { send } = setup();
+    press(card('Acme'), 10, 110);
+    pointTo(10, 115);
+    // Acme's middle moves from 125 to 170: over Globex (centre 185), in its top half.
+    pointTo(10, 155);
+    expect(cardsIn('Lead')).toEqual(['Acme', 'Globex']);
+    const placeholder = card('Acme').closest('li');
+    expect(placeholder?.style.transform ?? '').not.toMatch(/translate/);
+    for (const item of document.querySelectorAll('li')) expect(item.style.transform).not.toMatch(/translate/);
+    await release(10, 155);
+    expect(send).not.toHaveBeenCalled();
+    expect(cardsIn('Lead')).toEqual(['Acme', 'Globex']);
+  });
+
   describe('on touch', () => {
     beforeEach(() => {
       vi.useFakeTimers();

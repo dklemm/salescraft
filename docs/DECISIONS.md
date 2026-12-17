@@ -8,6 +8,7 @@ decisions that concern you with `discipline decisions list --area <area>` (or `-
 
 | Date | Decision | Kind | Decided by | Area | |
 |---|---|---|---|---|---|
+| 2026-12-17 | [Kanban drag: the column by the dragged card's horizontal position, before or after a card by its half](decisions/2026-12-17-kanban-drag-the-column-by-the-dragged-card-s-horizontal-posi.md) | technical | agent | design-system |  |
 | 2026-12-16 | [The query tool's session functions are revoked by the deployment's superuser; migration 28 and every query check it](decisions/2026-12-16-the-query-tool-s-session-functions-are-revoked-by-the-deploy.md) | technical | agent | agents/analysis |  |
 | 2026-12-16 | [The query tool runs on the raw extended protocol inside a row_to_json wrapper that bounds rows and bytes on the server](decisions/2026-12-16-the-query-tool-runs-on-the-raw-extended-protocol-inside-a-ro.md) | technical | agent | agents/analysis |  |
 | 2026-12-16 | [The outreach_eligibility view decides through a SECURITY DEFINER function, pinned to outreach.Check by a property test](decisions/2026-12-16-the-outreach-eligibility-view-decides-through-a-security-def.md) | technical | agent | agents/analysis |  |

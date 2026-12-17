@@ -92,6 +92,54 @@ test('a line with a consulting pipeline, a deal added and moved by mouse and key
   await expect.poll(async () => (await dealOf(api, dealId)).status).toBe('won');
 });
 
+// Regression: on the seeded demo board (cards of different heights), carrying a tall card slowly over
+// the next column and the gap beside it crashed the page ("Maximum update depth exceeded", React error
+// #185): the card flipped between the two columns at every render, as cards shifted up and down under
+// it (docs/SPEC.md "Kanban board"). The guard (fixtures.ts) fails the test on that console error.
+test('@cross a tall deal carried slowly over a column of cards of different heights lands where it is dropped', async ({
+  owner,
+  api,
+}) => {
+  const { pipeline } = await lineWithPipeline(api, 'Heights');
+  const [first, second, third] = pipeline.stages;
+  if (first === undefined || second === undefined || third === undefined) {
+    throw new Error('the pipeline has fewer than 3 stages');
+  }
+  const deal = (stageId: string, label: string) => newDeal(api, pipeline, label, stageId);
+  const long = 'Process redesign, supply chain assessment and the security audit that follows it';
+  const carried = await deal(first.id, `Tall: ${long}`);
+  for (const label of ['Short', `Long: ${long}`, 'Brief', `Longer: ${long} and more`])
+    await deal(second.id, label);
+  for (const label of [`Long: ${long}`, 'Short']) await deal(third.id, label);
+  await owner.goto(`/deals?pipeline=${pipeline.id}`);
+  const next = column(owner, second.name);
+  await expect(card(column(owner, first.name), carried.title)).toBeVisible();
+  const box = await next.boundingBox();
+  if (box === null) throw new Error('the column is not on the page');
+
+  const from = await centre(card(column(owner, first.name), carried.title));
+  await owner.mouse.move(from.x, from.y);
+  await owner.mouse.down();
+  await owner.mouse.move(from.x + 12, from.y + 12, { steps: 4 });
+  // Down and up the column and the gap after it, a few pixels at a time, as a hand carries a card.
+  const bottom = Math.min(box.y + box.height + 200, (owner.viewportSize()?.height ?? 720) - 4);
+  for (const x of [
+    box.x + box.width * 0.3,
+    box.x + box.width * 0.7,
+    box.x + box.width - 6,
+    box.x + box.width + 8,
+  ]) {
+    for (let y = box.y + 40; y <= bottom; y += 6) await owner.mouse.move(x, y);
+    for (let y = bottom; y >= box.y + 40; y -= 6) await owner.mouse.move(x + 3, y);
+  }
+  const drop = await centre(next);
+  await owner.mouse.move(box.x + box.width / 2, drop.y, { steps: 6 });
+  await owner.mouse.up();
+
+  await expect(card(next, carried.title)).toBeVisible();
+  await expect.poll(async () => (await dealOf(api, carried.id)).stageId).toBe(second.id);
+});
+
 test('a deal is lost with a reason from its card menu', async ({ owner, api }) => {
   const { pipeline } = await lineWithPipeline(api, 'Lost');
   const { id, title } = await newDeal(api, pipeline, 'Slipping');

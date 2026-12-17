@@ -153,40 +153,88 @@ describe('step', () => {
   });
 });
 
+// The rule for a card dragged over another: before it or after it by the half the dragged card's middle
+// is in (docs/SPEC.md "Kanban board"). It replaced "into the other card's place", which flipped a card
+// between two places at every render (React error #185 on the deals board, 2026-12-17).
 describe('dropTarget', () => {
-  it('over a card in its own column, lands where that card was (as dragging through the list)', () => {
+  /** A board, one of its cards, and another card of the board with a half of it. */
+  const withOther = withIntent
+    .filter(({ board }) => board.flatMap((col) => col.cards).length > 1)
+    .chain(({ board, cardId }) => {
+      const others = board.flatMap((col) => col.cards.map((card) => card.id)).filter((id) => id !== cardId);
+      return fc.record({
+        board: fc.constant(board),
+        cardId: fc.constant(cardId),
+        other: fc.constantFrom(...others),
+        below: fc.boolean(),
+      });
+    });
+
+  it('puts the card right before the other card, or right after it when over its bottom half', () => {
     fc.assert(
-      fc.property(
-        withIntent.filter(({ board, cardId }) => (locate(board, cardId)?.size ?? 0) > 1),
-        fc.nat(),
-        ({ board, cardId }, pick) => {
-          const from = locate(board, cardId);
-          const column = from && board[from.column];
-          if (!from || !column) throw new Error('the card is on the board');
-          const over = column.cards[pick % column.cards.length];
-          if (!over) throw new Error('the column has cards');
-          const at = locate(board, over.id);
-          const intent = dropTarget(board, cardId, { card: over.id });
-          if (!intent || !at) throw new Error('both cards are on the board');
-          expect(locate(move(board, intent), cardId)).toEqual(at);
-        },
-      ),
+      fc.property(withOther, ({ board, cardId, other, below }) => {
+        const intent = dropTarget(board, cardId, { card: other, below });
+        if (!intent) throw new Error('both cards are on the board');
+        const after = move(board, intent);
+        const at = locate(after, cardId);
+        const them = locate(after, other);
+        expect(at?.columnId).toBe(them?.columnId);
+        expect(at?.index).toBe((them?.index ?? 0) + (below ? 1 : -1));
+      }),
     );
   });
 
-  it('over a card in another column, takes its place, the other card below; over a column, its end', () => {
+  it('asks for the same place again once the card is there, so a drag never flips between two', () => {
+    fc.assert(
+      fc.property(withOther, ({ board, cardId, other, below }) => {
+        const intent = dropTarget(board, cardId, { card: other, below });
+        if (!intent) throw new Error('both cards are on the board');
+        const after = move(board, intent);
+        const again = dropTarget(after, cardId, { card: other, below });
+        const at = locate(after, cardId);
+        if (!again || !at) throw new Error('both cards are on the board');
+        expect(samePlace(again, stay(at, cardId))).toBe(true);
+      }),
+    );
+  });
+
+  it('over itself, stays where it is', () => {
+    fc.assert(
+      fc.property(withIntent, fc.boolean(), ({ board, cardId }, below) => {
+        const at = locate(board, cardId);
+        if (!at) throw new Error('the card is on the board');
+        expect(dropTarget(board, cardId, { card: cardId, below })).toEqual(stay(at, cardId));
+      }),
+    );
+  });
+
+  it('over a card in another column, before or after it; over a column, its end', () => {
     const board: readonly BoardColumn[] = [
       { id: 'lead', cards: [{ id: 'a' }, { id: 'b' }] },
       { id: 'won', cards: [{ id: 'c' }, { id: 'd' }] },
       { id: 'lost', cards: [] },
     ];
-    expect(dropTarget(board, 'a', { card: 'd' })).toEqual({ cardId: 'a', toColumn: 'won', index: 1 });
+    expect(dropTarget(board, 'a', { card: 'd', below: false })).toEqual({
+      cardId: 'a',
+      toColumn: 'won',
+      index: 1,
+    });
+    expect(dropTarget(board, 'a', { card: 'd', below: true })).toEqual({
+      cardId: 'a',
+      toColumn: 'won',
+      index: 2,
+    });
+    expect(dropTarget(board, 'a', { card: 'b', below: true })).toEqual({
+      cardId: 'a',
+      toColumn: 'lead',
+      index: 1,
+    });
     expect(dropTarget(board, 'a', { column: 'won' })).toEqual({ cardId: 'a', toColumn: 'won', index: 2 });
     expect(dropTarget(board, 'a', { column: 'lead' })).toEqual({ cardId: 'a', toColumn: 'lead', index: 1 });
     expect(dropTarget(board, 'a', { column: 'lost' })).toEqual({ cardId: 'a', toColumn: 'lost', index: 0 });
     expect(dropTarget(board, 'a', { column: 'gone' })).toBeUndefined();
-    expect(dropTarget(board, 'a', { card: 'gone' })).toBeUndefined();
-    expect(dropTarget(board, 'gone', { card: 'a' })).toBeUndefined();
+    expect(dropTarget(board, 'a', { card: 'gone', below: false })).toBeUndefined();
+    expect(dropTarget(board, 'gone', { card: 'a', below: false })).toBeUndefined();
   });
 });
 

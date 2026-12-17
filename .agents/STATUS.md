@@ -42,6 +42,9 @@ Not kept here: each branch's work file says who works on it, its roadmap item an
 - reports/04's build-loop gate had one server test failure the loop did not capture; it passed on
   every rerun. Find it if it comes back.
 - A 10k-row import takes ~43 s; worth profiling before larger customers.
+- WebKit, in an ad-hoc Playwright run against a copy of the preview (not the e2e stack, whose guard
+  would fail on it): dragging a card reported a CSP violation (style-src-elem, inline, "line 5 col 30",
+  no source file). Not seen in the e2e journeys or in the preview's logs; find what WebKit inserts.
 - `web/src/features/contacts/People.test.tsx` "creates a person and opens their page" failed once under load (vitest --coverage beside `make e2e`, during design-system/13); not reproduced in 7 runs. Find the cause (likely a findBy timeout).
 - All 12 locales' message chunks load at startup (split, not lazy); loading only the active locale needs web/src/i18n/ (design-system/13's decision notes it).
 - GO-2026-6094 (cel-go, via sqlc/oasdiff in server/tools): unreachable; upgrade the tools module.

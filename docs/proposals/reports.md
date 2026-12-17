@@ -1,6 +1,6 @@
 ---
 title: Reports (pipeline value and weighted forecast, won/lost, stage conversion, charts, agent analysis tools)
-status: building             # proposal | accepted | building | built | dropped
+status: built                # proposal | accepted | building | built | dropped
 date: 2026-12-14
 area: [reports, agents]
 decisions: [docs/decisions/2026-12-14-build-all-of-v0-1-0-now-as-five-proposals-accepted-with-the-.md, docs/decisions/2026-12-14-visual-direction-crisp-and-modern-design-system-light-and-da.md]                # the docs/decisions/ files this proposal led to

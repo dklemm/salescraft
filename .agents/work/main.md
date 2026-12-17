@@ -24,7 +24,8 @@ changes into tasks, and run the build loop on them.
 
 ## In progress
 
-nothing
+- Board drag crash fix committed (see git log "board"); next: `make image`, `up -d` the preview
+  (crm-local, socat to the crmd IP), tear down the crm-repro copy (`compose -p crm-repro down -v`).
 
 ## Goal of this branch
 

@@ -40,14 +40,19 @@ export async function pipelineOf(api: Api, lineId: string): Promise<Pipeline> {
   return first;
 }
 
-/** A deal of the test's own in the pipeline's first stage. */
+/** A deal of the test's own in the given stage, or the pipeline's first stage when none is given. */
 export async function newDeal(
   api: Api,
   pipeline: Pipeline,
   label = 'Deal',
+  stageId?: string,
 ): Promise<{ id: string; title: string }> {
   const title = newName(label);
-  const deal = await api.command<{ id: string }>('deal.create', { pipelineId: pipeline.id, title });
+  const deal = await api.command<{ id: string }>('deal.create', {
+    pipelineId: pipeline.id,
+    title,
+    ...(stageId === undefined ? {} : { stageId }),
+  });
   return { id: deal.id, title };
 }
 

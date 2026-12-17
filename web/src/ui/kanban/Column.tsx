@@ -1,11 +1,18 @@
 import { useDroppable } from '@dnd-kit/core';
-import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
+import { SortableContext, type SortingStrategy } from '@dnd-kit/sortable';
 import { useId, type ReactNode } from 'react';
 
 import styles from './Board.module.css';
 
 /** The id dnd-kit knows a column's list by (for drops on an empty column or below its cards). */
 export const columnDragId = (columnId: string) => `column:${columnId}`;
+
+/**
+ * Displaces no card. The board moves the dragged card in its own model while it is dragged (move.ts
+ * decides where), so the cards and the placeholder already stand where the drop will land; a sortable
+ * strategy would shift them again by the card under the pointer and show a different place.
+ */
+const inPlace: SortingStrategy = () => null;
 
 export interface ColumnProps {
   readonly id: string;
@@ -32,7 +39,7 @@ export function Column({ id, title, summary, footer, items, children }: ColumnPr
         </h2>
         {summary === undefined ? null : <div className={styles['summary']}>{summary}</div>}
       </header>
-      <SortableContext id={id} items={[...items]} strategy={verticalListSortingStrategy}>
+      <SortableContext id={id} items={[...items]} strategy={inPlace}>
         <ul ref={setNodeRef} className={styles['cards']}>
           {children}
         </ul>
