@@ -24,7 +24,7 @@ changes into tasks, and run the build loop on them.
 
 ## In progress
 
-nothing
+- Filter-bar alignment committed; next: rebuild the preview (`make image`, `up -d` crm-local, socat to the new crmd IP).
 
 ## Goal of this branch
 

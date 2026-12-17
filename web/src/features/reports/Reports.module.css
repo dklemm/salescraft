@@ -2,7 +2,7 @@
    Tokens only; at phone width the tiles stack and the column charts scroll sideways (ui/charts). */
 
 .filters {
-  composes: filters from '../contacts/Contacts.module.css';
+  composes: filters from '../../ui/base/FormField.module.css';
 }
 
 .link {

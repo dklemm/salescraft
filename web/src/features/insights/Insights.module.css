@@ -1,7 +1,7 @@
 /* The Insights feed (docs/SPEC.md R-5.1.26): its filters and the agents' cards. Tokens only. */
 
 .filters {
-  composes: filters from '../contacts/Contacts.module.css';
+  composes: filters from '../../ui/base/FormField.module.css';
 }
 
 .link {

@@ -5,7 +5,7 @@
 import { newName, toast } from '../app';
 import { env } from '../env';
 import { expect, test } from '../fixtures';
-import { card, centre, column, dealOf, lineWithPipeline, newDeal, pipelineOf } from './crm';
+import { box, card, centre, column, dealOf, lineWithPipeline, newDeal, pipelineOf } from './crm';
 
 test('a line with a consulting pipeline, a deal added and moved by mouse and keyboard, then won', async ({
   owner,
@@ -163,6 +163,42 @@ test('a deal is lost with a reason from its card menu', async ({ owner, api }) =
       return { status, lostReasonId, lostComment };
     })
     .toEqual({ status: 'lost', lostReasonId: price.id, lostComment: 'Went with a cheaper offer' });
+});
+
+// Wille, 2026-12-17: "guidance text like 'Separate tags with commas; deals need all of them.' makes the
+// field pop-up higher than other fields on the same line". The filter bar lines fields up by their
+// labels, the hint hanging below, and a button on the controls' row (docs/SPEC.md, the design system's form field).
+test('the board’s filters line up: labels with labels, controls with controls, the hint below', async ({
+  owner,
+  api,
+}) => {
+  const { pipeline } = await lineWithPipeline(api, 'Aligned');
+  await owner.goto(`/deals?pipeline=${pipeline.id}`);
+  const bar = owner.getByRole('search', { name: 'Filters' });
+  const tags = bar.getByRole('searchbox', { name: 'Tags' });
+  await tags.fill('nothing-has-this-tag');
+  const clear = bar.getByRole('button', { name: 'Clear filters' });
+  await expect(clear).toBeVisible();
+
+  const labels = await Promise.all(
+    ['Pipeline', 'Owner', 'Tags'].map((name) => box(bar.getByText(name, { exact: true }))),
+  );
+  const [pipelineBox, ownerBox, tagsBox] = await Promise.all([
+    box(bar.getByRole('combobox', { name: 'Pipeline' })),
+    box(bar.getByRole('combobox', { name: 'Owner' })),
+    box(tags),
+  ]);
+  const top = labels.map((one) => one.y);
+  expect(Math.max(...top) - Math.min(...top)).toBeLessThanOrEqual(1);
+  expect(Math.abs(ownerBox.y - pipelineBox.y)).toBeLessThanOrEqual(1);
+  expect(Math.abs(tagsBox.y - pipelineBox.y)).toBeLessThanOrEqual(1);
+  const hint = await box(bar.getByText('Separate tags with commas; deals need all of them.'));
+  expect(hint.y).toBeGreaterThanOrEqual(tagsBox.y + tagsBox.height);
+  const [button, pipelineCentre] = await Promise.all([
+    centre(clear),
+    centre(bar.getByRole('combobox', { name: 'Pipeline' })),
+  ]);
+  expect(Math.abs(button.y - pipelineCentre.y)).toBeLessThanOrEqual(2);
 });
 
 test('the board and a deal page in the dark theme', async ({ owner, api, theme, axe }) => {

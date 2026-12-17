@@ -2,7 +2,7 @@
    with the contact lists and the deal forms is composed from their modules. */
 
 .filters {
-  composes: filters from '../contacts/Contacts.module.css';
+  composes: filters from '../../ui/base/FormField.module.css';
   margin-top: var(--space-4);
 }
 

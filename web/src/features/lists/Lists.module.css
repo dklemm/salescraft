@@ -2,7 +2,7 @@
    shared with the contact lists is composed from their module. */
 
 .filters {
-  composes: filters from '../contacts/Contacts.module.css';
+  composes: filters from '../../ui/base/FormField.module.css';
   margin-top: var(--space-4);
 }
 

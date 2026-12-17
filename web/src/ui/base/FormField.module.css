@@ -6,6 +6,7 @@
 }
 
 .label {
+  /* The filter bar below clears one line of this label and the field's gap: change them together. */
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   line-height: var(--leading-snug);
@@ -33,4 +34,32 @@
 .error svg {
   flex: none;
   margin-top: 2px;
+}
+
+/* A page's filter bar (docs/SPEC.md, the design system's form field), composed by the features' own
+   `.filters`. Fields line up by their labels, so a hint under one field hangs below it rather than
+   lifting its label and control above the others'. It relies on this file's field: the label comes
+   first in it, one line of --text-sm at --leading-snug, then --space-1 to the control. */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+/* A child without a label of its own leading it (a button; a Checkbox, whose label follows its box)
+   sits on the row of the fields' controls: below a label's line and the gap under it, as tall as a
+   control, its content centred. Only beside a labelled field: a bar of a checkbox alone has no labels
+   to clear. */
+.filters:has(> * > label:first-child, > * > legend:first-child)
+  > :not(:has(> label:first-child, > legend:first-child)) {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-height);
+  margin-top: calc(var(--text-sm) * var(--leading-snug) + var(--space-1));
+}
+
+.filters > * {
+  min-width: 10rem;
 }

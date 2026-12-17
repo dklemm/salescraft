@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 
 import { newName, toast } from '../app';
 import { expect, test } from '../fixtures';
-import { day } from './crm';
+import { box, centre, day } from './crm';
 
 test('a person is added, and a second one with the same email is pointed at them', async ({ owner }) => {
   const name = newName('Ada');
@@ -80,4 +80,28 @@ test('an activity is completed and the next one scheduled in one go', async ({ o
   await expect(
     owner.getByRole('checkbox', { name: 'Mark “Call about the offer” as not done' }),
   ).toBeChecked();
+});
+
+// The design system's filter bar (docs/SPEC.md, the design system's form field: "a button or checkbox
+// without a label sits on the controls' row"). The people list's bar is the one with a checkbox beside
+// labelled fields; its label follows its box, which the bar's rule relies on.
+test('the people list’s filters line up: labels with labels, the checkbox on the controls’ row', async ({
+  owner,
+}) => {
+  // Wide enough that the whole bar is one row.
+  await owner.setViewportSize({ width: 1800, height: 900 });
+  await owner.goto('/people');
+  const bar = owner.getByRole('search', { name: 'Filters' });
+  const labels = await Promise.all(
+    ['Search by name or email', 'Business line', 'Status', 'Owner', 'Country'].map((name) =>
+      box(bar.getByText(name, { exact: true })),
+    ),
+  );
+  const top = labels.map((one) => one.y);
+  expect(Math.max(...top) - Math.min(...top)).toBeLessThanOrEqual(1);
+  const [checkbox, line] = await Promise.all([
+    centre(bar.getByRole('checkbox', { name: 'Show deleted' })),
+    centre(bar.getByRole('combobox', { name: 'Business line' })),
+  ]);
+  expect(Math.abs(checkbox.y - line.y)).toBeLessThanOrEqual(2);
 });

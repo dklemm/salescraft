@@ -99,9 +99,15 @@ export function card(scope: Page | Locator, title: string): Locator {
   return scope.getByRole('button', { name: new RegExp(`^${title}`) });
 }
 
+/** An element's box on the page. */
+export async function box(target: Locator): Promise<{ x: number; y: number; width: number; height: number }> {
+  const found = await target.boundingBox();
+  if (found === null) throw new Error('the element is not on the page');
+  return found;
+}
+
 /** The centre of an element on the page. */
 export async function centre(target: Locator): Promise<{ x: number; y: number }> {
-  const box = await target.boundingBox();
-  if (box === null) throw new Error('the element is not on the page');
-  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const found = await box(target);
+  return { x: found.x + found.width / 2, y: found.y + found.height / 2 };
 }

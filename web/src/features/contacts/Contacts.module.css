@@ -1,15 +1,9 @@
 /* People and organisations: their lists, pages, panels and forms (docs/SPEC.md R-5.1.10). Tokens only. */
 
+/* The filter bar is the design system's (web/src/ui/base/FormField.module.css): it lines fields up by
+   their labels, so it lives beside the label's own styles. */
 .filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-3);
-  margin-bottom: var(--space-4);
-}
-
-.filters > * {
-  min-width: 10rem;
+  composes: filters from '../../ui/base/FormField.module.css';
 }
 
 .search {

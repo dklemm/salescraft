@@ -2083,7 +2083,11 @@ See `docs/decisions/2026-12-14-working-method-set-up-with-discipline-0-6-0.md` f
   avatar, key, spinner, card): the select, checkbox, radio group and switch are built on Radix
   primitives, the rest on native elements. A `FormField` labels its control and wires
   its hint and error to it (`aria-describedby`, `aria-invalid`;
-  docs/decisions/2026-12-15-formfield-wires-its-control-through-react-context.md); a loading button
+  docs/decisions/2026-12-15-formfield-wires-its-control-through-react-context.md). In a page's filter
+  bar the fields line up by their labels and controls, a hint hanging below its field, and a button or
+  checkbox without a label sits on the controls' row (Wille, 2026-12-17; the bar is
+  `web/src/ui/base/FormField.module.css`'s `filters`; `web/e2e/crm-core/board.spec.ts`,
+  `web/e2e/crm-core/contacts.spec.ts`); a loading button
   keeps its width and focus, is `aria-busy` and does not act; an avatar shows at most two initials,
   cut by grapheme. Icons are lucide-react, imported only through `web/src/ui/base/Icon.tsx`.
   The overlays (`web/src/ui/overlay/`) are built on Radix primitives: a dialog (title required, the
