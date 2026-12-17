@@ -26,3 +26,11 @@ end-to-end and smoke numbers). Example:
   tasks 08–10 from Wille's answers A1–A7. Review unit server-tenancy-auth split into server-store and
   server-auth (too big to review fully). Decisions: config, session key, quiet logs, shutdown, sign-in
   design, workspace commands. Gate green; `make smoke` 15/15. 55 assumptions open for Wille.
+- **2026-12-14 to 2026-12-17, v0.1.0 built (branch `main`).** All tasks of the five accepted proposals
+  via the build loop (design-system, crm-core, inbound, agents, reports; with follow-up tasks 73 in all),
+  each reviewed before its commit. Recurring loop stops and their fixes are in the work file; technical
+  questions about paths settled by the agent (decision "tasks that add queries own the agent policy
+  table", amended for A17, A18, A36, A57, A71). Last fixes: Label in Name for chart rows and "Show deals"
+  (SPEC "Charts"); backups read the whole dump (decision restore-into-a-separate-database, amended).
+  Gate green (1906 web unit tests, 202 e2e across Chromium, Firefox, WebKit); `make smoke` 21/21.
+  ~590 assumptions open for Wille in docs/assumptions/.
