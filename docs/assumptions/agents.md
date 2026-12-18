@@ -761,4 +761,13 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Inside the sentence: "Triage, approved by Olive, moved this deal"
   - [ ] Other:
 
+- [ ] **A113. Any `v*` tag on any commit, including one never merged to main, publishes the image (and `latest`)** — built (.github/workflows/release.yml:9)
+  Review (security): release.yml fires on any pushed tag matching `v*` and publishes once check.yml passes on that commit. Nothing checks that the tagged commit is on main. Anyone who can push a tag can therefore publish `ghcr.io/<owner>/<repository>:latest` from a branch commit that was never reviewed or merged. That includes a contributor whose pushes to main are blocked by branch protection, and a leaked deploy credential. README.md and deploy/README.md tell self-hosters to run these images. The decision (docs/decisions/2026-12-18-releases-...md) says releases run after the gate. It does not say whether a release must come from main, and the repository's tag rulesets cannot be seen from the code.
+  - [x] Option 2, the more restrictive one: before logging in to GHCR, add a publish step that fails unless the tagged commit is on origin/main (fetch-depth: 0 is already set). Also recommend a tag ruleset. The check can be loosened later, for example for release branches. _(recommended, built)_
+  - [ ] Publish from any `v*` tag whose commit passes the gate (current)
+  - [ ] Publish only when the tagged commit is an ancestor of origin/main (a step in publish: `git merge-base --is-ancestor "$GITHUB_SHA" origin/main`), and fail otherwise
+  - [ ] Rely on a GitHub tag ruleset restricting who may create `v*` tags, documented in CONTRIBUTING.md/SECURITY.md
+  - [ ] Other:
+  <!-- review: {"file": ".github/workflows/release.yml", "lens": "security", "title": "Any `v*` tag on any commit, including one never merged to main, publishes the image (and `latest`)", "unit": "dependencies"} -->
+
 ## Settled

@@ -8,6 +8,7 @@ decisions that concern you with `discipline decisions list --area <area>` (or `-
 
 | Date | Decision | Kind | Decided by | Area | |
 |---|---|---|---|---|---|
+| 2026-12-18 | [Releases publish a multi-arch image to GHCR from a version tag after the gate; scripts/try.sh runs a local demo](decisions/2026-12-18-releases-publish-a-multi-arch-image-to-ghcr-from-a-version-t.md) | technical | together (Wille Faler) | operations |  |
 | 2026-12-18 | [Fully open source under the MIT licence; no hosted paid service planned](decisions/2026-12-18-fully-open-source-under-the-mit-licence-no-hosted-paid-servi.md) | product | people (Wille Faler) | product |  |
 | 2026-12-17 | [Kanban drag: the column by the dragged card's horizontal position, before or after a card by its half](decisions/2026-12-17-kanban-drag-the-column-by-the-dragged-card-s-horizontal-posi.md) | technical | agent | design-system |  |
 | 2026-12-16 | [The query tool's session functions are revoked by the deployment's superuser; migration 28 and every query check it](decisions/2026-12-16-the-query-tool-s-session-functions-are-revoked-by-the-deploy.md) | technical | agent | agents/analysis |  |

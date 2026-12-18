@@ -2577,7 +2577,9 @@ every feature is part of it, later ones such as SSO and audit export included (d
   for all of them over a shared external Docker network; the CRM ships its own site block, which that
   Caddy imports, and publishes no ports itself. Workspace subdomains need a wildcard certificate (DNS
   challenge).
-- Image published to GHCR; CI (GitHub Actions) runs the same `make check` as developers.
+- Image published to GHCR from a version tag after the gate; CI (GitHub Actions) runs the same `make check`
+  as developers.
+- Trying it on one machine: `scripts/try.sh` (below).
 - Nightly `pg_dump` backups, with a documented restore.
 - JSON logs (`slog`) and OpenTelemetry traces and metrics to a configurable OTLP endpoint; `/healthz`.
 - Migrations run on start, forward only (§4.4).
@@ -2587,7 +2589,16 @@ every feature is part of it, later ones such as SSO and audit export included (d
 - **The image** (`Dockerfile`, `make image`): the web app built with Node, crmd built with Go with it
   embedded, and the binary alone on distroless static, run as the non-root user 65532; entrypoint
   `crmd`, command `serve`. Base images are pinned by digest, at the Node and Go versions of `mise.toml`.
-  CI builds it on every push (publishing to GHCR comes with the first release).
+  CI builds it on every push to a branch; a tag `v*` publishes it (below).
+- **Releases** (`.github/workflows/release.yml`): a version tag runs the gate (`check.yml`), then pushes
+  the image for linux/amd64 and linux/arm64 to `ghcr.io/<owner>/<repository>` as `<version>`,
+  `<major>.<minor>` and, for a release that is not a pre-release, `latest`, with an SBOM and build
+  provenance (docs/decisions/2026-12-18-releases-publish-a-multi-arch-image-to-ghcr-from-a-version-t.md).
+- **Trying it locally** (`scripts/try.sh`, overlay `deploy/compose.try.yml`): runs `deploy/compose.yml` as
+  the project `crm-try` with throwaway secrets (`deploy/try.env`, git-ignored), publishes crmd on
+  `127.0.0.1:${CRM_TRY_PORT:-8080}` only, creates the workspace `demo` (owner `owner@demo.example`), fills it
+  with the demo data and prints the owner's link; a later run keeps the workspace; `scripts/try.sh down`
+  deletes everything. CI's image job runs it (README.md, "Try it on your machine").
 - **Compose** (`deploy/compose.yml`, settings in `deploy/.env`, names in `deploy/.env.example`):
   `postgres` (pinned, data in a volume, health-checked, `max_locks_per_transaction` 1024: the largest
   import's one transaction holds an advisory lock per address, domain and relationship it claims); `db-init`, run at every start, which creates

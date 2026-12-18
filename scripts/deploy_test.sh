@@ -13,8 +13,9 @@
 #   - in deploy/compose.yml crmd publishes no ports and joins the external network edge under an
 #     alias of its own, the one the Caddy site block proxies to;
 #   - db-init passes no password on psql's command line (the host's process list shows it);
-#   - deploy/.env.example lists exactly the variables deploy/compose.yml reads;
-#   - the smoke overlay publishes on the loopback interface only;
+#   - deploy/.env.example, and the env file scripts/try.sh writes, list exactly the variables
+#     deploy/compose.yml reads;
+#   - the smoke overlay and the try overlay (scripts/try.sh) publish on the loopback interface only;
 #   - the Caddy site block proxies to crmd's edge alias on 8080, serves the wildcard and sets HSTS and
 #     nosniff;
 #   - the guide's shared-Caddy Compose file passes CRM_EDGE_ALIAS with crmd's default, so an empty or
@@ -22,6 +23,9 @@
 #     when the variable is set but empty);
 #   - every Caddy module the guide and the site block build in (xcaddy --with) is pinned to a version;
 #   - every script in scripts/ is executable and runs with `set -euo pipefail`;
+#   - the release workflow (.github/workflows/release.yml) runs the QEMU emulator and BuildKit images
+#     pinned by digest (both run privileged on the runner that pushes and attests the image), and
+#     checks that the tagged commit is on main before it logs in to the registry;
 #   - the browser suite (scripts/e2e.sh, make e2e): its overlay deploy/compose.e2e.yml publishes
 #     nothing; Mailpit runs under the smoke and e2e profiles; the runner image (web/e2e/Dockerfile) is
 #     pinned by digest, runs as a numeric non-root user and checks its Node against mise.toml; its
@@ -178,6 +182,24 @@ check_env_example() {
 	return "$bad"
 }
 
+# The env file scripts/try.sh writes (its <<ENV here-document) lists every variable the Compose file
+# reads, and nothing else, as .env.example does: a variable compose.yml comes to require fails the gate
+# here rather than the first run the README sends people to.
+check_try_env() {
+	local compose=$1 script=$2 env status=0
+	env=$(mktemp)
+	sed -n '/<<ENV$/,/^ENV$/p' "$script" >"$env"
+	if [[ ! -s $env ]]; then
+		echo "$script: no <<ENV here-document found"
+		status=1
+	else
+		# pipefail: the pipeline fails when check_env_example does.
+		check_env_example "$compose" "$env" | sed "s|$env|$script's env file|" || status=1
+	fi
+	rm -f "$env"
+	return "$status"
+}
+
 # Every published port of the overlay is bound to 127.0.0.1.
 check_loopback_ports() {
 	local file=$1 bad=0 port
@@ -255,6 +277,37 @@ check_scripts() {
 		fi
 	done
 	return "$bad"
+}
+
+# The release workflow's emulator (setup-qemu-action's image) and BuildKit (setup-buildx-action's
+# driver-opts image) are pinned by digest: their defaults are moving tags, run privileged.
+check_release_images_pinned() {
+	local file=$1 out
+	out=$(awk '
+		/^ *- uses: / { step = "" }
+		/^ *- uses: docker\/setup-qemu-action@/ { step = "qemu"; seen_qemu = 1 }
+		/^ *- uses: docker\/setup-buildx-action@/ { step = "buildx"; seen_buildx = 1 }
+		step == "qemu" && /^ +image: [^ ]+@sha256:[0-9a-f]+/ { qemu = 1 }
+		step == "buildx" && /^ +driver-opts: .*image=[^ ,]+@sha256:[0-9a-f]+/ { buildx = 1 }
+		END {
+			if (seen_qemu && !qemu) print "setup-qemu-action: its image is not pinned by digest"
+			if (seen_buildx && !buildx) print "setup-buildx-action: its BuildKit image (driver-opts: image=) is not pinned by digest"
+		}' "$file")
+	if [[ -n $out ]]; then
+		echo "$file: $out"
+		return 1
+	fi
+}
+
+# The release workflow checks that the tagged commit is on main before it logs in to the registry.
+check_release_from_main() {
+	local file=$1 check="git merge-base --is-ancestor \"\$GITHUB_SHA\" origin/main" ancestor login
+	ancestor=$(grep -nF "$check" "$file" | head -1 | cut -d: -f1)
+	login=$(grep -n 'uses: docker/login-action@' "$file" | head -1 | cut -d: -f1)
+	if [[ -z $ancestor || -z $login || $ancestor -gt $login ]]; then
+		echo "$file: no check that the tagged commit is on main before docker/login-action"
+		return 1
+	fi
 }
 
 # A Compose overlay publishes and exposes nothing: the e2e runner joins the stack's network instead.
@@ -360,6 +413,7 @@ expect() {
 dockerfile=$root/Dockerfile
 compose=$root/deploy/compose.yml
 smoke_overlay=$root/deploy/compose.smoke.yml
+try_overlay=$root/deploy/compose.try.yml
 example=$root/deploy/.env.example
 caddy=$root/deploy/caddy/crm.caddy
 guide=$root/deploy/README.md
@@ -368,6 +422,8 @@ e2e_overlay=$root/deploy/compose.e2e.yml
 runner=$root/web/e2e/Dockerfile
 e2e_script=$root/scripts/e2e.sh
 package=$root/web/package.json
+try_script=$root/scripts/try.sh
+release=$root/.github/workflows/release.yml
 lock=$root/web/package-lock.json
 
 expect pass "Dockerfile base images pinned" check_dockerfile_pinned "$dockerfile"
@@ -378,6 +434,10 @@ expect pass "crmd: no ports, on edge" check_crmd_network "$compose"
 expect pass "db-init: no passwords in argv" check_dbinit_no_argv_secrets "$compose"
 expect pass ".env.example matches compose" check_env_example "$compose" "$example"
 expect pass "smoke overlay on loopback only" check_loopback_ports "$smoke_overlay"
+expect pass "try.sh's env file matches compose" check_try_env "$compose" "$try_script"
+expect pass "release images pinned" check_release_images_pinned "$release"
+expect pass "release only from main" check_release_from_main "$release"
+expect pass "try overlay on loopback only" check_loopback_ports "$try_overlay"
 expect pass "Caddy site block" check_caddy "$caddy" "$compose"
 expect pass "Caddy modules pinned" check_caddy_modules_pinned "$guide" "$caddy"
 expect pass "guide passes crmd's edge alias to Caddy" check_guide_edge_alias "$guide" "$compose"
@@ -419,6 +479,18 @@ expect fail ".env.example matches compose" check_env_example "$compose" "$tmp/en
 expect fail ".env.example matches compose" check_env_example "$compose" "$tmp/env.extra"
 sed -E 's/"127\.0\.0\.1::8080"/"8080"/' "$smoke_overlay" >"$tmp/smoke.open.yml"
 expect fail "smoke overlay on loopback only" check_loopback_ports "$tmp/smoke.open.yml"
+sed -E '/^CRM_SESSION_KEY=/d' "$try_script" >"$tmp/try.missing.sh"
+expect fail "try.sh's env file matches compose" check_try_env "$compose" "$tmp/try.missing.sh"
+sed -E 's/^(CRM_EDGE_ALIAS=.*)$/\1\nCRM_UNUSED=/' "$try_script" >"$tmp/try.extra.sh"
+expect fail "try.sh's env file matches compose" check_try_env "$compose" "$tmp/try.extra.sh"
+sed -E 's/^( +image: tonistiigi\/binfmt:[^@]+)@sha256:[0-9a-f]+/\1/' "$release" >"$tmp/release.qemu.yml"
+expect fail "release images pinned" check_release_images_pinned "$tmp/release.qemu.yml"
+sed -E '/^ +driver-opts: image=moby\/buildkit/d' "$release" >"$tmp/release.buildkit.yml"
+expect fail "release images pinned" check_release_images_pinned "$tmp/release.buildkit.yml"
+sed -E '/git merge-base --is-ancestor/d' "$release" >"$tmp/release.anybranch.yml"
+expect fail "release only from main" check_release_from_main "$tmp/release.anybranch.yml"
+sed -E 's/"127\.0\.0\.1:/"/' "$try_overlay" >"$tmp/try.open.yml"
+expect fail "try overlay on loopback only" check_loopback_ports "$tmp/try.open.yml"
 sed -E '/Strict-Transport-Security/d' "$caddy" >"$tmp/crm.nohsts.caddy"
 expect fail "Caddy site block" check_caddy "$tmp/crm.nohsts.caddy" "$compose"
 sed -E 's/reverse_proxy \{[^}]*\}:8080/reverse_proxy crmd:8080/' "$caddy" >"$tmp/crm.barename.caddy"

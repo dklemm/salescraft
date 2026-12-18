@@ -152,3 +152,4 @@
 {"agents": 9, "finished": 1797498610672, "flakes": [], "loop": "review", "repairs": 0, "run": "review-2026-12-17T09:06:09.443Z", "started": 1797498369443, "units": ["web-ui", "web-e2e"]}
 {"agents": 10, "finished": 1797503606032, "flakes": [], "loop": "review", "repairs": 0, "run": "review-2026-12-17T10:26:27.274Z", "started": 1797503187274, "units": ["web-crm", "web-e2e", "infra"]}
 {"agents": 9, "finished": 1797508607868, "flakes": [], "loop": "review", "repairs": 0, "run": "review-2026-12-17T11:52:45.511Z", "started": 1797508365511, "units": ["web-ui", "web-e2e"]}
+{"agents": 11, "finished": 1797589637005, "flakes": [], "loop": "review", "repairs": 0, "run": "review-2026-12-18T10:22:21.618Z", "started": 1797589341618, "units": ["public-docs", "dependencies", "infra"]}

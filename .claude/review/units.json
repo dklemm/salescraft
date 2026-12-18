@@ -34,7 +34,11 @@
     "Makefile",
     "Dockerfile",
     "mise.toml",
-    "mise.lock"
+    "mise.lock",
+    "README.md",
+    "CONTRIBUTING.md",
+    "SECURITY.md",
+    "LICENSE"
   ],
   "units": [
     {
@@ -487,6 +491,19 @@
         "architecture",
         "duplication",
         "supply-chain"
+      ]
+    },
+    {
+      "id": "public-docs",
+      "include": [
+        "README.md",
+        "CONTRIBUTING.md",
+        "SECURITY.md",
+        "LICENSE"
+      ],
+      "lenses": [
+        "behaviour",
+        "security"
       ]
     }
   ]

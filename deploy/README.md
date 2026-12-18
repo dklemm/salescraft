@@ -1,5 +1,8 @@
 # Deploying the CRM
 
+To try it on your own machine first, `scripts/try.sh` runs it with demo data on
+<http://localhost:8080> (README.md, "Try it on your machine"). This guide is for running it for a team.
+
 One server (a VPS) with Docker and the Compose plugin. The CRM is two containers, crmd and Postgres
 (`deploy/compose.yml`); TLS and ports 80/443 belong to one **shared Caddy** that serves every app on the
 server (docs/SPEC.md §4.6; docs/decisions/2026-12-14-shared-caddy-for-several-apps-on-one-vps.md).
@@ -107,8 +110,10 @@ $EDITOR deploy/.env          # names and meanings in the file; docs/SPEC.md §4.
 docker compose -f deploy/compose.yml up -d
 ```
 
-- `CRM_IMAGE`: the image to run (GHCR once releases are published; until then `make image` builds
-  `crm:dev` on the server).
+- `CRM_IMAGE`: the image to run: a release from the GitHub Container Registry,
+  `ghcr.io/<owner>/<repository>:<version>` (each version tag publishes one for amd64 and arm64 once the
+  gate has passed, `.github/workflows/release.yml`), or one you build on the server with `make image`
+  (`crm:dev`).
 - Passwords: `openssl rand -hex 32` each (they go into connection URLs, so URL-safe characters only);
   `CRM_SESSION_KEY`: `openssl rand -base64 32`.
 - `CRM_INGEST_KEY` (optional): for product ingest (`POST /ingest/v1/events`)

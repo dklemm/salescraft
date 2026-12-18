@@ -2755,3 +2755,11 @@
 {"at": 1797508608023, "hash": "c00d0ae7d1832a02", "lens": "behaviour", "unit": "web-e2e"}
 {"at": 1797508608023, "hash": "c00d0ae7d1832a02", "lens": "duplication", "unit": "web-e2e"}
 {"at": 1797508608023, "hash": "c00d0ae7d1832a02", "lens": "security", "unit": "web-e2e"}
+{"at": 1797589637176, "hash": "4868e02273ed7385", "lens": "behaviour", "unit": "public-docs"}
+{"at": 1797589637176, "hash": "4868e02273ed7385", "lens": "security", "unit": "public-docs"}
+{"at": 1797589637176, "hash": "3192360fa6d2e5de", "lens": "supply-chain", "unit": "dependencies"}
+{"at": 1797589637176, "hash": "3192360fa6d2e5de", "lens": "security", "unit": "dependencies"}
+{"at": 1797589637176, "hash": "0ea057e9a3828a06", "lens": "security", "unit": "infra"}
+{"at": 1797589637176, "hash": "0ea057e9a3828a06", "lens": "architecture", "unit": "infra"}
+{"at": 1797589637176, "hash": "0ea057e9a3828a06", "lens": "duplication", "unit": "infra"}
+{"at": 1797589637176, "hash": "0ea057e9a3828a06", "lens": "supply-chain", "unit": "infra"}

@@ -20,7 +20,8 @@ v0.1.0 is built (all 73 tasks committed, last 74e61ba; backup fix 1b41a1c; board
 preview on 8081 refreshed (crm-local, socat to the crmd container's 10.89.0.x address; ENVIRONMENT.md).
 Licence settled 2026-12-18: MIT, fully open source, copyright Chaordic GmbH (Swiss). Product name open:
 SalesCraft turned down (salescraft Ventures GmbH); candidates checked, PlainCRM the best simple one; waiting
-for Wille's pick, then Swissreg/EUIPO check and one rename change. Waiting for Wille: tick assumptions (agents A74–A86 first), look at the preview, push. After his push:
+for Wille's pick (PlainCRM wanted, but plaincrm.co.uk is a live UK CRM for multi-brand operators: flagged),
+then one rename change. Release-ready repo committed (README, try.sh, release.yml, CONTRIBUTING, SECURITY). Waiting for Wille: tick assumptions (agents A74–A86 first), look at the preview, push. After his push:
 remove the api/oasdiff-ignore.txt entries. Then process his answers (`/discipline:answers`), which turn
 changes into tasks, and run the build loop on them.
 

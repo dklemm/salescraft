@@ -1,8 +1,12 @@
 name: check
 
 on:
+  # Branches only: a version tag runs this workflow through release.yml, which publishes only if it
+  # passes.
   push:
+    branches: ["**"]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
@@ -56,8 +60,8 @@ jobs:
           if-no-files-found: ignore
 
   # The image crmd ships in, built as `make image` builds it, and the deployment files checked:
-  # deploy/compose.yml resolves with the names in deploy/.env.example filled in. Publishing to GHCR
-  # comes with the first release; the end-to-end smoke test (make smoke) is run on demand.
+  # deploy/compose.yml resolves with the names in deploy/.env.example filled in. Publishing to GHCR is
+  # release.yml's, on a version tag; the end-to-end smoke test (make smoke) is run on demand.
   image:
     runs-on: ubuntu-24.04
     steps:
@@ -74,3 +78,13 @@ jobs:
               -e 's/^CRM_SESSION_KEY=$/CRM_SESSION_KEY=Y2ktc2Vzc2lvbi1rZXktb2YtYXQtbGVhc3QtMzItYnl0ZXM=/' \
               deploy/.env.example > "$RUNNER_TEMP/ci.env"
           scripts/compose.sh --env-file "$RUNNER_TEMP/ci.env" -f deploy/compose.yml --profile smoke config --quiet
+      # README.md's "Try it on your machine": the script starts the app with the demo data and prints the
+      # owner's link, a second run finds the workspace, and `down` removes it all.
+      - name: The try script runs the app with demo data
+        run: |
+          CRM_IMAGE=crm:ci scripts/try.sh | tee "$RUNNER_TEMP/try.out"
+          grep -q 'http://localhost:8080/set-password#token=' "$RUNNER_TEMP/try.out"
+          curl -fsS http://localhost:8080/readyz
+          CRM_IMAGE=crm:ci scripts/try.sh | grep -q 'running again'
+          scripts/try.sh down
+          test ! -e deploy/try.env

@@ -1,0 +1,7 @@
+# Overlay for scripts/try.sh only (trying the CRM on your own machine): publishes crmd on the loopback
+# interface, so http://localhost:<port> reaches it without the shared Caddy. Production uses
+# deploy/compose.yml alone, where crmd publishes nothing.
+services:
+  crmd:
+    ports:
+      - "127.0.0.1:${CRM_TRY_PORT:-8080}:8080"
