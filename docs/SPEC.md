@@ -13,8 +13,9 @@ a test, as the proposal that builds an area writes them down; until then section
   and sells software products) need one CRM with separate pipelines per line, shared contacts, and
   support for consulting, sales-led and product-led SaaS, inbound and outbound. They want their own AI
   agents to do the work and the analysis, within rules the CRM enforces.
-- **Users:** small sales and delivery teams (the first is Wille Faler's consultancy); later, customers of a
-  hosted service, who pay for it.
+- **Users:** small sales and delivery teams (the first is Wille Faler's consultancy), who run it themselves
+  or on an instance someone runs for several teams. It is open source under the MIT licence, with no paid
+  edition and no paid hosted service planned (docs/decisions/2026-12-18-fully-open-source-under-the-mit-licence-no-hosted-paid-servi.md).
 - **Success looks like:**
   - every action available in the UI is available to agents over MCP and REST (checked by a parity test);
   - no outreach is ever recorded that breaks a jurisdiction rule;
@@ -2220,8 +2221,8 @@ See `docs/decisions/2026-12-14-working-method-set-up-with-discipline-0-6-0.md` f
 /docs       spec, decisions, proposals, tasks, assumptions
 ```
 
-Features that might become paid (SSO, audit export, hosted billing) stay behind clear package boundaries,
-so open source, open core or closed all remain possible.
+The whole repository is open source under the MIT licence (`LICENSE`); there is no open-core split, and
+every feature is part of it, later ones such as SSO and audit export included (docs/decisions/2026-12-18-fully-open-source-under-the-mit-licence-no-hosted-paid-servi.md).
 
 ### 4.4 Data
 
@@ -3603,9 +3604,8 @@ The gate, the slow suites and the review loop (see CLAUDE.md and /discipline:wor
 
 - Sending outbound sequences (after email sync).
 - SSO/OIDC, audit export.
-- Billing for the hosted product (waits until there is a customer, D10).
 - FX conversion in reports.
 
 ### Open questions
 
-In `.agents/STATUS.md`: the licence (open source, open core or closed) and the product name.
+In `.agents/STATUS.md`: the product name. (The licence is settled: MIT, docs/decisions/2026-12-18-fully-open-source-under-the-mit-licence-no-hosted-paid-servi.md.)

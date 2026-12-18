@@ -11,8 +11,9 @@ unfinished step, and asks for the work file to be updated when code changed afte
 A CRM for small teams that run several business lines at once (consulting, sales-led and product-led
 SaaS; inbound and outbound), modelled on Pipedrive's UX. It is AI-native: the team's own agents (Claude
 Code, cloud or self-hosted agents) do through MCP and REST everything a person can do in the UI, under
-policies and outreach rules the server enforces. The CRM itself calls no models. Multi-tenant, sold as a
-hosted service later; self-hostable on one VPS.
+policies and outreach rules the server enforces. The CRM itself calls no models. Multi-tenant (one instance
+can serve several workspaces); self-hostable on one VPS. Fully open source under the MIT licence
+(`LICENSE`), with no paid edition or hosted billing planned.
 Why it exists (the problem, the users, what success looks like, the non-goals) is section 0 of
 `docs/SPEC.md`; read it before any judgement call no rule settles. The specification is in `docs/SPEC.md`. Read the relevant section before you change behaviour, and
 update the spec when behaviour changes. When a change comes from user feedback or a product decision,

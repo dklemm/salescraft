@@ -29,7 +29,7 @@ Not kept here: each branch's work file says who works on it, its roadmap item an
 
 ## Open questions for the user
 
-- Licence: open source, open core or closed (Wille; undecided, the layout keeps all three open).
+- Licence: settled 2026-12-18, MIT, fully open source, no paid hosted service (docs/decisions/2026-12-18-fully-open-source-under-the-mit-licence-no-hosted-paid-servi.md).
 - Product name (Wille).
 - ~590 assumptions in docs/assumptions/ (agents A74–A86, OAuth, first). Superseded, to tick as such:
   inbound#a43, #a44 (by inbound/13), reports#a9 (now 503 report_timeout).
