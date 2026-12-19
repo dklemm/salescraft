@@ -1,5 +1,5 @@
 {
-  "appName": "CRM",
+  "appName": "SalesCraft",
   "loading": "Indlæser …",
   "save": "Gem",
   "cancel": "Annuller",
@@ -179,7 +179,7 @@
     },
     "actor": {
       "agent": "En AI-agent",
-      "system": "CRM'et",
+      "system": "SalesCraft",
       "integration": "En integration",
       "someone": "Et tidligere medlem",
       "agentBadge": "AI-agent",
@@ -311,10 +311,9 @@
     "audit": {
       "by": "Af {actor}",
       "byApproved": "Af {actor}, godkendt af {person}",
-      "bySystem": "Af CRM'et",
       "who": {
         "agent": "en AI-agent",
-        "system": "CRM'et",
+        "system": "SalesCraft",
         "integration": "en integration",
         "someone": "et tidligere medlem"
       },

@@ -18,10 +18,9 @@ this file. Budget: 80 lines. -->
 
 v0.1.0 is built (all 73 tasks committed, last 74e61ba; backup fix 1b41a1c; board drag crash Wille hit fixed 4f686e5; filter-bar alignment d010c30; report tiles 54b90f4; preview runs 54b90f4). Gate green, smoke 21/21,
 preview on 8081 refreshed (crm-local, socat to the crmd container's 10.89.0.x address; ENVIRONMENT.md).
-Licence settled 2026-12-18: MIT, fully open source, copyright Chaordic GmbH (Swiss). Product name open:
-SalesCraft turned down (salescraft Ventures GmbH); candidates checked, PlainCRM the best simple one; waiting
-for Wille's pick (PlainCRM wanted, but plaincrm.co.uk is a live UK CRM for multi-brand operators: flagged),
-then one rename change. Release-ready repo committed (README, try.sh, release.yml, CONTRIBUTING, SECURITY). Waiting for Wille: tick assumptions (agents A74–A86 first), look at the preview, push. After his push:
+Licence settled 2026-12-18: MIT, fully open source, copyright Chaordic GmbH (Swiss). Product name settled 2026-12-19: SalesCraft (Wille;
+Swissreg clear; decision 2026-12-19-the-product-is-called-salescraft.md), renamed and committed; technical
+names (crmd, CRM_*) keep "crm". Next: refresh the preview to the rename commit. Release-ready repo committed (README, try.sh, release.yml, CONTRIBUTING, SECURITY). Waiting for Wille: tick assumptions (agents A74–A86 first), look at the preview, push. After his push:
 remove the api/oasdiff-ignore.txt entries. Then process his answers (`/discipline:answers`), which turn
 changes into tasks, and run the build loop on them.
 

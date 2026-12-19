@@ -1,5 +1,5 @@
 {
-  "appName": "CRM",
+  "appName": "SalesCraft",
   "loading": "Loading…",
   "save": "Save",
   "cancel": "Cancel",
@@ -179,7 +179,7 @@
     },
     "actor": {
       "agent": "An agent",
-      "system": "The CRM",
+      "system": "SalesCraft",
       "integration": "An integration",
       "someone": "A former member",
       "agentBadge": "Agent",
@@ -311,10 +311,9 @@
     "audit": {
       "by": "By {actor}",
       "byApproved": "By {actor}, approved by {person}",
-      "bySystem": "By the CRM",
       "who": {
         "agent": "an agent",
-        "system": "the CRM",
+        "system": "SalesCraft",
         "integration": "an integration",
         "someone": "a former member"
       },

@@ -69,7 +69,8 @@ describe('Login', () => {
   it('shows the wordmark above a card titled by the page', () => {
     renderWith(<Login />, fakeServer().api, { path: '/login' });
     const main = screen.getByRole('main');
-    expect(within(main).getByText('CRM')).toBeInTheDocument();
+    // The product's name: docs/decisions/2026-12-19-the-product-is-called-salescraft.md.
+    expect(within(main).getByText('SalesCraft')).toBeInTheDocument();
     expect(within(main).getByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
   });
 

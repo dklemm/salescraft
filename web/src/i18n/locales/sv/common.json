@@ -1,5 +1,5 @@
 {
-  "appName": "CRM",
+  "appName": "SalesCraft",
   "loading": "Laddar…",
   "save": "Spara",
   "cancel": "Avbryt",
@@ -179,7 +179,7 @@
     },
     "actor": {
       "agent": "En AI-agent",
-      "system": "CRM:et",
+      "system": "SalesCraft",
       "integration": "En integration",
       "someone": "En tidigare medlem",
       "agentBadge": "AI-agent",
@@ -311,10 +311,9 @@
     "audit": {
       "by": "Av {actor}",
       "byApproved": "Av {actor}, godkänt av {person}",
-      "bySystem": "Av CRM:et",
       "who": {
         "agent": "en AI-agent",
-        "system": "CRM:et",
+        "system": "SalesCraft",
         "integration": "en integration",
         "someone": "en tidigare medlem"
       },

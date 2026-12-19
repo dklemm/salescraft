@@ -1,6 +1,9 @@
 // R-5.2.2: the catalogues of the 12 locales (docs/SPEC.md §5.2) stay in step with en-US: the same keys, the
 // same ICU placeholders, every message parses, nothing left in English by accident, and de-CH writes
 // "ss", never "ß" (CLAUDE.md "Translations are written for the market").
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
 import { parse, TYPE, type MessageFormatElement } from '@formatjs/icu-messageformat-parser';
 
 import { NAMESPACES, resources } from '.';
@@ -59,6 +62,8 @@ const sameAsEnglish: Record<string, string> = {
   'nl/connect:client': 'the word is "App" in this language too',
   'da/connect:client': 'the word is "App" in this language too',
   'common:appName': "the product's name",
+  'common:timeline.actor.system': "the product's name",
+  'common:timeline.audit.who.system': "the product's name",
   'it/auth:login.password': 'Italian says "password"',
   'it/auth:invite.password': 'Italian says "password"',
   'de-DE/shell:settings.fields.option': 'German says "Option", as the button and heading beside it do',
@@ -604,6 +609,26 @@ describe('catalogues', () => {
         `${locale}/reports: "${String(name)}" / "${String(label)}"`,
       ).toBe(true);
     }
+  });
+
+  // docs/decisions/2026-12-19-the-product-is-called-salescraft.md: the product is called "SalesCraft", the
+  // same in every language, in the app's name, the page title and the name of the system's own changes.
+  const productName = english('common').get('appName');
+  const productNameKeys = ['appName', 'timeline.actor.system', 'timeline.audit.who.system'];
+
+  it('calls the product "SalesCraft" in every locale', () => {
+    expect(productName).toBe('SalesCraft');
+    for (const locale of LOCALES) {
+      const common = flatten(resources[locale]?.['common']);
+      for (const key of productNameKeys) {
+        expect(common.get(key), `${locale}/common:${key}`).toBe(productName);
+      }
+    }
+  });
+
+  it('titles the page with the product name', () => {
+    const html = readFileSync(join(process.cwd(), 'index.html'), 'utf8');
+    expect(/<title>([^<]*)<\/title>/.exec(html)?.[1]).toBe(productName);
   });
 
   it('would catch a row button name that does not begin with its label', () => {

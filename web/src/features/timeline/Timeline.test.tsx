@@ -243,7 +243,8 @@ describe('Timeline', () => {
     ).toBeInTheDocument();
     expect(history).toHaveTextContent('Status: none → Prospect');
     expect(within(history).getByText('Agent')).toBeInTheDocument();
-    expect(within(history).getByText(/The CRM linked a person to an organization/)).toBeInTheDocument();
+    // The system actor is named after the product (docs/decisions/2026-12-19-the-product-is-called-salescraft.md).
+    expect(within(history).getByText(/SalesCraft linked a person to an organization/)).toBeInTheDocument();
     expect(within(history).getByText('System')).toBeInTheDocument();
     expect(await within(history).findByRole('link', { name: 'Acme AG' })).toHaveAttribute(
       'href',
@@ -963,7 +964,8 @@ describe('Timeline: agents and the audit trail', () => {
     expect(entries(trail)[0]).not.toHaveTextContent('By ,');
   });
 
-  it('says "By the CRM" for the changes the CRM makes itself', async () => {
+  // The product's name, SalesCraft (docs/decisions/2026-12-19-the-product-is-called-salescraft.md).
+  it('says "By SalesCraft" for the changes the CRM makes itself', async () => {
     const { user } = show(
       agentServer({
         'GET /v1/analysis/history': json(200, {
@@ -974,7 +976,7 @@ describe('Timeline: agents and the audit trail', () => {
     await screen.findByRole('heading', { name: 'History' });
     await user.click(screen.getByRole('tab', { name: 'Audit trail' }));
     const trail = await screen.findByRole('list', { name: 'Audit trail' });
-    expect(entries(trail)[0]).toHaveTextContent('By the CRM ·');
+    expect(entries(trail)[0]).toHaveTextContent('By SalesCraft ·');
   });
 
   it('keeps the events already read when "Show older" fails, and says so above them', async () => {

@@ -1,4 +1,4 @@
-# CRM (working name)
+# SalesCraft
 
 **Starting a new session?** Read `.agents/README.md` first. It covers the shared status, your branch's
 work file (`discipline work`: its continuation point), the team's preferences, how we work and

@@ -1,6 +1,4 @@
-# CRM
-
-*A working name: the product's name is still to be chosen.*
+# SalesCraft
 
 **An open-source CRM for small teams that run several businesses at once, where your own AI agents
 work beside you under rules the server enforces.**
@@ -9,7 +7,7 @@ Consultancies that also sell software, studios with a product on the side, agenc
 programme: one team, several business lines, each with its own pipeline, its own way of valuing a deal
 and its own leads, sharing one address book. Everything a person can do in the app, your agents can do
 too, over MCP and a REST API, with you deciding which changes they make on their own and which wait
-for your approval. The CRM calls no AI model itself: you bring the agent (Claude Code, a cloud agent,
+for your approval. SalesCraft calls no AI model itself: you bring the agent (Claude Code, a cloud agent,
 your own script), and your data stays on your server.
 
 It runs on one small server: one Go binary with the web app built in, and Postgres. MIT licensed.
@@ -86,7 +84,7 @@ git clone <this repository> crm && cd crm
 scripts/try.sh
 ```
 
-The script builds the image, starts Postgres and the CRM on <http://localhost:8080>, creates a
+The script builds the image, starts Postgres and SalesCraft on <http://localhost:8080>, creates a
 workspace filled with four months of fictional demo data (three business lines, 40 organisations,
 90 people, deals, activities and notes) and prints a one-time link to set the owner's password. Sign in
 as `owner@demo.example`.
@@ -98,7 +96,7 @@ as `owner@demo.example`.
   `scripts/compose.sh -p crm-try logs crmd`.
 - Stop it and delete everything: `scripts/try.sh down`.
 
-It is for trying the CRM out only: throwaway secrets, plain HTTP and no backups.
+It is for trying SalesCraft out only: throwaway secrets, plain HTTP and no backups.
 
 ## Run it for your team
 
@@ -109,7 +107,7 @@ It is for trying the CRM out only: throwaway secrets, plain HTTP and no backups.
 2. Copy `deploy/.env.example` to `deploy/.env`, make it readable only by you (`chmod 600
    deploy/.env`) and fill it in: the image, passwords, a session key, your address and your mail
    server.
-3. `docker compose -f deploy/compose.yml up -d`. The CRM creates its database and migrates it on start.
+3. `docker compose -f deploy/compose.yml up -d`. SalesCraft creates its database and migrates it on start.
 4. Create your workspace and its first owner:
    `docker compose -f deploy/compose.yml exec crmd /crmd admin create-workspace --slug acme --name
    "Acme Ltd" --owner-email you@acme.example`. It prints a one-time link to set your password; then
@@ -125,13 +123,13 @@ step 4.
 In the app, open **Settings › Agents**, create an agent and choose its business lines and policy.
 Then either:
 
-- **create an API token** for it: the app shows the command to add the CRM to Claude Code as an MCP
+- **create an API token** for it: the app shows the command to add SalesCraft to Claude Code as an MCP
   server, `claude mcp add --transport http crm https://<your address>/mcp --header "Authorization:
   Bearer <token>"`; or
 - **connect an MCP client that supports OAuth** (such as Claude) to `https://<your address>/mcp`: an
   owner or admin approves it in the browser and picks the agent it acts as.
 
-Every MCP tool is a command or query of the CRM, with the same permissions, policies, outreach rules
+Every MCP tool is a command or query of SalesCraft, with the same permissions, policies, outreach rules
 and rate limits as the REST API (`/v1/...`, described in [api/openapi.yaml](api/openapi.yaml)).
 
 ## Releases

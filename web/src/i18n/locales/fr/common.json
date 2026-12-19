@@ -1,5 +1,5 @@
 {
-  "appName": "CRM",
+  "appName": "SalesCraft",
   "loading": "Chargement…",
   "save": "Enregistrer",
   "cancel": "Annuler",
@@ -179,7 +179,7 @@
     },
     "actor": {
       "agent": "Un agent IA",
-      "system": "Le CRM",
+      "system": "SalesCraft",
       "integration": "Une intégration",
       "someone": "Un ancien membre",
       "agentBadge": "Agent IA",
@@ -311,10 +311,9 @@
     "audit": {
       "by": "Par {actor}",
       "byApproved": "Par {actor}, validé par {person}",
-      "bySystem": "Par le CRM",
       "who": {
         "agent": "un agent IA",
-        "system": "le CRM",
+        "system": "SalesCraft",
         "integration": "une intégration",
         "someone": "un ancien membre"
       },

@@ -1,4 +1,6 @@
-# CRM (working name): product and technical specification
+# SalesCraft: product and technical specification
+
+The product is called SalesCraft (docs/decisions/2026-12-19-the-product-is-called-salescraft.md); technical names (`crmd`, `CRM_*`) keep "crm".
 
 The source of truth for behaviour. Read the relevant section before changing behaviour; update it in
 the same change. `docs/decisions/` records why each rule exists; D1–D17 below refer to
@@ -3619,4 +3621,4 @@ The gate, the slow suites and the review loop (see CLAUDE.md and /discipline:wor
 
 ### Open questions
 
-In `.agents/STATUS.md`: the product name. (The licence is settled: MIT, docs/decisions/2026-12-18-fully-open-source-under-the-mit-licence-no-hosted-paid-servi.md.)
+None: the product name is SalesCraft (docs/decisions/2026-12-19-the-product-is-called-salescraft.md). (The licence is settled: MIT, docs/decisions/2026-12-18-fully-open-source-under-the-mit-licence-no-hosted-paid-servi.md.)

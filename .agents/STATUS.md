@@ -30,7 +30,7 @@ Not kept here: each branch's work file says who works on it, its roadmap item an
 ## Open questions for the user
 
 - Licence: settled 2026-12-18, MIT, fully open source, no paid hosted service (docs/decisions/2026-12-18-fully-open-source-under-the-mit-licence-no-hosted-paid-servi.md).
-- Product name (Wille).
+- Product name: settled 2026-12-19, SalesCraft (docs/decisions/2026-12-19-the-product-is-called-salescraft.md).
 - ~590 assumptions in docs/assumptions/ (agents A74–A86, OAuth, first). Superseded, to tick as such:
   inbound#a43, #a44 (by inbound/13), reports#a9 (now 503 report_timeout).
 

@@ -1,5 +1,5 @@
 {
-  "appName": "CRM",
+  "appName": "SalesCraft",
   "loading": "Ladataan…",
   "save": "Tallenna",
   "cancel": "Peruuta",
@@ -179,7 +179,7 @@
     },
     "actor": {
       "agent": "Tekoälyagentti",
-      "system": "CRM",
+      "system": "SalesCraft",
       "integration": "Integraatio",
       "someone": "Entinen jäsen",
       "agentBadge": "Tekoälyagentti",
@@ -311,10 +311,9 @@
     "audit": {
       "by": "Tekijä: {actor}",
       "byApproved": "Tekijä: {actor}, hyväksyjä: {person}",
-      "bySystem": "Tekijä: CRM",
       "who": {
         "agent": "tekoälyagentti",
-        "system": "CRM",
+        "system": "SalesCraft",
         "integration": "integraatio",
         "someone": "entinen jäsen"
       },

@@ -370,14 +370,10 @@ function AuditEntry({ event, subject }: { event: HistoryEvent; subject: Subject 
   const actorBy = useActorBy();
   const approverName = useApproverName();
   const approver = event.approvedBy === undefined ? undefined : approverName(event.approvedBy);
-  // German and Italian contract the preposition with the CRM's article ("Vom CRM", "dal CRM"), so the
-  // CRM's own changes have a sentence of their own; nothing approves them.
   const by =
-    event.actor.kind === 'system' && approver === undefined
-      ? t('timeline.audit.bySystem')
-      : approver === undefined
-        ? t('timeline.audit.by', { actor: actorBy(event.actor) })
-        : t('timeline.audit.byApproved', { actor: actorBy(event.actor), person: approver });
+    approver === undefined
+      ? t('timeline.audit.by', { actor: actorBy(event.actor) })
+      : t('timeline.audit.byApproved', { actor: actorBy(event.actor), person: approver });
   return (
     <article className={styles['entry']}>
       <Who actor={event.actor} name={actorName(event.actor)} />

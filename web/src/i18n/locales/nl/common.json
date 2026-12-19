@@ -1,5 +1,5 @@
 {
-  "appName": "CRM",
+  "appName": "SalesCraft",
   "loading": "Laden…",
   "save": "Opslaan",
   "cancel": "Annuleren",
@@ -179,7 +179,7 @@
     },
     "actor": {
       "agent": "Een AI-agent",
-      "system": "Het CRM",
+      "system": "SalesCraft",
       "integration": "Een koppeling",
       "someone": "Een voormalig lid",
       "agentBadge": "AI-agent",
@@ -311,10 +311,9 @@
     "audit": {
       "by": "Door {actor}",
       "byApproved": "Door {actor}, goedgekeurd door {person}",
-      "bySystem": "Door het CRM",
       "who": {
         "agent": "een AI-agent",
-        "system": "het CRM",
+        "system": "SalesCraft",
         "integration": "een koppeling",
         "someone": "een voormalig lid"
       },
