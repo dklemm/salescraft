@@ -20,7 +20,7 @@ this file. Budget: 80 lines. -->
 docs/proposals/auth.md accepted with its recommendations (2026-12-22); decision
 docs/decisions/2026-12-22-sign-in-is-per-workspace-either-passwords-or-one-oidc-provid.md; tasks
 docs/tasks/auth/01-06. Committed, not pushed (Daniel pushes): auth/01 472b690, auth/02 8200f51, auth/03 25eb487, auth/04 21a7159.
-auth/07 committed as 20e029a, auth/05 as ed8d63c (gates green). auth/06 is built and verified (full gate green, after scripts/try.sh got CRM_OIDC_PRIVATE_ISSUERS; scripts/try.sh is in its owns). Build loop wf_0ddb676f-e9d reviews (infra, public-docs, web-e2e) and commits it; resume it if it stopped. Daniel accepted xms_edov for Entra ID: decision docs/decisions/2026-12-22-an-id-token-without-email-verified-counts-its-email-as-verif.md and task auth/09 (depends on auth/06, owns server/internal/oidc/ and deploy/README.md), both uncommitted; the build loop builds auth/09 after auth/06 is committed (commit the decision and task first, on their own).
+All tasks are committed: auth/07 20e029a, auth/05 ed8d63c, auth/06 c5ca29e, auth/09 e89fd8b (xms_edov for Entra ID), and the e2e realm test a review fix added, on its own. Nothing is pushed: Daniel pushes. The proposal stays unbuilt until the manual check below is recorded in docs/proposals/auth.md.
 
 Open with Daniel:
 - The manual check of auth/06 against a Cognito user pool and Google (with an allowed domain) needs his credentials. docs/proposals/auth.md stays unbuilt until both are recorded there with dates.
