@@ -264,9 +264,13 @@ const MaxNameLength = workspace.MaxUserName
 // expires or is revoked; an invite of another workspace is not found here. Checking an existing
 // account's password counts against the sign-in limits as Login does (R-4.5.7): per client address
 // every check, per email the failed ones; beyond them it answers ErrTooManyAttempts without checking.
+// In a workspace in oidc mode it is ErrPasswordSignInDisabled.
 func (s *Service) AcceptInvite(ctx context.Context, ws uuid.UUID, token, password, name, clientIP string) (SignedIn, error) {
 	if utf8.RuneCountInString(strings.TrimSpace(name)) > MaxNameLength {
 		return SignedIn{}, command.Invalid(command.CodeInvalidInput, fmt.Sprintf("the name is longer than %d characters", MaxNameLength))
+	}
+	if err := s.passwordsAllowed(ctx, ws); err != nil {
+		return SignedIn{}, err
 	}
 	inv, err := s.inviteByToken(ctx, ws, token)
 	if err != nil {
@@ -398,6 +402,9 @@ func (s *Service) inviteAccept() command.Command {
 }
 
 func (s *Service) acceptInvite(ctx context.Context, tx command.Tx, actor *command.Actor, in acceptInput) (sessionOutput, []command.EntityRef, error) {
+	if err := passwordsAllowedTx(ctx, tx.Q, actor.Workspace); err != nil {
+		return sessionOutput{}, nil, err
+	}
 	inv, err := tx.Q.LockInvite(ctx, db.LockInviteParams{WorkspaceID: actor.Workspace, ID: in.InviteID})
 	if err != nil {
 		return sessionOutput{}, nil, fmt.Errorf("read the invite: %w", err)

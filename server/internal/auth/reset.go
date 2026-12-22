@@ -25,7 +25,8 @@ const (
 // tells the caller nothing: whether the email has an account here, and whether the limits per client
 // address and per email were reached, look the same (no user enumeration). When the email belongs to a
 // member of the workspace, the link (valid 1 hour, once) is emailed in the background, so the answer
-// takes as long either way. A failure to send is logged at error level there.
+// takes as long either way; in a workspace in oidc mode nothing is sent. A failure to send is logged at
+// error level there.
 func (s *Service) RequestReset(ctx context.Context, ws uuid.UUID, email, clientIP string) {
 	key := normalEmail(email)
 	if !s.resetIP.take(clientIP) || !s.resetEmail.take(key) {
@@ -40,6 +41,13 @@ func (s *Service) RequestReset(ctx context.Context, ws uuid.UUID, email, clientI
 }
 
 func (s *Service) sendReset(ctx context.Context, ws uuid.UUID, email string) error {
+	err := s.passwordsAllowed(ctx, ws)
+	if errors.Is(err, ErrPasswordSignInDisabled) {
+		return nil // nothing to reset here: the workspace signs in with its provider
+	}
+	if err != nil {
+		return err
+	}
 	u, found, err := s.userByEmail(ctx, email)
 	if err != nil || !found {
 		return err
@@ -49,6 +57,9 @@ func (s *Service) sendReset(ctx context.Context, ws uuid.UUID, email string) err
 		return err
 	}
 	_, err = run[resetRequestOutput](ctx, s, actor, "password_reset.request", resetRequestInput{})
+	if errors.Is(err, ErrPasswordSignInDisabled) {
+		return nil // switched to oidc meanwhile
+	}
 	return err
 }
 
@@ -63,6 +74,9 @@ type resetRequestOutput struct {
 func (s *Service) resetRequest() command.Command {
 	return command.Define(command.Info{Name: "password_reset.request", Permission: command.PermAccount, Summary: "Request a password reset"},
 		func(ctx context.Context, tx command.Tx, actor *command.Actor, _ resetRequestInput) (resetRequestOutput, []command.EntityRef, error) {
+			if err := passwordsAllowedTx(ctx, tx.Q, actor.Workspace); err != nil {
+				return resetRequestOutput{}, nil, err
+			}
 			w, err := tx.Q.GetWorkspace(ctx, actor.Workspace)
 			if err != nil {
 				return resetRequestOutput{}, nil, fmt.Errorf("read the workspace: %w", err)
@@ -124,8 +138,12 @@ func (s *Service) SetPasswordLink(ctx context.Context, tx command.Tx, w *workspa
 // first owner's set-password link) of this workspace, and signs the user in: every other session of
 // theirs, in every workspace, ends, and so does every other password link issued before. A link that
 // is unknown here, used, expired or older than the user's last password change is
-// ErrPasswordLinkInvalid.
+// ErrPasswordLinkInvalid. In a workspace in oidc mode it is ErrPasswordSignInDisabled, whatever the
+// link; a link of a workspace in password mode still works on that workspace's host.
 func (s *Service) SetPassword(ctx context.Context, ws uuid.UUID, token, password string) (SignedIn, error) {
+	if err := s.passwordsAllowed(ctx, ws); err != nil {
+		return SignedIn{}, err
+	}
 	if err := CheckPasswordLength(password); err != nil {
 		return SignedIn{}, command.Invalid(command.CodeInvalidInput, err.Error())
 	}
@@ -215,6 +233,9 @@ func (in passwordSetInput) EventArguments() any {
 func (s *Service) passwordSet() command.Command {
 	return command.Define(command.Info{Name: "password.set", Permission: command.PermAccount, Summary: "Set a new password with a one-time link"},
 		func(ctx context.Context, tx command.Tx, actor *command.Actor, in passwordSetInput) (sessionOutput, []command.EntityRef, error) {
+			if err := passwordsAllowedTx(ctx, tx.Q, actor.Workspace); err != nil {
+				return sessionOutput{}, nil, err
+			}
 			pt, err := tx.Q.LockPasswordToken(ctx, db.LockPasswordTokenParams{WorkspaceID: actor.Workspace, ID: in.TokenID})
 			if err != nil {
 				return sessionOutput{}, nil, fmt.Errorf("read the password link: %w", err)

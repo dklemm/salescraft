@@ -154,4 +154,27 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "server/internal/oidc/flow.go", "lens": "security", "title": "The provider's endpoints are used whatever their scheme: Start answers a javascript: or http: authorization URL, and keys and the code exchange may go over plain http", "unit": "server-core"} -->
 
+- [ ] **A23. When an owner switches to oidc, which password sessions of theirs are kept, and how long do they last?** — built (task auth/03 · server/internal/oidc/mode.go (setSignInMode, DeleteWorkspacePasswordSessions); docs/SPEC.md R-4.5.31 (#a23))
+  The brief says 'except the acting one' and the proposal says 'except the owner's'. The command can't tell which session it runs from, and the schema can't give a password session a fixed end. Should be listed as docs/assumptions/auth.md A23.
+  - [x] All of the switching owner's password sessions in that workspace are kept, sliding for 30 days like any password session (R-4.5.4) _(recommended, built)_
+  - [ ] Only the one session the switch was made from (the command doesn't know it today; it would need the session on the command's actor, in server/internal/command)
+  - [ ] Kept, but ending 24 hours after the switch like a provider session (needs a migration: sessions_absolute_end allows a fixed end only for method oidc)
+  - [ ] None kept: the owner signs in with the provider straight away
+  - [ ] Other:
+
+- [ ] **A24. What does switching to the mode the workspace already has do?** — built (task auth/03 · server/internal/oidc/mode.go (setSignInMode); docs/SPEC.md R-4.5.31 (#a24))
+  The brief doesn't cover it. Re-running a switch to oidc would end the other owners' kept sessions. Should be listed as docs/assumptions/auth.md A24.
+  - [x] Nothing: no new version, no sessions ended, no provider or link check; the command still answers and writes its event _(recommended, built)_
+  - [ ] Refuse it with 409
+  - [ ] Run the full switch again (checks, version bump, and in oidc mode end the password sessions again, including another owner's kept ones)
+  - [ ] Other:
+
+- [ ] **A25. The reset and set-password pages have no message for the new 403 password_signin_disabled, and task auth/05 does not plan one** — built (web/src/features/auth/SetPassword.tsx:49)
+  Review (contracts): R-4.5.32 settles that a reset or set-password link is refused with 403 password_signin_disabled in oidc mode, and that a new reset request sends nothing there. It does not say what way on the reset and set-password pages offer after that refusal.
+  - [x] Replace the 'Request a new link' link with 'Go to sign in' (/login) once the refusal arrives; the message says the workspace no longer uses passwords and to sign in with its identity provider _(recommended, built)_
+  - [ ] Keep 'Request a new link' and add 'Go to sign in' next to it
+  - [ ] Show only the message, with no sign-in link
+  - [ ] Other:
+  <!-- review: {"file": "web/src/features/auth/SetPassword.tsx", "lens": "contracts", "title": "The reset and set-password pages have no message for the new 403 password_signin_disabled, and task auth/05 does not plan one", "unit": "web"} -->
+
 ## Settled

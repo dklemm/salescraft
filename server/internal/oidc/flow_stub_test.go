@@ -94,7 +94,7 @@ func TestProviderErrorAnswer(t *testing.T) {
 		t.Errorf("the refusal's why: %v", why)
 	}
 
-	owner := e.passwordSession(t, &s, s.owner.ID)
+	owner := e.keptPasswordSession(t, &s, s.owner.ID)
 	state = e.started(t, &s, oidc.PurposeLink, owner)
 	if got := errorOf(t, e.back(t, &s, url.Values{"error": {"access_denied"}, "state": {state}}, owner), oidc.LinkPagePath); got != oidc.ReasonFailed {
 		t.Errorf("a link the provider refused: %s", got)
@@ -108,7 +108,7 @@ func TestThrottledLinkGoesBackToTheLinkPage(t *testing.T) {
 	t.Parallel()
 	e := newStubFlowEnv(t)
 	s, _ := e.newStubSite(t)
-	owner := e.passwordSession(t, &s, s.owner.ID)
+	owner := e.keptPasswordSession(t, &s, s.owner.ID)
 	state := e.started(t, &s, oidc.PurposeLink, owner)
 	for range auth.LoginPerIP.Max {
 		e.start(t, &s, oidc.PurposeSignIn, newBrowser())

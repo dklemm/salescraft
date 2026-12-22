@@ -255,7 +255,7 @@ export interface paths {
         put?: never;
         /**
          * Accept an invite
-         * @description Accepts the invite of the link's token and signs in: creates the user if new with the password chosen (or checks the password of an existing account), and the membership with exactly the invite's role and business-line access. The token works once, for 7 days.
+         * @description Accepts the invite of the link's token and signs in: creates the user if new with the password chosen (or checks the password of an existing account), and the membership with exactly the invite's role and business-line access. The token works once, for 7 days. Refused while the workspace signs in with its provider (mode oidc).
          */
         post: operations["auth.accept_invite"];
         delete?: never;
@@ -275,7 +275,7 @@ export interface paths {
         put?: never;
         /**
          * Sign in
-         * @description Signs in to the workspace of the request's host with email and password and sets the session cookie. A wrong email, a wrong password and a user who is no member of the workspace get the same answer.
+         * @description Signs in to the workspace of the request's host with email and password and sets the session cookie. A wrong email, a wrong password and a user who is no member of the workspace get the same answer. Refused while the workspace signs in with its provider (mode oidc).
          */
         post: operations["auth.login"];
         delete?: never;
@@ -395,7 +395,7 @@ export interface paths {
         put?: never;
         /**
          * Set a new password with a link
-         * @description Sets a new password with the token of a reset link (or the first owner's set-password link) and signs in. Every other session of the user ends.
+         * @description Sets a new password with the token of a reset link (or the first owner's set-password link) and signs in. Every other session of the user ends. Refused while the workspace signs in with its provider (mode oidc), whatever the link; a link of a workspace in password mode still works on that workspace's host.
          */
         post: operations["auth.set_password"];
         delete?: never;
@@ -415,7 +415,7 @@ export interface paths {
         put?: never;
         /**
          * Request a password reset
-         * @description Always 202, whether or not the email has an account here. A member of the workspace gets an email with a link that works once, for 1 hour.
+         * @description Always 202, whether or not the email has an account here. A member of the workspace gets an email with a link that works once, for 1 hour; nobody does while the workspace signs in with its provider (mode oidc).
          */
         post: operations["auth.request_password_reset"];
         delete?: never;
@@ -2753,6 +2753,26 @@ export interface paths {
         put?: never;
         /** Rename the workspace */
         post: operations["workspace.rename"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/workspace.set_sign_in_mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Switch how the workspace signs in
+         * @description Switches the workspace between passwords (mode password) and its OpenID Connect provider (mode oidc); owners only (403 forbidden). To oidc: the workspace needs a provider (409 oidc_not_configured) and the owner an identity at it, from a test sign-in (purpose link) (409 owner_not_linked); every password session of the workspace ends but the owner's, and from then on passwords are refused here (403 password_signin_disabled). To password: always allowed; sessions made with the provider go on until they end. Switching to the mode the workspace has changes nothing. If-Match on the workspace's version.
+         */
+        post: operations["workspace.set_sign_in_mode"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8104,6 +8124,13 @@ export interface components {
              */
             score?: number;
         };
+        SetSignInModeInput: {
+            /**
+             * @description password: email and password; oidc: only with the workspace's provider
+             * @enum {string}
+             */
+            mode: "password" | "oidc";
+        };
         SignInMethods: {
             /**
              * @description password: email and password; oidc: only with the workspace's provider
@@ -8112,6 +8139,20 @@ export interface components {
             mode: "password" | "oidc";
             /** @description The workspace's OpenID Connect provider; absent when it has none */
             oidc?: components["schemas"]["SignInProviderName"];
+        };
+        SignInModeOutput: {
+            /**
+             * Format: int64
+             * @description The password sessions a switch to oidc ended: everyone's but the owner's who switched
+             */
+            endedSessions: number;
+            /** @enum {string} */
+            mode: "password" | "oidc";
+            /**
+             * Format: int64
+             * @description The workspace's version after the switch: the If-Match of its next change
+             */
+            version: number;
         };
         SignInProvider: {
             /** @description The email domains people may sign in with, lower case; empty: every domain the provider lets in */
@@ -10840,6 +10881,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            /** @description The workspace signs in with its OpenID Connect provider, so passwords are refused (password_signin_disabled). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description The host names no workspace (workspace_not_found), or no invite of this workspace has the token (invite_not_found). */
             404: {
                 headers: {
@@ -10940,6 +10990,15 @@ export interface operations {
             };
             /** @description The email or password is wrong (invalid_credentials). */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The workspace signs in with its OpenID Connect provider, so passwords are refused (password_signin_disabled). */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11343,6 +11402,15 @@ export interface operations {
             };
             /** @description The body is not valid JSON or could not be read. */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The workspace signs in with its OpenID Connect provider, so passwords are refused (password_signin_disabled). */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -27579,6 +27647,131 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Workspace"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired, or of a deactivated agent (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid), or, for an agent's token: the agent's policy denies the command (agent_policy_denied) or needs a person's approval for one that keeps its input off the event log and so cannot wait as a proposal (approval_required), or the token lacks crm:write (insufficient_scope). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB (body_too_large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "workspace.set_sign_in_mode": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since. */
+                "If-Match"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetSignInModeInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInModeOutput"];
                 };
             };
             /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */

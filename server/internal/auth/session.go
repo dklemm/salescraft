@@ -99,6 +99,11 @@ func (o *sessionOutput) session(actor *command.Actor) Session {
 func (s *Service) sessionCreate() command.Command {
 	return command.Define(command.Info{Name: "session.create", Permission: command.PermAccount, Summary: "Sign in"},
 		func(ctx context.Context, tx command.Tx, actor *command.Actor, in sessionCreateInput) (sessionOutput, []command.EntityRef, error) {
+			if in.Method == MethodPassword {
+				if err := passwordsAllowedTx(ctx, tx.Q, actor.Workspace); err != nil {
+					return sessionOutput{}, nil, err
+				}
+			}
 			if in.Method == MethodOIDC && in.Link {
 				if err := s.insertIdentity(ctx, tx.Q, actor.ID, in.Issuer, in.Subject); err != nil {
 					return sessionOutput{}, nil, err
@@ -164,7 +169,8 @@ func (*Service) sessionRevoke() command.Command {
 // at most), so anything longer is wrong without hashing it.
 const maxPasswordBytes = 4 * MaxPasswordLength
 
-// Login signs a person in to the workspace with their email and password. A wrong email, a wrong
+// Login signs a person in to the workspace with their email and password; in a workspace in oidc mode
+// it is ErrPasswordSignInDisabled, whatever the email and password. A wrong email, a wrong
 // password and a user who is no member of the workspace all answer ErrInvalidCredentials, after the
 // same work. Attempts are limited per client address (all of them) and per email (the failed ones):
 // beyond the limits it answers ErrTooManyAttempts without checking anything. The per-email attempt is
@@ -188,6 +194,9 @@ func (s *Service) Login(ctx context.Context, ws uuid.UUID, email, password, clie
 }
 
 func (s *Service) login(ctx context.Context, ws uuid.UUID, email, password string) (SignedIn, error) {
+	if err := s.passwordsAllowed(ctx, ws); err != nil {
+		return SignedIn{}, err
+	}
 	u, found, err := s.userByEmail(ctx, email)
 	if err != nil {
 		return SignedIn{}, err

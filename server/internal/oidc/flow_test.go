@@ -18,6 +18,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/metric/metricdata"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
@@ -52,10 +53,31 @@ func (c *clock) advance(d time.Duration) {
 	c.now = c.now.Add(d)
 }
 
-// noMail drops the invites' emails.
-type noMail struct{}
+// mailbox keeps the emails the auth service sends (invites, reset links).
+type mailbox struct {
+	mu   sync.Mutex
+	sent []auth.Message
+}
 
-func (noMail) Send(context.Context, auth.Message) error { return nil }
+func (m *mailbox) Send(_ context.Context, msg auth.Message) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.sent = append(m.sent, msg)
+	return nil
+}
+
+// to is the emails sent to the address, oldest first.
+func (m *mailbox) to(addr string) []auth.Message {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	var out []auth.Message
+	for _, msg := range m.sent {
+		if msg.To == addr {
+			out = append(out, msg)
+		}
+	}
+	return out
+}
 
 // flowEnv is the test Keycloak, a migrated database, the auth service and the provider's service on
 // one clock, the flow, and the sign-in routes as crmd mounts them (the workspace from the host).
@@ -63,11 +85,13 @@ type flowEnv struct {
 	*env
 	kc      *testutil.Keycloak
 	auth    *auth.Service
+	mail    *mailbox
 	router  http.Handler
 	clock   *clock
 	logs    *testutil.Logs
 	metrics *sdkmetric.ManualReader
 	spans   *tracetest.SpanRecorder
+	pool    *pgxpool.Pool // the store's, for watching who waits for a lock
 }
 
 func newFlowEnv(t *testing.T) *flowEnv {
@@ -99,10 +123,12 @@ func newFlowEnvReaching(t *testing.T, client ...publicfetch.Option) *flowEnv {
 	spans := tracetest.NewSpanRecorder()
 	tp := sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(spans))
 	metrics := sdkmetric.NewManualReader()
+	mail := &mailbox{}
 	svc := oidc.New(&oidc.Config{SessionKey: sessionKey, Now: c.Now, TracerProvider: tp, Client: client})
 	authSvc := auth.New(&auth.Config{
-		Store: st, Origins: auth.Origins{BaseDomain: "crm.test"}, Mailer: noMail{}, SessionKey: sessionKey, Logger: logger, Now: c.Now,
+		Store: st, Origins: auth.Origins{BaseDomain: "crm.test"}, Mailer: mail, SessionKey: sessionKey, Logger: logger, Now: c.Now,
 	})
+	t.Cleanup(authSvc.Wait)
 	flow := oidc.NewFlow(&oidc.FlowConfig{
 		Service: svc, Auth: authSvc, Store: st, Logger: logger, TracerProvider: tp,
 		MeterProvider: sdkmetric.NewMeterProvider(sdkmetric.WithReader(metrics)),
@@ -117,7 +143,7 @@ func newFlowEnvReaching(t *testing.T, client ...publicfetch.Option) *flowEnv {
 			layer:  command.NewLayer(st, command.MustRegistry(cmds...)),
 			reader: oidc.NewReader(st, svc, authSvc.Origin),
 		},
-		auth: authSvc, router: r, clock: c, logs: logs, metrics: metrics, spans: spans,
+		auth: authSvc, mail: mail, router: r, clock: c, logs: logs, metrics: metrics, spans: spans, pool: d.App,
 	}
 }
 
@@ -837,6 +863,17 @@ func (e *flowEnv) passwordSession(t *testing.T, s *site, user uuid.UUID) *browse
 	if rec := e.serve(s.host, req, b); rec.Code != http.StatusOK {
 		t.Fatalf("login: %d %s", rec.Code, rec.Body)
 	}
+	return b
+}
+
+// keptPasswordSession is a password session of the user in a workspace in oidc mode, where passwords
+// are refused (R-4.5.32): made in password mode and kept through the switch, as the owner who switches
+// keeps theirs (R-4.5.31).
+func (e *flowEnv) keptPasswordSession(t *testing.T, s *site, user uuid.UUID) *browser {
+	t.Helper()
+	e.setMode(t, s.out.Workspace.ID, oidc.ModePassword)
+	b := e.passwordSession(t, s, user)
+	e.setMode(t, s.out.Workspace.ID, oidc.ModeOIDC)
 	return b
 }
 

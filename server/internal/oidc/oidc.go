@@ -2,7 +2,8 @@
 // docs/proposals/auth.md): each workspace signs in either with its passwords or with its one
 // provider, never both. It holds the provider's settings (the commands that set and remove them,
 // oidc_provider.set and oidc_provider.remove, permission members; the query that reads them without the
-// client secret; the sealing of that secret), the discovery of a provider through go-oidc over the
+// client secret; the sealing of that secret), switching the workspace's mode (workspace.set_sign_in_mode,
+// owners, and `crmd admin sign-in-mode`), the discovery of a provider through go-oidc over the
 // public-address client (publicfetch), and the sign-in flow (Flow): the authorization code flow with
 // PKCE, state and nonce, the ID token verified by go-oidc, the decision who gets in (Decide), and
 // membership.join for people who join on their first sign-in.
@@ -14,13 +15,14 @@ import (
 	"go.opentelemetry.io/otel/trace"
 	"go.opentelemetry.io/otel/trace/noop"
 
+	"github.com/chaordic-io/crm/server/internal/auth"
 	"github.com/chaordic-io/crm/server/internal/publicfetch"
 )
 
-// The sign-in modes of a workspace (workspaces.sign_in_mode).
+// The sign-in modes of a workspace (workspaces.sign_in_mode), as the auth service refuses passwords by.
 const (
-	ModePassword = "password"
-	ModeOIDC     = "oidc"
+	ModePassword = auth.ModePassword
+	ModeOIDC     = auth.ModeOIDC
 )
 
 // CallbackPath is where a provider sends the browser back to, on the workspace's origin: the redirect

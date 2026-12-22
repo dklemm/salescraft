@@ -65,6 +65,7 @@ a test, as the proposal that builds an area writes them down; until then section
 |---|---|---|---|---|
 | Billing, delete the workspace | ✓ | | | never |
 | Users, memberships, roles, line access; the sign-in provider (`oidc_provider.set`, `oidc_provider.remove`, `GET /v1/settings/sign-in`, R-4.5.19 to R-4.5.23) | ✓ | ✓ | | never |
+| Switch how the workspace signs in (`workspace.set_sign_in_mode`, R-4.5.31: permission `members`, then owners only) | ✓ | | | never |
 | Agents, their credentials and policies; connect an MCP client over OAuth and disconnect it (`oauth.authorize`, `oauth.deny`, `oauth_grant.revoke`, R-3.13.14) | ✓ | ✓ | | never |
 | Workspace settings, business lines, products, ingest keys, capture tokens, PQL rules, pipelines, stages, custom fields | ✓ | ✓ | | never |
 | Outreach rules, mark a country verified | ✓ | ✓ | | never |
@@ -166,7 +167,8 @@ a test, as the proposal that builds an area writes them down; until then section
   docs/assumptions/foundation.md#a33); without a base domain or public URL the command refuses and
   creates nothing (R-4.5.17). In self-hosting mode `--slug` must be the `CRM_SINGLE_WORKSPACE` slug,
   since every request goes to that workspace (R-4.5.9); another slug is refused (status 1) and nothing
-  is created.
+  is created. The operator also switches a workspace's sign-in mode, the way back to passwords when its
+  provider breaks: `crmd admin sign-in-mode --workspace <slug> password|oidc` (R-4.5.33).
 
 ### 3.2 Business lines, products, pipelines, stages
 
@@ -2499,8 +2501,7 @@ every feature is part of it, later ones such as SSO and audit export included (d
 - Passwords hashed with argon2id; invites by link; sessions in HTTP-only cookies. Each workspace signs
   in either with its passwords or with one OpenID Connect provider, never both
   (docs/decisions/2026-12-22-sign-in-is-per-workspace-either-passwords-or-one-oidc-provid.md; R-4.5.18
-  to R-4.5.30; switching modes and blocking removed members are docs/proposals/auth.md steps 3 to 6,
-  not built yet).
+  to R-4.5.33; blocking removed members is docs/proposals/auth.md steps 4 to 6, not built yet).
   Sign-in is package `server/internal/auth`, its REST routes `/v1/auth/...` (§5.3); every sign-in,
   sign-out, invite acceptance, reset request and password change is a command with its event
   (`session.create`, `session.revoke`, `invite.accept`, `password_reset.request`, `password.set`, run by
@@ -2542,7 +2543,8 @@ every feature is part of it, later ones such as SSO and audit export included (d
   the CSRF token); a wrong email or password, or a non-member, is the same `401 invalid_credentials`.
   `GET /v1/auth/me` answers the same for the current session; `POST /v1/auth/logout` deletes the
   session and clears the cookies (`204`). Signing in, accepting an invite and setting a password sign
-  the person in at once (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a36).
+  the person in at once (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a36). In a
+  workspace in `oidc` mode every password route is refused (R-4.5.32).
 - **R-4.5.7** Sign-in attempts are limited per client address and per email (failed attempts), and
   password-reset requests per client address and per email: over a limit, sign-in is `429
   too_many_attempts`. Accepting an invite with an existing account's password (R-4.5.13) is a sign-in
@@ -2724,6 +2726,34 @@ tests in `server/internal/oidc/*_test.go`, `server/internal/publicfetch/fetch_te
   verification each have a span (`oidc.discovery`, `oidc.keys`, `oidc.exchange`, `oidc.verify`), and
   `crm_oidc_signin_total{result}` counts the callbacks by result: `signed_in`, `joined`, `linked` or
   the refusal's code.
+- **R-4.5.31** `workspace.set_sign_in_mode` (`mode`: `password` or `oidc`; If-Match on the workspace's
+  version; permission `members`, then owners only: admins, members and agents are `403 forbidden`)
+  switches the mode and answers it, the workspace's new version and how many password sessions it
+  ended; its event records the mode. To `oidc`, the workspace needs a provider (`409
+  oidc_not_configured`) and the owner an identity at its issuer (`409 owner_not_linked`; one at another
+  issuer does not count), which the test sign-in of Settings → Sign-in links (purpose `link`,
+  R-4.5.27), so a wrong setting cannot lock everyone out. In the same transaction it ends every password
+  session of the workspace except the switching owner's, all of which go on as password sessions do
+  (R-4.5.4) (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a23); the sessions of the same
+  people in other workspaces go on. To `password` is always allowed, by any owner; sessions made with
+  the provider go on until they end (R-4.5.29). Switching to the mode the workspace has changes
+  nothing: no new version, no session ended, no check (assumed 2026-12-22, not confirmed;
+  docs/assumptions/auth.md#a24).
+- **R-4.5.32** In a workspace in `oidc` mode passwords are refused, `403 password_signin_disabled`:
+  `POST /v1/auth/login` (whatever the email and password), `POST /v1/auth/invites/accept` and `POST
+  /v1/auth/password-reset/confirm` (a reset link or a set-password link); `POST
+  /v1/auth/password-reset/request` still answers `202` (R-4.5.15) but sends nothing. Each of these
+  commands (`session.create` with method `password`, `invite.accept`, `password.set`,
+  `password_reset.request`) checks the mode again in its own transaction, the workspace share-locked,
+  so a switch to `oidc` either waits for it and then ends the session it made, or refuses it. Passwords
+  are not deleted: users are global, and the same password still works in a workspace in `password`
+  mode, as do that workspace's reset links. Switched back to `password`, every route works again,
+  links issued before the switch too while they last.
+- **R-4.5.33** `crmd admin sign-in-mode --workspace <slug> password|oidc` runs
+  `workspace.set_sign_in_mode` as crmd itself (actor `system`, one event, no If-Match): to `oidc` it
+  needs the provider (`oidc_not_configured`, status 1) but no owner's identity, and ends every password
+  session of the workspace. It prints the mode and how many sessions it ended. Missing or unknown flags,
+  or a mode that is neither, exit with status 2; an unknown slug or a refusal with status 1, naming it.
 
 ### 4.6 Operations and deployment
 
@@ -2834,7 +2864,9 @@ owner (R-3.1.1; it needs only `CRM_DATABASE_URL` and the links' origin, `CRM_BAS
 with status 2, a refusal with status 1 and the refusal's code); `seed-demo --slug <slug> [--seed <n>]`
 fills a workspace with demo data (below; it needs only `CRM_DATABASE_URL`, does not migrate; missing
 or unknown flags or a seed that is not an integer exit with status 2; an unknown slug, a workspace
-with CRM data or a failed command with status 1, naming it).
+with CRM data or a failed command with status 1, naming it); `sign-in-mode --workspace <slug>
+password|oidc` switches a workspace's sign-in mode (R-4.5.33; it needs only `CRM_DATABASE_URL`, does
+not migrate).
 `crmd help`.
 
 **Demo data** (`crmd admin seed-demo`, package `server/internal/demo`; docs/assumptions/crm-core.md#a8).

@@ -201,10 +201,11 @@ func authRoutes(api huma.API) []authRoute {
 	return []authRoute{
 		{
 			op: op("auth.login", http.MethodPost, "login", "Sign in",
-				"Signs in to the workspace of the request's host with email and password and sets the session cookie. A wrong email, a wrong password and a user who is no member of the workspace get the same answer.",
+				"Signs in to the workspace of the request's host with email and password and sets the session cookie. A wrong email, a wrong password and a user who is no member of the workspace get the same answer. Refused while the workspace signs in with its provider (mode oidc).",
 				reflect.TypeFor[LoginInput](), withBody(map[string]*huma.Response{
 					"200": signedIn("Signed in."),
 					"401": problem("The email or password is wrong (invalid_credentials)."),
+					"403": problem("The workspace signs in with its OpenID Connect provider, so passwords are refused (password_signin_disabled)."),
 					"429": problem("Too many sign-in attempts from this address or for this email, or every password-hashing slot of the server is taken (too_many_attempts)."),
 				})),
 			in: reflect.TypeFor[LoginInput](), handle: (*authAPI).login,
@@ -278,10 +279,11 @@ func authRoutes(api huma.API) []authRoute {
 		},
 		{
 			op: op("auth.accept_invite", http.MethodPost, "invites/accept", "Accept an invite",
-				"Accepts the invite of the link's token and signs in: creates the user if new with the password chosen (or checks the password of an existing account), and the membership with exactly the invite's role and business-line access. The token works once, for 7 days.",
+				"Accepts the invite of the link's token and signs in: creates the user if new with the password chosen (or checks the password of an existing account), and the membership with exactly the invite's role and business-line access. The token works once, for 7 days. Refused while the workspace signs in with its provider (mode oidc).",
 				reflect.TypeFor[AcceptInviteInput](), withBody(map[string]*huma.Response{
 					"200": signedIn("Accepted and signed in."),
 					"401": problem("The invitee has an account and the password is not theirs (invalid_credentials)."),
+					"403": problem("The workspace signs in with its OpenID Connect provider, so passwords are refused (password_signin_disabled)."),
 					"404": problem("The host names no workspace (workspace_not_found), or no invite of this workspace has the token (invite_not_found)."),
 					"409": problem("The invite was accepted already (invite_accepted), revoked (invite_revoked) or has expired (invite_expired), the invitee is a member already (already_member), or the invitee's email got an account, or its account a password, while accepting (version_conflict: accept again, with that account's password)."),
 					"429": problem("The invitee has an account and too many sign-in attempts came from this address or for this email, or every password-hashing slot of the server is taken (too_many_attempts)."),
@@ -290,7 +292,7 @@ func authRoutes(api huma.API) []authRoute {
 		},
 		{
 			op: op("auth.request_password_reset", http.MethodPost, "password-reset/request", "Request a password reset",
-				"Always 202, whether or not the email has an account here. A member of the workspace gets an email with a link that works once, for 1 hour.",
+				"Always 202, whether or not the email has an account here. A member of the workspace gets an email with a link that works once, for 1 hour; nobody does while the workspace signs in with its provider (mode oidc).",
 				reflect.TypeFor[ResetRequestInput](), withBody(map[string]*huma.Response{
 					"202": {Description: "Accepted. If the email belongs to a member of this workspace, a reset link is on its way."},
 				})),
@@ -298,9 +300,10 @@ func authRoutes(api huma.API) []authRoute {
 		},
 		{
 			op: op("auth.set_password", http.MethodPost, "password-reset/confirm", "Set a new password with a link",
-				"Sets a new password with the token of a reset link (or the first owner's set-password link) and signs in. Every other session of the user ends.",
+				"Sets a new password with the token of a reset link (or the first owner's set-password link) and signs in. Every other session of the user ends. Refused while the workspace signs in with its provider (mode oidc), whatever the link; a link of a workspace in password mode still works on that workspace's host.",
 				reflect.TypeFor[SetPasswordInput](), withBody(map[string]*huma.Response{
 					"200": signedIn("The password is set; signed in."),
+					"403": problem("The workspace signs in with its OpenID Connect provider, so passwords are refused (password_signin_disabled)."),
 					"404": problem("The host names no workspace (workspace_not_found), or the link is unknown here, used, expired or older than the user's last password change (password_link_invalid)."),
 					"429": problem(busy),
 				})),

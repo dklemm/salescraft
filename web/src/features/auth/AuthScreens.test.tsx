@@ -78,6 +78,8 @@ describe('SetPassword', () => {
     ['password_link_invalid', 404, {}, 'This link no longer works.'],
     ['invalid_input', 422, atPassword, 'Your password must be 12 to 128 characters long.'],
     ['too_many_attempts', 429, {}, 'The server is busy right now.'],
+    // R-4.5.32: a link from before the switch to oidc mode is refused.
+    ['password_signin_disabled', 403, {}, 'This workspace no longer uses passwords.'],
   ])('says what %s means', async (code, status, extra, text) => {
     const s = fakeServer({ 'POST /v1/auth/password-reset/confirm': problem(status, code, extra) });
     renderWith(<SetPassword mode="set" />, s.api, { path: `/set-password#token=${TOKEN}` });
@@ -86,6 +88,23 @@ describe('SetPassword', () => {
     await user.type(screen.getByLabelText('New password'), 'short');
     await user.click(screen.getByRole('button', { name: 'Save password' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(text);
+  });
+
+  // R-4.5.32: in oidc mode a new link would never arrive, so the page points to sign-in instead.
+  it('points to sign-in, not to a new link, when the workspace no longer uses passwords', async () => {
+    const s = fakeServer({
+      'POST /v1/auth/password-reset/confirm': problem(403, 'password_signin_disabled'),
+    });
+    renderWith(<SetPassword mode="reset" />, s.api, { path: `/reset-password#token=${TOKEN}` });
+    expect(screen.getByRole('link', { name: 'Request a new link' })).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText('New password'), 'a long enough password');
+    await user.click(screen.getByRole('button', { name: 'Save password' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This workspace no longer uses passwords. Sign in with its identity provider instead.',
+    );
+    expect(screen.getByRole('link', { name: 'Go to sign in' })).toHaveAttribute('href', '/login');
+    expect(screen.queryByRole('link', { name: 'Request a new link' })).not.toBeInTheDocument();
   });
 
   it('describes the new password by its rule and lets it be shown', async () => {

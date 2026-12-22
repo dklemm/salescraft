@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/chaordic-io/crm/server/internal/agent"
 	"github.com/chaordic-io/crm/server/internal/app"
@@ -128,6 +129,7 @@ type env struct {
 	origin     string // the first workspace's origin: the issuer
 	ws         uuid.UUID
 	st         *store.Store
+	pool       *pgxpool.Pool // the store's, for watching who waits for a lock
 	layer      *command.Layer
 	owner      *command.Actor
 	otherOwner *command.Actor
@@ -189,7 +191,7 @@ func build(t *testing.T, single bool) *env {
 	srv.Start()
 	t.Cleanup(srv.Close)
 
-	e := &env{url: listen, ws: a.Workspace.ID, st: st, layer: layer, clock: c, logs: logs, docs: docs}
+	e := &env{url: listen, ws: a.Workspace.ID, st: st, pool: d.App, layer: layer, clock: c, logs: logs, docs: docs}
 	if single {
 		e.host, e.origin = ln.Addr().String(), listen
 	} else {

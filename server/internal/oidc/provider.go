@@ -221,6 +221,7 @@ func Commands(s *Service) []command.Command {
 		}, func(ctx context.Context, tx command.Tx, actor *command.Actor, _ RemoveProviderInput) (RemoveProviderOutput, []command.EntityRef, error) {
 			return s.remove(ctx, tx, actor)
 		}),
+		SetSignInMode,
 	}
 }
 

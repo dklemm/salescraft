@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+import { ApiError } from '../../api/client';
 import { useSetPassword } from '../../api/queries';
 import { Link, useLinkToken, useRouter } from '../../app/router';
 import { FormField, PasswordInput } from '../../ui/base';
@@ -19,7 +20,15 @@ export function SetPassword({ mode }: { mode: 'reset' | 'set' }) {
   const invalidInput = useInvalidInputText(t('passwordInvalid'));
   const [password, setValue] = useState('');
   const title = mode === 'reset' ? t('setPassword.titleReset') : t('setPassword.titleSet');
-  const links = <Link to="/forgot-password">{t('setPassword.requestNew')}</Link>;
+  // In a workspace that signs in with its provider a new link would never arrive (R-4.5.32), so the
+  // way on is the sign-in page.
+  const passwordsOff =
+    setPassword.error instanceof ApiError && setPassword.error.code === 'password_signin_disabled';
+  const links = passwordsOff ? (
+    <Link to="/login">{t('setPassword.signIn')}</Link>
+  ) : (
+    <Link to="/forgot-password">{t('setPassword.requestNew')}</Link>
+  );
   if (token === '') {
     return (
       <AuthLayout title={title} links={links}>
@@ -48,6 +57,7 @@ export function SetPassword({ mode }: { mode: 'reset' | 'set' }) {
               error={setPassword.error}
               messages={{
                 password_link_invalid: t('setPassword.linkInvalid'),
+                password_signin_disabled: t('setPassword.passwordsOff'),
                 invalid_input: invalidInput(setPassword.error),
                 too_many_attempts: t('busy'),
               }}

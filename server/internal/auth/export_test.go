@@ -43,3 +43,16 @@ func (s *Service) HoldHashSlots() (release func()) {
 		}
 	}
 }
+
+// RunPasswordSessionCreate runs session.create with method password directly, past Login's checks, as
+// when the workspace was switched to oidc between them.
+func (s *Service) RunPasswordSessionCreate(ctx context.Context, actor *command.Actor) error {
+	_, err := run[sessionOutput](ctx, s, actor, "session.create", sessionCreateInput{Method: MethodPassword})
+	return err
+}
+
+// RunResetRequest runs password_reset.request directly, past RequestReset's checks.
+func (s *Service) RunResetRequest(ctx context.Context, actor *command.Actor) error {
+	_, err := run[resetRequestOutput](ctx, s, actor, "password_reset.request", resetRequestInput{})
+	return err
+}

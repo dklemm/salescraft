@@ -153,3 +153,81 @@ func TestGetOpenInviteByEmail(t *testing.T) {
 		t.Errorf("only invites that cannot be accepted here: %s %v, want none", got, err)
 	}
 }
+
+// R-4.5.31, R-4.5.29: a switch to oidc ends the workspace's password sessions but those of the user
+// who keeps theirs (the owner switching; uuid.Nil, crmd itself, keeps none). A session made with the
+// provider goes on, and so does a password session in another workspace.
+func TestDeleteWorkspacePasswordSessions(t *testing.T) {
+	s, _ := newStore(t)
+	ws, other := newWorkspace(t, s), newWorkspace(t, s)
+	owner, err := insertUserID(t, s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	member, err := insertUserID(t, s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	day := now.Add(24 * time.Hour)
+	session := func(ws, user uuid.UUID, method string, end *time.Time) uuid.UUID {
+		t.Helper()
+		id := newID(t)
+		err := execGlobal(t, s, `INSERT INTO sessions (id, token_hash, user_id, workspace_id, created_at, last_seen, expires_at, method, absolute_expires_at)
+			VALUES ($1, $2, $3, $4, $5, $5, $6, $7, $8)`, id, tokenHash(32), user, ws, now, day, method, end)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	ownerPassword := session(ws, owner, "password", nil)
+	memberPassword := session(ws, member, "password", nil)
+	memberProvider := session(ws, member, "oidc", &day)
+	ownerProvider := session(ws, owner, "oidc", &day)
+	elsewhere := session(other, member, "password", nil)
+	deleteKeeping := func(keep uuid.UUID) int64 {
+		t.Helper()
+		var n int64
+		err := s.WithTenant(t.Context(), ws, func(q *db.Queries, _ pgx.Tx) error {
+			var err error
+			n, err = q.DeleteWorkspacePasswordSessions(t.Context(), db.DeleteWorkspacePasswordSessionsParams{WorkspaceID: ws, KeepUserID: keep})
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	left := func() map[uuid.UUID]bool {
+		t.Helper()
+		ids := map[uuid.UUID]bool{}
+		err := s.WithGlobal(t.Context(), func(_ *db.Queries, tx pgx.Tx) error {
+			rows, err := tx.Query(t.Context(), "SELECT id FROM sessions WHERE user_id = ANY($1)", []uuid.UUID{owner, member})
+			if err != nil {
+				return err
+			}
+			got, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+			for _, id := range got {
+				ids[id] = true
+			}
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return ids
+	}
+
+	if n := deleteKeeping(owner); n != 1 {
+		t.Errorf("keeping the owner's: %d ended, want the member's password session", n)
+	}
+	if got := left(); len(got) != 4 || got[memberPassword] || !got[ownerPassword] || !got[memberProvider] || !got[ownerProvider] || !got[elsewhere] {
+		t.Errorf("keeping the owner's, left %v", got)
+	}
+	if n := deleteKeeping(uuid.Nil); n != 1 {
+		t.Errorf("keeping no one's: %d ended, want the owner's password session", n)
+	}
+	if got := left(); len(got) != 3 || got[ownerPassword] || !got[memberProvider] || !got[ownerProvider] || !got[elsewhere] {
+		t.Errorf("keeping no one's, left %v", got)
+	}
+}

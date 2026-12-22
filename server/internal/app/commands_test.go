@@ -105,6 +105,7 @@ func TestCommandsHoldTheWorkspaceCommands(t *testing.T) {
 		"relationship.create", "relationship.delete", "relationship.update",
 		"stage.create", "stage.delete", "stage.reorder", "stage.update",
 		"touch.log", "user.set_locale", "workspace.rename",
+		"workspace.set_sign_in_mode", // docs/SPEC.md R-4.5.31, task auth/03
 	}
 	if !slices.Equal(names, want) {
 		t.Errorf("commands %v, want %v", names, want)

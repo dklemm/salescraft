@@ -95,6 +95,26 @@ func (q *Queries) DeleteUserSessions(ctx context.Context, userID uuid.UUID) (int
 	return result.RowsAffected(), nil
 }
 
+const deleteWorkspacePasswordSessions = `-- name: DeleteWorkspacePasswordSessions :execrows
+DELETE FROM sessions
+WHERE workspace_id = $1 AND method = 'password' AND user_id <> $2
+`
+
+type DeleteWorkspacePasswordSessionsParams struct {
+	WorkspaceID uuid.UUID
+	KeepUserID  uuid.UUID
+}
+
+// Every password session of the workspace but those of the user who keeps theirs (the owner switching
+// it to oidc; uuid.Nil keeps none): workspace.set_sign_in_mode, docs/SPEC.md R-4.5.31.
+func (q *Queries) DeleteWorkspacePasswordSessions(ctx context.Context, arg DeleteWorkspacePasswordSessionsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteWorkspacePasswordSessions, arg.WorkspaceID, arg.KeepUserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getInviteByToken = `-- name: GetInviteByToken :one
 SELECT workspace_id, id, email, role, all_lines, token_hash, invited_by, created_at, expires_at, accepted_at, accepted_by, revoked_at FROM invites
 WHERE workspace_id = $1 AND token_hash = $2

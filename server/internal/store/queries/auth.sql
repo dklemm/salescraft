@@ -39,6 +39,12 @@ WHERE user_id = @user_id;
 DELETE FROM sessions
 WHERE user_id = @user_id AND workspace_id = @workspace_id;
 
+-- name: DeleteWorkspacePasswordSessions :execrows
+-- Every password session of the workspace but those of the user who keeps theirs (the owner switching
+-- it to oidc; uuid.Nil keeps none): workspace.set_sign_in_mode, docs/SPEC.md R-4.5.31.
+DELETE FROM sessions
+WHERE workspace_id = @workspace_id AND method = 'password' AND user_id <> @keep_user_id;
+
 -- name: DeleteExpiredSessions :exec
 DELETE FROM sessions
 WHERE user_id = @user_id AND expires_at <= @now;

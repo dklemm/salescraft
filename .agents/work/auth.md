@@ -17,44 +17,33 @@ this file. Budget: 80 lines. -->
 ## Continuation point (start here)
 
 <!-- The next concrete step, precise enough that a fresh session can start on it without asking. -->
-docs/proposals/auth.md accepted by Daniel with its recommendations (2026-12-22); decision
-docs/decisions/2026-12-22-sign-in-is-per-workspace-either-passwords-or-one-oidc-provid.md; six tasks
-in docs/tasks/auth/ (01 to 06, a chain, all ready). Build loop wf_661e191a-cfc (2026-12-22) built
-nothing: it first reviewed managed-postgres/01 (all lenses covered on server-store, server-agents,
-server-core; 3 low findings fixed, delta clean) but did not record the 26 pairs, so its commit was
-refused; and managed-postgres's work file `owns` overlaps auth/01. Unblocking: the 26 pairs are marked
-(managed-postgres/01 done) and managed-postgres's `owns` is released (b78502e on that branch). The 3
-fixes are committed after a green gate (129eb1e). Build loop wf_d4224942-d9b built auth/01 but
-stopped: the gate needed three one-line changes outside its owns (main.go usage, mcp catalogue,
-policy table). Applied (the builder's patch), owns of auth/01-04 widened to those files, auth/02's
-brief notes empty line access for newcomers (R-2.3 needs relaxing) and the discovery spans.
-The first verification failed on a web flake
-(PersonDetail.test.tsx, findBy's 1 s under load): web/src/test/setup.ts now waits 5 s, with a
-regression test, web/src/test/ added to auth/01's owns. auth/01 is built (verified 2026-12-22,
-gate green; slow under load: ~75 min). Build loop wf_9e0f7e5c-8dc reviewed 8
-units of auth/01 (13 findings fixed, gate green) but stopped at the commit: 8 more units were left
-over (maxUnits 8), among them dependencies (supply-chain: go-oidc) and api-contract. Review loop
-wf_e951e145-f7d reviewed them (2 fixed, 1 rejected); server-inbound and web-inbound contracts marked
-by hand (covered, partial only for skipped CSS). auth/01 committed: 472b690 (gate green). Build
-loop wf_d11ce889-02b started for auth/02 to 06 (maxTasks 5); auth/02 building (09:34).
-Docker was restarted ~09:52 (a TestKeycloak run timed out then; the builder went on with a new
-container). Loop wf_d11ce889-02b built auth/02 but its verifier ran make without
-mise (`go: command not found`); verified by hand since: auth/02 built (gate green). 48 review pairs in 15
-units: review loop wf_a0483ca6-667 did the 8 server units (28 fixed, 3 assumed:
-A19/A20 cross-workspace enrolment by email, asked of Daniel; 1 open low, a second tab joining by email
-refused); server-core partial. Review loop wf_590231fe-b4e did server-core and the 7 others (6 fixed,
-A21 assumed: non-https endpoints in a discovery document refused). Now `discipline build commit auth/02 --reviewed`
-(running), then the build loop for auth/03. Asked Daniel (A19/A20): mailbox proof before a provider
-links an existing user of another workspace (recommended), keep as built, or never match them. Its fixer (2026-12-22) fixed the server findings: TouchSession :execrows
-(an ended session is 401), identity insert tolerates the same owner, callback opens the state before
-the limit, token 5xx is oidc_unavailable, one verifyToken, MountCRM sets the store, one member-access
-rule, contract texts; built a19 (an existing user of another workspace joins by email only with an
-invite here; R-4.5.27 marked assumed): the loop lists it in docs/assumptions/auth.md. Assumptions a1-a18 listed and cited.
-auth/05's brief now carries the web follow-ups from auth/02 (empty line access, redirect codes). Both loops
-leave .claude/review/run.json behind: delete it before the next run. Assumptions a1-a8 are in docs/assumptions/auth.md. A `discipline review plan` call writes the untracked lock
-.claude/review/run.json: a leftover one makes the build plan say "the review loop is working on" units. auth/06 needs Daniel for the manual Cognito and Google check: build the rest
-and leave that open. docs/ is not in the tasks' `owns` (main's work file owns it), as for
-managed-postgres/01: change the spec anyway and note it.
+docs/proposals/auth.md accepted with its recommendations (2026-12-22); decision
+docs/decisions/2026-12-22-sign-in-is-per-workspace-either-passwords-or-one-oidc-provid.md; tasks
+docs/tasks/auth/01-06. Committed, not pushed (Daniel pushes): auth/01 472b690, auth/02 8200f51.
+Build loop wf_63ca4aaa-187 built auth/03, its verifier failed on `go: command not found` again;
+.claude/review/project.json's gate is now `mise exec -- make check` (child shells find mise, not go).
+(074a377). auth/03 built (gate green with go off the PATH; its base tree d29b15d folds in that
+change). Review: wf_8ea98599-9e2 did the 8 server/api/cli units (11 fixed, 2 rejected); wf_adeb2d1f-857 did the 6 web units (1 assumed: the reset pages send to sign-in in oidc mode); all 132 pairs current. Now committing (web,
+web-agents, web-crm, web-inbound, web-reports, web-ui), then `discipline build commit auth/03
+--reviewed`, then the build loop for auth/04 to 06. auth/06 needs Daniel for the manual Cognito and Google check.
+
+Open with Daniel: A19/A20 (docs/assumptions/auth.md), a provider linking an existing user of another
+workspace by email. Built: only with membership or an open invite here. Recommended: mailbox proof
+(accept the invite by email first). Other options: keep as built, or never match such users.
+Open review finding (low): a second tab joining by email is refused instead of signed in.
+
+How this loop goes wrong here, and what to do:
+- A task changing more than 8 units is reviewed only partly, and its commit is refused: run
+  /discipline:review-loop with `units` set to the rest, then `discipline build commit <id> --reviewed`.
+- A unit reviewed with every lens covered but "partial" (skipped files the lens doesn't read): mark it
+  (`discipline review plan --unit <u>`, then `discipline review mark <u>:<lens> ...`, zsh word-splits
+  only literal lists).
+- Both loops, and any `discipline review plan`, leave .claude/review/run.json, which makes the build
+  plan say "the review loop is working on" units: delete it (and snapshot.index) before a run.
+- A verifier that ran make without mise failed with `go: command not found`: the gate command is now
+  `mise exec -- make check` (2026-12-22); if it comes back, verify with `mise exec -- discipline
+  tasks built <id> --strict`.
+- docs/ is not in the tasks' `owns` (main's work file owns it); the tasks change the spec anyway.
 
 ## In progress
 

@@ -252,7 +252,8 @@ func asAgent(a *command.Actor) *command.Actor {
 	return &c
 }
 
-// setMode sets the workspace's sign-in mode directly: switching it is task auth/03's command.
+// setMode sets the workspace's sign-in mode directly, past workspace.set_sign_in_mode's checks (its own
+// tests are in mode_test.go).
 func (e *env) setMode(t *testing.T, ws uuid.UUID, mode string) {
 	t.Helper()
 	err := e.store.WithTenant(t.Context(), ws, func(_ *db.Queries, tx pgx.Tx) error {

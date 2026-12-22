@@ -1,13 +1,19 @@
 ---
 title: 'Switching a workspace''s sign-in mode, passwords refused in oidc mode, operator switch back'
 proposal: docs/proposals/auth.md
-status: ready                # draft | ready | building | built | blocked | dropped
-owns: [server/internal/oidc/, server/internal/auth/, server/internal/workspace/, server/internal/httpapi/, server/internal/app/, server/internal/store/, server/cmd/crmd/, api/, web/src/api/generated/, server/internal/mcp/catalogue.go, server/internal/command/policy.go] # the paths this task changes; nobody else edits them meanwhile
+status: built                # draft | ready | building | built | blocked | dropped
+owns: [server/internal/oidc/, server/internal/auth/, server/internal/workspace/, server/internal/httpapi/, server/internal/app/, server/internal/store/, server/cmd/crmd/, api/, web/src/api/generated/, server/internal/mcp/catalogue.go, server/internal/command/policy.go, server/internal/testutil/] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [auth/02]        # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 spec: [docs/SPEC.md §4.5, docs/SPEC.md §2, docs/SPEC.md R-3.1.1] # the docs/SPEC.md section(s)
 acceptance: [server/internal/oidc/mode_test.go, server/cmd/crmd/admin_test.go] # the tests or spec rules that show it works
 tracker:                     # the issue in the team's tracker, if any (e.g. LIN-412)
+started: '2026-12-22T12:13:08.605Z'
+base: d29b15d07d138e4294abeb03cbbfb69890f701dc
+built: '2026-12-22T13:03:14.767Z'
+built-tree: 815ff29fcbcfd0e02898ce611c7ad92d8362808e
+units: [api-contract, cli, server-agents, server-auth, server-core, server-crm, server-inbound, server-store, web, web-agents, web-crm, web-inbound, web-reports, web-ui]
+blocked-by:
 ---
 
 ## Brief
@@ -48,3 +54,18 @@ Done: the tests below pass, and the gate.
 
 <!-- Filled in while building: conventions taken without asking, and each assumption made where the
 spec was silent (its item in docs/assumptions/), so they can be confirmed or changed. -->
+
+- `workspace.set_sign_in_mode` lives in `server/internal/oidc/mode.go`, with `oidc.SwitchMode` for
+  `crmd admin sign-in-mode`. Its permission is `members`, then the handler checks for the owner role,
+  because `server/internal/command/permission.go` isn't in this task's paths. It is an MCP tool like
+  `oidc_provider.set`, which agents can never run.
+- Passwords are refused twice: before hashing, and again in each command's transaction under a share
+  lock on the workspace row (docs/decisions/2026-12-22-password-commands-re-check-the-sign-in-mode-under-a-share-lo.md).
+- Assumptions: docs/assumptions/auth.md#a23 (the switching owner keeps all their password sessions in
+  the workspace, sliding as R-4.5.4) and #a24 (switching to the current mode changes nothing).
+- `link` was built in auth/02 already.
+- docs/ isn't in `owns`. This task changed docs/SPEC.md anyway (§2 table, R-3.1.1, §4.5 intro, R-4.5.6,
+  new R-4.5.31 to R-4.5.33, §4.6 `crmd`) and added the decision above.
+- Two tests in `flow_stub_test.go` made a password session in an `oidc` workspace, which R-4.5.32 now
+  refuses. They now make it in `password` mode and keep it through the switch (`keptPasswordSession`).
+  Their expectations are unchanged. `TestCommandsHoldTheWorkspaceCommands` lists the new command.
