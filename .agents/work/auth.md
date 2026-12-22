@@ -19,17 +19,21 @@ this file. Budget: 80 lines. -->
 <!-- The next concrete step, precise enough that a fresh session can start on it without asking. -->
 docs/proposals/auth.md accepted with its recommendations (2026-12-22); decision
 docs/decisions/2026-12-22-sign-in-is-per-workspace-either-passwords-or-one-oidc-provid.md; tasks
-docs/tasks/auth/01-06. Committed, not pushed (Daniel pushes): auth/01 472b690, auth/02 8200f51.
-Build loop wf_63ca4aaa-187 built auth/03, its verifier failed on `go: command not found` again;
-.claude/review/project.json's gate is now `mise exec -- make check` (child shells find mise, not go).
-(074a377). auth/03 built (gate green with go off the PATH; its base tree d29b15d folds in that
-change). Review: wf_8ea98599-9e2 did the 8 server/api/cli units (11 fixed, 2 rejected); wf_adeb2d1f-857 did the 6 web units (1 assumed: the reset pages send to sign-in in oidc mode); all 132 pairs current. Now committing (web,
-web-agents, web-crm, web-inbound, web-reports, web-ui), then `discipline build commit auth/03
---reviewed`, then the build loop for auth/04 to 06. auth/06 needs Daniel for the manual Cognito and Google check.
+docs/tasks/auth/01-06. Committed, not pushed (Daniel pushes): auth/01 472b690, auth/02 8200f51, auth/03 25eb487.
+Build loop wf_78bb45a0-d7a runs auth/04 to 06 (maxTasks 3); resume it if it stopped. auth/04 built
+and verified; first review pass done, commit refused (8 pairs left). Review loop wf_0de9c4fa-1fe runs
+the rest (api-contract, cli, web-agents, web-crm, web-inbound, web-reports); then `discipline build
+commit auth/04 --reviewed`, then the build loop for auth/05 and 06. A26-A31 listed. The review
+loop's fixer edits auth/04's files meanwhile: leave them to it. auth/06 needs Daniel for the manual Cognito and Google check.
+Fixer for api-contract#1/#2 done: membership.unblock's event and replay keep no reason; the reason's contract text matches the code.
 
-Open with Daniel: A19/A20 (docs/assumptions/auth.md), a provider linking an existing user of another
-workspace by email. Built: only with membership or an open invite here. Recommended: mailbox proof
-(accept the invite by email first). Other options: keep as built, or never match such users.
+Daniel answered A19/A20 (2026-12-22): he won't host other teams, but wants the mailbox proof built
+since it is a simple email check ("if its a simple email check then do it"). = A20's option "confirm
+by a one-time link sent to their email". To do once review loop wf_0de9c4fa-1fe is done (it may edit
+docs/assumptions/): tick A20 (and A19 "Other: as A20"), /discipline:answers → decision + task auth/07
+(depends on auth/04; auth/05's accept-invite page gets the button). Design: in oidc mode an invite to
+an email that already has an account carries the token link again; "Accept with <provider>" starts
+the flow with purpose accept_invite and the token; only that binds the identity to the existing user.
 Open review finding (low): a second tab joining by email is refused instead of signed in.
 
 How this loop goes wrong here, and what to do:

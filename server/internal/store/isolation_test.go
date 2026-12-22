@@ -213,6 +213,16 @@ var fixtures = map[string]fixture{
 		})
 		return err
 	}},
+	"blocked_members": {
+		parents: func(ctx context.Context, q *db.Queries, _ uuid.UUID) (parents, error) {
+			user, err := insertUser(ctx, q)
+			return parents{"users": user}, err
+		},
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			reason := "left the team"
+			return q.BlockMember(ctx, db.BlockMemberParams{WorkspaceID: workspace, UserID: p["users"], BlockedAt: time.Now(), Reason: &reason})
+		},
+	},
 	"oauth_clients": {parents: noParents, insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, _ parents) error {
 		_, err := q.CreateOAuthClient(ctx, db.CreateOAuthClientParams{
 			WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), ClientName: "Client", RedirectUris: []string{"https://client.example/cb"},

@@ -199,6 +199,11 @@ type MembersOutput struct {
 	Members []workspace.Member `json:"members" nullable:"false"`
 }
 
+// BlockedMembersOutput is the answer of GET /v1/members/blocked.
+type BlockedMembersOutput struct {
+	Blocked []workspace.BlockedMember `json:"blocked" nullable:"false"`
+}
+
 // BusinessLinesOutput is the answer of GET /v1/business-lines.
 type BusinessLinesOutput struct {
 	BusinessLines []workspace.BusinessLine `json:"businessLines" nullable:"false"`
@@ -552,6 +557,15 @@ func Queries(st *store.Store, svc *auth.Service, opts ...ReadOption) []httpapi.Q
 		}, func(ctx context.Context, actor *command.Actor, _ httpapi.NoInput) (MembersOutput, error) {
 			m, err := reader.Members(ctx, actor)
 			return MembersOutput{Members: m}, err //nolint:wrapcheck // wrapped by the reader
+		}),
+		httpapi.DefineQuery(&httpapi.QueryInfo{
+			ID: "blocked_members.list", Path: "members/blocked", Tag: "membership", Permission: command.PermMembers,
+			Summary: "List the people blocked in the workspace",
+			Description: "The people removed while the workspace signs in with its provider, whom it no longer lets in here until membership.unblock or a new invite, " +
+				"each with who removed them, when and why; the latest first. Owners and admins only.",
+		}, func(ctx context.Context, actor *command.Actor, _ httpapi.NoInput) (BlockedMembersOutput, error) {
+			b, err := reader.Blocked(ctx, actor)
+			return BlockedMembersOutput{Blocked: b}, err //nolint:wrapcheck // wrapped by the reader
 		}),
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "sign_in_settings.get", Path: "settings/sign-in", Tag: "oidc_provider", Permission: command.PermMembers,

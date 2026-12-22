@@ -154,7 +154,7 @@ var policyCategories = map[string]Category{
 	"insights.list": CategoryRead, "insights.get": CategoryRead, "outreach_drafts.list": CategoryRead,
 	"history": CategoryRead, "stale_records": CategoryRead, "stage_durations": CategoryRead,
 	"query": CategoryRead, "analysis_schema": CategoryRead, "oauth_requests.get": CategoryRead,
-	"oauth_grants.list": CategoryRead, "sign_in_settings.get": CategoryRead,
+	"oauth_grants.list": CategoryRead, "sign_in_settings.get": CategoryRead, "blocked_members.list": CategoryRead,
 }
 
 // PolicyTable is a copy of the table of categories, by command or query name: for the registry test

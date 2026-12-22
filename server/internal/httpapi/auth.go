@@ -264,7 +264,7 @@ func authRoutes(api huma.API) []authRoute {
 				"Where the provider sends the browser back to (the redirect URI to register: <workspace origin>"+oidc.CallbackPath+"). "+
 					"Checks the state against the state cookie (and clears it), exchanges the code with the PKCE verifier, verifies the ID token, then signs in, joins or links. "+
 					"Always a redirect: to "+oidc.SignedInPath+" signed in (the session and CSRF cookies set; the session ends 24 hours after sign-in), "+
-					"to "+oidc.SignInPagePath+"?error=<code> when refused (oidc_not_allowed, oidc_failed, oidc_unavailable, password_mode, too_many_attempts), "+
+					"to "+oidc.SignInPagePath+"?error=<code> when refused (oidc_not_allowed, oidc_blocked, oidc_failed, oidc_unavailable, password_mode, too_many_attempts), "+
 					"or, for a link, to "+oidc.LinkPagePath+"?linked=1 or ?error=<code> (also identity_taken, identity_already_linked).", nil,
 				common(map[string]*huma.Response{
 					"303": {Description: "Go on to the app, the sign-in page or Settings → Sign-in.", Headers: map[string]*huma.Param{

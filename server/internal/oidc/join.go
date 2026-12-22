@@ -33,6 +33,13 @@ var ErrJoinNotInvited = &command.Error{
 	Detail: "a user of other workspaces joins this one by email only with an open invite here",
 }
 
+// ErrJoinBlocked is the refusal of a join whose user was blocked in the workspace after the sign-in's
+// decision: removed meanwhile (R-4.5.34).
+var ErrJoinBlocked = &command.Error{
+	Kind: command.KindForbidden, Code: "oidc_join_blocked",
+	Detail: "the person was removed from the workspace and not let back in",
+}
+
 // EventArguments keeps the email and the name out of the event: they are the user's.
 func (in joinInput) EventArguments() any {
 	return struct {
@@ -66,6 +73,21 @@ func (s *Service) joinCommand() command.Command {
 }
 
 func (s *Service) join(ctx context.Context, tx command.Tx, ws uuid.UUID, in *joinInput) (JoinOutput, []command.EntityRef, error) {
+	// The block is checked again here, under the memberships lock a removal takes too: workspace.Join
+	// lifts a block, so a removal that blocked them after the sign-in's decision would otherwise be
+	// undone. A new user has no block.
+	if err := tx.Q.LockMemberships(ctx, ws); err != nil {
+		return JoinOutput{}, nil, fmt.Errorf("lock the memberships: %w", err)
+	}
+	if !in.NewUser {
+		blocked, err := tx.Q.IsBlocked(ctx, db.IsBlockedParams{WorkspaceID: ws, UserID: in.UserID})
+		if err != nil {
+			return JoinOutput{}, nil, fmt.Errorf("read the block: %w", err)
+		}
+		if blocked {
+			return JoinOutput{}, nil, ErrJoinBlocked
+		}
+	}
 	email, err := joiningUser(ctx, tx, ws, in)
 	if err != nil {
 		return JoinOutput{}, nil, err

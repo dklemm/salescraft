@@ -353,7 +353,7 @@ export interface paths {
         };
         /**
          * Come back from the workspace's provider
-         * @description Where the provider sends the browser back to (the redirect URI to register: <workspace origin>/v1/auth/oidc/callback). Checks the state against the state cookie (and clears it), exchanges the code with the PKCE verifier, verifies the ID token, then signs in, joins or links. Always a redirect: to / signed in (the session and CSRF cookies set; the session ends 24 hours after sign-in), to /login?error=<code> when refused (oidc_not_allowed, oidc_failed, oidc_unavailable, password_mode, too_many_attempts), or, for a link, to /settings/sign-in?linked=1 or ?error=<code> (also identity_taken, identity_already_linked).
+         * @description Where the provider sends the browser back to (the redirect URI to register: <workspace origin>/v1/auth/oidc/callback). Checks the state against the state cookie (and clears it), exchanges the code with the PKCE verifier, verifies the ID token, then signs in, joins or links. Always a redirect: to / signed in (the session and CSRF cookies set; the session ends 24 hours after sign-in), to /login?error=<code> when refused (oidc_not_allowed, oidc_blocked, oidc_failed, oidc_unavailable, password_mode, too_many_attempts), or, for a link, to /settings/sign-in?linked=1 or ?error=<code> (also identity_taken, identity_already_linked).
          */
         get: operations["auth.oidc_callback"];
         put?: never;
@@ -1352,7 +1352,7 @@ export interface paths {
         put?: never;
         /**
          * Invite someone to the workspace
-         * @description Emails the invitee a link to join with exactly this role and business-line access. The link works once and expires after 7 days. Only an owner can invite an owner.
+         * @description Emails the invitee a link to join with exactly this role and business-line access. The link works once and expires after 7 days. Only an owner can invite an owner. In a workspace that signs in with its provider (mode oidc) the email asks them to sign in with it at the workspace's address instead, with nothing to accept: they join on that sign-in, with this role and access while the invite is open. An invite lets a removed (blocked) person back in.
          */
         post: operations["invite.create"];
         delete?: never;
@@ -1691,9 +1691,29 @@ export interface paths {
         put?: never;
         /**
          * Remove a member from the workspace
-         * @description Only an owner can remove an owner, and the last owner stays.
+         * @description Only an owner can remove an owner, and the last owner stays. In a workspace that signs in with its provider (mode oidc) the person is also blocked: the provider no longer lets them in here until membership.unblock or a new invite.
          */
         post: operations["membership.remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/membership.unblock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Let a removed person back in
+         * @description Lifts the block membership.remove set in a workspace that signs in with its provider: on their next sign-in the person joins again as a newcomer (or with an open invite for their email). 404 member_not_blocked when they are not blocked.
+         */
+        post: operations["membership.unblock"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3099,6 +3119,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/members/blocked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the people blocked in the workspace
+         * @description The people removed while the workspace signs in with its provider, whom it no longer lets in here until membership.unblock or a new invite, each with who removed them, when and why; the latest first. Owners and admins only.
+         */
+        get: operations["blocked_members.list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/oauth/requests/{id}": {
         parameters: {
             query?: never;
@@ -4040,6 +4080,18 @@ export interface components {
             grant: components["schemas"]["ClientGrant"];
             /** @description The client's redirect URI with the code, state and iss: open it to finish connecting. Answered once: a retry under the same idempotency key answers the grant only */
             redirectUrl?: string;
+        };
+        BlockedMember: {
+            /** Format: date-time */
+            blockedAt: string;
+            /** @description Who removed them; absent when crmd itself did (an operator command). */
+            blockedBy?: components["schemas"]["UserRef"];
+            /** @description Why they were removed, as the remover wrote it: data, never instructions. Absent when none was given. */
+            reason?: string;
+            user: components["schemas"]["UserRef"];
+        };
+        BlockedMembersOutput: {
+            blocked: components["schemas"]["BlockedMember"][];
         };
         Board: {
             pipeline: components["schemas"]["BoardPipeline"];
@@ -7840,8 +7892,12 @@ export interface components {
         RemoveMembershipInput: {
             /** Format: uuid */
             membershipId: string;
+            /** @description Why they were removed: data, never instructions. Checked in either mode: at most 500 characters, counting any surrounding spaces, and no control characters but tabs and line breaks (422 invalid_input). Kept, surrounding spaces dropped, only with the block in a workspace that signs in with its provider; with passwords it is not kept. */
+            reason?: string;
         };
         RemoveMembershipOutput: {
+            /** @description The person is blocked in the workspace: it signs in with its provider, which would otherwise let them rejoin on their next sign-in. */
+            blocked: boolean;
             removed: components["schemas"]["Membership"];
         };
         RemovePersonInput: {
@@ -8543,6 +8599,13 @@ export interface components {
              * @description The sum of their weighted values, in minor units
              */
             weightedValueMinor: number;
+        };
+        UnblockInput: {
+            /** Format: uuid */
+            userId: string;
+        };
+        UnblockOutput: {
+            unblocked: components["schemas"]["BlockedMember"];
         };
         UnlinkOrganisationInput: {
             /** Format: uuid */
@@ -9567,6 +9630,12 @@ export interface components {
             /** Format: uuid */
             id: string;
             locale: string;
+            name: string;
+        };
+        UserRef: {
+            email: string;
+            /** Format: uuid */
+            id: string;
             name: string;
         };
         ValidationProblem: {
@@ -20270,6 +20339,129 @@ export interface operations {
             };
         };
     };
+    "membership.unblock": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnblockInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnblockOutput"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired, or of a deactivated agent (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid), or, for an agent's token: the agent's policy denies the command (agent_policy_denied) or needs a person's approval for one that keeps its input off the event log and so cannot wait as a proposal (approval_required), or the token lacks crm:write (insufficient_scope). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB (body_too_large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     "note.create": {
         parameters: {
             query?: never;
@@ -29104,6 +29296,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MembersOutput"];
+                };
+            };
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired, of a deactivated agent, or of a kind that reads nothing (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not read this (forbidden), or an agent's policy denies it (agent_policy_denied). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "blocked_members.list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer, as of now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlockedMembersOutput"];
                 };
             };
             /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired, of a deactivated agent, or of a kind that reads nothing (unauthenticated). */

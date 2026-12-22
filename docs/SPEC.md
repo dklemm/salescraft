@@ -64,7 +64,7 @@ a test, as the proposal that builds an area writes them down; until then section
 | Action | owner | admin | member | agent |
 |---|---|---|---|---|
 | Billing, delete the workspace | ✓ | | | never |
-| Users, memberships, roles, line access; the sign-in provider (`oidc_provider.set`, `oidc_provider.remove`, `GET /v1/settings/sign-in`, R-4.5.19 to R-4.5.23) | ✓ | ✓ | | never |
+| Users, memberships, roles, line access; blocking and letting back in (`membership.unblock`, `GET /v1/members/blocked`, R-4.5.34); the sign-in provider (`oidc_provider.set`, `oidc_provider.remove`, `GET /v1/settings/sign-in`, R-4.5.19 to R-4.5.23) | ✓ | ✓ | | never |
 | Switch how the workspace signs in (`workspace.set_sign_in_mode`, R-4.5.31: permission `members`, then owners only) | ✓ | | | never |
 | Agents, their credentials and policies; connect an MCP client over OAuth and disconnect it (`oauth.authorize`, `oauth.deny`, `oauth_grant.revoke`, R-3.13.14) | ✓ | ✓ | | never |
 | Workspace settings, business lines, products, ingest keys, capture tokens, PQL rules, pipelines, stages, custom fields | ✓ | ✓ | | never |
@@ -101,7 +101,7 @@ a test, as the proposal that builds an area writes them down; until then section
 
 **Rules** (commands `workspace.rename`, `business_line.create`, `business_line.update`,
 `business_line.archive`, `business_line.restore`, `membership.change_role`,
-`membership.change_access`, `membership.change`, `membership.remove`; package
+`membership.change_access`, `membership.change`, `membership.remove`, `membership.unblock`; package
 `server/internal/workspace`):
 
 - **R-2.1** Workspace settings and business lines (permission `settings`) and users, memberships, roles
@@ -124,7 +124,9 @@ a test, as the proposal that builds an area writes them down; until then section
   in between (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a53).
 - **R-2.4** `membership.remove` takes a user out of the workspace: admins remove members and admins,
   only an owner removes an owner. The membership is deleted and the event records it; the user and what
-  they did stay (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a20).
+  they did stay (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a20). In a workspace
+  that signs in with its provider (`oidc` mode) it also blocks them there, in the same transaction, and
+  answers `blocked: true` (R-4.5.34); with passwords nothing is blocked.
 - **R-2.5** A workspace always keeps at least one owner: taking the role from, or removing, the last
   owner is `409 last_owner`, also when two owners demote each other at the same moment (membership
   changes in a workspace run one at a time).
@@ -140,7 +142,8 @@ a test, as the proposal that builds an area writes them down; until then section
   readable by every member and agent of the workspace (assumed 2026-12-14, not confirmed;
   docs/assumptions/foundation.md#a21); the business lines the reader may work in. Their REST routes
   come with sign-in (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a24):
-  `GET /v1/members` (`{members}`), `GET /v1/business-lines` (`{businessLines}`; the lines in use,
+  `GET /v1/members` (`{members}`), `GET /v1/members/blocked` (`{blocked}`, owners and admins only,
+  R-4.5.34), `GET /v1/business-lines` (`{businessLines}`; the lines in use,
   archived ones too with `?archived=true`, R-3.2.1) and `GET /v1/invites`
   (`{invites}`: the invites neither accepted nor revoked, expired ones included, newest first; owners
   and admins only, others `403 forbidden`; assumed 2026-12-14, not
@@ -2501,7 +2504,7 @@ every feature is part of it, later ones such as SSO and audit export included (d
 - Passwords hashed with argon2id; invites by link; sessions in HTTP-only cookies. Each workspace signs
   in either with its passwords or with one OpenID Connect provider, never both
   (docs/decisions/2026-12-22-sign-in-is-per-workspace-either-passwords-or-one-oidc-provid.md; R-4.5.18
-  to R-4.5.33; blocking removed members is docs/proposals/auth.md steps 4 to 6, not built yet).
+  to R-4.5.35).
   Sign-in is package `server/internal/auth`, its REST routes `/v1/auth/...` (§5.3); every sign-in,
   sign-out, invite acceptance, reset request and password change is a command with its event
   (`session.create`, `session.revoke`, `invite.accept`, `password_reset.request`, `password.set`, run by
@@ -2570,7 +2573,8 @@ every feature is part of it, later ones such as SSO and audit export included (d
   single-use, stored hashed, and expires after 7 days. A mail server that refuses the email fails the
   command and stores nothing (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a37).
   `POST /v1/auth/invites/accept` (`token`, `password`, optional `name`) creates the membership with
-  exactly the invite's role and access.
+  exactly the invite's role and access. In a workspace in `oidc` mode the email is another one, with no
+  token (R-4.5.35).
 - **R-4.5.11** An invite that was accepted is `409 invite_accepted`, revoked `409 invite_revoked`,
   expired `409 invite_expired`, and an unknown token `404 invite_not_found` (assumed 2026-12-14, not
   confirmed; docs/assumptions/foundation.md#a34). An existing member cannot be invited again (`409
@@ -2708,11 +2712,11 @@ tests in `server/internal/oidc/*_test.go`, `server/internal/publicfetch/fetch_te
   `link` (either mode) links the identity to the signed-in user (`user_identity.link`, permission
   `account`; its event records the issuer and the subject): already theirs changes nothing, another
   user's is `identity_taken`, a second identity at the same issuer `identity_already_linked`
-  (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a17). A blocked person (task auth/04) is refused before any of this.
+  (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a17). A blocked person (R-4.5.34) is refused before any of this, after the email checks: `oidc_blocked`.
 - **R-4.5.28** The callback answers `303` to the app: a sign-in to `/` with the session cookie and the
   CSRF cookie set (`session.create`, method `oidc`, R-4.5.29), a refusal to
-  `/login?error=<code>` (`oidc_not_allowed`, `oidc_failed`, `oidc_unavailable`, `password_mode`,
-  `too_many_attempts`), a link to `/settings/sign-in?linked=1` or `/settings/sign-in?error=<code>`
+  `/login?error=<code>` (`oidc_not_allowed`, `oidc_blocked`, `oidc_failed`, `oidc_unavailable`,
+  `password_mode`, `too_many_attempts`), a link to `/settings/sign-in?linked=1` or `/settings/sign-in?error=<code>`
   (`identity_taken`, `identity_already_linked` too) (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a18). A refused person never gets a
   session. Answers are `Cache-Control: no-store` and `Referrer-Policy: no-referrer`.
 - **R-4.5.29** A session made through the provider (`sessions.method` `oidc`) ends 24 hours after
@@ -2748,12 +2752,49 @@ tests in `server/internal/oidc/*_test.go`, `server/internal/publicfetch/fetch_te
   so a switch to `oidc` either waits for it and then ends the session it made, or refuses it. Passwords
   are not deleted: users are global, and the same password still works in a workspace in `password`
   mode, as do that workspace's reset links. Switched back to `password`, every route works again,
-  links issued before the switch too while they last.
+  links issued before the switch too while they last; an invite sent in `oidc` mode carried no link and
+  cannot be accepted then (R-4.5.35) (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a32).
 - **R-4.5.33** `crmd admin sign-in-mode --workspace <slug> password|oidc` runs
   `workspace.set_sign_in_mode` as crmd itself (actor `system`, one event, no If-Match): to `oidc` it
   needs the provider (`oidc_not_configured`, status 1) but no owner's identity, and ends every password
   session of the workspace. It prints the mode and how many sessions it ended. Missing or unknown flags,
   or a mode that is neither, exit with status 2; an unknown slug or a refusal with status 1, naming it.
+- **R-4.5.34** Blocking (table `blocked_members`, a tenant table: the user, who blocked them, when, an
+  optional reason; one per person and workspace). Where the provider decides who gets in, a member
+  removed in the CRM would rejoin on their next sign-in, so `membership.remove` in `oidc` mode blocks
+  them in the workspace (R-2.4), recording the remover (none when crmd itself removed them) and the
+  optional `reason` it takes (up to 500 characters, surrounding spaces dropped; `422 invalid_input`
+  beyond; kept only with a block, so no event keeps it, nor `membership.unblock`'s answer replayed)
+  (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a26).
+  The mode is read share-locked before the membership lock, so a removal racing a switch to `oidc`
+  either blocks or happens before the switch. A blocked person's sign-in with the provider is refused,
+  `oidc_blocked` (R-4.5.27): the person checked is the user of the identity, else the user with the
+  email; a link is never refused as blocked. `membership.unblock` (`userId`; permission `members`,
+  owners and admins, in either mode) lifts the block and answers it as it was (`{unblocked}`); someone
+  not blocked in the workspace is `404 member_not_blocked`. Let back in, they rejoin on their next
+  sign-in as R-4.5.27 has it: a user whose identity at the provider is linked joins as a newcomer, with
+  the newcomers' access (or an open invite's); one never linked is a user found by email, who joins
+  only with an open invite (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a19,
+  docs/assumptions/auth.md#a31). A member is never blocked: whatever makes them a member
+  (`membership.join`, `invite.accept`) lifts a block of theirs in that workspace, and `invite.create`
+  lifts the invitee's (R-4.5.35) (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a27).
+  Blocks are the workspace's own: someone blocked in A still joins B. `GET /v1/members/blocked`
+  (owners and admins; others `403 forbidden`) answers `{blocked: [{user: {id, email, name}, blockedBy,
+  blockedAt, reason}]}`, the latest block first; `blockedBy` is absent when crmd itself removed them,
+  `reason` when none was given (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a30).
+- **R-4.5.35** Invites in `oidc` mode set a newcomer's role and access in advance: `invite.create`
+  stores the invite as always (the token stays unused: accepting with a password is refused, R-4.5.32)
+  and lifts a block of the invitee's email in the workspace, in either mode (revoking the invite later
+  does not block them again) (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a27,
+  docs/assumptions/auth.md#a28). Its email (`invite.body.oidc` in `server/internal/i18n`, in the
+  invitee's locale as R-4.5.10) carries no token: it names the inviter, the workspace and the provider's
+  display name, and says to sign in with the provider at the workspace's address (its origin,
+  R-4.5.14), that no password is needed, and that the invitation expires in 7 days (assumed 2026-12-22,
+  not confirmed; docs/assumptions/auth.md#a29). The invitee joins on their sign-in through
+  `membership.join` with the invite's role and access while it is open (R-4.5.27). Such an invite
+  sent no link, so after a switch back to `password` it stays open but cannot be accepted (R-4.5.32's
+  "links issued before the switch" are only links that were sent): admins revoke it and invite again,
+  which sends an accept link (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a32).
 
 ### 4.6 Operations and deployment
 

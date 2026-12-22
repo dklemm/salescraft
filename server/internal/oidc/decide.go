@@ -27,7 +27,7 @@ const (
 	// ReasonNotAllowed: no verified email, an email whose domain is not allowed, or an email whose user
 	// is linked to another identity at this provider.
 	ReasonNotAllowed = "oidc_not_allowed"
-	// ReasonBlocked: the person was removed from the workspace (task auth/04).
+	// ReasonBlocked: the person was removed from the workspace and not let back in (R-4.5.34).
 	ReasonBlocked = "oidc_blocked"
 	// ReasonIdentityTaken: purpose link, and the identity is someone else's.
 	ReasonIdentityTaken = "identity_taken"
@@ -57,8 +57,8 @@ type Facts struct {
 	Claims  Claims
 	// AllowedDomains are the provider's allowed email domains (normalised as stored); none: any.
 	AllowedDomains []string
-	// Blocked: the person was removed from the workspace and not let back in (task auth/04; always
-	// false until then).
+	// Blocked: the person the sign-in would let in (the identity's user, else the email's) was removed
+	// from the workspace and not let back in (R-4.5.34; read for purpose signin only).
 	Blocked bool
 	// IdentityUser is the user the identity (issuer, subject) is linked to; uuid.Nil when none.
 	// IdentityUserMember: that user is a member of the workspace.
@@ -110,7 +110,7 @@ func refuse(reason, why string) Decision { return Decision{Action: Refuse, Reaso
 
 // Decide is who gets in (docs/SPEC.md R-4.5.27; docs/proposals/auth.md §3.3 items 3 and 4), from the
 // facts alone. Purpose signin works only in oidc mode. The email must be verified, and its domain one
-// of the allowed ones when there are any, whatever else holds. A blocked person is refused. A known
+// of the allowed ones when there are any, whatever else holds. A blocked person is refused (R-4.5.34). A known
 // identity signs in its user (who joins first if they are no member); otherwise the member with the
 // verified email gets the identity linked; a user with it who is no member joins (and is linked) only
 // with an open invite here: a user of other workspaces joins by email only when this workspace invited

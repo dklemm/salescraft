@@ -14,7 +14,7 @@ import (
 // empty message (the translation parity check of the localisation rules).
 func TestCataloguesAgree(t *testing.T) {
 	keys := i18n.Keys(i18n.DefaultLocale)
-	for _, key := range []string{i18n.InviteSubject, i18n.InviteBody, i18n.InviteBodyAccount, i18n.ResetSubject, i18n.ResetBody} {
+	for _, key := range []string{i18n.InviteSubject, i18n.InviteBody, i18n.InviteBodyAccount, i18n.InviteBodyOIDC, i18n.ResetSubject, i18n.ResetBody} {
 		if !slices.Contains(keys, key) {
 			t.Errorf("the default catalogue has no %s", key)
 		}
@@ -80,4 +80,30 @@ func TestRenderInsertsValuesVerbatim(t *testing.T) {
 			t.Fatalf("Render = %q, want %q", got, want)
 		}
 	})
+}
+
+// R-4.5.35: in every locale the invite of a workspace that signs in with its provider names the
+// inviter, the workspace, the provider and the workspace's address, and nothing else is filled in (no
+// token travels with it).
+func TestOIDCInviteInEveryLocale(t *testing.T) {
+	want := []string{"inviter", "link", "provider", "workspace"}
+	vars := map[string]string{"inviter": "Olive", "workspace": "Acme", "provider": "Acme SSO", "link": "https://acme.crm.test"}
+	for _, locale := range i18n.Locales {
+		msg, _ := i18n.Message(locale, i18n.InviteBodyOIDC)
+		if got := i18n.Placeholders(msg); !slices.Equal(got, want) {
+			t.Errorf("%s: placeholders %v, want %v", locale, got, want)
+		}
+		body, err := i18n.Render(locale, i18n.InviteBodyOIDC, vars)
+		if err != nil {
+			t.Fatalf("%s: %v", locale, err)
+		}
+		for _, v := range vars {
+			if !strings.Contains(body, v) {
+				t.Errorf("%s: %q is not in %q", locale, v, body)
+			}
+		}
+		if !strings.Contains(body, "\nhttps://acme.crm.test\n") {
+			t.Errorf("%s: the address is not on a line of its own: %q", locale, body)
+		}
+	}
 }

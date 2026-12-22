@@ -509,6 +509,9 @@ func (f *Flow) facts(ctx context.Context, ws uuid.UUID, w *db.Workspace, p *db.O
 		if facts.EmailUserMember, rerr = member(ctx, q, ws, facts.EmailUser); rerr != nil {
 			return rerr
 		}
+		if facts.Blocked, rerr = blocked(ctx, q, ws, &facts); rerr != nil {
+			return rerr
+		}
 		if facts.EmailUser == uuid.Nil || facts.EmailUserMember {
 			return nil
 		}
@@ -548,6 +551,24 @@ func linkedElsewhere(ctx context.Context, q *db.Queries, user uuid.UUID, issuer,
 		return false, fmt.Errorf("read the user's identity: %w", err)
 	}
 	return sub != subject, nil
+}
+
+// blocked reports whether the person a sign-in would let in is blocked in the workspace: the user of
+// the identity, else the user with the email (R-4.5.34). A link is never refused as blocked: the person
+// linking is a member, and a member is never blocked.
+func blocked(ctx context.Context, q *db.Queries, ws uuid.UUID, f *Facts) (bool, error) {
+	user := f.IdentityUser
+	if user == uuid.Nil {
+		user = f.EmailUser
+	}
+	if f.Purpose != PurposeSignIn || user == uuid.Nil {
+		return false, nil
+	}
+	b, err := q.IsBlocked(ctx, db.IsBlockedParams{WorkspaceID: ws, UserID: user})
+	if err != nil {
+		return false, fmt.Errorf("read the block: %w", err)
+	}
+	return b, nil
 }
 
 // member reports whether the user is a member of the workspace.
@@ -625,7 +646,7 @@ func (f *Flow) joinWorkspace(ctx context.Context, ws uuid.UUID, c *Claims, d *De
 // identity linked meanwhile, a conflict), anything else a failure logged at error. A sign-in uses only
 // the codes the sign-in page knows (R-4.5.28): a link that raced another one is oidc_failed, or
 // oidc_not_allowed when the person got another identity at the provider, or lost the invite they join
-// by (ErrJoinNotInvited), as Decide says.
+// by (ErrJoinNotInvited), as Decide says; oidc_blocked when they were removed meanwhile (ErrJoinBlocked).
 func (*Flow) commandFailed(purpose string, err error) outcome {
 	switch {
 	case errors.Is(err, auth.ErrIdentityTaken) && purpose == PurposeLink:
@@ -638,6 +659,8 @@ func (*Flow) commandFailed(purpose string, err error) outcome {
 		return refused(purpose, ReasonNotAllowed, "the email's user was linked to another identity at this provider meanwhile")
 	case errors.Is(err, ErrJoinNotInvited):
 		return refused(purpose, ReasonNotAllowed, "the email's user is no member here and their invite was revoked or expired meanwhile")
+	case errors.Is(err, ErrJoinBlocked):
+		return refused(purpose, ReasonBlocked, "the person was removed from the workspace meanwhile")
 	}
 	if expected, ok := errors.AsType[*command.Error](err); ok {
 		return refused(purpose, ReasonFailed, "the sign-in's command was refused: "+expected.Code)

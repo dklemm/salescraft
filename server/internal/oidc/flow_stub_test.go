@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -121,7 +122,7 @@ func TestThrottledLinkGoesBackToTheLinkPage(t *testing.T) {
 // R-4.5.28: a sign-in is sent back only with the codes the sign-in page knows: a link that raced
 // another one (session.create's identity_taken or identity_already_linked) is oidc_failed or
 // oidc_not_allowed for a sign-in, and keeps its own code for a link; an invite lost between the
-// decision and the join is oidc_not_allowed.
+// decision and the join is oidc_not_allowed, a block set between them oidc_blocked.
 func TestCommandFailedReasons(t *testing.T) {
 	for _, tc := range []struct {
 		purpose string
@@ -133,6 +134,7 @@ func TestCommandFailedReasons(t *testing.T) {
 		{oidc.PurposeLink, auth.ErrIdentityTaken, oidc.ReasonIdentityTaken},
 		{oidc.PurposeLink, auth.ErrAlreadyLinked, oidc.ReasonAlreadyLinked},
 		{oidc.PurposeSignIn, oidc.ErrJoinNotInvited, oidc.ReasonNotAllowed},
+		{oidc.PurposeSignIn, oidc.ErrJoinBlocked, oidc.ReasonBlocked},
 		{oidc.PurposeSignIn, errors.New("a bug"), oidc.ReasonFailed},
 	} {
 		if got := oidc.CommandFailedReason(tc.purpose, tc.err); got != tc.want {
@@ -194,6 +196,54 @@ func TestJoinByEmailNeedsTheInviteInItsOwnTransaction(t *testing.T) {
 	}
 	if joins := e.arguments(t, here.Workspace.ID, "membership.join"); len(joins) != 1 {
 		t.Errorf("membership.join events %v", joins)
+	}
+}
+
+// R-4.5.34: membership.join checks the block again in its own transaction, under the memberships lock a
+// removal takes. A person blocked after the sign-in's decision (which read the block in its own
+// transaction) is refused: no membership, no event, and the block stays, where joining would have
+// lifted it. Let back in, the same join goes through.
+// Regression: the join lifted a block set after the decision.
+func TestJoinChecksTheBlockInItsOwnTransaction(t *testing.T) {
+	t.Parallel()
+	e := newStubFlowEnv(t)
+	other, _ := e.newWorkspace(t)
+	s, _ := e.newStubSite(t)
+	here, owner := s.out, s.owner
+	alice := e.addMemberWithEmail(t, other.Workspace.ID, newEmail(), command.RoleMember)
+	system := &command.Actor{Kind: command.ActorSystem, Workspace: here.Workspace.ID}
+	flow := command.NewLayer(e.store, command.MustRegistry(e.svc.JoinCommand()))
+	runJoin := func() (command.Result, error) {
+		return flow.Run(t.Context(), system, "membership.join", oidc.JoinInput{UserID: alice}, command.Options{})
+	}
+	err := e.store.WithTenant(t.Context(), here.Workspace.ID, func(q *db.Queries, _ pgx.Tx) error {
+		return q.BlockMember(t.Context(), db.BlockMemberParams{WorkspaceID: here.Workspace.ID, UserID: alice, BlockedAt: time.Now()})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := runJoin(); !errors.Is(err, oidc.ErrJoinBlocked) {
+		t.Fatalf("a join after a block: %v", err)
+	}
+	if e.isMember(t, here.Workspace.ID, alice) {
+		t.Fatal("joined while blocked")
+	}
+	if joins := e.arguments(t, here.Workspace.ID, "membership.join"); len(joins) != 0 {
+		t.Errorf("membership.join events %v", joins)
+	}
+	if n := e.count(t, here.Workspace.ID, "SELECT count(*) FROM blocked_members WHERE user_id = $1", alice); n != 1 {
+		t.Fatalf("the refused join lifted the block: %d", n)
+	}
+
+	if _, err := e.run(owner, "membership.unblock", workspace.UnblockInput{UserID: alice}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runJoin(); err != nil {
+		t.Fatalf("a join after membership.unblock: %v", err)
+	}
+	if !e.isMember(t, here.Workspace.ID, alice) {
+		t.Error("no membership after membership.unblock")
 	}
 }
 

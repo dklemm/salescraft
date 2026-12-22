@@ -90,6 +90,7 @@ func TestCommandsHoldTheWorkspaceCommands(t *testing.T) {
 		"lead.set_score", "lead.update",
 		"lost_reason.archive", "lost_reason.create", "lost_reason.reorder", "lost_reason.update",
 		"membership.change", "membership.change_access", "membership.change_role", "membership.remove",
+		"membership.unblock", // docs/SPEC.md R-4.5.34, task auth/04
 		"note.create", "note.delete", "note.pin", "note.restore", "note.update",
 		"oauth.authorize", "oauth.deny", "oauth_grant.revoke",
 		"oidc_provider.remove", "oidc_provider.set", // docs/SPEC.md §4.5, task auth/01
@@ -277,6 +278,10 @@ func TestQueriesOverREST(t *testing.T) {
 	}
 	if istatus, ibody := query("/v1/invites"); istatus != http.StatusOK || ibody["invites"] == nil {
 		t.Errorf("invites: %d %v", istatus, ibody)
+	}
+	// R-4.5.34: the blocked people, for owners and admins (none: the workspace signs in with passwords).
+	if bstatus, bbody := query("/v1/members/blocked"); bstatus != http.StatusOK || bbody["blocked"] == nil {
+		t.Errorf("blocked: %d %v", bstatus, bbody)
 	}
 	// R-4.5.23: the sign-in settings, for owners and admins.
 	if sstatus, sbody := query("/v1/settings/sign-in"); sstatus != http.StatusOK || sbody["mode"] != "password" || sbody["provider"] != nil ||

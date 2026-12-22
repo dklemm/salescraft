@@ -32,7 +32,8 @@ func ChosenLines(ctx context.Context, tx command.Tx, ws uuid.UUID, ids []uuid.UU
 // invite does (docs/SPEC.md §2: "the membership created on acceptance gets exactly that"), or as joining
 // on a first sign-in with the workspace's provider does (membership.join). It takes
 // the workspace's membership lock; a user who is a member already is ErrAlreadyMember. Owners and
-// admins always get all lines.
+// admins always get all lines. A block of the user in the workspace is lifted: a member is never
+// blocked (docs/SPEC.md R-4.5.34).
 func Join(ctx context.Context, tx command.Tx, ws, userID uuid.UUID, role command.Role, access Access) (Membership, error) {
 	if !role.Valid() {
 		return Membership{}, fmt.Errorf("workspace: join with role %q", role)
@@ -64,6 +65,9 @@ func Join(ctx context.Context, tx command.Tx, ws, userID uuid.UUID, role command
 		return Membership{}, fmt.Errorf("create the membership: %w", err)
 	}
 	if err := replaceLines(ctx, tx, &m, lines); err != nil {
+		return Membership{}, err
+	}
+	if err := unblockOnJoin(ctx, tx, ws, userID); err != nil {
 		return Membership{}, err
 	}
 	return membershipFrom(&m, lines), nil

@@ -412,6 +412,14 @@ type AnalyticsStage struct {
 	CreatedAt      time.Time
 }
 
+type BlockedMember struct {
+	WorkspaceID uuid.UUID
+	UserID      uuid.UUID
+	BlockedBy   *uuid.UUID
+	BlockedAt   time.Time
+	Reason      *string
+}
+
 type BusinessLine struct {
 	WorkspaceID     uuid.UUID
 	ID              uuid.UUID

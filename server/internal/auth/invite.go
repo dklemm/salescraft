@@ -71,14 +71,17 @@ func inviteFrom(inv *db.Invite, lines []uuid.UUID) Invite {
 	}
 }
 
-// inviteCreate is invite.create (members permission: owners and admins): it stores the invite and
-// emails the invitee a link to accept it, in their locale (their own if they have an account, the
-// workspace's otherwise). Only an owner invites an owner.
+// inviteCreate is invite.create (members permission: owners and admins): it stores the invite, lifts a
+// block of the invitee in the workspace, and emails the invitee a link to accept it (in oidc mode: to
+// sign in with the provider), in their locale (their own if they have an account, the workspace's
+// otherwise). Only an owner invites an owner.
 func inviteCreate(s *Service) command.Command {
 	return command.Define(command.Info{
 		Name: "invite.create", Permission: command.PermMembers,
-		Summary:     "Invite someone to the workspace",
-		Description: "Emails the invitee a link to join with exactly this role and business-line access. The link works once and expires after 7 days. Only an owner can invite an owner.",
+		Summary: "Invite someone to the workspace",
+		Description: "Emails the invitee a link to join with exactly this role and business-line access. The link works once and expires after 7 days. Only an owner can invite an owner. " +
+			"In a workspace that signs in with its provider (mode oidc) the email asks them to sign in with it at the workspace's address instead, with nothing to accept: they join on that sign-in, with this role and access while the invite is open. " +
+			"An invite lets a removed (blocked) person back in.",
 	}, func(ctx context.Context, tx command.Tx, actor *command.Actor, in InviteCreateInput) (Invite, []command.EntityRef, error) {
 		return s.createInvite(ctx, tx, actor, in)
 	})
@@ -102,6 +105,13 @@ func (s *Service) createInvite(ctx context.Context, tx command.Tx, actor *comman
 	if member {
 		return Invite{}, nil, workspace.ErrAlreadyMember
 	}
+	// Inviting someone is the clearest sign of wanting them back: it lifts their block, in either mode
+	// (docs/SPEC.md R-4.5.35). The event then names the user too, so their history shows the block
+	// lifted, as membership.unblock's does.
+	unblocked, err := tx.Q.UnblockMemberByEmail(ctx, db.UnblockMemberByEmailParams{WorkspaceID: actor.Workspace, Email: in.Email})
+	if err != nil {
+		return Invite{}, nil, fmt.Errorf("lift the invitee's block: %w", err)
+	}
 	token, hash := secret.New("")
 	id, err := uuid.NewV7()
 	if err != nil {
@@ -123,10 +133,16 @@ func (s *Service) createInvite(ctx context.Context, tx command.Tx, actor *comman
 	if err := s.sendInvite(ctx, tx.Q, actor, &inv, token); err != nil {
 		return Invite{}, nil, err
 	}
-	return inviteFrom(&inv, lines), []command.EntityRef{{Type: "invite", ID: inv.ID}}, nil
+	refs := []command.EntityRef{{Type: "invite", ID: inv.ID}}
+	for _, user := range unblocked {
+		refs = append(refs, command.EntityRef{Type: "user", ID: user})
+	}
+	return inviteFrom(&inv, lines), refs, nil
 }
 
-// sendInvite emails the invite's link to the invitee, in their locale.
+// sendInvite emails the invite's link to the invitee, in their locale. In a workspace that signs in
+// with its provider there is nothing to accept: the email names the provider and the workspace's
+// address, without the token, and the invite waits for their sign-in (membership.join, R-4.5.35).
 func (s *Service) sendInvite(ctx context.Context, q *db.Queries, actor *command.Actor, inv *db.Invite, token string) error {
 	w, err := q.GetWorkspace(ctx, actor.Workspace)
 	if err != nil {
@@ -143,6 +159,16 @@ func (s *Service) sendInvite(ctx context.Context, q *db.Queries, actor *command.
 	case !errors.Is(err, pgx.ErrNoRows):
 		return fmt.Errorf("read the invitee: %w", err)
 	}
+	link := s.cfg.Origins.Link(w.Slug, AcceptInvitePath, token)
+	var provider string
+	if w.SignInMode == ModeOIDC {
+		// A workspace in oidc mode has a provider: the switch needs one, and it cannot be removed then.
+		p, perr := q.GetOIDCProvider(ctx, w.ID)
+		if perr != nil {
+			return fmt.Errorf("read the provider: %w", perr)
+		}
+		body, provider, link = i18n.InviteBodyOIDC, p.DisplayName, s.cfg.Origins.Origin(w.Slug)
+	}
 	inviter := w.Name
 	by, err := q.GetUser(ctx, actor.ID)
 	switch {
@@ -151,7 +177,7 @@ func (s *Service) sendInvite(ctx context.Context, q *db.Queries, actor *command.
 	case !errors.Is(err, pgx.ErrNoRows):
 		return fmt.Errorf("read the inviter: %w", err)
 	}
-	vars := map[string]string{"inviter": inviter, "workspace": w.Name, "link": s.cfg.Origins.Link(w.Slug, AcceptInvitePath, token)}
+	vars := map[string]string{"inviter": inviter, "workspace": w.Name, "link": link, "provider": provider}
 	msg, err := render(locale, i18n.InviteSubject, body, vars)
 	if err != nil {
 		return err

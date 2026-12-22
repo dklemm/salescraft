@@ -2,6 +2,7 @@
   "invite.subject": "{inviter} heeft je uitgenodigd voor {workspace}",
   "invite.body": "Hoi,\n\n{inviter} heeft je uitgenodigd voor de werkruimte {workspace}.\n\nOpen deze link om de uitnodiging te accepteren en je wachtwoord te kiezen:\n{link}\n\nDe link is 7 dagen geldig en werkt maar één keer. Had je deze uitnodiging niet verwacht? Dan kun je deze e-mail negeren.\n",
   "invite.body.account": "Hoi,\n\n{inviter} heeft je uitgenodigd voor de werkruimte {workspace}.\n\nJe hebt al een account. Open deze link en log in met je huidige wachtwoord om de uitnodiging te accepteren:\n{link}\n\nDe link is 7 dagen geldig en werkt maar één keer. Had je deze uitnodiging niet verwacht? Dan kun je deze e-mail negeren.\n",
+  "invite.body.oidc": "Hoi,\n\n{inviter} heeft je uitgenodigd voor de werkruimte {workspace}.\n\nLog hier in met {provider} om de uitnodiging te accepteren:\n{link}\n\nVoor deze werkruimte heb je geen wachtwoord nodig. De uitnodiging is 7 dagen geldig. Had je deze uitnodiging niet verwacht? Dan kun je deze e-mail negeren.\n",
   "reset.subject": "Stel je wachtwoord voor {workspace} opnieuw in",
   "reset.body": "Hoi,\n\nVia de werkruimte {workspace} is gevraagd om je wachtwoord opnieuw in te stellen. Open deze link om een nieuw wachtwoord te kiezen:\n{link}\n\nDe link is een uur geldig en werkt maar één keer. Zodra je een nieuw wachtwoord instelt, word je bij al je andere sessies uitgelogd.\n\nHeb je dit niet zelf aangevraagd? Negeer deze e-mail dan; je wachtwoord blijft ongewijzigd.\n",
   "pipeline.consulting.lead_in": "Nieuwe aanvraag",

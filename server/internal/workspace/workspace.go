@@ -124,6 +124,6 @@ func checkLineName(what, name string) error {
 func Commands() []command.Command {
 	return []command.Command{
 		Rename, CreateBusinessLine, UpdateBusinessLine, ArchiveBusinessLine, RestoreBusinessLine,
-		ChangeRole, ChangeAccess, Change, RemoveMembership,
+		ChangeRole, ChangeAccess, Change, RemoveMembership, Unblock,
 	}
 }

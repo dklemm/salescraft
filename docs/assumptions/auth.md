@@ -177,4 +177,52 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "web/src/features/auth/SetPassword.tsx", "lens": "contracts", "title": "The reset and set-password pages have no message for the new 403 password_signin_disabled, and task auth/05 does not plan one", "unit": "web"} -->
 
+- [ ] **A26. Does membership.remove take a reason for the block, and what are its limits?** — built (task auth/04 · server/internal/workspace/membership.go (RemoveMembershipInput), block.go (checkBlockReason); docs/SPEC.md R-4.5.34 (#a26))
+  The brief gives blocked_members an optional `reason` but no command input that fills it.
+  - [x] An optional `reason`, trimmed, up to 500 characters (422 invalid_input beyond). Kept only with a block in oidc mode; ignored with passwords. _(recommended, built)_
+  - [ ] No reason input: the column stays empty until the web asks for one
+  - [ ] A required reason in oidc mode
+  - [ ] Other:
+
+- [ ] **A27. Which actions lift a block: only membership.unblock, and invites in oidc mode?** — built (task auth/04 · server/internal/auth/invite.go (createInvite), server/internal/workspace/join.go (Join); docs/SPEC.md R-4.5.34, R-4.5.35 (#a27))
+  A block outlives a switch back to passwords. Without this, someone could be re-invited or join while blocked, and their provider sign-in would be refused after a later switch to oidc.
+  - [x] Also invites in either mode, and any way of becoming a member (invite.accept, membership.join), so a member is never blocked _(recommended, built)_
+  - [ ] Only membership.unblock and invite.create in oidc mode
+  - [ ] Only membership.unblock
+  - [ ] Other:
+
+- [ ] **A28. Does revoking the invite that lifted a block block the person again?** — built (task auth/04 · server/internal/auth/invite.go (revokeInvite unchanged); docs/SPEC.md R-4.5.35 (#a28))
+  The proposal says an invite unblocks the person, and says nothing about revoking it.
+  - [x] No: the block stays lifted, and they can rejoin as a newcomer _(recommended, built)_
+  - [ ] Yes: revoking restores the block (it would need to remember the block it lifted)
+  - [ ] Other:
+
+- [ ] **A29. What does the invite email say in oidc mode, and where does it point?** — built (task auth/04 · server/internal/i18n/locales/*.json (invite.body.oidc), server/internal/auth/invite.go (sendInvite); docs/SPEC.md R-4.5.35 (#a29))
+  The brief says 'sign in with <name> at <workspace URL>' and no token. The invite's role and access apply only while it is open (7 days), so the email says when it expires.
+  - [x] Sign in with <provider> at the workspace's origin (https://<slug>.<base> or CRM_PUBLIC_URL); no password needed; the invitation expires in 7 days _(recommended, built)_
+  - [ ] Link straight to <origin>/login
+  - [ ] Leave out the 7-day expiry
+  - [ ] Other:
+
+- [ ] **A30. How is GET /v1/members/blocked ordered, and how do the optional fields look?** — built (task auth/04 · server/internal/store/queries/memberships.sql (ListBlockedMembers), server/internal/workspace/block.go (BlockedMember); docs/SPEC.md R-4.5.34 (#a30))
+  The brief fixes the fields but not their order or how a missing value looks. Absent optional fields follow the repo's convention (for example an invite's revokedAt).
+  - [x] Newest block first; `blockedBy` and `reason` absent when empty (crmd itself removed them, or no reason was given) _(recommended, built)_
+  - [ ] Ordered by name; `blockedBy` and `reason` returned as null
+  - [ ] Other:
+
+- [ ] **A31. Can someone let back in who never signed in with the provider (no linked identity) rejoin without an invite?** — built (task auth/04 · server/internal/oidc/decide.go (Decide, unchanged); docs/SPEC.md R-4.5.34 (#a31))
+  The brief says an unblocked person rejoins as a newcomer. That holds for anyone who signed in with the provider before being removed. A member from the password era who never linked an identity hits A19's rule, which is still open with Daniel.
+  - [x] No, as built under A19's rule: an existing user found only by email joins only with an open invite here, so they need an invite _(recommended, built)_
+  - [ ] Yes: unblocking counts as permission to rejoin by email
+  - [ ] Other:
+
+- [ ] **A32. An invite sent in oidc mode has no usable link after the workspace switches back to passwords** — built (server/internal/auth/invite.go:164)
+  Review (behaviour): In oidc mode, sendInvite emails the workspace's origin and no token (R-4.5.35), and the stored token hash is never shown to anyone. Suppose an owner then switches the workspace back to password mode (always allowed, R-4.5.31). The invite still appears as open in GET /v1/invites for up to 7 days. The invitee follows their email to a password sign-in page, but they have no password, no accept link, and no way to accept the invite. R-4.5.32 says that once switched back 'every route works again, links issued before the switch too while they last'. An oidc-mode invite issued no link, and neither the spec nor a decision says what happens to it. The same applies when a switch commits while invite.create is running, because createInvite reads the mode without the share lock. The reverse case works: an invite sent in password mode is still usable through membership.join after a switch to oidc.
+  - [x] Keep the current behaviour (an oidc-mode invite cannot be accepted after a switch back to passwords, and admins revoke it and invite again). State this in R-4.5.32/R-4.5.35 and list it as an assumption. This is the most restrictive option and can be changed later. _(recommended, built)_
+  - [ ] As built: the invite stays open but cannot be accepted with a password after a switch back; admins revoke it and invite again (document this in R-4.5.32/R-4.5.35)
+  - [ ] On a switch to password, re-send each open oidc-mode invite with a fresh token and an accept link
+  - [ ] Have the oidc-mode email also carry the accept link, refused while in oidc mode and usable after a switch back (contradicts assumption a29's 'carries no token')
+  - [ ] Other:
+  <!-- review: {"file": "server/internal/auth/invite.go", "lens": "behaviour", "title": "An invite sent in oidc mode has no usable link after the workspace switches back to passwords", "unit": "server-auth"} -->
+
 ## Settled
