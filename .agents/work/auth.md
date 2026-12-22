@@ -19,21 +19,13 @@ this file. Budget: 80 lines. -->
 <!-- The next concrete step, precise enough that a fresh session can start on it without asking. -->
 docs/proposals/auth.md accepted with its recommendations (2026-12-22); decision
 docs/decisions/2026-12-22-sign-in-is-per-workspace-either-passwords-or-one-oidc-provid.md; tasks
-docs/tasks/auth/01-06. Committed, not pushed (Daniel pushes): auth/01 472b690, auth/02 8200f51, auth/03 25eb487.
-Build loop wf_78bb45a0-d7a runs auth/04 to 06 (maxTasks 3); resume it if it stopped. auth/04 built
-and verified; first review pass done, commit refused (8 pairs left). Review loop wf_0de9c4fa-1fe runs
-the rest (api-contract, cli, web-agents, web-crm, web-inbound, web-reports); then `discipline build
-commit auth/04 --reviewed`, then the build loop for auth/05 and 06. A26-A31 listed. The review
-loop's fixer edits auth/04's files meanwhile: leave them to it. auth/06 needs Daniel for the manual Cognito and Google check.
-Fixer for api-contract#1/#2 done: membership.unblock's event and replay keep no reason; the reason's contract text matches the code.
+docs/tasks/auth/01-06. Committed, not pushed (Daniel pushes): auth/01 472b690, auth/02 8200f51, auth/03 25eb487, auth/04 21a7159.
+Build loop for auth/07, then 05 and 06: run id below. auth/06 needs Daniel for the manual Cognito and Google check.
 
-Daniel answered A19/A20 (2026-12-22): he won't host other teams, but wants the mailbox proof built
-since it is a simple email check ("if its a simple email check then do it"). = A20's option "confirm
-by a one-time link sent to their email". To do once review loop wf_0de9c4fa-1fe is done (it may edit
-docs/assumptions/): tick A20 (and A19 "Other: as A20"), /discipline:answers → decision + task auth/07
-(depends on auth/04; auth/05's accept-invite page gets the button). Design: in oidc mode an invite to
-an email that already has an account carries the token link again; "Accept with <provider>" starts
-the flow with purpose accept_invite and the token; only that binds the identity to the existing user.
+A19/A20 settled (Daniel, 2026-12-22): an existing user of another workspace is linked only through
+the invite's one-time link (decision docs/decisions/2026-12-22-an-existing-user-of-another-workspace-
+is-linked-by-a-provide.md, spec R-4.5.27). Task auth/07 builds it (after auth/04, before auth/05);
+auth/08 dropped as its duplicate.
 Open review finding (low): a second tab joining by email is refused instead of signed in.
 
 How this loop goes wrong here, and what to do:

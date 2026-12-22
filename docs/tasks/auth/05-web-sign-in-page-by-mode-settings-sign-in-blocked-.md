@@ -3,7 +3,7 @@ title: 'Web: sign-in page by mode, Settings → Sign-in, blocked members'
 proposal: docs/proposals/auth.md
 status: ready                # draft | ready | building | built | blocked | dropped
 owns: [web/src/features/auth/, web/src/features/settings/, web/src/features/members/, web/src/features/shell/, web/src/i18n/locales/] # the paths this task changes; nobody else edits them meanwhile
-depends-on: [auth/04]        # task ids (<proposal>/<NN>) that must be done first
+depends-on: [auth/04, auth/07]        # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 spec: [docs/SPEC.md §5.1, docs/SPEC.md §4.5] # the docs/SPEC.md section(s)
 acceptance: [web/src/features/auth/Login.test.tsx, web/src/features/settings/SignIn.test.tsx, web/src/features/members/Members.test.tsx] # the tests or spec rules that show it works
@@ -30,6 +30,9 @@ the web app).
   the AccessPicker, the invite dialog and the member drawer show and allow it. The callback redirects
   to `/login?error=<code>` and, after a `link`, to `/settings/sign-in?linked=1` or `?error=<code>`:
   both pages read these and show the outcome in the person's language.
+- **From auth/07:** the accept-invite page in oidc mode offers "Accept with <name>" when the link carries
+  a token (start with purpose `accept_invite` and the token from the fragment), and the sign-in page
+  shows `?error=oidc_invite_link_needed` as "Open the link in your invite email to join <workspace>".
 - Every new text in the 12 locales, written for each market (`.agents/review-context.md`
   "localisation"; de-CH uses "ss").
 

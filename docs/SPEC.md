@@ -2699,11 +2699,14 @@ tests in `server/internal/oidc/*_test.go`, `server/internal/publicfetch/fetch_te
   user in, or has them join when they are no member; else a user with that email signs in, or joins,
   and the identity is linked to them, unless they are linked to another subject at that issuer
   (`oidc_not_allowed`) (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a14), where a user
-  who is no member joins only when an open invite here is for the email (checked again by
-  `membership.join` in its own transaction), else `oidc_not_allowed`: a user of other workspaces joins
-  by email only when this workspace invited that email. The invite comes from the same admins who set
-  up the provider, and accepting it is not needed, so it does not prove the person holds the mailbox
-  (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a19); else a new user joins and is linked. Joining is
+  who is no member is linked and joins only through an invite's one-time link: in oidc mode an invite
+  to an email that already has an account carries its token (`/accept-invite#token=…`, single use, 7
+  days, R-4.5.10), the accept-invite page starts the flow with purpose `accept_invite` and the token,
+  and only that flow links the identity to the invited user and makes the membership with the invite's
+  role and access; a sign-in by such an email without the token is refused, and the person is told to
+  use the link in their invite email
+  (docs/decisions/2026-12-22-an-existing-user-of-another-workspace-is-linked-by-a-provide.md); else a
+  new user joins and is linked. Joining is
   `membership.join`, run by crmd itself (actor `system`) in one transaction with one event (the user's
   id and whether they are new): it creates the user when missing (the email, the name from `name` or
   else `given_name` and `family_name`, the workspace's locale), fills a blank name of an existing user
@@ -2774,7 +2777,7 @@ tests in `server/internal/oidc/*_test.go`, `server/internal/publicfetch/fetch_te
   not blocked in the workspace is `404 member_not_blocked`. Let back in, they rejoin on their next
   sign-in as R-4.5.27 has it: a user whose identity at the provider is linked joins as a newcomer, with
   the newcomers' access (or an open invite's); one never linked is a user found by email, who joins
-  only with an open invite (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a19,
+  only through an invite's one-time link (R-4.5.27) (assumed 2026-12-22, not confirmed;
   docs/assumptions/auth.md#a31). A member is never blocked: whatever makes them a member
   (`membership.join`, `invite.accept`) lifts a block of theirs in that workspace, and `invite.create`
   lifts the invitee's (R-4.5.35) (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a27).
