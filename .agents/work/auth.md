@@ -20,7 +20,7 @@ this file. Budget: 80 lines. -->
 docs/proposals/auth.md accepted with its recommendations (2026-12-22); decision
 docs/decisions/2026-12-22-sign-in-is-per-workspace-either-passwords-or-one-oidc-provid.md; tasks
 docs/tasks/auth/01-06. Committed, not pushed (Daniel pushes): auth/01 472b690, auth/02 8200f51, auth/03 25eb487, auth/04 21a7159.
-auth/07 is built and verified (loop wf_962e96a1-279), not committed: its review covered 8 of 14 units. Review loop wf_1b71b9d0-4a5 reviews the other 6 (contracts lens on the web units and cli, and api-contract). Then: `mise exec -- discipline build commit auth/07 --reviewed`, delete .claude/review/run.json and snapshot.index, and restart the build loop for auth/05 and auth/06. The second-tab finding is moot: joining by email is gone.
+auth/07 committed as 20e029a (gate green). Build loop runs auth/05 then auth/06 (maxTasks 2); resume it if it stopped. Their files are the loop's until it commits them.
 
 A19/A20 settled (Daniel, 2026-12-22): an existing user of another workspace is linked only through
 the invite's one-time link (decision docs/decisions/2026-12-22-an-existing-user-of-another-workspace-
