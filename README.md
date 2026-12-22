@@ -55,6 +55,14 @@ that work on a phone, accessible to keyboard and screen-reader users, and in twe
 (US and UK), German (Germany and Switzerland), French, Spanish, Italian, Dutch, Swedish, Danish,
 Norwegian and Finnish.
 
+**Sign in with your identity provider.** Each workspace signs in either with passwords or with one
+OpenID Connect provider, and then the provider decides who gets in: people join on their first sign-in
+with a verified email address, optionally only from your domains, and get the business lines you choose
+for newcomers (none by default) until an admin gives them more. Removing someone in the CRM keeps them
+out even while the provider still lets them in. Tested with Keycloak; Microsoft Entra ID doesn't work
+yet, because it sends no `email_verified`: [deploy/README.md](deploy/README.md), "Sign in with an OIDC
+provider".
+
 **One server, several teams.** One instance can serve one workspace at your own address, or many
 workspaces on subdomains, each isolated by Postgres row-level security.
 
@@ -146,8 +154,8 @@ deploy/compose.yml up -d` again. Until the first release, build the image yourse
 
 ## Status
 
-Version 0.1: everything above is built and tested. Email and calendar sync, a command-line client,
-webhooks and single sign-on are planned. The product's full specification is
+Version 0.1: everything above is built and tested. Email and calendar sync, a command-line client
+and webhooks are planned. The product's full specification is
 [docs/SPEC.md](docs/SPEC.md), and the reasons behind its decisions are in
 [docs/decisions/](docs/decisions/).
 

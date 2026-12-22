@@ -2242,7 +2242,7 @@ See `docs/decisions/2026-12-14-working-method-set-up-with-discipline-0-6-0.md` f
 ```
 
 The whole repository is open source under the MIT licence (`LICENSE`); there is no open-core split, and
-every feature is part of it, later ones such as SSO and audit export included (docs/decisions/2026-12-18-fully-open-source-under-the-mit-licence-no-hosted-paid-servi.md).
+every feature is part of it, sign-in with an OpenID Connect provider and later ones such as audit export included (docs/decisions/2026-12-18-fully-open-source-under-the-mit-licence-no-hosted-paid-servi.md).
 
 ### 4.4 Data
 
@@ -2886,13 +2886,22 @@ tests in `server/internal/oidc/*_test.go`, `server/internal/publicfetch/fetch_te
   backs up and restores and finds the data again. It stops at the first failed step and names it.
 - **Browser end-to-end suite** (`make e2e`, `scripts/e2e.sh`, tests in `web/e2e/`; part of `make
   check`, see docs/decisions/2026-12-15-the-gate-runs-the-browser-journeys-make-check-includes-make-.md): builds the image, starts Compose with the overlay `deploy/compose.e2e.yml` (crmd as one
-  self-hosted workspace at `http://crm.e2e.test:8080`, a name on the stack's own network) and Mailpit
-  (profile `e2e`), creates the workspace with `crmd admin create-workspace`, and runs Playwright in
+  self-hosted workspace at `http://crm.e2e.test:8080`, a name on the stack's own network), Mailpit
+  (profile `e2e`) and Keycloak (pinned by digest, as the server's tests have it, at
+  `https://keycloak.e2e.test:8443/realms/crm` with the realm of `server/internal/testutil/keycloak.go`;
+  `keycloak-init` makes its certificate, which crmd trusts through `SSL_CERT_DIR`, and the realm, in
+  named volumes; crmd runs with `CRM_OIDC_PRIVATE_ISSUERS=on`), creates the workspace with `crmd admin create-workspace`, and runs Playwright in
   its runner image (`web/e2e/Dockerfile`: Playwright's image pinned by digest, its version the one
   of `@playwright/test`, its Node the one of `mise.toml`) on the stack's network; nothing is published
   or bind-mounted, and results (report, traces and screenshots of failures) are copied to
   `web/e2e/results/`. Chromium runs every test; Firefox and WebKit run those tagged `@cross`. A
-  setup project sets the owner's first password through the printed link before the rest. A test
+  setup project sets the owner's first password through the printed link before the rest. The
+  journeys with the identity provider (`web/e2e/oidc.spec.ts`, project `oidc`, Chromium) run after
+  every other and alone, since they switch the one workspace to its provider: the owner sets up
+  Keycloak, checks it with a test sign-in and switches; a newcomer signs in and sees no line until an
+  admin gives them one; someone outside the allowed domains is refused; a removed member is blocked
+  and, let back in, rejoins as a newcomer; the owner switches back to passwords, which work again
+  (docs/proposals/auth.md §5). A test
   fails on any console error or warning, uncaught page error, CSP violation, failed same-origin
   request or 5xx answer that it did not declare (`web/e2e/guard.ts`); the run fails on any
   error-level line in crmd's log that no test declared, and on a declared one crmd never logged.
@@ -3928,6 +3937,8 @@ The gate, the slow suites and the review loop (see CLAUDE.md and /discipline:wor
 - Outreach rules by jurisdiction (default: no cold email to DE/AT/CH; unverified countries denied).
 - Basic reports: pipeline value and weighted forecast, stage conversion, won/lost.
 - Self-host with Docker Compose.
+- Sign-in per workspace with passwords or one OpenID Connect provider (§4.5; docs/proposals/auth.md)
+  (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a51).
 
 ### v0.2
 
@@ -3940,7 +3951,7 @@ The gate, the slow suites and the review loop (see CLAUDE.md and /discipline:wor
 ### Later
 
 - Sending outbound sequences (after email sync).
-- SSO/OIDC, audit export.
+- Audit export.
 - FX conversion in reports.
 
 ### Open questions

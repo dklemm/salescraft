@@ -3,8 +3,103 @@
 # it by on this project's network, and Mailpit (profile e2e) as its SMTP server. Nothing is published:
 # the runner joins the project's network, so the suite runs alike in the sandbox and in CI. Production
 # uses deploy/compose.yml alone.
+#
+# Keycloak is the OpenID Connect provider of the sign-in journeys (web/e2e/oidc.spec.ts;
+# docs/proposals/auth.md §5), at https://keycloak.e2e.test:8443/realms/crm for crmd and the browsers
+# alike. keycloak-init makes what it needs, in named volumes, since nothing is bind-mounted: a
+# self-signed certificate for that name, which crmd trusts (SSL_CERT_DIR adds it to the system roots;
+# the browsers ignore certificate errors, oidc.spec.ts), and the realm crm of the server's Keycloak
+# tests (server/internal/testutil/keycloak.go, realmDefinition: the same users and clients, which
+# e2e_realm_test.go checks). Only crm-confidential's redirect URI differs: exactly crmd's callback, so
+# Keycloak refuses any other and the journeys prove it is the one Settings › Sign-in shows.
+
+# The server's tests' Keycloak (testutil.KeycloakImage; scripts/deploy_test.sh checks they match), for
+# both services below.
+x-keycloak-image: &keycloak-image quay.io/keycloak/keycloak:26.8.4@sha256:787cf57bff6f1b363a17e15bb87e08b9807159c67c22dc643cf794b740157504
+
 services:
   crmd:
+    depends_on:
+      keycloak-init:
+        condition: service_completed_successfully
+    environment:
+      # Keycloak is on this project's private network (R-4.5.22).
+      CRM_OIDC_PRIVATE_ISSUERS: "on"
+      SSL_CERT_DIR: /e2e-tls
+    volumes:
+      - keycloak-tls:/e2e-tls:ro
     networks:
       default:
         aliases: ["crm.e2e.test"]
+
+  # Runs once before crmd and Keycloak, as root so it can write to the fresh volumes; the files it
+  # writes are readable by Keycloak's user. keytool is the Keycloak image's own (no other image needed).
+  keycloak-init:
+    image: *keycloak-image
+    user: "0"
+    restart: "no"
+    entrypoint: ["bash", "-ec"]
+    command:
+      - |
+        rm -f /tls/keycloak.p12 /tls/keycloak.pem
+        keytool -genkeypair -noprompt -alias keycloak -keyalg RSA -keysize 2048 -validity 7 \
+          -dname CN=keycloak.e2e.test -ext SAN=dns:keycloak.e2e.test \
+          -keystore /tls/keycloak.p12 -storetype PKCS12 -storepass e2e-keystore 2>/dev/null
+        keytool -exportcert -rfc -alias keycloak -keystore /tls/keycloak.p12 -storepass e2e-keystore \
+          -file /tls/keycloak.pem 2>/dev/null
+        cat >/import/crm.json <<'REALM'
+        {
+          "id": "crm", "realm": "crm", "enabled": true, "sslRequired": "none",
+          "users": [
+            {"username": "alice", "email": "alice@one.test", "emailVerified": true, "firstName": "Alice", "lastName": "Adams", "enabled": true,
+             "credentials": [{"type": "password", "value": "alice-test-password", "temporary": false}]},
+            {"username": "bruno", "email": "bruno@two.test", "emailVerified": true, "firstName": "Bruno", "lastName": "Berg", "enabled": true,
+             "credentials": [{"type": "password", "value": "bruno-test-password", "temporary": false}]},
+            {"username": "carol", "email": "carol@one.test", "emailVerified": false, "firstName": "Carol", "lastName": "Clark", "enabled": true,
+             "credentials": [{"type": "password", "value": "carol-test-password", "temporary": false}]},
+            {"username": "dora", "email": "dora@one.test", "emailVerified": true, "firstName": "Dora", "lastName": "Diaz", "enabled": true,
+             "credentials": [{"type": "password", "value": "dora-test-password", "temporary": false}]}
+          ],
+          "clients": [
+            {"clientId": "crm-confidential", "enabled": true, "protocol": "openid-connect", "publicClient": false,
+             "clientAuthenticatorType": "client-secret", "secret": "crm-confidential-secret",
+             "standardFlowEnabled": true, "directAccessGrantsEnabled": false,
+             "redirectUris": ["http://crm.e2e.test:8080/v1/auth/oidc/callback"],
+             "attributes": {"pkce.code.challenge.method": "S256"}},
+            {"clientId": "crm-public", "enabled": true, "protocol": "openid-connect", "publicClient": true,
+             "standardFlowEnabled": true, "directAccessGrantsEnabled": false, "redirectUris": ["*"],
+             "attributes": {"pkce.code.challenge.method": "S256"}}
+          ]
+        }
+        REALM
+        chmod 0644 /tls/keycloak.p12 /tls/keycloak.pem /import/crm.json
+        echo "keycloak-init: certificate for keycloak.e2e.test and realm crm in place"
+    volumes:
+      - keycloak-tls:/tls
+      - keycloak-import:/import
+    networks: [default]
+
+  # Development mode: the issuer follows the host a request names, which crmd and the browsers both
+  # call keycloak.e2e.test:8443.
+  keycloak:
+    image: *keycloak-image
+    restart: "no"
+    depends_on:
+      keycloak-init:
+        condition: service_completed_successfully
+    command:
+      - start-dev
+      - --import-realm
+      - --https-port=8443
+      - --https-key-store-file=/tls/keycloak.p12
+      - --https-key-store-password=e2e-keystore
+    volumes:
+      - keycloak-tls:/tls:ro
+      - keycloak-import:/opt/keycloak/data/import:ro
+    networks:
+      default:
+        aliases: ["keycloak.e2e.test"]
+
+volumes:
+  keycloak-tls:
+  keycloak-import:

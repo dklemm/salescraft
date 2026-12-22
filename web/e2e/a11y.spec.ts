@@ -192,6 +192,17 @@ const screens: Screen[] = [
       await expect(p.getByRole('heading', { level: 2, name: 'Products' })).toBeVisible();
     },
   },
+  // In password mode; oidc.spec.ts checks it, its confirmations and the provider's /login in oidc mode.
+  {
+    name: 'Settings › Sign-in',
+    owner: true,
+    show: async (p) => {
+      await p.goto('/settings/sign-in');
+      await expect(p.getByRole('heading', { level: 2, name: 'Sign-in' })).toBeVisible();
+      await expect(p.getByRole('heading', { level: 3, name: 'Identity provider' })).toBeVisible();
+      await expect(p.getByLabel('Issuer URL', { exact: true })).toBeVisible();
+    },
+  },
   { name: 'sign-in at phone width', owner: false, phone: true, show: (p) => heading(p, '/login', 'Sign in') },
   { name: 'Members at phone width', owner: true, phone: true, show: members },
   {

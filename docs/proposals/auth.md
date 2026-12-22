@@ -399,3 +399,27 @@ several providers per workspace are enterprise needs, so they stay out (Q4, Q6).
 - Accepted by Daniel Klemm, 2026-12-22. Recommendations accepted.
 
 ## Built
+
+- **Browser journeys (auth/06), 2026-12-22:** `web/e2e/oidc.spec.ts` in `make e2e`, against Keycloak
+  26.8.4 in the e2e stack: set up, check and switch; a newcomer joins with no lines and gets one; a
+  domain outside the list refused; removal blocks, letting back in works; back to passwords. It runs
+  last and alone (docs/decisions/2026-12-22-the-provider-journeys-run-last-and-alone-against-a-keycloak-.md).
+- **The (verify) marks of §2**, checked against the primary sources on 2026-12-22:
+  - PKCE with a client secret: RFC 9700 §2.1.1 makes PKCE RECOMMENDED for confidential clients and
+    required for public ones, S256 the only method that hides the verifier. Confirmed.
+  - Google sends `email_verified`: with the `email` scope the ID token has `email` and
+    `email_verified` (Google, "OpenID Connect"; its discovery document lists the claim). Its example
+    gives the value as the string `"true"`, which R-4.5.25 accepts. Google's web clients have a
+    secret; its discovery document offers `client_secret_basic` and S256. Confirmed.
+  - Cognito: the `email` scope grants `email` and `email_verified`, and a pool user's ID token carries
+    it. A federated user's mapped email is unverified unless the provider's `email_verified` is mapped
+    too (AWS, "Mapping IdP attributes to profiles and tokens"). App clients can be public, without a
+    secret. Confirmed.
+  - Entra ID: `xms_edov` is an optional claim, a boolean saying whether the email's domain owner is
+    verified, sent only with `email` (Microsoft, "Optional claims reference"). Entra's discovery
+    document lists no `email_verified`. **As built, every Entra ID sign-in is refused**
+    (`oidc_not_allowed`): crmd reads only `email_verified`. Whether `xms_edov` should count as a
+    verified email is open (deploy/README.md says Entra ID doesn't work yet).
+- **Manual check against a Cognito user pool and Google with an allowed domain:** not done yet. It
+  needs Daniel (credentials at the providers); the proposal stays `building` until both are recorded
+  here with their dates.

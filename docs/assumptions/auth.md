@@ -323,6 +323,18 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Show a hint when nothing is chosen
   - [ ] Other:
 
+- [ ] **A51. Where in the spec's phases (§7) does sign-in with an OIDC provider go now that it leaves "Later"?** — built (task auth/06 · docs/SPEC.md §7 "v0.1.0: the core" (marked docs/assumptions/auth.md#a51); README.md "What it does" and "Status")
+  The brief only says it leaves "Later". v0.1.0 is built but not released, and this branch lives in the fork.
+  - [x] v0.1.0: it is built before that release _(recommended, built)_
+  - [ ] v0.2
+  - [ ] Other:
+
+- [ ] **A52. Should deploy/README.md have Cognito and Google setup notes before the manual check is done?** — built (task auth/06 · deploy/README.md, "Sign in with an OIDC provider" → "Notes by provider")
+  The brief says to give only what the tests or the manual check confirmed. Keycloak is tested; Cognito and Google are confirmed only by their documentation so far.
+  - [x] Yes: write them from the providers' documentation (checked 2026-12-22) and label each "not yet tried" _(recommended, built)_
+  - [ ] No: leave them out until the manual check confirms them
+  - [ ] Other:
+
 ## Settled
 
 - A20. One workspace's provider can link an identity to, and join, a user who belongs only to other workspaces → Before linking an existing non-member user, ask them to confirm by a one-time link sent to their email (changed from what was built) (Daniel Klemm, 2026-12-22) → docs/decisions/2026-12-22-an-existing-user-of-another-workspace-is-linked-by-a-provide.md (answer task auth/07)

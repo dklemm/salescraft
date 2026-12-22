@@ -27,7 +27,8 @@
 #     pinned by digest (both run privileged on the runner that pushes and attests the image), and
 #     checks that the tagged commit is on main before it logs in to the registry;
 #   - the browser suite (scripts/e2e.sh, make e2e): its overlay deploy/compose.e2e.yml publishes
-#     nothing; Mailpit runs under the smoke and e2e profiles; the runner image (web/e2e/Dockerfile) is
+#     nothing; its Keycloak is the server's tests' (testutil.KeycloakImage); Mailpit runs under the
+#     smoke and e2e profiles; the runner image (web/e2e/Dockerfile) is
 #     pinned by digest, runs as a numeric non-root user and checks its Node against mise.toml; its
 #     Playwright version is @playwright/test's in web/package.json and web/package-lock.json (the
 #     browsers in the image are the ones that version drives);
@@ -91,6 +92,21 @@ check_dockerfile_versions() {
 	return "$bad"
 }
 
+# The images a Compose file names, one per line, each YAML alias (`image: *name`) replaced by the value
+# its anchor (`&name value`, on one line) gives; an alias with no anchor stays as written.
+compose_images() {
+	awk '
+		{ for (i = 1; i < NF; i++) if ($i ~ /^&/) anchor[substr($i, 2)] = $(i + 1) }
+		$1 == "image:" { images[++n] = $2 }
+		END {
+			for (i = 1; i <= n; i++) {
+				name = substr(images[i], 2)
+				print (images[i] ~ /^\*/ && name in anchor) ? anchor[name] : images[i]
+			}
+		}
+	' "$1"
+}
+
 # Every image: in a Compose file is pinned by digest; crmd's comes from deploy/.env (CRM_IMAGE).
 check_compose_pinned() {
 	local file=$1 bad=0 image
@@ -98,7 +114,7 @@ check_compose_pinned() {
 		[[ $image == *@sha256:* || $image == \$\{* ]] && continue
 		echo "$file: image $image is not pinned by digest"
 		bad=1
-	done < <(awk '$1 == "image:" { print $2 }' "$file")
+	done < <(compose_images "$file")
 	return "$bad"
 }
 
@@ -364,6 +380,30 @@ check_playwright_version() {
 	return "$bad"
 }
 
+# The e2e overlay's Keycloak is the server's tests' (testutil.KeycloakImage, pinned by digest): every
+# Keycloak image the overlay names is that one, so `make e2e` and the server's tests run the same
+# Keycloak, and a bump to one reaches the other.
+check_keycloak_image() {
+	local overlay=$1 go=$2 want bad=0 image count=0
+	want=$(sed -nE 's/^const KeycloakImage = "([^"]+)"$/\1/p' "$go" | head -1)
+	if [[ -z $want ]]; then
+		echo "$go: no const KeycloakImage = \"<image>\""
+		return 1
+	fi
+	while read -r image; do
+		count=$((count + 1))
+		if [[ $image != "$want" ]]; then
+			echo "$overlay: Keycloak image $image is not testutil.KeycloakImage ($want)"
+			bad=1
+		fi
+	done < <(compose_images "$overlay" | grep -F 'keycloak' || true)
+	if ((count == 0)); then
+		echo "$overlay: names no Keycloak image"
+		return 1
+	fi
+	return "$bad"
+}
+
 # The runner checks at build time that the image's Node is mise.toml's (web/.npmrc: engine-strict), with
 # the version scripts/e2e.sh passes as NODE_VERSION.
 check_runner_node() {
@@ -425,6 +465,7 @@ package=$root/web/package.json
 try_script=$root/scripts/try.sh
 release=$root/.github/workflows/release.yml
 lock=$root/web/package-lock.json
+keycloak_go=$root/server/internal/testutil/keycloak.go
 
 expect pass "Dockerfile base images pinned" check_dockerfile_pinned "$dockerfile"
 expect pass "Dockerfile runs as non-root" check_dockerfile_nonroot "$dockerfile"
@@ -445,6 +486,7 @@ expect pass "scripts are strict and executable" check_scripts "$root"/scripts/*.
 expect pass "e2e overlay publishes nothing" check_no_ports "$e2e_overlay"
 expect pass "e2e overlay images pinned" check_compose_pinned "$e2e_overlay"
 expect pass "Mailpit under the smoke and e2e profiles" check_mailpit_profiles "$compose"
+expect pass "e2e overlay's Keycloak is the server tests'" check_keycloak_image "$e2e_overlay" "$keycloak_go"
 expect pass "e2e runner image pinned" check_dockerfile_pinned "$runner"
 expect pass "e2e runner runs as non-root" check_dockerfile_nonroot "$runner"
 expect pass "e2e runner's Playwright is @playwright/test's" check_playwright_version "$runner" "$package" "$lock"
@@ -513,6 +555,14 @@ printf 'services:\n  crmd:\n    ports:\n      - "127.0.0.1::8080"\n' >"$tmp/e2e.
 expect fail "e2e overlay publishes nothing" check_no_ports "$tmp/e2e.ports.yml"
 sed -E 's/^(    profiles: )\[smoke, e2e\]/\1[smoke]/' "$compose" >"$tmp/compose.noe2e.yml"
 expect fail "Mailpit under the smoke and e2e profiles" check_mailpit_profiles "$tmp/compose.noe2e.yml"
+sed -E 's/^(x-keycloak-image: &keycloak-image [^@]+)@sha256:[0-9a-f]+/\1/' "$e2e_overlay" >"$tmp/e2e.unpinned.yml"
+expect fail "e2e overlay images pinned" check_compose_pinned "$tmp/e2e.unpinned.yml"
+sed -E 's/^(const KeycloakImage = "[^@]+@sha256:)[0-9a-f]+/\1'"$(printf '0%.0s' {1..64})"'/' "$keycloak_go" >"$tmp/keycloak.go"
+expect fail "e2e overlay's Keycloak is the server tests'" check_keycloak_image "$e2e_overlay" "$tmp/keycloak.go"
+awk '!done && /^    image: \*keycloak-image$/ { $0 = "    image: quay.io/keycloak/keycloak:0.0.1@sha256:" sprintf("%064d", 0); done = 1 } { print }' "$e2e_overlay" >"$tmp/e2e.otherkeycloak.yml"
+expect fail "e2e overlay's Keycloak is the server tests'" check_keycloak_image "$tmp/e2e.otherkeycloak.yml" "$keycloak_go"
+sed -E '/keycloak/d' "$e2e_overlay" >"$tmp/e2e.nokeycloak.yml"
+expect fail "e2e overlay's Keycloak is the server tests'" check_keycloak_image "$tmp/e2e.nokeycloak.yml" "$keycloak_go"
 sed -E 's#^(FROM mcr\.microsoft\.com/playwright:[^@ ]*)@sha256:[0-9a-f]+#\1#' "$runner" >"$tmp/Dockerfile.runner.unpinned"
 expect fail "e2e runner image pinned" check_dockerfile_pinned "$tmp/Dockerfile.runner.unpinned"
 sed -E '/^USER /d' "$runner" >"$tmp/Dockerfile.runner.root"

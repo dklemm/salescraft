@@ -245,12 +245,16 @@ export const test = base.extend<Fixtures & { guards: Guards }>({
   },
 
   // The project's settings (playwright.config.ts) carried over, as the default context has them.
-  newContext: async ({ browser, guards, locale, timezoneId, viewport, colorScheme, contextOptions }, use) => {
+  newContext: async (
+    { browser, guards, locale, timezoneId, viewport, colorScheme, contextOptions, ignoreHTTPSErrors },
+    use,
+  ) => {
     const opened: BrowserContext[] = [];
     await use(async () => {
       const context = await browser.newContext({
         ...contextOptions,
         baseURL: env.baseURL,
+        ignoreHTTPSErrors,
         ...(locale === undefined ? {} : { locale }),
         ...(timezoneId === undefined ? {} : { timezoneId }),
         viewport,

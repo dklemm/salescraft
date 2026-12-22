@@ -188,6 +188,79 @@ until a superuser revokes those functions. With the tool off, the first start st
 `max_locks_per_transaction` to 1024 for them, which a managed Postgres may not let you change.
 Backups (below) are your provider's there.
 
+### Sign in with an OIDC provider
+
+A workspace signs in either with passwords (the default) or with one OpenID Connect provider, never
+both. With the provider, the provider decides who gets in (docs/SPEC.md §4.5, R-4.5.18 to R-4.5.35).
+Owners and admins set it up in the app, under **Settings → Sign-in**; only owners switch.
+
+1. **Register the CRM as an app at the provider**, with the redirect URI the settings page shows:
+   `<workspace address>/v1/auth/oidc/callback`, so `https://acme.<CRM_BASE_DOMAIN>/v1/auth/oidc/callback`
+   when hosted, `<CRM_PUBLIC_URL>/v1/auth/oidc/callback` when self-hosting. The CRM uses the
+   authorization code flow with PKCE (S256) and asks for the scopes `openid email profile`. A
+   confidential client (with a secret, sent as `client_secret_basic`) and a public client (no secret)
+   both work.
+2. **Fill in the settings:** the name on the sign-in button, the issuer URL exactly as the provider's
+   discovery document (`<issuer>/.well-known/openid-configuration`) gives it, a trailing slash
+   included (a different one is refused and the error names it), the client ID and the secret.
+3. **Choose who may join.** Anyone the provider lets in can join on their first sign-in, as a member
+   with the business lines you choose for newcomers (none by default, so they see only shared people
+   and organisations until an admin gives them lines). Their email address must be verified: the ID
+   token's `email_verified` is `true`; without it the sign-in is refused. **Allowed email domains**
+   limit joining to addresses in those domains (exactly, no subdomains). Leave them empty only for a
+   provider that admits your people alone; for one that admits anyone, such as Google, add your
+   domains. An invite still sets someone's role and lines in advance.
+4. **Save and check.** It saves, then has you sign in with the provider once, which links your account
+   to it. An owner must be linked before switching, so a wrong setting can't lock everyone out.
+5. **Switch to the provider.** Passwords stop working in the workspace, and everyone else signed in
+   with a password is signed out. Members already in the workspace are matched by their verified
+   email on their first sign-in. A provider sign-in lasts 24 hours.
+
+While the workspace signs in with its provider, removing a member blocks them: the provider no longer
+gets them in until an admin lets them back in from the Members page (or invites them again).
+
+**The way back.** An owner can switch back to passwords on the same page. If the provider is broken
+and nobody can sign in, the operator switches back from the server:
+
+```sh
+docker compose -f deploy/compose.yml exec crmd /crmd admin sign-in-mode --workspace acme password
+```
+
+People without a password then set one with "Forgot your password?" on the sign-in page. Passwords
+are never deleted, so those who had one keep it.
+
+**The client secret** is stored encrypted under `CRM_SESSION_KEY`. Changing that key makes it
+unreadable: provider sign-in fails until an admin enters the secret again, so switch the workspace to
+passwords first.
+
+**A provider on a private network** (a Keycloak on the office network) is refused unless
+`CRM_OIDC_PRIVATE_ISSUERS=on` in `deploy/.env`; with it, any workspace admin can make crmd reach
+private addresses, so set it only when you trust them. The issuer must still be `https`, with a
+certificate crmd trusts: for one from your own CA, mount the CA's certificate into the crmd container
+and point `SSL_CERT_DIR` at its directory (`deploy/compose.e2e.yml` does this for the test Keycloak).
+
+#### Notes by provider
+
+- **Keycloak** (tested by `make e2e` and the server's tests, Keycloak 26.8): in the realm, create an
+  OpenID Connect client with *Standard flow* on and the redirect URI under *Valid redirect URIs*. With
+  *Client authentication* on, its secret is on the *Credentials* tab; off, it is a public client. The
+  issuer is `https://<host>/realms/<realm>`. Users need *Email verified* on.
+- **Amazon Cognito** (from AWS's documentation, checked 2026-12-22; not yet tried against a user
+  pool): an app client of the user pool with the authorization code grant, the scopes `openid`,
+  `email` and `profile`, and the redirect URI under *Allowed callback URLs*. A public
+  client has no secret, a confidential one has one. The issuer is
+  `https://cognito-idp.<region>.amazonaws.com/<user pool ID>`. Users of the pool need a verified email
+  address. For users who sign in through a federated provider, Cognito marks the mapped email as
+  unverified unless you also map that provider's `email_verified` attribute to it.
+- **Google** (from Google's documentation and discovery document, checked 2026-12-22; not yet tried):
+  an OAuth client on the *Clients* page of the Google Cloud console, with the redirect URI among its
+  redirect URIs; its client ID and secret are at the top of its page. The issuer is
+  `https://accounts.google.com`. It
+  admits every Google account in the world, so set **Allowed email domains** to your domains.
+- **Microsoft Entra ID** does not work yet: its ID tokens carry no `email_verified` claim (its
+  discovery document lists none), so every sign-in is refused. Its optional claim `xms_edov`, which
+  says whether the email's domain is verified, is not read by the CRM.
+
 ## 3. Backups
 
 `scripts/backup.sh <dir>` writes a `pg_dump` (custom format) of the database to
