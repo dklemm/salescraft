@@ -35,8 +35,22 @@ gate green; slow under load: ~75 min). Build loop wf_9e0f7e5c-8dc reviewed 8
 units of auth/01 (13 findings fixed, gate green) but stopped at the commit: 8 more units were left
 over (maxUnits 8), among them dependencies (supply-chain: go-oidc) and api-contract. Review loop
 wf_e951e145-f7d reviewed them (2 fixed, 1 rejected); server-inbound and web-inbound contracts marked
-by hand (covered, partial only for skipped CSS). Now: `discipline build commit auth/01 --reviewed`
-(running, gate); then restart the build loop for auth/02. Both loops
+by hand (covered, partial only for skipped CSS). auth/01 committed: 472b690 (gate green). Build
+loop wf_d11ce889-02b started for auth/02 to 06 (maxTasks 5); auth/02 building (09:34).
+Docker was restarted ~09:52 (a TestKeycloak run timed out then; the builder went on with a new
+container). Loop wf_d11ce889-02b built auth/02 but its verifier ran make without
+mise (`go: command not found`); verified by hand since: auth/02 built (gate green). 48 review pairs in 15
+units: review loop wf_a0483ca6-667 did the 8 server units (28 fixed, 3 assumed:
+A19/A20 cross-workspace enrolment by email, asked of Daniel; 1 open low, a second tab joining by email
+refused); server-core partial. Review loop wf_590231fe-b4e did server-core and the 7 others (6 fixed,
+A21 assumed: non-https endpoints in a discovery document refused). Now `discipline build commit auth/02 --reviewed`
+(running), then the build loop for auth/03. Asked Daniel (A19/A20): mailbox proof before a provider
+links an existing user of another workspace (recommended), keep as built, or never match them. Its fixer (2026-12-22) fixed the server findings: TouchSession :execrows
+(an ended session is 401), identity insert tolerates the same owner, callback opens the state before
+the limit, token 5xx is oidc_unavailable, one verifyToken, MountCRM sets the store, one member-access
+rule, contract texts; built a19 (an existing user of another workspace joins by email only with an
+invite here; R-4.5.27 marked assumed): the loop lists it in docs/assumptions/auth.md. Assumptions a1-a18 listed and cited.
+auth/05's brief now carries the web follow-ups from auth/02 (empty line access, redirect codes). Both loops
 leave .claude/review/run.json behind: delete it before the next run. Assumptions a1-a8 are in docs/assumptions/auth.md. A `discipline review plan` call writes the untracked lock
 .claude/review/run.json: a leftover one makes the build plan say "the review loop is working on" units. auth/06 needs Daniel for the manual Cognito and Google check: build the rest
 and leave that open. docs/ is not in the tasks' `owns` (main's work file owns it), as for

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -21,32 +20,27 @@ import (
 )
 
 // InviteCreateInput is the input of invite.create: who, with which role, and which business lines
-// (all, including lines created later, or a chosen set of one or more).
+// (all, including lines created later, or a chosen set, none when empty).
 type InviteCreateInput struct {
 	Email    string       `json:"email" maxLength:"254" doc:"The invitee's email address; the invitation is sent there."`
 	Role     command.Role `json:"role" enum:"owner,admin,member"`
 	AllLines bool         `json:"allLines" doc:"Every business line, including lines created later. Owners and admins always have all lines."`
-	Lines    []uuid.UUID  `json:"businessLines,omitempty" maxItems:"100" doc:"The chosen lines, when allLines is false: one or more."`
+	Lines    []uuid.UUID  `json:"businessLines,omitempty" maxItems:"100" doc:"The chosen lines, when allLines is false; none when empty (the member sees the shared people and organisations only)."`
 }
 
-// Validate refuses a malformed email, an unknown role, and access that is neither all lines nor a
-// chosen set of one or more; owners and admins always have all lines.
+// Validate refuses a malformed email, an unknown role, and access that is both all lines and a chosen
+// set; owners and admins always have all lines.
 func (in InviteCreateInput) Validate() error {
 	switch {
 	case !workspace.ValidEmail(in.Email):
 		return command.Invalid(command.CodeInvalidInput, fmt.Sprintf("%q is not an email address", in.Email))
 	case !in.Role.Valid():
 		return command.Invalid(command.CodeInvalidInput, fmt.Sprintf("role %q is not owner, admin or member", in.Role))
-	case in.AllLines && len(in.Lines) > 0:
-		return command.Invalid(command.CodeInvalidInput, "give either allLines or businessLines, not both")
 	case in.Role != command.RoleMember && !in.AllLines:
 		return workspace.ErrAccessFixedForRole
-	case !in.AllLines && len(in.Lines) == 0:
-		return command.Invalid(command.CodeInvalidInput, "choose one or more business lines, or allLines")
-	case len(in.Lines) > workspace.MaxChosenLines:
-		return command.Invalid(command.CodeInvalidInput, fmt.Sprintf("choose at most %d business lines", workspace.MaxChosenLines))
-	case slices.Contains(in.Lines, uuid.Nil):
-		return command.Invalid(command.CodeInvalidInput, "a business line id is missing")
+	}
+	if err := workspace.CheckMemberAccess(in.AllLines, in.Lines); err != nil {
+		return fmt.Errorf("check the access: %w", err)
 	}
 	return nil
 }
@@ -426,7 +420,7 @@ func (s *Service) acceptInvite(ctx context.Context, tx command.Tx, actor *comman
 	if err = tx.Q.AcceptInvite(ctx, db.AcceptInviteParams{WorkspaceID: actor.Workspace, ID: inv.ID, Now: &now, UserID: &in.UserID}); err != nil {
 		return sessionOutput{}, nil, fmt.Errorf("mark the invite accepted: %w", err)
 	}
-	out, err := s.newSession(ctx, tx.Q, in.UserID, actor.Workspace)
+	out, err := s.newSession(ctx, tx.Q, in.UserID, actor.Workspace, MethodPassword)
 	if err != nil {
 		return sessionOutput{}, nil, err
 	}

@@ -148,6 +148,8 @@
     "noPipeline": "Ei vielä myyntiputkea",
     "noPipelineText": "Raportit laskevat myyntiputkiesi kaupat. Aloita luomalla myyntiputki.",
     "noPipelineMember": "Raportit laskevat myyntiputkiesi kaupat. Pyydä omistajaa tai ylläpitäjää luomaan sellainen.",
+    "noLines": "Ei vielä liiketoiminta-aluetta",
+    "noLinesText": "Raportit laskevat niiden liiketoiminta-alueiden kaupat, joihin sinulla on pääsy. Pyydä omistajaa tai ylläpitäjää antamaan sinulle pääsy johonkin.",
     "setUpPipeline": "Luo myyntiputki",
     "noDeals": "Ei vielä avoimia kauppoja",
     "noDealsText": "Kun lisäät kauppoja, näet täällä niiden arvon ja painotetun ennusteen.",

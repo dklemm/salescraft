@@ -1,7 +1,7 @@
 ---
 title: 'OIDC sign-in: start, callback, ID token verification, identities and joining'
 proposal: docs/proposals/auth.md
-status: ready                # draft | ready | building | built | blocked | dropped
+status: built                # draft | ready | building | built | blocked | dropped
 owns: [server/internal/oidc/, server/internal/auth/, server/internal/workspace/, server/internal/httpapi/, server/internal/app/, server/internal/testutil/, server/migrations/, server/internal/store/, server/internal/telemetry/, server/go.mod, server/go.sum, api/, web/src/api/generated/, server/cmd/crmd/main.go, server/internal/mcp/catalogue.go, server/internal/command/policy.go] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [auth/01]        # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
@@ -9,6 +9,12 @@ alone: yes                   # yes: committed in a batch of its own (migrations,
 spec: [docs/SPEC.md §4.5, docs/SPEC.md §2] # the docs/SPEC.md section(s)
 acceptance: [server/internal/oidc/decide_test.go, server/internal/oidc/flow_test.go] # the tests or spec rules that show it works
 tracker:                     # the issue in the team's tracker, if any (e.g. LIN-412)
+started: '2026-12-22T09:28:11.508Z'
+base: 43ad8f668796f837327829c8e77193ed956ce3b3
+built: '2026-12-22T10:47:50.189Z'
+built-tree: 2e0073faf9f1919d0c8772d52d142eac41f159c7
+units: [api-contract, cli, dependencies, server-agents, server-auth, server-core, server-crm, server-inbound, server-store, web, web-agents, web-crm, web-inbound, web-reports, web-ui]
+blocked-by:
 ---
 
 ## Brief
@@ -83,3 +89,26 @@ Done: the tests below pass, and the gate.
 
 <!-- Filled in while building: conventions taken without asking, and each assumption made where the
 spec was silent (its item in docs/assumptions/), so they can be confirmed or changed. -->
+
+- **docs/ changed outside `owns`** (this branch lives in the fork, as for managed-postgres/01):
+  docs/SPEC.md §2 (line access, the own-account row) and R-2.3 (a member's chosen set may be empty,
+  citing docs/decisions/2026-12-22-sign-in-is-per-workspace-either-passwords-or-one-oidc-provid.md),
+  §4.5 (intro; new R-4.5.24 to R-4.5.30, marked a9 to a18), and the technical decision
+  docs/decisions/2026-12-22-oidc-flow-own-throttled-key-cache-over-go-jose-the-flow-in-i.md (own key
+  cache over go-jose instead of go-oidc's RemoteKeySet; the flow in internal/oidc; membership.join on
+  the flow's own layer, permission operator).
+- **Deviation from the brief:** `Decide` takes no invite: `membership.join` reads the open invite in
+  its own transaction (the one that marks it accepted), and the invite changes only the role and access.
+- **Assumptions** a9 to a18 (in the builder's report; the workflow lists them in
+  docs/assumptions/auth.md): signin refused at the start in password mode; the iat window; a string
+  `"true"` as email_verified; signature algorithms; allowed domains matched exactly; an email user
+  linked to another subject refused; blank names filled; the newest open invite; a second identity
+  at the same issuer refused; the link page and `too_many_attempts` redirects.
+- **Tests:** server/internal/oidc/decide_test.go (table and rapid properties),
+  server/internal/oidc/state_test.go (fuzz: callback query, state cookie),
+  server/internal/oidc/flow_test.go (Keycloak 26.8.4 by digest and Postgres: every case of the brief,
+  plus the public client, the limiter, the unreachable provider and the spans and metric),
+  server/internal/workspace/nolines_test.go (a member with no lines sees shared people and
+  organisations, no deal, lead or relationship), server/internal/testutil/keycloak_test.go.
+  Expectations changed for empty member access cite the decision (workspace TestChange,
+  TestChangeAccess, join_test, rest_test; auth invite_test).

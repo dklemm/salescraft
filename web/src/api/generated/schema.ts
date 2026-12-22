@@ -344,6 +344,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/oidc/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Come back from the workspace's provider
+         * @description Where the provider sends the browser back to (the redirect URI to register: <workspace origin>/v1/auth/oidc/callback). Checks the state against the state cookie (and clears it), exchanges the code with the PKCE verifier, verifies the ID token, then signs in, joins or links. Always a redirect: to / signed in (the session and CSRF cookies set; the session ends 24 hours after sign-in), to /login?error=<code> when refused (oidc_not_allowed, oidc_failed, oidc_unavailable, password_mode, too_many_attempts), or, for a link, to /settings/sign-in?linked=1 or ?error=<code> (also identity_taken, identity_already_linked).
+         */
+        get: operations["auth.oidc_callback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/oidc/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start a sign-in with the workspace's provider
+         * @description Starts the authorization code flow (PKCE S256, state, nonce) with the workspace's OpenID Connect provider and sets the state cookie (__Host-crm_oidc, or crm_oidc over http: HttpOnly, SameSite=Lax, 10 minutes). The page then sends the browser to url; the provider sends it back to /v1/auth/oidc/callback. Purpose link needs the session and its X-CSRF-Token. Counts against the sign-in limit per client address.
+         */
+        post: operations["auth.oidc_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/password-reset/confirm": {
         parameters: {
             query?: never;
@@ -1611,7 +1651,7 @@ export interface paths {
         put?: never;
         /**
          * Change a member's business-line access
-         * @description All lines (including lines created later) or a chosen set of one or more. Owners and admins always have all lines.
+         * @description All lines (including lines created later) or a chosen set, none when empty: a member without lines sees the shared people and organisations only. Owners and admins always have all lines.
          */
         post: operations["membership.change_access"];
         delete?: never;
@@ -1839,7 +1879,7 @@ export interface paths {
         put?: never;
         /**
          * Set the sign-in provider
-         * @description Sets the workspace's OpenID Connect provider (owners and admins). Before saving, the provider's discovery document is read: 422 oidc_issuer_mismatch when it names another issuer, 422 oidc_issuer_unreachable when it cannot be read or is on an address this server does not reach (public addresses only, unless the operator sets CRM_OIDC_PRIVATE_ISSUERS=on; never link-local, multicast or reserved). While the workspace signs in with the provider, its issuer and client id cannot change (409 sign_in_mode_oidc). Newcomers' business lines must be the workspace's (404 business_line_not_found). The client secret is stored sealed and never shown or recorded.
+         * @description Sets the workspace's OpenID Connect provider (owners and admins). Before saving, the provider's discovery document is read: 422 oidc_issuer_mismatch when it names another issuer, 422 oidc_issuer_unreachable when it cannot be read, gives an authorization, token or keys endpoint that is no https URL, or is on an address this server does not reach (public addresses only, unless the operator sets CRM_OIDC_PRIVATE_ISSUERS=on; never link-local, multicast or reserved). While the workspace signs in with the provider, its issuer and client id cannot change (409 sign_in_mode_oidc). Newcomers' business lines must be the workspace's (404 business_line_not_found). The client secret is stored sealed and never shown or recorded.
          */
         post: operations["oidc_provider.set"];
         delete?: never;
@@ -4103,7 +4143,7 @@ export interface components {
         ChangeAccessInput: {
             /** @description Every business line, including lines created later. */
             allLines: boolean;
-            /** @description The chosen lines, when allLines is false: one or more. */
+            /** @description The chosen lines, when allLines is false; none when empty (the member sees the shared people and organisations only). */
             businessLines?: string[] | null;
             /** Format: uuid */
             membershipId: string;
@@ -4111,7 +4151,7 @@ export interface components {
         ChangeInput: {
             /** @description Every business line, including lines created later. Always true for owners and admins. */
             allLines: boolean;
-            /** @description The chosen lines, when allLines is false (members only): one or more. */
+            /** @description The chosen lines, when allLines is false (members only); none when empty. */
             businessLines?: string[] | null;
             /** Format: uuid */
             membershipId: string;
@@ -5886,7 +5926,7 @@ export interface components {
         InviteCreateInput: {
             /** @description Every business line, including lines created later. Owners and admins always have all lines. */
             allLines: boolean;
-            /** @description The chosen lines, when allLines is false: one or more. */
+            /** @description The chosen lines, when allLines is false; none when empty (the member sees the shared people and organisations only). */
             businessLines?: string[] | null;
             /** @description The invitee's email address; the invitation is sent there. */
             email: string;
@@ -6707,6 +6747,17 @@ export interface components {
         };
         OAuthGrantsOutput: {
             grants: components["schemas"]["ClientGrant"][];
+        };
+        OIDCStartInput: {
+            /**
+             * @description signin: sign in with the workspace's provider (oidc mode only). link: link the signed-in person to their identity at the provider (either mode; needs the session and its X-CSRF-Token).
+             * @enum {string}
+             */
+            purpose: "signin" | "link";
+        };
+        OIDCStartOutput: {
+            /** @description The provider's authorization URL: send the browser there. */
+            url: string;
         };
         Option: {
             /** @description true: no longer offered; records that hold it keep it */
@@ -11089,6 +11140,174 @@ export interface operations {
             };
             /** @description The server failed. */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "auth.oidc_callback": {
+        parameters: {
+            query?: {
+                /** @description The authorization code, when the provider signed the person in. */
+                code?: string;
+                /** @description The state the sign-in started with. */
+                state?: string;
+                /** @description The provider's error code, when it did not sign the person in. */
+                error?: string;
+                /** @description The issuer of the answer (RFC 9207), when the provider sends it: it must be the workspace's provider. */
+                iss?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Go on to the app, the sign-in page or Settings → Sign-in. */
+            303: {
+                headers: {
+                    /** @description Where to go next. */
+                    Location?: string;
+                    /** @description Always clears the state cookie; sets the session cookie (HttpOnly, SameSite=Lax; __Host- prefixed and Secure over HTTPS) and the CSRF cookie only when someone signed in. */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The host names no workspace (workspace_not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "auth.oidc_start": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required for purpose link: without it, or with another session's, the answer is 403 csrf_token_invalid. Not checked for purpose signin. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OIDCStartInput"];
+            };
+        };
+        responses: {
+            /** @description Started: go to url. */
+            200: {
+                headers: {
+                    /** @description The state cookie (__Host-crm_oidc, or crm_oidc over http: HttpOnly, SameSite=Lax, 10 minutes). No session cookie: that comes from the callback. */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OIDCStartOutput"];
+                };
+            };
+            /** @description The body is not valid JSON or could not be read. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Purpose link without a valid session (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Purpose signin while the workspace signs in with passwords (password_mode), or purpose link without the X-CSRF-Token header (csrf_token_invalid). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or the workspace has no provider (oidc_not_configured). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is larger than 1 MiB. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body does not match the schema, or breaks its rules (invalid_input). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description Too many sign-in attempts from this address (too_many_attempts). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The provider cannot be reached, or its client secret no longer opens: enter it again (oidc_unavailable). */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

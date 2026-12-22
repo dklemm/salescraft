@@ -2,7 +2,7 @@
 // pipeline, forecast, won/lost and conversion reports as tabs, over the line chosen in the switcher,
 // narrowed by the filter bar (pipeline, owner, period, interval, grouping), all kept in the address. Every
 // figure opens the deals behind it in a drawer. A workspace without a pipeline in the line is led to
-// set one up.
+// set one up; a member without lines is told to ask for access to one.
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -87,6 +87,7 @@ export function ReportsPage({ me, tab }: { me: Me; tab: Tab }) {
 
   const content = () => {
     if (pipelines.isError) return <ErrorMessage error={pipelines.error} />;
+    if (withoutLines(me)) return <NoLines />;
     if (pipelines.isSuccess && visible.length === 0) return <NoPipeline me={me} />;
     switch (tab) {
       case 'pipeline':
@@ -137,6 +138,17 @@ export function ReportsPage({ me, tab }: { me: Me; tab: Tab }) {
       />
     </>
   );
+}
+
+/** A member with access to no business line sees no pipeline, whatever the workspace has. */
+function withoutLines(me: Me): boolean {
+  return !me.access.allLines && me.access.businessLines.length === 0;
+}
+
+/** What a member without lines needs is access to one, not a new pipeline. */
+function NoLines() {
+  const { t } = useTranslation('reports');
+  return <EmptyState title={t('empty.noLines')} description={t('empty.noLinesText')} />;
 }
 
 /** No pipeline in the line: owners and admins set one up; members are told who can. */

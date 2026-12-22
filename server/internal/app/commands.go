@@ -151,8 +151,14 @@ func withOutreach(mp metric.MeterProvider) command.LayerOption {
 // sign-in. It answers the layer, so the caller runs commands through the same one. crmd serves through
 // it: an agent's token is never served by a layer without the policy (docs/SPEC.md R-3.13.2, R-3.12.4).
 func (a *App) MountCRM(st *store.Store, svc *auth.Service, opts ...Option) *command.Layer {
+	// The store serves the sign-in flow and agents' tokens whatever else the caller passes.
+	if optionsOf(opts).store == nil {
+		opts = append(opts, WithStore(st))
+	}
 	if optionsOf(opts).oidc == nil {
-		opts = append(opts, WithOIDC(oidc.New(&oidc.Config{SessionKey: a.cfg.SessionKey.Bytes(), PrivateIssuers: a.cfg.OIDCPrivateIssuers})))
+		opts = append(opts, WithOIDC(oidc.New(&oidc.Config{
+			SessionKey: a.cfg.SessionKey.Bytes(), PrivateIssuers: a.cfg.OIDCPrivateIssuers, TracerProvider: a.tel.TracerProvider,
+		})))
 	}
 	layer := NewLayer(st, Commands(svc, opts...), command.WithTracerProvider(a.tel.TracerProvider), withOutreach(a.tel.MeterProvider))
 	queries := Queries(st, svc, WithAnalysis(analysis.WithTelemetry(a.tel.TracerProvider, a.tel.MeterProvider)), WithSignIn(optionsOf(opts).oidc))
@@ -946,7 +952,8 @@ func cursorOf[K any](cursor string) (*K, error) {
 // agent's API token, `crm_at_…`, run as its agent under its autonomy policy (R-3.13.5); the MCP endpoint,
 // /mcp, serves the same commands and queries to agents as tools (R-3.13.11). The ingest endpoint,
 // POST /ingest/v1/events, is on the workspace's host too: it records events when the server was
-// given WithIngest, and answers 503 otherwise.
+// given WithIngest, and answers 503 otherwise. Given the store and the provider's service (WithOIDC),
+// people sign in with their workspace's provider too (/v1/auth/oidc/..., docs/SPEC.md R-4.5.24).
 func (a *App) MountAPI(run httpapi.Runner, svc *auth.Service, queries []httpapi.Query, opts ...Option) {
 	o := optionsOf(opts)
 	endpoint := ingest.NewEndpoint(&ingest.EndpointConfig{
@@ -975,7 +982,14 @@ func (a *App) MountAPI(run httpapi.Runner, svc *auth.Service, queries []httpapi.
 			authz.Mount(r)
 			a.mountMCP(r, run, queries, commandsAuth, queriesAuth, agentReads, authz, &o)
 		}
-		httpapi.MountAuth(r, svc, a.log)
+		var flow *oidc.Flow
+		if o.store != nil && o.oidc != nil {
+			flow = oidc.NewFlow(&oidc.FlowConfig{
+				Service: o.oidc, Auth: svc, Store: o.store, Logger: a.log,
+				TracerProvider: a.tel.TracerProvider, MeterProvider: a.tel.MeterProvider,
+			})
+		}
+		httpapi.MountAuth(r, svc, flow, a.log)
 		httpapi.MountClientErrors(r, auth.NewLimiter(auth.ClientErrorsPerIP, time.Now), a.log)
 		endpoint.Mount(r)
 	})

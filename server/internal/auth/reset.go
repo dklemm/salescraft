@@ -238,7 +238,7 @@ func (s *Service) passwordSet() command.Command {
 			if _, err = tx.Q.DeleteUserSessions(ctx, pt.UserID); err != nil {
 				return sessionOutput{}, nil, fmt.Errorf("end the sessions: %w", err)
 			}
-			out, err := s.newSession(ctx, tx.Q, pt.UserID, actor.Workspace)
+			out, err := s.newSession(ctx, tx.Q, pt.UserID, actor.Workspace, MethodPassword)
 			if err != nil {
 				return sessionOutput{}, nil, err
 			}

@@ -166,3 +166,10 @@
 {"agents": 3, "finished": 1797930302768, "flakes": [], "loop": "build", "repairs": 0, "run": "build-2026-12-22T08:16:45.900Z", "started": 1797927405900, "tasks": []}
 {"agents": 15, "finished": 1797931017923, "flakes": [], "loop": "review", "repairs": 0, "run": "review-2026-12-22T09:06:39.255Z", "started": 1797930399255, "units": ["server-inbound", "web-ui", "web-crm", "web-inbound", "web-agents", "web-reports", "api-contract", "dependencies"]}
 {"kind": "gate", "passed": true, "scope": "full", "seconds": 516.1, "started": 1797931113871, "step": "commit", "tasks": ["auth/01"], "tree": "abb91c40255bd46efd1d9271228553b79a243e27"}
+{"kind": "gate", "passed": false, "scope": "full", "seconds": 9.1, "started": 1797935373129, "step": "verify", "tasks": ["auth/02"], "tree": "4874d3ec81755fe51d2a12c82bd9bf432722f629"}
+{"kind": "gate", "passed": false, "scope": "full", "seconds": 8.9, "started": 1797935913326, "step": "verify", "tasks": ["auth/02"], "tree": "3602484af523df38bbb3fdb43330c56ea0a93063"}
+{"agents": 10, "finished": 1797935939909, "flakes": [], "loop": "build", "repairs": 1, "run": "build-2026-12-22T09:27:33.701Z", "started": 1797931653701, "tasks": ["auth/02"]}
+{"kind": "gate", "passed": true, "scope": "full", "seconds": 504.6, "started": 1797935965537, "step": "verify", "tasks": ["auth/02"], "tree": "2e0073faf9f1919d0c8772d52d142eac41f159c7"}
+{"agents": 20, "finished": 1797939126231, "flakes": [], "loop": "review", "repairs": 1, "run": "review-2026-12-22T10:50:24.333Z", "started": 1797936624333, "units": ["server-store", "server-auth", "server-agents", "server-inbound", "server-core", "server-crm", "api-contract", "dependencies"]}
+{"agents": 18, "finished": 1797940880052, "flakes": [], "loop": "review", "repairs": 1, "run": "review-2026-12-22T11:33:56.352Z", "started": 1797939236352, "units": ["server-core", "web", "web-ui", "web-crm", "web-inbound", "web-agents", "web-reports", "cli"]}
+{"kind": "gate", "passed": true, "scope": "full", "seconds": 584.5, "started": 1797940942658, "step": "commit", "tasks": ["auth/02"], "tree": "fdbdd20852160c8802ba766558633d211a246b74"}

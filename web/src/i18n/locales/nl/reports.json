@@ -148,6 +148,8 @@
     "noPipeline": "Nog geen verkooptrechter",
     "noPipelineText": "Rapporten tellen de verkoopkansen in je verkooptrechters. Maak er een aan om te beginnen.",
     "noPipelineMember": "Rapporten tellen de verkoopkansen in je verkooptrechters. Vraag een eigenaar of beheerder er een aan te maken.",
+    "noLines": "Nog geen bedrijfsonderdeel",
+    "noLinesText": "Rapporten tellen de verkoopkansen in de bedrijfsonderdelen waartoe je toegang hebt. Vraag een eigenaar of beheerder je toegang tot een te geven.",
     "setUpPipeline": "Verkooptrechter aanmaken",
     "noDeals": "Nog geen open verkoopkansen",
     "noDealsText": "Zodra je verkoopkansen toevoegt, zie je hier hun waarde en de gewogen prognose.",

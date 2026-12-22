@@ -148,6 +148,8 @@
     "noPipeline": "Aún no hay ningún embudo",
     "noPipelineText": "Los informes cuentan los tratos de tus embudos. Crea uno para empezar.",
     "noPipelineMember": "Los informes cuentan los tratos de tus embudos. Pide a un propietario o administrador que cree uno.",
+    "noLines": "Aún no tienes ninguna línea de negocio",
+    "noLinesText": "Los informes cuentan los tratos de las líneas de negocio a las que tienes acceso. Pide a un propietario o administrador que te dé acceso a una.",
     "setUpPipeline": "Crear un embudo",
     "noDeals": "Aún no hay tratos abiertos",
     "noDealsText": "En cuanto añadas tratos, verás aquí su valor y la previsión ponderada.",

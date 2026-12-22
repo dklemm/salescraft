@@ -836,6 +836,8 @@ var globalTables = map[string]string{
 	"users": "a person signs in once and belongs to workspaces through memberships (docs/SPEC.md §1, §4.4)",
 	"sessions": "a session is found by its token before anything else about the request is known; the lookup names the host's workspace too, " +
 		"so a session of A is never valid on B (auth TestSessionOfAnotherWorkspaceIsRejected), and a password reset ends a user's sessions in every workspace",
+	"user_identities": "a provider's (issuer, subject) belongs to a person, like users: the callback finds the user by it before the person is known, " +
+		"and a person linked once signs in to each of their workspaces with it (docs/SPEC.md R-4.5.27); a session still names the host's workspace (oidc TestProviderSessionOfAnotherWorkspace)",
 	"workspace_slugs": "the directory that resolves a request's host to its workspace, read before the workspace is known: slug and id only, " +
 		"written only by the trigger on workspaces (auth TestWorkspaceDirectory)",
 	// Reference data the CRM ships, the same for every workspace: seeded by migration 25, read-only to

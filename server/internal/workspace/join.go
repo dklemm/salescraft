@@ -29,7 +29,8 @@ func ChosenLines(ctx context.Context, tx command.Tx, ws uuid.UUID, ids []uuid.UU
 }
 
 // Join makes the user a member of the workspace with exactly this role and access, as accepting an
-// invite does (docs/SPEC.md §2: "the membership created on acceptance gets exactly that"). It takes
+// invite does (docs/SPEC.md §2: "the membership created on acceptance gets exactly that"), or as joining
+// on a first sign-in with the workspace's provider does (membership.join). It takes
 // the workspace's membership lock; a user who is a member already is ErrAlreadyMember. Owners and
 // admins always get all lines.
 func Join(ctx context.Context, tx command.Tx, ws, userID uuid.UUID, role command.Role, access Access) (Membership, error) {
@@ -49,11 +50,9 @@ func Join(ctx context.Context, tx command.Tx, ws, userID uuid.UUID, role command
 	allLines := access.AllLines || role != command.RoleMember
 	var lines []uuid.UUID
 	if !allLines {
+		// A member may have no lines at all: they see the shared people and organisations only (R-2.3).
 		if lines, err = workspaceLines(ctx, tx, ws, access.BusinessLines); err != nil {
 			return Membership{}, err
-		}
-		if len(lines) == 0 {
-			return Membership{}, errors.New("workspace: join with a chosen set of no lines")
 		}
 	}
 	id, err := uuid.NewV7()

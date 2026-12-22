@@ -1070,13 +1070,15 @@ type Relationship struct {
 }
 
 type Session struct {
-	ID          uuid.UUID
-	TokenHash   []byte
-	UserID      uuid.UUID
-	WorkspaceID uuid.UUID
-	CreatedAt   time.Time
-	LastSeen    time.Time
-	ExpiresAt   time.Time
+	ID                uuid.UUID
+	TokenHash         []byte
+	UserID            uuid.UUID
+	WorkspaceID       uuid.UUID
+	CreatedAt         time.Time
+	LastSeen          time.Time
+	ExpiresAt         time.Time
+	Method            string
+	AbsoluteExpiresAt *time.Time
 }
 
 type Signal struct {
@@ -1113,6 +1115,13 @@ type User struct {
 	Locale          string
 	CreatedAt       time.Time
 	PasswordVersion int32
+}
+
+type UserIdentity struct {
+	Issuer    string
+	Subject   string
+	UserID    uuid.UUID
+	CreatedAt time.Time
 }
 
 type Workspace struct {

@@ -125,6 +125,42 @@ func (q *Queries) GetInviteByToken(ctx context.Context, arg GetInviteByTokenPara
 	return i, err
 }
 
+const getOpenInviteByEmail = `-- name: GetOpenInviteByEmail :one
+SELECT workspace_id, id, email, role, all_lines, token_hash, invited_by, created_at, expires_at, accepted_at, accepted_by, revoked_at FROM invites
+WHERE workspace_id = $1 AND email = lower($2)
+  AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > $3
+ORDER BY created_at DESC, id DESC
+LIMIT 1
+`
+
+type GetOpenInviteByEmailParams struct {
+	WorkspaceID uuid.UUID
+	Email       string
+	Now         time.Time
+}
+
+// The newest invite for this email that can still be accepted: what membership.join gives someone who
+// joins on their first sign-in with the workspace's provider.
+func (q *Queries) GetOpenInviteByEmail(ctx context.Context, arg GetOpenInviteByEmailParams) (Invite, error) {
+	row := q.db.QueryRow(ctx, getOpenInviteByEmail, arg.WorkspaceID, arg.Email, arg.Now)
+	var i Invite
+	err := row.Scan(
+		&i.WorkspaceID,
+		&i.ID,
+		&i.Email,
+		&i.Role,
+		&i.AllLines,
+		&i.TokenHash,
+		&i.InvitedBy,
+		&i.CreatedAt,
+		&i.ExpiresAt,
+		&i.AcceptedAt,
+		&i.AcceptedBy,
+		&i.RevokedAt,
+	)
+	return i, err
+}
+
 const getPasswordTokenByToken = `-- name: GetPasswordTokenByToken :one
 SELECT workspace_id, id, user_id, purpose, token_hash, created_at, expires_at, used_at, password_version FROM password_tokens
 WHERE workspace_id = $1 AND token_hash = $2
@@ -153,7 +189,7 @@ func (q *Queries) GetPasswordTokenByToken(ctx context.Context, arg GetPasswordTo
 }
 
 const getSession = `-- name: GetSession :one
-SELECT id, token_hash, user_id, workspace_id, created_at, last_seen, expires_at FROM sessions
+SELECT id, token_hash, user_id, workspace_id, created_at, last_seen, expires_at, method, absolute_expires_at FROM sessions
 WHERE token_hash = $1 AND workspace_id = $2 AND expires_at > $3
 `
 
@@ -163,7 +199,9 @@ type GetSessionParams struct {
 	Now         time.Time
 }
 
-// The live session of this token in this workspace: a session of another workspace is not found.
+// The live session of this token in this workspace: a session of another workspace is not found, nor
+// one past its sliding expiry. That covers a provider's fixed end too: sessions_absolute_end keeps
+// expires_at at or before absolute_expires_at.
 func (q *Queries) GetSession(ctx context.Context, arg GetSessionParams) (Session, error) {
 	row := q.db.QueryRow(ctx, getSession, arg.TokenHash, arg.WorkspaceID, arg.Now)
 	var i Session
@@ -175,6 +213,8 @@ func (q *Queries) GetSession(ctx context.Context, arg GetSessionParams) (Session
 		&i.CreatedAt,
 		&i.LastSeen,
 		&i.ExpiresAt,
+		&i.Method,
+		&i.AbsoluteExpiresAt,
 	)
 	return i, err
 }
@@ -291,19 +331,22 @@ func (q *Queries) InsertPasswordToken(ctx context.Context, arg InsertPasswordTok
 }
 
 const insertSession = `-- name: InsertSession :exec
-INSERT INTO sessions (id, token_hash, user_id, workspace_id, created_at, last_seen, expires_at)
-VALUES ($1, $2, $3, $4, $5, $5, $6)
+INSERT INTO sessions (id, token_hash, user_id, workspace_id, created_at, last_seen, expires_at, method, absolute_expires_at)
+VALUES ($1, $2, $3, $4, $5, $5, $6, $7, $8)
 `
 
 type InsertSessionParams struct {
-	ID          uuid.UUID
-	TokenHash   []byte
-	UserID      uuid.UUID
-	WorkspaceID uuid.UUID
-	Now         time.Time
-	ExpiresAt   time.Time
+	ID                uuid.UUID
+	TokenHash         []byte
+	UserID            uuid.UUID
+	WorkspaceID       uuid.UUID
+	Now               time.Time
+	ExpiresAt         time.Time
+	Method            string
+	AbsoluteExpiresAt *time.Time
 }
 
+// absolute_expires_at is set for a provider's session only (method oidc): its fixed end.
 func (q *Queries) InsertSession(ctx context.Context, arg InsertSessionParams) error {
 	_, err := q.db.Exec(ctx, insertSession,
 		arg.ID,
@@ -312,6 +355,8 @@ func (q *Queries) InsertSession(ctx context.Context, arg InsertSessionParams) er
 		arg.WorkspaceID,
 		arg.Now,
 		arg.ExpiresAt,
+		arg.Method,
+		arg.AbsoluteExpiresAt,
 	)
 	return err
 }
@@ -523,7 +568,7 @@ func (q *Queries) RevokeInvite(ctx context.Context, arg RevokeInviteParams) erro
 	return err
 }
 
-const touchSession = `-- name: TouchSession :exec
+const touchSession = `-- name: TouchSession :execrows
 UPDATE sessions SET last_seen = $1, expires_at = $2
 WHERE id = $3
 `
@@ -534,10 +579,14 @@ type TouchSessionParams struct {
 	ID        uuid.UUID
 }
 
-// Slides the session's expiry: it is seen now and expires a session lifetime later.
-func (q *Queries) TouchSession(ctx context.Context, arg TouchSessionParams) error {
-	_, err := q.db.Exec(ctx, touchSession, arg.Now, arg.ExpiresAt, arg.ID)
-	return err
+// Slides the session's expiry to the one the caller worked out (never past the fixed end). No row: the
+// session ended meanwhile.
+func (q *Queries) TouchSession(ctx context.Context, arg TouchSessionParams) (int64, error) {
+	result, err := q.db.Exec(ctx, touchSession, arg.Now, arg.ExpiresAt, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const usePasswordToken = `-- name: UsePasswordToken :exec

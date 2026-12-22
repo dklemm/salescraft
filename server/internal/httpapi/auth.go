@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net"
@@ -17,6 +18,7 @@ import (
 
 	"github.com/chaordic-io/crm/server/internal/auth"
 	"github.com/chaordic-io/crm/server/internal/command"
+	"github.com/chaordic-io/crm/server/internal/oidc"
 )
 
 // AuthPathPrefix is where sign-in lives: /v1/auth/....
@@ -137,6 +139,16 @@ type SetPasswordInput struct {
 	Password string `json:"password" minLength:"12" maxLength:"128" doc:"The new password, 12 to 128 characters."`
 }
 
+// OIDCStartInput is the body of POST /v1/auth/oidc/start.
+type OIDCStartInput struct {
+	Purpose string `json:"purpose" enum:"signin,link" doc:"signin: sign in with the workspace's provider (oidc mode only). link: link the signed-in person to their identity at the provider (either mode; needs the session and its X-CSRF-Token)."`
+}
+
+// OIDCStartOutput is the answer of POST /v1/auth/oidc/start.
+type OIDCStartOutput struct {
+	URL string `json:"url" doc:"The provider's authorization URL: send the browser there."`
+}
+
 // authRoute is one sign-in endpoint.
 type authRoute struct {
 	op     *huma.Operation
@@ -227,6 +239,44 @@ func authRoutes(api huma.API) []authRoute {
 			handle: (*authAPI).methods,
 		},
 		{
+			op: withLinkCSRF(op("auth.oidc_start", http.MethodPost, "oidc/start", "Start a sign-in with the workspace's provider",
+				"Starts the authorization code flow (PKCE S256, state, nonce) with the workspace's OpenID Connect provider and sets the state cookie (__Host-crm_oidc, or crm_oidc over http: HttpOnly, SameSite=Lax, 10 minutes). "+
+					"The page then sends the browser to url; the provider sends it back to "+oidc.CallbackPath+". Purpose link needs the session and its X-CSRF-Token. "+
+					"Counts against the sign-in limit per client address.",
+				reflect.TypeFor[OIDCStartInput](), withBody(map[string]*huma.Response{
+					"200": {Description: "Started: go to url.", Headers: map[string]*huma.Param{"Set-Cookie": {
+						Description: "The state cookie (__Host-crm_oidc, or crm_oidc over http: HttpOnly, SameSite=Lax, 10 minutes). No session cookie: that comes from the callback.",
+						Schema:      &huma.Schema{Type: huma.TypeString},
+					}}, Content: map[string]*huma.MediaType{
+						"application/json": {Schema: reg.Schema(reflect.TypeFor[OIDCStartOutput](), true, "")},
+					}},
+					"401": problem("Purpose link without a valid session (unauthenticated)."),
+					"403": problem("Purpose signin while the workspace signs in with passwords (password_mode), or purpose link without the X-CSRF-Token header (csrf_token_invalid)."),
+					"404": problem("The host names no workspace (workspace_not_found), or the workspace has no provider (oidc_not_configured)."),
+					"429": problem("Too many sign-in attempts from this address (too_many_attempts)."),
+					"503": problem("The provider cannot be reached, or its client secret no longer opens: enter it again (oidc_unavailable)."),
+				}))),
+			in: reflect.TypeFor[OIDCStartInput](), handle: (*authAPI).oidcStart,
+		},
+		{
+			op: oidcCallbackOp(op("auth.oidc_callback", http.MethodGet, "oidc/callback", "Come back from the workspace's provider",
+				"Where the provider sends the browser back to (the redirect URI to register: <workspace origin>"+oidc.CallbackPath+"). "+
+					"Checks the state against the state cookie (and clears it), exchanges the code with the PKCE verifier, verifies the ID token, then signs in, joins or links. "+
+					"Always a redirect: to "+oidc.SignedInPath+" signed in (the session and CSRF cookies set; the session ends 24 hours after sign-in), "+
+					"to "+oidc.SignInPagePath+"?error=<code> when refused (oidc_not_allowed, oidc_failed, oidc_unavailable, password_mode, too_many_attempts), "+
+					"or, for a link, to "+oidc.LinkPagePath+"?linked=1 or ?error=<code> (also identity_taken, identity_already_linked).", nil,
+				common(map[string]*huma.Response{
+					"303": {Description: "Go on to the app, the sign-in page or Settings → Sign-in.", Headers: map[string]*huma.Param{
+						"Location": {Description: "Where to go next.", Schema: &huma.Schema{Type: huma.TypeString}},
+						"Set-Cookie": {
+							Description: "Always clears the state cookie; sets the session cookie (HttpOnly, SameSite=Lax; __Host- prefixed and Secure over HTTPS) and the CSRF cookie only when someone signed in.",
+							Schema:      &huma.Schema{Type: huma.TypeString},
+						},
+					}},
+				}))),
+			handle: (*authAPI).oidcCallback,
+		},
+		{
 			op: op("auth.accept_invite", http.MethodPost, "invites/accept", "Accept an invite",
 				"Accepts the invite of the link's token and signs in: creates the user if new with the password chosen (or checks the password of an existing account), and the membership with exactly the invite's role and business-line access. The token works once, for 7 days.",
 				reflect.TypeFor[AcceptInviteInput](), withBody(map[string]*huma.Response{
@@ -276,6 +326,29 @@ func withCSRF(o *huma.Operation) *huma.Operation {
 	return o
 }
 
+// withLinkCSRF declares the X-CSRF-Token header of auth.oidc_start, which checks it for purpose link
+// only: a sign-in has no session to protect yet.
+func withLinkCSRF(o *huma.Operation) *huma.Operation {
+	p := csrfParam()
+	p.Description = "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required for purpose link: without it, or with another session's, the answer is 403 csrf_token_invalid. Not checked for purpose signin."
+	o.Parameters = append(o.Parameters, p)
+	return o
+}
+
+// oidcCallbackOp declares the query the provider sends the browser back with.
+func oidcCallbackOp(o *huma.Operation) *huma.Operation {
+	str := func(name, desc string) *huma.Param {
+		return &huma.Param{Name: name, In: "query", Description: desc, Schema: &huma.Schema{Type: huma.TypeString}}
+	}
+	o.Parameters = append(o.Parameters,
+		str("code", "The authorization code, when the provider signed the person in."),
+		str("state", "The state the sign-in started with."),
+		str("error", "The provider's error code, when it did not sign the person in."),
+		str("iss", "The issuer of the answer (RFC 9207), when the provider sends it: it must be the workspace's provider."),
+	)
+	return o
+}
+
 // describeAuth adds the sign-in operations to the API's OpenAPI document.
 func describeAuth(api huma.API) []authRoute {
 	routes := authRoutes(api)
@@ -288,16 +361,18 @@ func describeAuth(api huma.API) []authRoute {
 // authAPI serves the sign-in endpoints.
 type authAPI struct {
 	svc      *auth.Service
+	flow     *oidc.Flow
 	log      *slog.Logger
 	registry huma.Registry
 	now      func() time.Time
 }
 
 // MountAuth exposes the sign-in endpoints under /v1/auth on the router, which must resolve the
-// request's workspace first (ResolveWorkspace).
-func MountAuth(r chi.Router, svc *auth.Service, logger *slog.Logger) {
+// request's workspace first (ResolveWorkspace). flow signs in with the workspaces' providers; without
+// it (nil) the provider's routes answer 404 oidc_not_configured.
+func MountAuth(r chi.Router, svc *auth.Service, flow *oidc.Flow, logger *slog.Logger) {
 	api := newAPI(r)
-	a := &authAPI{svc: svc, log: logger, registry: api.OpenAPI().Components.Schemas, now: time.Now}
+	a := &authAPI{svc: svc, flow: flow, log: logger, registry: api.OpenAPI().Components.Schemas, now: time.Now}
 	for _, rt := range describeAuth(api) {
 		var schema *huma.Schema
 		if rt.in != nil {
@@ -390,6 +465,70 @@ func (a *authAPI) methods(w http.ResponseWriter, r *http.Request, _ any) error {
 	}
 	w.Header().Set("Cache-Control", "no-store")
 	writeJSON(w, http.StatusOK, m)
+	return nil
+}
+
+func (a *authAPI) oidcStart(w http.ResponseWriter, r *http.Request, in any) error {
+	ws, err := workspaceOf(r)
+	if err != nil {
+		return err
+	}
+	body, err := bodyAs[OIDCStartInput](in)
+	if err != nil {
+		return err
+	}
+	if a.flow == nil {
+		return oidc.ErrNotConfigured
+	}
+	var actor *command.Actor
+	if body.Purpose == oidc.PurposeLink {
+		if _, actor, err = authenticate(r, a.svc); err != nil {
+			return err
+		}
+	}
+	started, err := a.flow.Start(r.Context(), ws, body.Purpose, actor, ClientIP(r))
+	if err != nil {
+		return err //nolint:wrapcheck // an expected outcome, or wrapped by the flow
+	}
+	http.SetCookie(w, started.Cookie)
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, OIDCStartOutput{URL: started.URL})
+	return nil
+}
+
+// oidcCallback ends a sign-in with the provider: always a redirect (oidc.Flow.Callback), the state
+// cookie cleared, the session's cookies set when someone signed in. The URL carries the code, so the
+// page it leads to is told to send no Referer.
+func (a *authAPI) oidcCallback(w http.ResponseWriter, r *http.Request, _ any) error {
+	ws, err := workspaceOf(r)
+	if err != nil {
+		return err
+	}
+	if a.flow == nil {
+		return oidc.ErrNotConfigured
+	}
+	secure := a.svc.Cookies().Secure
+	var state string
+	if c, cerr := r.Cookie(oidc.StateCookieName(secure)); cerr == nil {
+		state = c.Value
+	}
+	var session *command.Actor
+	if _, actor, aerr := authenticate(r, a.svc); aerr == nil {
+		session = actor
+	} else if _, expected := errors.AsType[*command.Error](aerr); !expected {
+		return aerr
+	}
+	done := a.flow.Callback(r.Context(), ws, r.URL.RawQuery, state, session, ClientIP(r))
+	http.SetCookie(w, oidc.ClearStateCookie(secure))
+	if done.SignedIn != nil {
+		now := a.now()
+		cookies := a.svc.Cookies()
+		http.SetCookie(w, cookies.Session(done.SignedIn.Token, done.SignedIn.Session.ExpiresAt, now))
+		http.SetCookie(w, cookies.CSRF(done.SignedIn.Me.CSRFToken, done.SignedIn.Session.ExpiresAt, now))
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Referrer-Policy", "no-referrer")
+	http.Redirect(w, r, done.Location, http.StatusSeeOther)
 	return nil
 }
 

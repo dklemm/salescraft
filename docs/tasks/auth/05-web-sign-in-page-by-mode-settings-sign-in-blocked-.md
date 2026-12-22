@@ -26,6 +26,10 @@ the web app).
 - **Members page:** blocked people with "let back in"; in `oidc` mode the remove dialog says the person
   will be blocked.
 - **Account:** a "link <name>" action in `password` mode when a provider is set.
+- **Found while building auth/02:** a member may now have no lines (an empty chosen set, decision Q1):
+  the AccessPicker, the invite dialog and the member drawer show and allow it. The callback redirects
+  to `/login?error=<code>` and, after a `link`, to `/settings/sign-in?linked=1` or `?error=<code>`:
+  both pages read these and show the outcome in the person's language.
 - Every new text in the 12 locales, written for each market (`.agents/review-context.md`
   "localisation"; de-CH uses "ss").
 

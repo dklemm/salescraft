@@ -174,6 +174,8 @@ type sessionClient struct {
 	post func(command string, body any) (int, map[string]any)
 	// postKeyed is post with an Idempotency-Key.
 	postKeyed func(command, key string, body any) (int, map[string]any)
+	// postTo posts the body to the path as the signed-in owner.
+	postTo func(path string, body any) (int, map[string]any)
 	// f is the app's fixture: the spans and logs the requests leave.
 	f fixture
 }
@@ -199,7 +201,7 @@ func newSessionClient(t *testing.T, setup ...func(*fixture)) sessionClient {
 		s(&f)
 	}
 	if f.crm {
-		f.app.MountCRM(st, svc, WithStore(st))
+		f.app.MountCRM(st, svc)
 	} else {
 		f.app.MountAPI(command.NewLayer(st, Commands(svc)), svc, Queries(st, svc, WithReports(f.reports...), WithAnalysis(f.analysis...)))
 	}
@@ -241,11 +243,19 @@ func newSessionClient(t *testing.T, setup ...func(*fixture)) sessionClient {
 		}
 		return send(http.MethodPost, "/v1/commands/"+name, b, key)
 	}
+	postTo := func(path string, body any) (int, map[string]any) {
+		t.Helper()
+		b, err := json.Marshal(body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return send(http.MethodPost, path, b, "")
+	}
 	post := func(name string, body any) (int, map[string]any) {
 		t.Helper()
 		return postKeyed(name, "", body)
 	}
-	return sessionClient{db: d, st: st, svc: svc, out: out, query: query, post: post, postKeyed: postKeyed, f: f}
+	return sessionClient{db: d, st: st, svc: svc, out: out, query: query, post: post, postKeyed: postKeyed, postTo: postTo, f: f}
 }
 
 // The server's queries over REST with a session: every member reads the members and their own lines;

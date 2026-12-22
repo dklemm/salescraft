@@ -1,13 +1,18 @@
 // Package oidc is sign-in with a workspace's OpenID Connect provider (docs/SPEC.md §2, §4.5;
 // docs/proposals/auth.md): each workspace signs in either with its passwords or with its one
-// provider, never both. This part holds the provider's settings: the commands that set and remove
-// them (oidc_provider.set, oidc_provider.remove; permission members), the query that reads them
-// without the client secret, the sealing of that secret, and the discovery of a provider through
-// go-oidc over the public-address client (publicfetch).
+// provider, never both. It holds the provider's settings (the commands that set and remove them,
+// oidc_provider.set and oidc_provider.remove, permission members; the query that reads them without the
+// client secret; the sealing of that secret), the discovery of a provider through go-oidc over the
+// public-address client (publicfetch), and the sign-in flow (Flow): the authorization code flow with
+// PKCE, state and nonce, the ID token verified by go-oidc, the decision who gets in (Decide), and
+// membership.join for people who join on their first sign-in.
 package oidc
 
 import (
 	"time"
+
+	"go.opentelemetry.io/otel/trace"
+	"go.opentelemetry.io/otel/trace/noop"
 
 	"github.com/chaordic-io/crm/server/internal/publicfetch"
 )
@@ -31,14 +36,22 @@ type Config struct {
 	// Client adds options to the client discovery fetches with (tests: trust a test server, allow the
 	// loopback address).
 	Client []publicfetch.Option
-	// Now is the clock the discovery cache expires by; time.Now when nil.
+	// Now is the clock the discovery cache, the key sets and the sign-in flow's state cookie expire by;
+	// time.Now when nil.
 	Now func() time.Time
+	// TracerProvider traces discovery, the code exchange and the ID token's verification; none when nil.
+	TracerProvider trace.TracerProvider
 }
 
-// Service seals the providers' client secrets and discovers providers.
+// Service seals the providers' client secrets and the sign-in flow's state, discovers providers and
+// keeps their keys.
 type Service struct {
 	sealer    *Sealer
+	state     *Sealer
 	discovery *Discovery
+	keys      *keyCache
+	tracer    trace.Tracer
+	now       func() time.Time
 	// privateIssuers is CRM_OIDC_PRIVATE_ISSUERS=on, for the refusal to say which addresses are reached.
 	privateIssuers bool
 }
@@ -49,8 +62,19 @@ func New(cfg *Config) *Service {
 	if cfg.PrivateIssuers {
 		opts = append(opts, publicfetch.WithPrivateAddresses())
 	}
+	now := cfg.Now
+	if now == nil {
+		now = time.Now
+	}
+	tp := cfg.TracerProvider
+	if tp == nil {
+		tp = noop.NewTracerProvider()
+	}
+	tracer := tp.Tracer("github.com/chaordic-io/crm/server/internal/oidc")
+	d := NewDiscovery(now, tracer, append(opts, cfg.Client...)...)
 	return &Service{
-		sealer: NewSealer(cfg.SessionKey, ClientSecretInfo), discovery: NewDiscovery(cfg.Now, append(opts, cfg.Client...)...),
+		sealer: NewSealer(cfg.SessionKey, ClientSecretInfo), state: NewSealer(cfg.SessionKey, StateInfo),
+		discovery: d, keys: newKeyCache(d.client, now, tracer), tracer: tracer, now: now,
 		privateIssuers: cfg.PrivateIssuers,
 	}
 }

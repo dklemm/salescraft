@@ -14,6 +14,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -36,16 +37,41 @@ type idp struct {
 	names   map[string]string // the issuer each path's document names
 	sizes   map[string]int    // the size a path's document is padded to, when it is
 	fetches map[string]int
+	tokens  map[string]int            // the status each path's token endpoint answers, when it has one
+	slow    map[string]time.Duration  // how long each path's token endpoint waits before it answers
+	fields  map[string]map[string]any // the fields each path's document gives instead of its own
 }
 
 func newIDP(t *testing.T) *idp {
 	t.Helper()
-	p := &idp{names: map[string]string{}, sizes: map[string]int{}, fetches: map[string]int{}}
+	p := &idp{
+		names: map[string]string{}, sizes: map[string]int{}, fetches: map[string]int{}, tokens: map[string]int{},
+		slow: map[string]time.Duration{}, fields: map[string]map[string]any{},
+	}
 	p.srv = httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if path, ok := strings.CutSuffix(r.URL.Path, "/token"); ok {
+			p.mu.Lock()
+			status, wait := p.tokens[path], p.slow[path]
+			p.mu.Unlock()
+			if status == 0 {
+				http.NotFound(w, r)
+				return
+			}
+			select {
+			case <-time.After(wait):
+			case <-r.Context().Done():
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(status)
+			_, _ = w.Write([]byte(`{"error":"invalid_grant"}`))
+			return
+		}
 		path, ok := strings.CutSuffix(r.URL.Path, "/.well-known/openid-configuration")
 		p.mu.Lock()
 		issuer, known := p.names[path]
 		size := p.sizes[path]
+		replaced := p.fields[path]
 		p.fetches[path]++
 		p.mu.Unlock()
 		if !ok || !known {
@@ -55,6 +81,9 @@ func newIDP(t *testing.T) *idp {
 		fields := map[string]any{
 			"issuer": issuer, "authorization_endpoint": issuer + "/auth", "token_endpoint": issuer + "/token",
 			"jwks_uri": issuer + "/keys", "id_token_signing_alg_values_supported": []string{"RS256"},
+		}
+		for k, v := range replaced {
+			fields[k] = v
 		}
 		doc, err := json.Marshal(fields)
 		if err == nil && size > 0 {
@@ -100,6 +129,30 @@ func (p *idp) padded(path string, size int) string {
 	defer p.mu.Unlock()
 	p.sizes[path] = size
 	return issuer
+}
+
+// answerTokens makes the token endpoint of the issuer at path answer every exchange with the status.
+func (p *idp) answerTokens(path string, status int) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.tokens[path] = status
+}
+
+// slowTokens makes the token endpoint of the issuer at path wait for the duration before it answers.
+func (p *idp) slowTokens(path string, wait time.Duration) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.slow[path] = wait
+}
+
+// give makes the document at path give the value for the field instead of its own.
+func (p *idp) give(path, field string, value any) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.fields[path] == nil {
+		p.fields[path] = map[string]any{}
+	}
+	p.fields[path][field] = value
 }
 
 func (p *idp) count(path string) int {

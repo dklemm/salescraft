@@ -73,6 +73,8 @@ var excludedOperations = map[string]string{
 	"auth.set_password":           "setting a password: people only (§2, permission account)",
 	"auth.request_password_reset": "a password reset: people only (§2, permission account)",
 	"auth.methods":                "how to sign in: people only (§2, permission account)",
+	"auth.oidc_start":             "signing in with the workspace's provider: people only (§2, permission account)",
+	"auth.oidc_callback":          "the provider's redirect back to the browser: people only (§2, permission account)",
 	"client_errors.report":        "the web app's own failure reports, not a CRM action",
 	"ingest.events":               "products' signed events (R-3.10.3): no adapter but the ingest endpoint",
 }

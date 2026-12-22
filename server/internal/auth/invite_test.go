@@ -253,7 +253,6 @@ func TestInviteRules(t *testing.T) {
 		{"agent invites", &agent, auth.InviteCreateInput{Email: newEmail(), Role: command.RoleMember, AllLines: true}, command.ErrForbidden},
 		{"admin invites an owner", admin, auth.InviteCreateInput{Email: newEmail(), Role: command.RoleOwner, AllLines: true}, workspace.ErrOwnerRoleForbidden},
 		{"an admin with chosen lines", owner, auth.InviteCreateInput{Email: newEmail(), Role: command.RoleAdmin, Lines: []uuid.UUID{line}}, workspace.ErrAccessFixedForRole},
-		{"no lines", owner, auth.InviteCreateInput{Email: newEmail(), Role: command.RoleMember}, command.Invalid(command.CodeInvalidInput, "")},
 		{"both", owner, auth.InviteCreateInput{Email: newEmail(), Role: command.RoleMember, AllLines: true, Lines: []uuid.UUID{line}}, command.Invalid(command.CodeInvalidInput, "")},
 		{"a nil line", owner, auth.InviteCreateInput{Email: newEmail(), Role: command.RoleMember, Lines: []uuid.UUID{uuid.Nil}}, command.Invalid(command.CodeInvalidInput, "")},
 		{"another workspace's line", owner, auth.InviteCreateInput{Email: newEmail(), Role: command.RoleMember, Lines: []uuid.UUID{uuid.Must(uuid.NewV7())}}, workspace.ErrBusinessLineNotFound},
@@ -287,6 +286,16 @@ func TestInviteRules(t *testing.T) {
 		if signed.Me.Role != tt.role || !signed.Me.Access.AllLines || inv.Role != tt.role {
 			t.Errorf("accepted %s: %+v", tt.role, signed.Me)
 		}
+	}
+	// A member invited with no lines joins with none (R-2.3; refused before
+	// docs/decisions/2026-12-22-sign-in-is-per-workspace-either-passwords-or-one-oidc-provid.md).
+	noLines := newEmail()
+	if inv, err := e.invite(t, owner, auth.InviteCreateInput{Email: noLines, Role: command.RoleMember}); err != nil || inv.Access.AllLines || len(inv.Access.BusinessLines) != 0 {
+		t.Fatalf("an invite with no lines: %+v, %v", inv, err)
+	}
+	signed, err := e.svc.AcceptInvite(t.Context(), w.Workspace.ID, tokenOf(t, linkIn(t, e.sent.to(noLines)[0].Body, "https://")), password(), "", "192.0.2.1")
+	if err != nil || signed.Me.Access.AllLines || len(signed.Me.Access.BusinessLines) != 0 {
+		t.Errorf("accepted with no lines: %+v, %v", signed.Me, err)
 	}
 	// Only an owner revokes an invite to the owner role.
 	email := newEmail()

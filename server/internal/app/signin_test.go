@@ -42,7 +42,8 @@ func countingListener(t *testing.T) (addr string, accepted *atomic.Int64) {
 // R-4.5.22, R-4.5.23, §4.6: crmd builds the provider's service from its configuration (MountCRM).
 // Without CRM_OIDC_PRIVATE_ISSUERS a provider on the loopback address is refused before anything is
 // connected to; with it on, the address is reached (here it answers no TLS, so the document cannot be
-// read). The sign-in settings open a secret sealed under CRM_SESSION_KEY.
+// read). The sign-in settings open a secret sealed under CRM_SESSION_KEY, and the sign-in flow is
+// served.
 func TestSignInProviderThroughMountCRM(t *testing.T) {
 	for _, tc := range []struct {
 		private string
@@ -78,6 +79,14 @@ func TestSignInProviderThroughMountCRM(t *testing.T) {
 			provider, _ := body["provider"].(map[string]any)
 			if status != http.StatusOK || provider["hasClientSecret"] != true || provider["secretReadable"] != true {
 				t.Fatalf("sign-in settings: %d %v", status, body)
+			}
+
+			// crmd serves the sign-in flow (MountCRM gives it the store): a start reaches the provider,
+			// which cannot be read here, rather than finding no flow (404 oidc_not_configured).
+			sc.f.logs.ExpectError("sign-in request failed")
+			status, body = sc.postTo("/v1/auth/oidc/start", map[string]string{"purpose": "link"})
+			if status != http.StatusServiceUnavailable || body["code"] != "oidc_unavailable" {
+				t.Errorf("start: %d %v, want 503 oidc_unavailable", status, body)
 			}
 		})
 	}

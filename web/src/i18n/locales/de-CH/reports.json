@@ -148,6 +148,8 @@
     "noPipeline": "Noch keine Pipeline",
     "noPipelineText": "Berichte werten die Verkaufschancen in Ihren Pipelines aus. Legen Sie eine Pipeline an, um loszulegen.",
     "noPipelineMember": "Berichte werten die Verkaufschancen in Ihren Pipelines aus. Bitten Sie einen Inhaber oder Administrator, eine anzulegen.",
+    "noLines": "Noch kein Geschäftsbereich",
+    "noLinesText": "Berichte werten die Verkaufschancen der Geschäftsbereiche aus, auf die Sie Zugriff haben. Bitten Sie einen Inhaber oder Administrator, Ihnen Zugriff auf einen zu geben.",
     "setUpPipeline": "Pipeline anlegen",
     "noDeals": "Noch keine offenen Verkaufschancen",
     "noDealsText": "Sobald Sie Verkaufschancen anlegen, sehen Sie hier ihren Wert und die gewichtete Prognose.",

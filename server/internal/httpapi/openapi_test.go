@@ -151,7 +151,7 @@ func TestMountedRoutesMatchTheSpec(t *testing.T) {
 	reg := testRegistry()
 	r := chi.NewRouter()
 	httpapi.Mount(r, command.NewLayer(nil, reg), httpapi.Unauthenticated, nil)
-	httpapi.MountAuth(r, nil, nil)
+	httpapi.MountAuth(r, nil, nil, nil)
 	httpapi.MountClientErrors(r, nil, nil)
 	var routes []string
 	err := chi.Walk(r, func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {

@@ -103,24 +103,34 @@ func replaceLines(ctx context.Context, tx command.Tx, m *db.Membership, lines []
 	return nil
 }
 
-// ChangeAccessInput is the input of membership.change_access: all lines, or a chosen set of one or more.
+// ChangeAccessInput is the input of membership.change_access: all lines, or a chosen set, none when
+// empty.
 type ChangeAccessInput struct {
 	MembershipID uuid.UUID   `json:"membershipId"`
 	AllLines     bool        `json:"allLines" doc:"Every business line, including lines created later."`
-	Lines        []uuid.UUID `json:"businessLines,omitempty" maxItems:"100" doc:"The chosen lines, when allLines is false: one or more."`
+	Lines        []uuid.UUID `json:"businessLines,omitempty" maxItems:"100" doc:"The chosen lines, when allLines is false; none when empty (the member sees the shared people and organisations only)."`
 }
 
-// Validate refuses access that is neither all lines nor a chosen set of one or more.
-func (in ChangeAccessInput) Validate() error { return CheckAccess(in.AllLines, in.Lines) }
+// Validate refuses access that is both all lines and a chosen set, or a set too large.
+func (in ChangeAccessInput) Validate() error { return CheckMemberAccess(in.AllLines, in.Lines) }
 
 // CheckAccess refuses business-line access that is neither all lines nor a chosen set of one to
-// MaxChosenLines lines: the rule for members, and for agents, which get access as members do (§2).
+// MaxChosenLines lines: the rule for agents (§2).
 func CheckAccess(allLines bool, lines []uuid.UUID) error {
+	if !allLines && len(lines) == 0 {
+		return command.Invalid(command.CodeInvalidInput, "choose one or more business lines, or allLines")
+	}
+	return CheckMemberAccess(allLines, lines)
+}
+
+// CheckMemberAccess refuses business-line access that is both all lines and a chosen set, or a chosen
+// set of more than MaxChosenLines lines: the rule for members, whose chosen set may be empty (R-2.3;
+// docs/decisions/2026-12-22-sign-in-is-per-workspace-either-passwords-or-one-oidc-provid.md: people
+// who join on their first sign-in get no lines by default).
+func CheckMemberAccess(allLines bool, lines []uuid.UUID) error {
 	switch {
 	case allLines && len(lines) > 0:
 		return command.Invalid(command.CodeInvalidInput, "give either allLines or businessLines, not both")
-	case !allLines && len(lines) == 0:
-		return command.Invalid(command.CodeInvalidInput, "choose one or more business lines, or allLines")
 	case len(lines) > MaxChosenLines:
 		return command.Invalid(command.CodeInvalidInput, fmt.Sprintf("choose at most %d business lines", MaxChosenLines))
 	case slices.Contains(lines, uuid.Nil):
@@ -138,7 +148,7 @@ func (in ChangeAccessInput) BusinessLines() []uuid.UUID { return in.Lines }
 var ChangeAccess = command.Define(command.Info{
 	Name: "membership.change_access", Permission: command.PermMembers,
 	Summary:     "Change a member's business-line access",
-	Description: "All lines (including lines created later) or a chosen set of one or more. Owners and admins always have all lines.",
+	Description: "All lines (including lines created later) or a chosen set, none when empty: a member without lines sees the shared people and organisations only. Owners and admins always have all lines.",
 }, changeAccess)
 
 func changeAccess(ctx context.Context, tx command.Tx, actor *command.Actor, in ChangeAccessInput) (Membership, []command.EntityRef, error) {
@@ -170,11 +180,10 @@ type ChangeInput struct {
 	MembershipID uuid.UUID    `json:"membershipId"`
 	Role         command.Role `json:"role" enum:"owner,admin,member"`
 	AllLines     bool         `json:"allLines" doc:"Every business line, including lines created later. Always true for owners and admins."`
-	Lines        []uuid.UUID  `json:"businessLines,omitempty" maxItems:"100" doc:"The chosen lines, when allLines is false (members only): one or more."`
+	Lines        []uuid.UUID  `json:"businessLines,omitempty" maxItems:"100" doc:"The chosen lines, when allLines is false (members only); none when empty."`
 }
 
-// Validate refuses an unknown role, and access that is neither all lines nor a chosen set of one or
-// more.
+// Validate refuses an unknown role, and access that is both all lines and a chosen set.
 func (in ChangeInput) Validate() error {
 	if err := (ChangeRoleInput{Role: in.Role}).Validate(); err != nil {
 		return err

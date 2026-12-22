@@ -121,14 +121,8 @@ func (in SetProviderInput) Validate() error { //nolint:gocritic // hugeParam: th
 	if _, err := normaliseDomains(in.AllowedDomains); err != nil {
 		return err
 	}
-	a := in.NewcomerAccess
-	switch {
-	case a.AllLines && len(a.BusinessLines) > 0:
-		return command.Invalid(command.CodeInvalidInput, "give newcomers either allLines or businessLines, not both")
-	case len(a.BusinessLines) > workspace.MaxChosenLines:
-		return command.Invalid(command.CodeInvalidInput, fmt.Sprintf("choose at most %d business lines for newcomers", workspace.MaxChosenLines))
-	case slices.Contains(a.BusinessLines, uuid.Nil):
-		return command.Invalid(command.CodeInvalidInput, "a business line id is missing")
+	if err := workspace.CheckMemberAccess(in.NewcomerAccess.AllLines, in.NewcomerAccess.BusinessLines); err != nil {
+		return fmt.Errorf("check the newcomers' access: %w", err)
 	}
 	return nil
 }
@@ -213,7 +207,7 @@ func Commands(s *Service) []command.Command {
 			Name: "oidc_provider.set", Permission: command.PermMembers,
 			Summary: "Set the sign-in provider",
 			Description: "Sets the workspace's OpenID Connect provider (owners and admins). Before saving, the provider's discovery document is read: " +
-				"422 oidc_issuer_mismatch when it names another issuer, 422 oidc_issuer_unreachable when it cannot be read or is on an address this server does not reach (public addresses only, unless the operator sets CRM_OIDC_PRIVATE_ISSUERS=on; never link-local, multicast or reserved). " +
+				"422 oidc_issuer_mismatch when it names another issuer, 422 oidc_issuer_unreachable when it cannot be read, gives an authorization, token or keys endpoint that is no https URL, or is on an address this server does not reach (public addresses only, unless the operator sets CRM_OIDC_PRIVATE_ISSUERS=on; never link-local, multicast or reserved). " +
 				"While the workspace signs in with the provider, its issuer and client id cannot change (409 sign_in_mode_oidc). " +
 				"Newcomers' business lines must be the workspace's (404 business_line_not_found). The client secret is stored sealed and never shown or recorded.",
 		}, func(ctx context.Context, tx command.Tx, actor *command.Actor, in SetProviderInput) (SignInProvider, []command.EntityRef, error) {
@@ -291,11 +285,14 @@ func (s *Service) set(ctx context.Context, tx command.Tx, actor *command.Actor, 
 }
 
 // checkIssuer reads the issuer's discovery document: it must be readable, on an address crmd may
-// reach, and name exactly this issuer.
+// reach, name exactly this issuer, and give https endpoints.
 func (s *Service) checkIssuer(ctx context.Context, issuer string) error {
 	_, err := s.discovery.Provider(ctx, issuer)
 	if mismatch, ok := errors.AsType[*MismatchError](err); ok {
 		return ErrIssuerMismatchRefusal.WithDetail(fmt.Sprintf("the discovery document of %s names the issuer %q: give exactly that", issuer, cut(mismatch.Discovered, 200)))
+	}
+	if insecure, ok := errors.AsType[*InsecureEndpointError](err); ok {
+		return ErrIssuerUnreachableRefusal.WithDetail(fmt.Sprintf("the discovery document of %s gives a %s that is no https URL", issuer, insecure.Field))
 	}
 	if errors.Is(err, publicfetch.ErrPrivateAddress) && s.privateIssuers {
 		return ErrIssuerUnreachableRefusal.WithDetail(issuer + " is on an address this server never reaches (link-local, multicast or reserved)")

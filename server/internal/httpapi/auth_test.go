@@ -223,7 +223,7 @@ func TestAuthEndpoints(t *testing.T) {
 		r.Use(httpapi.ResolveWorkspace(svc.ResolveWorkspace, logger))
 		layer := command.NewLayer(st, command.MustRegistry(append(workspace.Commands(), auth.Commands(svc)...)...))
 		httpapi.Mount(r, layer, httpapi.SessionAuthenticator(svc), logger)
-		httpapi.MountAuth(r, svc, logger)
+		httpapi.MountAuth(r, svc, nil, logger)
 	})
 	srv := httptest.NewServer(r)
 	t.Cleanup(srv.Close)
