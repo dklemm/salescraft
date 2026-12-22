@@ -86,9 +86,11 @@ func TestRemovedMemberIsBlockedUntilLetBackIn(t *testing.T) {
 }
 
 // R-4.5.35: in oidc mode an invite is the role and access set in advance, and the clearest sign of
-// wanting someone back: it lifts their block. Its email asks them to sign in with the provider at the
-// workspace's address and carries no token; on that sign-in they join with exactly the invite's role
-// and access, and the invite is marked accepted.
+// wanting someone back: it lifts their block. She has an account, so its email carries the one-time
+// accept link with the provider (R-4.5.27; changed from "carries no token" by
+// docs/decisions/2026-12-22-an-existing-user-of-another-workspace-is-linked-by-a-provide.md); her
+// identity is linked, so her plain sign-in joins her too, with exactly the invite's role and access,
+// and the invite is marked accepted.
 func TestInviteLetsABlockedPersonBackIn(t *testing.T) {
 	t.Parallel()
 	e := newFlowEnv(t)
@@ -109,9 +111,8 @@ func TestInviteLetsABlockedPersonBackIn(t *testing.T) {
 		t.Fatalf("emails to Dora: %v", mails)
 	}
 	body := mails[0].Body
-	if !strings.Contains(body, "sign in with Keycloak") || !strings.Contains(body, "https://"+s.host+"\n") ||
-		strings.Contains(body, "#token=") || strings.Contains(body, auth.AcceptInvitePath) {
-		t.Errorf("the invite in oidc mode: %q", body)
+	if !strings.Contains(body, "sign in with Keycloak") || !strings.Contains(body, "https://"+s.host+auth.AcceptInvitePath+"#token=") {
+		t.Errorf("the invite in oidc mode to an account: %q", body)
 	}
 
 	back, _ := e.signedIn(t, &s, &testutil.KeycloakDora)
@@ -152,8 +153,9 @@ func TestBlockedInOneWorkspaceJoinsAnother(t *testing.T) {
 // R-4.5.34: the person checked for a block is the identity's user, else the user with the email. A
 // member from the password era, never linked at the provider and removed after the switch, is refused
 // as blocked on their first sign-in with it, and does not join. Let back in, they are a user found by
-// email, who joins only with an open invite (docs/assumptions/auth.md#a31): oidc_not_allowed without
-// one.
+// email, who joins only through an invite's one-time link (docs/assumptions/auth.md#a31, R-4.5.27):
+// oidc_invite_link_needed (oidc_not_allowed before
+// docs/decisions/2026-12-22-an-existing-user-of-another-workspace-is-linked-by-a-provide.md).
 func TestBlockedByEmailWithoutALinkedIdentity(t *testing.T) {
 	t.Parallel()
 	e := newFlowEnv(t)
@@ -172,10 +174,10 @@ func TestBlockedByEmailWithoutALinkedIdentity(t *testing.T) {
 	if _, err := e.run(s.owner, "membership.unblock", workspace.UnblockInput{UserID: user}); err != nil {
 		t.Fatal(err)
 	}
-	if got := e.refusal(t, &s, &testutil.KeycloakAlice); got != oidc.ReasonNotAllowed {
-		t.Errorf("let back in without an invite: %s, want %s", got, oidc.ReasonNotAllowed)
+	if got := e.refusal(t, &s, &testutil.KeycloakAlice); got != oidc.ReasonInviteLinkNeeded {
+		t.Errorf("let back in without an invite: %s, want %s", got, oidc.ReasonInviteLinkNeeded)
 	}
-	if got := e.signIns(t); got[oidc.ReasonBlocked] != 1 || got[oidc.ReasonNotAllowed] != 1 {
+	if got := e.signIns(t); got[oidc.ReasonBlocked] != 1 || got[oidc.ReasonInviteLinkNeeded] != 1 {
 		t.Errorf("crm_oidc_signin_total %v", got)
 	}
 }

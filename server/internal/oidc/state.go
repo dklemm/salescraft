@@ -25,7 +25,8 @@ const StateLifetime = 10 * time.Minute
 // cookie does (R-4.5.3).
 const stateCookie = "crm_oidc"
 
-// maxStateCookie bounds the cookie read: a sealed state takes about 350 bytes.
+// maxStateCookie bounds the cookie read: a sealed state takes about 350 bytes, 420 with an invite's
+// token.
 const maxStateCookie = 1024
 
 // errBadState: the state cookie is missing, does not open, is too old, or does not match the callback.
@@ -33,7 +34,8 @@ var errBadState = errors.New("oidc: the state of the sign-in does not match")
 
 // flowState is what the state cookie holds, sealed for the workspace: the random state the callback
 // must bring back, the nonce the ID token must carry, the PKCE verifier, the purpose, the issuer the
-// flow was started with, the user who asked to link (purpose link) and when it started.
+// flow was started with, the user who asked to link (purpose link), the token of the invite's link
+// (purpose accept_invite: sealed, so the browser never reads it back) and when it started.
 type flowState struct {
 	State    string    `json:"s"`
 	Nonce    string    `json:"n"`
@@ -41,6 +43,7 @@ type flowState struct {
 	Purpose  string    `json:"p"`
 	Issuer   string    `json:"i"`
 	User     uuid.UUID `json:"u,omitzero"`
+	Invite   string    `json:"k,omitempty"`
 	Started  int64     `json:"t"`
 }
 
@@ -85,7 +88,8 @@ func openState(s *Sealer, ws uuid.UUID, value string, now time.Time) (flowState,
 	}
 	started := time.Unix(st.Started, 0)
 	if st.State == "" || st.Nonce == "" || st.Verifier == "" || st.Issuer == "" ||
-		(st.Purpose != PurposeSignIn && st.Purpose != PurposeLink) || (st.Purpose == PurposeLink) == (st.User == uuid.Nil) ||
+		!knownPurpose(st.Purpose) || (st.Purpose == PurposeLink) == (st.User == uuid.Nil) ||
+		(st.Purpose == PurposeAcceptInvite) == (st.Invite == "") ||
 		now.Before(started.Add(-time.Minute)) || !now.Before(started.Add(StateLifetime)) {
 		return flowState{}, errBadState
 	}

@@ -14,9 +14,12 @@ func (e *env) blocks(t *testing.T, w *ws) int {
 	return e.count(t, "SELECT count(*) FROM blocked_members WHERE workspace_id = $1", w.Workspace.ID)
 }
 
-// R-4.5.35: in a workspace that signs in with its provider, the invite email names the provider and the
-// workspace's address and carries no token (there is nothing to accept: the invitee joins on their
-// sign-in), in the invitee's locale, whether or not they have a password elsewhere.
+// R-4.5.35, R-4.5.27: in a workspace that signs in with its provider, the invite email names the
+// provider, in the invitee's locale. To an email with no account it carries the workspace's address
+// and no token (there is nothing to accept: the invitee joins on their sign-in); to one with an
+// account, whether or not it has a password, the one-time accept link, the only way that account joins
+// with the provider (changed from "no token" by
+// docs/decisions/2026-12-22-an-existing-user-of-another-workspace-is-linked-by-a-provide.md).
 func TestInviteEmailInOIDCMode(t *testing.T) {
 	e := newEnv(t)
 	a, b := e.newWorkspace(t), e.newWorkspace(t)
@@ -30,21 +33,28 @@ func TestInviteEmailInOIDCMode(t *testing.T) {
 	if _, err := su.Exec(t.Context(), "UPDATE users SET locale = 'fr' WHERE id = $1", a.Owner.ID); err != nil {
 		t.Fatal(err)
 	}
-	fresh := newEmail()
-	for _, email := range []string{fresh, a.Owner.Email} {
+	fresh, noPassword := newEmail(), newEmail()
+	if _, err := su.Exec(t.Context(), "INSERT INTO users (id, email, locale) VALUES (uuidv7(), $1, 'it')", noPassword); err != nil {
+		t.Fatal(err)
+	}
+	for _, email := range []string{fresh, a.Owner.Email, noPassword} {
 		if _, err := e.invite(t, e.ownerActor(t, b), auth.InviteCreateInput{Email: email, Role: command.RoleMember, AllLines: true}); err != nil {
 			t.Fatal(err)
 		}
 	}
 	origin := "https://" + b.host() + "\n"
-	for email, want := range map[string]string{fresh: "melden Sie sich hier mit Acme SSO an", a.Owner.Email: "connectez-vous avec Acme SSO"} {
+	if mails := e.sent.to(fresh); len(mails) != 1 || !strings.Contains(mails[0].Body, "melden Sie sich hier mit Acme SSO an") ||
+		!strings.Contains(mails[0].Body, origin) || strings.Contains(mails[0].Body, "#token=") || strings.Contains(mails[0].Body, auth.AcceptInvitePath) {
+		t.Errorf("the invite to an email with no account: %v", mails)
+	}
+	link := "https://" + b.host() + auth.AcceptInvitePath + "#token="
+	for email, want := range map[string]string{a.Owner.Email: "connectez-vous avec Acme SSO", noPassword: "accedi con Acme SSO"} { //nolint:gosec // G101: email texts, no credentials
 		mails := e.sent.to(email)
 		if len(mails) != 1 {
 			t.Fatalf("emails to %s: %d", email, len(mails))
 		}
-		body := mails[0].Body
-		if !strings.Contains(body, want) || !strings.Contains(body, origin) || strings.Contains(body, "#token=") || strings.Contains(body, auth.AcceptInvitePath) {
-			t.Errorf("the invite to %s: %q", email, body)
+		if body := mails[0].Body; !strings.Contains(body, want) || !strings.Contains(body, link) {
+			t.Errorf("the invite to the account %s: %q", email, body)
 		}
 	}
 }

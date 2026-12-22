@@ -27,6 +27,10 @@ var ErrPasswordSignInDisabled = &command.Error{
 	Detail: "this workspace signs in with its provider, not with passwords",
 }
 
+// ErrPasswordMode is the refusal of the provider where the workspace signs in with passwords: a
+// sign-in, or an invite accepted, with it (docs/SPEC.md R-4.5.24, R-4.5.27).
+var ErrPasswordMode = &command.Error{Kind: command.KindForbidden, Code: "password_mode", Detail: "the workspace signs in with passwords"}
+
 // passwordsAllowed refuses passwords in a workspace in oidc mode, read before anything is hashed or
 // sent. The commands check again in their transaction (passwordsAllowedTx).
 func (s *Service) passwordsAllowed(ctx context.Context, ws uuid.UUID) error {
@@ -55,6 +59,23 @@ func passwordsAllowedTx(ctx context.Context, q *db.Queries, ws uuid.UUID) error 
 	}
 	if mode == ModeOIDC {
 		return ErrPasswordSignInDisabled
+	}
+	return nil
+}
+
+// acceptModeTx is the mode check of invite.accept, first in its transaction as passwordsAllowedTx:
+// with a password (method password) only in password mode, with the provider (method oidc) only in
+// oidc mode.
+func acceptModeTx(ctx context.Context, q *db.Queries, ws uuid.UUID, method string) error {
+	if method != MethodOIDC {
+		return passwordsAllowedTx(ctx, q, ws)
+	}
+	mode, err := q.ShareWorkspaceSignInMode(ctx, ws)
+	if err != nil {
+		return fmt.Errorf("read the sign-in mode: %w", err)
+	}
+	if mode != ModeOIDC {
+		return ErrPasswordMode
 	}
 	return nil
 }

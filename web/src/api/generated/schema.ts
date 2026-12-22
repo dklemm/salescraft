@@ -353,7 +353,7 @@ export interface paths {
         };
         /**
          * Come back from the workspace's provider
-         * @description Where the provider sends the browser back to (the redirect URI to register: <workspace origin>/v1/auth/oidc/callback). Checks the state against the state cookie (and clears it), exchanges the code with the PKCE verifier, verifies the ID token, then signs in, joins or links. Always a redirect: to / signed in (the session and CSRF cookies set; the session ends 24 hours after sign-in), to /login?error=<code> when refused (oidc_not_allowed, oidc_blocked, oidc_failed, oidc_unavailable, password_mode, too_many_attempts), or, for a link, to /settings/sign-in?linked=1 or ?error=<code> (also identity_taken, identity_already_linked).
+         * @description Where the provider sends the browser back to (the redirect URI to register: <workspace origin>/v1/auth/oidc/callback). Checks the state against the state cookie (and clears it), exchanges the code with the PKCE verifier, verifies the ID token, then signs in, joins or links. Always a redirect: to / signed in (the session and CSRF cookies set; the session ends 24 hours after sign-in), to /login?error=<code> when refused (oidc_not_allowed, oidc_blocked, oidc_invite_link_needed, oidc_failed, oidc_unavailable, password_mode, too_many_attempts; for purpose accept_invite also invite_not_found, invite_accepted, invite_revoked, invite_expired, already_member, identity_taken, identity_already_linked), or, for a link, to /settings/sign-in?linked=1 or ?error=<code> (also identity_taken, identity_already_linked).
          */
         get: operations["auth.oidc_callback"];
         put?: never;
@@ -375,7 +375,7 @@ export interface paths {
         put?: never;
         /**
          * Start a sign-in with the workspace's provider
-         * @description Starts the authorization code flow (PKCE S256, state, nonce) with the workspace's OpenID Connect provider and sets the state cookie (__Host-crm_oidc, or crm_oidc over http: HttpOnly, SameSite=Lax, 10 minutes). The page then sends the browser to url; the provider sends it back to /v1/auth/oidc/callback. Purpose link needs the session and its X-CSRF-Token. Counts against the sign-in limit per client address.
+         * @description Starts the authorization code flow (PKCE S256, state, nonce) with the workspace's OpenID Connect provider and sets the state cookie (__Host-crm_oidc, or crm_oidc over http: HttpOnly, SameSite=Lax, 10 minutes). The page then sends the browser to url; the provider sends it back to /v1/auth/oidc/callback. Purpose link needs the session and its X-CSRF-Token. Purpose accept_invite accepts the invite of inviteToken there: its token, not the provider's email, is what links the identity to the invited person, who joins with the invite's role and access. Counts against the sign-in limit per client address.
          */
         post: operations["auth.oidc_start"];
         delete?: never;
@@ -1352,7 +1352,7 @@ export interface paths {
         put?: never;
         /**
          * Invite someone to the workspace
-         * @description Emails the invitee a link to join with exactly this role and business-line access. The link works once and expires after 7 days. Only an owner can invite an owner. In a workspace that signs in with its provider (mode oidc) the email asks them to sign in with it at the workspace's address instead, with nothing to accept: they join on that sign-in, with this role and access while the invite is open. An invite lets a removed (blocked) person back in.
+         * @description Emails the invitee a link to join with exactly this role and business-line access. The link works once and expires after 7 days. Only an owner can invite an owner. In a workspace that signs in with its provider (mode oidc), an invitee who already has an account (in any workspace) gets the same one-time link, to accept with the provider. If their account has no identity at this provider yet, only that link joins them here; one already linked can also just sign in. One with no account is asked to sign in with the provider at the workspace's address instead, with nothing to accept: they join on that sign-in, with this role and access while the invite is open. An invite lets a removed (blocked) person back in.
          */
         post: operations["invite.create"];
         delete?: never;
@@ -1711,7 +1711,7 @@ export interface paths {
         put?: never;
         /**
          * Let a removed person back in
-         * @description Lifts the block membership.remove set in a workspace that signs in with its provider: on their next sign-in the person joins again as a newcomer (or with an open invite for their email). 404 member_not_blocked when they are not blocked.
+         * @description Lifts the block membership.remove set in a workspace that signs in with its provider. Someone whose identity at the provider is linked rejoins on their next sign-in, as a newcomer or with an open invite's role and access. Someone never linked joins only through an invite's one-time link (invite.create sends it). 404 member_not_blocked when they are not blocked.
          */
         post: operations["membership.unblock"];
         delete?: never;
@@ -6821,11 +6821,13 @@ export interface components {
             grants: components["schemas"]["ClientGrant"][];
         };
         OIDCStartInput: {
+            /** @description The token from the invitation link (#token=…): required for purpose accept_invite, refused for the others. */
+            inviteToken?: string;
             /**
-             * @description signin: sign in with the workspace's provider (oidc mode only). link: link the signed-in person to their identity at the provider (either mode; needs the session and its X-CSRF-Token).
+             * @description signin: sign in with the workspace's provider (oidc mode only). link: link the signed-in person to their identity at the provider (either mode; needs the session and its X-CSRF-Token). accept_invite: accept the invite of inviteToken with the provider (oidc mode only; no session needed).
              * @enum {string}
              */
-            purpose: "signin" | "link";
+            purpose: "signin" | "link" | "accept_invite";
         };
         OIDCStartOutput: {
             /** @description The provider's authorization URL: send the browser there. */
@@ -11330,7 +11332,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required for purpose link: without it, or with another session's, the answer is 403 csrf_token_invalid. Not checked for purpose signin. */
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required for purpose link: without it, or with another session's, the answer is 403 csrf_token_invalid. Not checked for purposes signin and accept_invite. */
                 "X-CSRF-Token"?: string;
             };
             path?: never;
@@ -11371,7 +11373,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Purpose signin while the workspace signs in with passwords (password_mode), or purpose link without the X-CSRF-Token header (csrf_token_invalid). */
+            /** @description Purpose signin or accept_invite while the workspace signs in with passwords (password_mode), or purpose link without the X-CSRF-Token header (csrf_token_invalid). */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -11380,8 +11382,17 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The host names no workspace (workspace_not_found), or the workspace has no provider (oidc_not_configured). */
+            /** @description The host names no workspace (workspace_not_found), the workspace has no provider (oidc_not_configured), or no invite of this workspace has the inviteToken (invite_not_found). */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Purpose accept_invite, and the invite was accepted already (invite_accepted), revoked (invite_revoked) or has expired (invite_expired). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

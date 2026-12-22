@@ -5,8 +5,9 @@
 // client secret; the sealing of that secret), switching the workspace's mode (workspace.set_sign_in_mode,
 // owners, and `crmd admin sign-in-mode`), the discovery of a provider through go-oidc over the
 // public-address client (publicfetch), and the sign-in flow (Flow): the authorization code flow with
-// PKCE, state and nonce, the ID token verified by go-oidc, the decision who gets in (Decide), and
-// membership.join for people who join on their first sign-in.
+// PKCE, state and nonce, the ID token verified by go-oidc, the decision who gets in (Decide),
+// membership.join for people who join on their first sign-in, and the acceptance of an invite through
+// its one-time link (purpose accept_invite, invite.accept with the provider).
 package oidc
 
 import (

@@ -141,7 +141,8 @@ type SetPasswordInput struct {
 
 // OIDCStartInput is the body of POST /v1/auth/oidc/start.
 type OIDCStartInput struct {
-	Purpose string `json:"purpose" enum:"signin,link" doc:"signin: sign in with the workspace's provider (oidc mode only). link: link the signed-in person to their identity at the provider (either mode; needs the session and its X-CSRF-Token)."`
+	Purpose     string `json:"purpose" enum:"signin,link,accept_invite" doc:"signin: sign in with the workspace's provider (oidc mode only). link: link the signed-in person to their identity at the provider (either mode; needs the session and its X-CSRF-Token). accept_invite: accept the invite of inviteToken with the provider (oidc mode only; no session needed)."`
+	InviteToken string `json:"inviteToken,omitempty" maxLength:"64" doc:"The token from the invitation link (#token=…): required for purpose accept_invite, refused for the others."`
 }
 
 // OIDCStartOutput is the answer of POST /v1/auth/oidc/start.
@@ -243,6 +244,7 @@ func authRoutes(api huma.API) []authRoute {
 			op: withLinkCSRF(op("auth.oidc_start", http.MethodPost, "oidc/start", "Start a sign-in with the workspace's provider",
 				"Starts the authorization code flow (PKCE S256, state, nonce) with the workspace's OpenID Connect provider and sets the state cookie (__Host-crm_oidc, or crm_oidc over http: HttpOnly, SameSite=Lax, 10 minutes). "+
 					"The page then sends the browser to url; the provider sends it back to "+oidc.CallbackPath+". Purpose link needs the session and its X-CSRF-Token. "+
+					"Purpose accept_invite accepts the invite of inviteToken there: its token, not the provider's email, is what links the identity to the invited person, who joins with the invite's role and access. "+
 					"Counts against the sign-in limit per client address.",
 				reflect.TypeFor[OIDCStartInput](), withBody(map[string]*huma.Response{
 					"200": {Description: "Started: go to url.", Headers: map[string]*huma.Param{"Set-Cookie": {
@@ -252,8 +254,9 @@ func authRoutes(api huma.API) []authRoute {
 						"application/json": {Schema: reg.Schema(reflect.TypeFor[OIDCStartOutput](), true, "")},
 					}},
 					"401": problem("Purpose link without a valid session (unauthenticated)."),
-					"403": problem("Purpose signin while the workspace signs in with passwords (password_mode), or purpose link without the X-CSRF-Token header (csrf_token_invalid)."),
-					"404": problem("The host names no workspace (workspace_not_found), or the workspace has no provider (oidc_not_configured)."),
+					"403": problem("Purpose signin or accept_invite while the workspace signs in with passwords (password_mode), or purpose link without the X-CSRF-Token header (csrf_token_invalid)."),
+					"404": problem("The host names no workspace (workspace_not_found), the workspace has no provider (oidc_not_configured), or no invite of this workspace has the inviteToken (invite_not_found)."),
+					"409": problem("Purpose accept_invite, and the invite was accepted already (invite_accepted), revoked (invite_revoked) or has expired (invite_expired)."),
 					"429": problem("Too many sign-in attempts from this address (too_many_attempts)."),
 					"503": problem("The provider cannot be reached, or its client secret no longer opens: enter it again (oidc_unavailable)."),
 				}))),
@@ -264,7 +267,8 @@ func authRoutes(api huma.API) []authRoute {
 				"Where the provider sends the browser back to (the redirect URI to register: <workspace origin>"+oidc.CallbackPath+"). "+
 					"Checks the state against the state cookie (and clears it), exchanges the code with the PKCE verifier, verifies the ID token, then signs in, joins or links. "+
 					"Always a redirect: to "+oidc.SignedInPath+" signed in (the session and CSRF cookies set; the session ends 24 hours after sign-in), "+
-					"to "+oidc.SignInPagePath+"?error=<code> when refused (oidc_not_allowed, oidc_blocked, oidc_failed, oidc_unavailable, password_mode, too_many_attempts), "+
+					"to "+oidc.SignInPagePath+"?error=<code> when refused (oidc_not_allowed, oidc_blocked, oidc_invite_link_needed, oidc_failed, oidc_unavailable, password_mode, too_many_attempts; "+
+					"for purpose accept_invite also invite_not_found, invite_accepted, invite_revoked, invite_expired, already_member, identity_taken, identity_already_linked), "+
 					"or, for a link, to "+oidc.LinkPagePath+"?linked=1 or ?error=<code> (also identity_taken, identity_already_linked).", nil,
 				common(map[string]*huma.Response{
 					"303": {Description: "Go on to the app, the sign-in page or Settings → Sign-in.", Headers: map[string]*huma.Param{
@@ -330,10 +334,10 @@ func withCSRF(o *huma.Operation) *huma.Operation {
 }
 
 // withLinkCSRF declares the X-CSRF-Token header of auth.oidc_start, which checks it for purpose link
-// only: a sign-in has no session to protect yet.
+// only: a sign-in or an invite accepted with the provider has no session to protect yet.
 func withLinkCSRF(o *huma.Operation) *huma.Operation {
 	p := csrfParam()
-	p.Description = "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required for purpose link: without it, or with another session's, the answer is 403 csrf_token_invalid. Not checked for purpose signin."
+	p.Description = "The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required for purpose link: without it, or with another session's, the answer is 403 csrf_token_invalid. Not checked for purposes signin and accept_invite."
 	o.Parameters = append(o.Parameters, p)
 	return o
 }
@@ -489,7 +493,7 @@ func (a *authAPI) oidcStart(w http.ResponseWriter, r *http.Request, in any) erro
 			return err
 		}
 	}
-	started, err := a.flow.Start(r.Context(), ws, body.Purpose, actor, ClientIP(r))
+	started, err := a.flow.Start(r.Context(), ws, body.Purpose, body.InviteToken, actor, ClientIP(r))
 	if err != nil {
 		return err //nolint:wrapcheck // an expected outcome, or wrapped by the flow
 	}

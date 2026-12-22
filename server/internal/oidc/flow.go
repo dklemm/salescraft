@@ -58,8 +58,8 @@ const (
 var (
 	// ErrNotConfigured: the workspace has no provider.
 	ErrNotConfigured = &command.Error{Kind: command.KindNotFound, Code: "oidc_not_configured", Detail: "the workspace has no sign-in provider"}
-	// ErrPasswordMode: purpose signin while the workspace signs in with passwords.
-	ErrPasswordMode = &command.Error{Kind: command.KindForbidden, Code: ReasonPasswordMode, Detail: "the workspace signs in with passwords"}
+	// ErrPasswordMode: purpose signin or accept_invite while the workspace signs in with passwords.
+	ErrPasswordMode = auth.ErrPasswordMode
 	// errSecretUnreadable: the stored client secret does not open under the current key
 	// (CRM_SESSION_KEY changed): an admin enters it again.
 	errSecretUnreadable = errors.New("oidc: the client secret no longer opens: CRM_SESSION_KEY changed since it was entered")
@@ -131,14 +131,21 @@ type Started struct {
 	Cookie *http.Cookie
 }
 
-// Start begins a sign-in with the workspace's provider (purpose signin), or a link of the signed-in
-// person (purpose link; actor is their session's, nil without one: command.ErrUnauthenticated). It
-// counts against the sign-in limit per client address (auth.ErrTooManyAttempts). A workspace without a
-// provider is ErrNotConfigured; purpose signin in password mode ErrPasswordMode; a provider that cannot
-// be used now an *UnavailableError.
-func (f *Flow) Start(ctx context.Context, ws uuid.UUID, purpose string, actor *command.Actor, clientIP string) (Started, error) {
-	if purpose != PurposeSignIn && purpose != PurposeLink {
-		return Started{}, command.Invalid(command.CodeInvalidInput, "purpose is signin or link")
+// Start begins a sign-in with the workspace's provider (purpose signin), a link of the signed-in
+// person (purpose link; actor is their session's, nil without one: command.ErrUnauthenticated), or the
+// acceptance of the invite whose one-time link holds inviteToken (purpose accept_invite, which alone
+// takes a token; the state cookie carries it to the callback). It counts against the sign-in limit per
+// client address (auth.ErrTooManyAttempts). A workspace without a provider is ErrNotConfigured; purpose
+// signin or accept_invite in password mode ErrPasswordMode; a token that is no open invite here the
+// refusal of auth.Service.InviteByToken; a provider that cannot be used now an *UnavailableError.
+func (f *Flow) Start(ctx context.Context, ws uuid.UUID, purpose, inviteToken string, actor *command.Actor, clientIP string) (Started, error) {
+	switch {
+	case !knownPurpose(purpose):
+		return Started{}, command.Invalid(command.CodeInvalidInput, "purpose is signin, link or accept_invite")
+	case purpose == PurposeAcceptInvite && inviteToken == "":
+		return Started{}, command.Invalid(command.CodeInvalidInput, "purpose accept_invite needs the inviteToken of the invite's link")
+	case purpose != PurposeAcceptInvite && inviteToken != "":
+		return Started{}, command.Invalid(command.CodeInvalidInput, "only purpose accept_invite takes an inviteToken")
 	}
 	if err := f.auth.AllowSignInAttempt(clientIP); err != nil {
 		return Started{}, err //nolint:wrapcheck // an expected outcome
@@ -149,18 +156,24 @@ func (f *Flow) Start(ctx context.Context, ws uuid.UUID, purpose string, actor *c
 	}
 	var user uuid.UUID
 	switch {
-	case purpose == PurposeSignIn && w.SignInMode != ModeOIDC:
+	case purpose != PurposeLink && w.SignInMode != ModeOIDC:
 		return Started{}, ErrPasswordMode
 	case purpose == PurposeLink && actor == nil:
 		return Started{}, command.ErrUnauthenticated
 	case purpose == PurposeLink:
 		user = actor.ID
+	case purpose == PurposeAcceptInvite:
+		// Checked here too, so a link that no longer works says so before the provider's sign-in.
+		if _, ierr := f.auth.InviteByToken(ctx, ws, inviteToken); ierr != nil {
+			return Started{}, ierr //nolint:wrapcheck // an expected outcome, or wrapped by the auth service
+		}
 	}
 	cfg, _, err := f.config(ctx, ws, w.Slug, &p)
 	if err != nil {
 		return Started{}, err
 	}
 	st := newFlowState(purpose, p.Issuer, user, f.svc.now())
+	st.Invite = inviteToken
 	return Started{
 		URL:    cfg.AuthCodeURL(st.State, oauth2.S256ChallengeOption(st.Verifier), gooidc.Nonce(st.Nonce)),
 		Cookie: stateCookieFor(f.auth.Cookies().Secure, sealState(f.svc.state, ws, &st)),
@@ -509,25 +522,56 @@ func (f *Flow) facts(ctx context.Context, ws uuid.UUID, w *db.Workspace, p *db.O
 		if facts.EmailUserMember, rerr = member(ctx, q, ws, facts.EmailUser); rerr != nil {
 			return rerr
 		}
-		if facts.Blocked, rerr = blocked(ctx, q, ws, &facts); rerr != nil {
-			return rerr
-		}
-		if facts.EmailUser == uuid.Nil || facts.EmailUserMember {
-			return nil
-		}
-		_, rerr = q.GetOpenInviteByEmail(ctx, db.GetOpenInviteByEmailParams{WorkspaceID: ws, Email: c.Email, Now: f.svc.now()})
-		switch {
-		case rerr == nil:
-			facts.Invited = true
-		case !errors.Is(rerr, pgx.ErrNoRows):
-			return fmt.Errorf("read the invites: %w", rerr)
-		}
-		return nil
+		facts.Blocked, rerr = blocked(ctx, q, ws, &facts)
+		return rerr
 	})
 	if err != nil {
 		return Facts{}, fmt.Errorf("oidc: %w", err)
 	}
+	if st.Purpose == PurposeAcceptInvite {
+		if err := f.inviteFacts(ctx, ws, p.Issuer, c.Subject, st.Invite, &facts); err != nil {
+			return Facts{}, err
+		}
+	}
 	return facts, nil
+}
+
+// inviteFacts reads, for purpose accept_invite, whether the token is an open invite of the workspace
+// and, when it is, who it invites: the user with its email, whether they are a member and whether they
+// are linked to another identity at the issuer.
+func (f *Flow) inviteFacts(ctx context.Context, ws uuid.UUID, issuer, subject, token string, facts *Facts) error {
+	inv, err := f.auth.InviteByToken(ctx, ws, token)
+	if refusal, ok := errors.AsType[*command.Error](err); ok {
+		facts.InviteRefusal = refusal.Code
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("oidc: %w", err)
+	}
+	err = f.store.WithGlobal(ctx, func(q *db.Queries, _ pgx.Tx) error {
+		u, uerr := q.GetUserByEmail(ctx, inv.Email)
+		switch {
+		case errors.Is(uerr, pgx.ErrNoRows):
+			return nil
+		case uerr != nil:
+			return fmt.Errorf("read the invite's user: %w", uerr)
+		}
+		facts.InviteUser = u.ID
+		facts.InviteUserLinked, uerr = linkedElsewhere(ctx, q, u.ID, issuer, subject)
+		return uerr
+	})
+	if err != nil {
+		return fmt.Errorf("oidc: %w", err)
+	}
+	err = f.store.ReadTenant(ctx, ws, func(q *db.Queries, _ pgx.Tx) error {
+		var merr error
+		facts.InviteUserMember, merr = member(ctx, q, ws, facts.InviteUser)
+		return merr
+	})
+	if err != nil {
+		return fmt.Errorf("oidc: %w", err)
+	}
+	return nil
 }
 
 // optional is the id a query found, uuid.Nil when it found none.
@@ -587,7 +631,8 @@ func member(ctx context.Context, q *db.Queries, ws, user uuid.UUID) (bool, error
 }
 
 // apply carries the decision out: membership.join for someone who joins, then session.create (with
-// the identity linked when it is not yet), or user_identity.link for a link.
+// the identity linked when it is not yet), user_identity.link for a link, or invite.accept with the
+// provider for someone who accepts an invite.
 func (f *Flow) apply(ctx context.Context, ws uuid.UUID, p *db.OidcProvider, st *flowState, c *Claims, session *command.Actor, d *Decision) outcome {
 	switch d.Action {
 	case Refuse:
@@ -607,6 +652,12 @@ func (f *Flow) apply(ctx context.Context, ws uuid.UUID, p *db.OidcProvider, st *
 		return f.signIn(ctx, ws, p, st, c, user, d.LinkIdentity, resultJoined)
 	case SignIn:
 		return f.signIn(ctx, ws, p, st, c, d.User, d.LinkIdentity, resultSignedIn)
+	case AcceptInvite:
+		signed, err := f.auth.AcceptInviteWithProvider(ctx, ws, st.Invite, p.Issuer, c.Subject, c.Name)
+		if err != nil {
+			return f.commandFailed(st.Purpose, err)
+		}
+		return outcome{purpose: st.Purpose, result: resultJoined, signedIn: &signed}
 	}
 	return outcome{purpose: st.Purpose, result: ReasonFailed, err: fmt.Errorf("oidc: unknown action %d", d.Action)}
 }
@@ -620,11 +671,9 @@ func (f *Flow) signIn(ctx context.Context, ws uuid.UUID, p *db.OidcProvider, st 
 }
 
 // joinWorkspace runs membership.join as crmd itself for the decision's user (a new one when uuid.Nil)
-// and answers who joined. Someone who became a member meanwhile (a second tab) simply signs in. An
-// existing user the decision links the identity to was found by email (Decide), so the join checks
-// their invite again.
+// and answers who joined. Someone who became a member meanwhile (a second tab) simply signs in.
 func (f *Flow) joinWorkspace(ctx context.Context, ws uuid.UUID, c *Claims, d *Decision) (uuid.UUID, error) {
-	in := joinInput{UserID: d.User, ByEmail: d.User != uuid.Nil && d.LinkIdentity, Email: c.Email, Name: c.Name}
+	in := joinInput{UserID: d.User, Email: c.Email, Name: c.Name}
 	if d.User == uuid.Nil {
 		id, err := uuid.NewV7()
 		if err != nil {
@@ -642,12 +691,24 @@ func (f *Flow) joinWorkspace(ctx context.Context, ws uuid.UUID, c *Claims, d *De
 	return in.UserID, nil
 }
 
+// acceptInviteCodes are the expected outcomes of invite.accept with the provider that the sign-in page
+// is sent with as they are (R-4.5.28): the invite is gone meanwhile, or the identity or the invitee
+// was linked, or the invitee joined, meanwhile.
+var acceptInviteCodes = []string{
+	auth.ErrInviteNotFound.Code, auth.ErrInviteAccepted.Code, auth.ErrInviteRevoked.Code, auth.ErrInviteExpired.Code,
+	auth.ErrIdentityTaken.Code, auth.ErrAlreadyLinked.Code, workspace.ErrAlreadyMember.Code, ReasonPasswordMode,
+}
+
 // commandFailed is the outcome of a command that did not run: its expected outcome as the reason (an
 // identity linked meanwhile, a conflict), anything else a failure logged at error. A sign-in uses only
 // the codes the sign-in page knows (R-4.5.28): a link that raced another one is oidc_failed, or
-// oidc_not_allowed when the person got another identity at the provider, or lost the invite they join
-// by (ErrJoinNotInvited), as Decide says; oidc_blocked when they were removed meanwhile (ErrJoinBlocked).
+// oidc_not_allowed when the person got another identity at the provider, as Decide says; oidc_blocked
+// when they were removed meanwhile (ErrJoinBlocked). An invite accepted with the provider keeps
+// invite.accept's own codes (acceptInviteCodes).
 func (*Flow) commandFailed(purpose string, err error) outcome {
+	if expected, ok := errors.AsType[*command.Error](err); ok && purpose == PurposeAcceptInvite && slices.Contains(acceptInviteCodes, expected.Code) {
+		return refused(purpose, expected.Code, "invite.accept refused: "+expected.Code)
+	}
 	switch {
 	case errors.Is(err, auth.ErrIdentityTaken) && purpose == PurposeLink:
 		return refused(purpose, ReasonIdentityTaken, "the identity is linked to someone else")
@@ -657,8 +718,6 @@ func (*Flow) commandFailed(purpose string, err error) outcome {
 		return refused(purpose, ReasonAlreadyLinked, "the person is linked to another identity at this provider")
 	case errors.Is(err, auth.ErrAlreadyLinked):
 		return refused(purpose, ReasonNotAllowed, "the email's user was linked to another identity at this provider meanwhile")
-	case errors.Is(err, ErrJoinNotInvited):
-		return refused(purpose, ReasonNotAllowed, "the email's user is no member here and their invite was revoked or expired meanwhile")
 	case errors.Is(err, ErrJoinBlocked):
 		return refused(purpose, ReasonBlocked, "the person was removed from the workspace meanwhile")
 	}

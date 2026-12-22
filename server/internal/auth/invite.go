@@ -72,15 +72,17 @@ func inviteFrom(inv *db.Invite, lines []uuid.UUID) Invite {
 }
 
 // inviteCreate is invite.create (members permission: owners and admins): it stores the invite, lifts a
-// block of the invitee in the workspace, and emails the invitee a link to accept it (in oidc mode: to
-// sign in with the provider), in their locale (their own if they have an account, the workspace's
-// otherwise). Only an owner invites an owner.
+// block of the invitee in the workspace, and emails the invitee a link to accept it (in oidc mode, to
+// accept it with the provider, or, for an email with no account, to sign in with the provider), in
+// their locale (their own if they have an account, the workspace's otherwise). Only an owner invites
+// an owner.
 func inviteCreate(s *Service) command.Command {
 	return command.Define(command.Info{
 		Name: "invite.create", Permission: command.PermMembers,
 		Summary: "Invite someone to the workspace",
 		Description: "Emails the invitee a link to join with exactly this role and business-line access. The link works once and expires after 7 days. Only an owner can invite an owner. " +
-			"In a workspace that signs in with its provider (mode oidc) the email asks them to sign in with it at the workspace's address instead, with nothing to accept: they join on that sign-in, with this role and access while the invite is open. " +
+			"In a workspace that signs in with its provider (mode oidc), an invitee who already has an account (in any workspace) gets the same one-time link, to accept with the provider. If their account has no identity at this provider yet, only that link joins them here; one already linked can also just sign in. " +
+			"One with no account is asked to sign in with the provider at the workspace's address instead, with nothing to accept: they join on that sign-in, with this role and access while the invite is open. " +
 			"An invite lets a removed (blocked) person back in.",
 	}, func(ctx context.Context, tx command.Tx, actor *command.Actor, in InviteCreateInput) (Invite, []command.EntityRef, error) {
 		return s.createInvite(ctx, tx, actor, in)
@@ -141,8 +143,11 @@ func (s *Service) createInvite(ctx context.Context, tx command.Tx, actor *comman
 }
 
 // sendInvite emails the invite's link to the invitee, in their locale. In a workspace that signs in
-// with its provider there is nothing to accept: the email names the provider and the workspace's
-// address, without the token, and the invite waits for their sign-in (membership.join, R-4.5.35).
+// with its provider the email names the provider. An invitee who has an account gets the accept link:
+// only its token links the provider's identity to them and makes them a member (R-4.5.27; their
+// account could belong to other workspaces, whose people this workspace's provider must not take
+// over by email). One with no account gets the workspace's address, without the token, and the
+// invite waits for their sign-in (membership.join, R-4.5.35).
 func (s *Service) sendInvite(ctx context.Context, q *db.Queries, actor *command.Actor, inv *db.Invite, token string) error {
 	w, err := q.GetWorkspace(ctx, actor.Workspace)
 	if err != nil {
@@ -150,8 +155,9 @@ func (s *Service) sendInvite(ctx context.Context, q *db.Queries, actor *command.
 	}
 	locale, body := w.DefaultLocale, i18n.InviteBody
 	invitee, err := q.GetUserByEmail(ctx, inv.Email)
+	account := err == nil
 	switch {
-	case err == nil:
+	case account:
 		locale = invitee.Locale
 		if invitee.PasswordHash != nil {
 			body = i18n.InviteBodyAccount // they accept with the password they have (R-4.5.13)
@@ -167,7 +173,10 @@ func (s *Service) sendInvite(ctx context.Context, q *db.Queries, actor *command.
 		if perr != nil {
 			return fmt.Errorf("read the provider: %w", perr)
 		}
-		body, provider, link = i18n.InviteBodyOIDC, p.DisplayName, s.cfg.Origins.Origin(w.Slug)
+		body, provider = i18n.InviteBodyOIDCAccount, p.DisplayName
+		if !account {
+			body, link = i18n.InviteBodyOIDC, s.cfg.Origins.Origin(w.Slug)
+		}
 	}
 	inviter := w.Name
 	by, err := q.GetUser(ctx, actor.ID)
@@ -298,7 +307,7 @@ func (s *Service) AcceptInvite(ctx context.Context, ws uuid.UUID, token, passwor
 	if err := s.passwordsAllowed(ctx, ws); err != nil {
 		return SignedIn{}, err
 	}
-	inv, err := s.inviteByToken(ctx, ws, token)
+	inv, err := s.InviteByToken(ctx, ws, token)
 	if err != nil {
 		return SignedIn{}, err
 	}
@@ -306,7 +315,7 @@ func (s *Service) AcceptInvite(ctx context.Context, ws uuid.UUID, token, passwor
 	if err != nil {
 		return SignedIn{}, err
 	}
-	in := acceptInput{InviteID: inv.ID, Name: strings.TrimSpace(name), NewUser: !found}
+	in := acceptInput{InviteID: inv.ID, UserID: u.ID, Name: strings.TrimSpace(name), NewUser: !found}
 	if found && u.PasswordHash != nil {
 		err = s.checkInvitee(ctx, &u, password, clientIP)
 		if err != nil {
@@ -320,14 +329,20 @@ func (s *Service) AcceptInvite(ctx context.Context, ws uuid.UUID, token, passwor
 			return SignedIn{}, err
 		}
 	}
-	in.UserID = u.ID
-	if !found {
+	return s.runAccept(ctx, ws, &inv, &in)
+}
+
+// runAccept runs invite.accept as the invitee (a new user id when in.NewUser) with the invite's role,
+// and signs them in: the one way both forms of AcceptInvite turn an accepted invite into a session.
+func (s *Service) runAccept(ctx context.Context, ws uuid.UUID, inv *db.Invite, in *acceptInput) (SignedIn, error) {
+	if in.NewUser {
+		var err error
 		if in.UserID, err = uuid.NewV7(); err != nil {
 			return SignedIn{}, fmt.Errorf("auth: user id: %w", err)
 		}
 	}
 	actor := &command.Actor{Kind: command.ActorUser, ID: in.UserID, Workspace: ws, Role: command.Role(inv.Role), Lines: command.AllLines()}
-	out, err := run[sessionOutput](ctx, s, actor, "invite.accept", in)
+	out, err := run[sessionOutput](ctx, s, actor, "invite.accept", *in)
 	if err != nil {
 		return SignedIn{}, err
 	}
@@ -370,8 +385,10 @@ func (s *Service) verifyInvitee(ctx context.Context, u *db.User, password string
 	return nil
 }
 
-// inviteByToken is the pending invite with this token in the workspace.
-func (s *Service) inviteByToken(ctx context.Context, ws uuid.UUID, token string) (db.Invite, error) {
+// InviteByToken is the pending invite with this token in the workspace: ErrInviteNotFound for a token
+// of no invite here, ErrInviteAccepted, ErrInviteRevoked or ErrInviteExpired for one that cannot be
+// accepted any more (R-4.5.11).
+func (s *Service) InviteByToken(ctx context.Context, ws uuid.UUID, token string) (db.Invite, error) {
 	hash, ok := ParseToken(token)
 	if !ok {
 		return db.Invite{}, ErrInviteNotFound
@@ -400,35 +417,67 @@ func (s *Service) inviteByToken(ctx context.Context, ws uuid.UUID, token string)
 	return inv, nil
 }
 
-// acceptInput is the input of invite.accept. The password hash stays out of the event.
+// acceptInput is the input of invite.accept. The password hash stays out of the event. Method
+// MethodOIDC is its form with the workspace's provider: no password, and the identity (Issuer,
+// Subject) the provider vouched for is linked to the invitee; empty is the form with a password.
 type acceptInput struct {
 	InviteID     uuid.UUID `json:"inviteId"`
 	UserID       uuid.UUID `json:"userId"`
 	NewUser      bool      `json:"newUser"`
 	Name         string    `json:"name"`
 	PasswordHash string    `json:"passwordHash"`
+	Method       string    `json:"method,omitempty"`
+	Issuer       string    `json:"issuer,omitempty"`
+	Subject      string    `json:"subject,omitempty"`
 }
 
-// EventArguments keeps the hash out of the event log.
-func (in acceptInput) EventArguments() any {
+// EventArguments keeps the hash out of the event log; with the provider it records the identity
+// linked, as user_identity.link does (the subject is the only claim that reaches an event).
+func (in acceptInput) EventArguments() any { //nolint:gocritic // hugeParam: the command layer finds this method on the input value
 	return struct {
 		InviteID uuid.UUID `json:"inviteId"`
 		UserID   uuid.UUID `json:"userId"`
 		NewUser  bool      `json:"newUser"`
-	}{in.InviteID, in.UserID, in.NewUser}
+		Method   string    `json:"method,omitempty"`
+		Issuer   string    `json:"issuer,omitempty"`
+		Subject  string    `json:"subject,omitempty"`
+	}{in.InviteID, in.UserID, in.NewUser, in.Method, in.Issuer, in.Subject}
 }
 
-// inviteAccept is invite.accept, run as the invitee: the user (if new) with their password, the
-// membership with the invite's role and lines, the invite marked accepted, and a session.
+// AcceptInviteWithProvider accepts the invite with this token in a workspace in oidc mode for the
+// person its provider just vouched for (the identity issuer, subject; their name from the ID token),
+// and signs them in (docs/SPEC.md R-4.5.27): the token is the proof, so the provider's email need not
+// be the invite's. The invitee is the user with the invite's email, made (with the name and the
+// workspace's locale) when there is none; the identity is linked to them, and they become a member
+// with exactly the invite's role and line access, all in invite.accept's one transaction, whose
+// session is a provider's (R-4.5.29). The token's refusals are AcceptInvite's (R-4.5.11); another
+// user's identity is ErrIdentityTaken, an invitee linked to another identity at the issuer
+// ErrAlreadyLinked, a workspace in password mode ErrPasswordMode.
+func (s *Service) AcceptInviteWithProvider(ctx context.Context, ws uuid.UUID, token, issuer, subject, name string) (SignedIn, error) {
+	inv, err := s.InviteByToken(ctx, ws, token)
+	if err != nil {
+		return SignedIn{}, err
+	}
+	u, found, err := s.userByEmail(ctx, inv.Email)
+	if err != nil {
+		return SignedIn{}, err
+	}
+	in := acceptInput{InviteID: inv.ID, UserID: u.ID, NewUser: !found, Name: name, Method: MethodOIDC, Issuer: issuer, Subject: subject}
+	return s.runAccept(ctx, ws, &inv, &in)
+}
+
+// inviteAccept is invite.accept, run as the invitee: the user (if new) with their password, or with
+// the provider their identity linked, the membership with the invite's role and lines, the invite
+// marked accepted, and a session.
 func (s *Service) inviteAccept() command.Command {
 	return command.Define(command.Info{Name: "invite.accept", Permission: command.PermAccount, Summary: "Accept an invite"},
 		func(ctx context.Context, tx command.Tx, actor *command.Actor, in acceptInput) (sessionOutput, []command.EntityRef, error) {
-			return s.acceptInvite(ctx, tx, actor, in)
+			return s.acceptInvite(ctx, tx, actor, &in)
 		})
 }
 
-func (s *Service) acceptInvite(ctx context.Context, tx command.Tx, actor *command.Actor, in acceptInput) (sessionOutput, []command.EntityRef, error) {
-	if err := passwordsAllowedTx(ctx, tx.Q, actor.Workspace); err != nil {
+func (s *Service) acceptInvite(ctx context.Context, tx command.Tx, actor *command.Actor, in *acceptInput) (sessionOutput, []command.EntityRef, error) {
+	if err := acceptModeTx(ctx, tx.Q, actor.Workspace, in.Method); err != nil {
 		return sessionOutput{}, nil, err
 	}
 	inv, err := tx.Q.LockInvite(ctx, db.LockInviteParams{WorkspaceID: actor.Workspace, ID: in.InviteID})
@@ -442,6 +491,13 @@ func (s *Service) acceptInvite(ctx context.Context, tx command.Tx, actor *comman
 	if uerr := acceptingUser(ctx, tx, actor, in, inv.Email); uerr != nil {
 		return sessionOutput{}, nil, uerr
 	}
+	method := MethodPassword
+	if in.Method == MethodOIDC {
+		method = MethodOIDC
+		if lerr := s.insertIdentity(ctx, tx.Q, in.UserID, in.Issuer, in.Subject); lerr != nil {
+			return sessionOutput{}, nil, lerr
+		}
+	}
 	lines, err := tx.Q.ListInviteLines(ctx, db.ListInviteLinesParams{WorkspaceID: actor.Workspace, InviteID: inv.ID})
 	if err != nil {
 		return sessionOutput{}, nil, fmt.Errorf("read the invite's lines: %w", err)
@@ -453,7 +509,7 @@ func (s *Service) acceptInvite(ctx context.Context, tx command.Tx, actor *comman
 	if err = tx.Q.AcceptInvite(ctx, db.AcceptInviteParams{WorkspaceID: actor.Workspace, ID: inv.ID, Now: &now, UserID: &in.UserID}); err != nil {
 		return sessionOutput{}, nil, fmt.Errorf("mark the invite accepted: %w", err)
 	}
-	out, err := s.newSession(ctx, tx.Q, in.UserID, actor.Workspace, MethodPassword)
+	out, err := s.newSession(ctx, tx.Q, in.UserID, actor.Workspace, method)
 	if err != nil {
 		return sessionOutput{}, nil, err
 	}
@@ -462,14 +518,20 @@ func (s *Service) acceptInvite(ctx context.Context, tx command.Tx, actor *comman
 	}, nil
 }
 
-// acceptingUser creates the invitee's user, or sets the password of one who had none.
-func acceptingUser(ctx context.Context, tx command.Tx, actor *command.Actor, in acceptInput, email string) error {
+// acceptingUser creates the invitee's user (with no password when they accept with the provider), or
+// sets the password of one who had none; with the provider it gives one without a name the name the
+// provider sent, as membership.join does.
+func acceptingUser(ctx context.Context, tx command.Tx, actor *command.Actor, in *acceptInput, email string) error {
 	if in.NewUser {
 		w, err := tx.Q.GetWorkspace(ctx, actor.Workspace)
 		if err != nil {
 			return fmt.Errorf("read the workspace: %w", err)
 		}
-		_, err = tx.Q.InsertUserIfNew(ctx, db.InsertUserIfNewParams{ID: in.UserID, Email: email, Name: in.Name, PasswordHash: &in.PasswordHash, Locale: w.DefaultLocale})
+		hash := &in.PasswordHash
+		if in.Method == MethodOIDC {
+			hash = nil
+		}
+		_, err = tx.Q.InsertUserIfNew(ctx, db.InsertUserIfNewParams{ID: in.UserID, Email: email, Name: in.Name, PasswordHash: hash, Locale: w.DefaultLocale})
 		if errors.Is(err, pgx.ErrNoRows) {
 			return command.ErrConflict // the email got an account meanwhile: accepting again uses it
 		}
@@ -477,6 +539,9 @@ func acceptingUser(ctx context.Context, tx command.Tx, actor *command.Actor, in 
 			return fmt.Errorf("create the user: %w", err)
 		}
 		return nil
+	}
+	if in.Method == MethodOIDC {
+		return setNameIfBlank(ctx, tx, in)
 	}
 	if in.PasswordHash == "" {
 		return nil // an existing user who signed in with their password
@@ -488,10 +553,16 @@ func acceptingUser(ctx context.Context, tx command.Tx, actor *command.Actor, in 
 	if n == 0 {
 		return command.ErrConflict // the user set a password meanwhile: accepting again uses it
 	}
-	if in.Name != "" {
-		if err := tx.Q.SetUserNameIfBlank(ctx, db.SetUserNameIfBlankParams{ID: in.UserID, Name: in.Name}); err != nil {
-			return fmt.Errorf("set the name: %w", err)
-		}
+	return setNameIfBlank(ctx, tx, in)
+}
+
+// setNameIfBlank gives the invitee the name they gave, or the provider sent, if they have none.
+func setNameIfBlank(ctx context.Context, tx command.Tx, in *acceptInput) error {
+	if in.Name == "" {
+		return nil
+	}
+	if err := tx.Q.SetUserNameIfBlank(ctx, db.SetUserNameIfBlankParams{ID: in.UserID, Name: in.Name}); err != nil {
+		return fmt.Errorf("set the name: %w", err)
 	}
 	return nil
 }

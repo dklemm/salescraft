@@ -165,3 +165,90 @@ func TestOIDCModeRefusesBeforeHashing(t *testing.T) {
 		}
 	}
 }
+
+// R-4.5.27 with R-4.5.32's lock: invite.accept's provider form checks the mode again first in its
+// transaction, the workspace share-locked. In password mode it is password_mode; one that started in
+// oidc mode waits for a switch to passwords and is then refused too. Neither makes a user, a
+// membership, an identity or a session, and the invite stays open.
+func TestProviderAcceptChecksTheModeInItsTransaction(t *testing.T) {
+	e := newEnv(t)
+	w := e.newWorkspace(t)
+	ws := w.Workspace.ID
+	inv, invErr := e.invite(t, e.ownerActor(t, w), auth.InviteCreateInput{Email: newEmail(), Role: command.RoleMember, AllLines: true})
+	if invErr != nil {
+		t.Fatal(invErr)
+	}
+	super := e.db.Superuser(t)
+	ctx := t.Context()
+	accept := func() (uuid.UUID, error) {
+		id := uuid.Must(uuid.NewV7())
+		actor := &command.Actor{Kind: command.ActorUser, ID: id, Workspace: ws, Role: command.RoleMember, Lines: command.AllLines()}
+		return id, e.svc.RunInviteAcceptWithProvider(ctx, actor, inv.ID, id, "https://idp.example.com", "subject-"+id.String())
+	}
+	madeNothing := func(name string, user uuid.UUID) {
+		t.Helper()
+		for what, query := range map[string]string{
+			"user":       "SELECT count(*) FROM users WHERE id = $1",
+			"membership": "SELECT count(*) FROM memberships WHERE user_id = $1",
+			"identity":   "SELECT count(*) FROM user_identities WHERE user_id = $1",
+			"session":    "SELECT count(*) FROM sessions WHERE user_id = $1",
+		} {
+			if n := e.count(t, query, user); n != 0 {
+				t.Errorf("%s: made a %s", name, what)
+			}
+		}
+		if n := e.count(t, "SELECT count(*) FROM invites WHERE id = $1 AND accepted_at IS NULL", inv.ID); n != 1 {
+			t.Errorf("%s: the invite is no longer open", name)
+		}
+	}
+
+	user, acceptErr := accept()
+	if !errors.Is(acceptErr, auth.ErrPasswordMode) {
+		t.Errorf("in password mode: %v, want password_mode", acceptErr)
+	}
+	madeNothing("in password mode", user)
+
+	if _, execErr := super.Exec(ctx, "UPDATE workspaces SET sign_in_mode = 'oidc' WHERE id = $1", ws); execErr != nil {
+		t.Fatal(execErr)
+	}
+	type result struct {
+		user uuid.UUID
+		err  error
+	}
+	accepted := make(chan result, 1)
+	lockErr := e.store.WithTenant(ctx, ws, func(q *db.Queries, tx pgx.Tx) error {
+		if _, err := q.LockWorkspace(ctx, ws); err != nil {
+			return err
+		}
+		var pid int
+		if err := tx.QueryRow(ctx, "SELECT pg_backend_pid()").Scan(&pid); err != nil {
+			return err
+		}
+		go func() {
+			u, uErr := accept()
+			accepted <- result{u, uErr}
+		}()
+		if err := testutil.WaitBlocked(ctx, super, pid, 1); err != nil {
+			return err
+		}
+		_, err := q.SetWorkspaceSignInMode(ctx, db.SetWorkspaceSignInModeParams{ID: ws, SignInMode: auth.ModePassword})
+		return err
+	})
+	if lockErr != nil {
+		t.Fatal(lockErr)
+	}
+	select {
+	case r := <-accepted:
+		if !errors.Is(r.err, auth.ErrPasswordMode) {
+			t.Errorf("the acceptance that waited for the switch: %v, want password_mode", r.err)
+		}
+		madeNothing("after the switch", r.user)
+	case <-time.After(30 * time.Second):
+		t.Fatal("the acceptance did not finish")
+	}
+	for _, r := range e.logs.Records() {
+		if r.Level >= slog.LevelWarn {
+			t.Errorf("logged %s %q", r.Level, r.Message)
+		}
+	}
+}

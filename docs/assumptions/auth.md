@@ -207,6 +207,44 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "server/internal/auth/invite.go", "lens": "behaviour", "title": "An invite sent in oidc mode has no usable link after the workspace switches back to passwords", "unit": "server-auth"} -->
 
+- [ ] **A33. Is the invite token checked when the flow starts, as well as at the callback?** — built (task auth/07 · server/internal/oidc/flow.go (Start); docs/SPEC.md R-4.5.24 (#a33))
+  The brief names the callback's check only. Checking at the start spares the person a trip to the provider on a dead link.
+  - [x] Both: a link that no longer works is refused at the start (404 invite_not_found, 409 invite_accepted/invite_revoked/invite_expired) before the provider's sign-in, and again at the callback _(recommended, built)_
+  - [ ] Only at the callback, redirected as /login?error=<code>
+  - [ ] Other:
+
+- [ ] **A34. What happens when the invite's email has no user yet and it is accepted with the provider (an invite sent in password mode before a switch to oidc)?** — built (task auth/07 · server/internal/auth/invite.go (AcceptInviteWithProvider, acceptingUser); docs/SPEC.md R-4.5.27 (#a34))
+  The brief speaks of 'the invited user'. Links sent in password mode also reach the accept-invite page after a switch.
+  - [x] Create the user with the invite's email, the name from the ID token and the workspace's locale, then link and join _(recommended, built)_
+  - [ ] Refuse it, and have admins invite again
+  - [ ] Treat it as a plain newcomer sign-in by the provider's email
+  - [ ] Other:
+
+- [ ] **A35. Which codes refuse an invitee who is linked to another identity at the provider, or who is already a member?** — built (task auth/07 · server/internal/oidc/decide.go (decideAcceptInvite); docs/SPEC.md R-4.5.27, R-4.5.28 (#a35))
+  The brief names identity_taken only. These two cases are rare races.
+  - [x] identity_already_linked and already_member, sent to /login?error=<code> _(recommended, built)_
+  - [ ] oidc_not_allowed for both, as a plain sign-in does for a user linked elsewhere
+  - [ ] Sign an existing member in instead of refusing
+  - [ ] Other:
+
+- [ ] **A36. Does accepting with the provider still need a verified email in one of the allowed domains?** — built (task auth/07 · server/internal/oidc/decide.go (Decide); docs/SPEC.md R-4.5.27 (#a36))
+  The token makes the email match unnecessary. The allowed domains are the workspace's own rule about who gets in.
+  - [x] Yes: the email checks hold whatever else does, as for every purpose _(recommended, built)_
+  - [ ] No: the token alone is enough
+  - [ ] Other:
+
+- [ ] **A37. What does the oidc-mode invite to an existing account say?** — built (task auth/07 · server/internal/i18n/locales/*.json; docs/SPEC.md R-4.5.35 (#a37))
+  The brief asks for the link and texts written for each market, not for the wording.
+  - [x] It names the inviter, the workspace and the provider, says to open the link and sign in with the provider, says no password is needed, and says the link works once for 7 days (new key invite.body.oidc.account) _(recommended, built)_
+  - [ ] Reuse invite.body.oidc with the link in place of the workspace's address
+  - [ ] Other:
+
+- [ ] **A38. Someone invited while their email had no account (no link was sent) gets an account in another workspace before signing in here. What then?** — built (task auth/07 · server/internal/oidc/decide.go; docs/SPEC.md R-4.5.35 (#a38))
+  The second option would bring back the by-email join that the decision turns down.
+  - [x] Their sign-in is refused (oidc_invite_link_needed) and admins invite them again, which sends the link _(recommended, built)_
+  - [ ] Let the open invite still join them by email
+  - [ ] Other:
+
 ## Settled
 
 - A20. One workspace's provider can link an identity to, and join, a user who belongs only to other workspaces → Before linking an existing non-member user, ask them to confirm by a one-time link sent to their email (changed from what was built) (Daniel Klemm, 2026-12-22) → docs/decisions/2026-12-22-an-existing-user-of-another-workspace-is-linked-by-a-provide.md (answer task auth/07)

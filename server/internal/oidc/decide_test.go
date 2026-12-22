@@ -27,6 +27,13 @@ func TestDecide(t *testing.T) {
 		}
 		return &f
 	}
+	accept := func(f oidc.Facts) *oidc.Facts {
+		f.Purpose, f.Mode = oidc.PurposeAcceptInvite, oidc.ModeOIDC
+		if f.Claims == (oidc.Claims{}) {
+			f.Claims = verified("ivy@elsewhere.example")
+		}
+		return &f
+	}
 	link := func(f oidc.Facts) *oidc.Facts {
 		f.Purpose = oidc.PurposeLink
 		if f.Mode == "" {
@@ -69,12 +76,26 @@ func TestDecide(t *testing.T) {
 		},
 		{"a known identity of a non-member", signin(oidc.Facts{IdentityUser: userA}), oidc.Decision{Action: oidc.Join, User: userA}},
 		{"a member by email", signin(oidc.Facts{EmailUser: userB, EmailUserMember: true}), oidc.Decision{Action: oidc.SignIn, User: userB, LinkIdentity: true}},
-		// A user who is no member joins by email only with an open invite here (docs/assumptions/auth.md#a19,
-		// built from the review question on providers chosen by another workspace).
-		{"a user by email, no member, invited", signin(oidc.Facts{EmailUser: userB, Invited: true}), oidc.Decision{Action: oidc.Join, User: userB, LinkIdentity: true}},
-		{"a user by email, no member, not invited", signin(oidc.Facts{EmailUser: userB}), oidc.Decision{Reason: oidc.ReasonNotAllowed}},
+		// A user who is no member never joins by email: only through their invite's one-time link
+		// (docs/decisions/2026-12-22-an-existing-user-of-another-workspace-is-linked-by-a-provide.md).
+		{"a user by email, no member", signin(oidc.Facts{EmailUser: userB}), oidc.Decision{Reason: oidc.ReasonInviteLinkNeeded}},
+		{"a user by email, no member, blocked", signin(oidc.Facts{EmailUser: userB, Blocked: true}), oidc.Decision{Reason: oidc.ReasonBlocked}},
 		{"a user by email linked elsewhere", signin(oidc.Facts{EmailUser: userB, EmailUserMember: true, EmailUserLinked: true}), oidc.Decision{Reason: oidc.ReasonNotAllowed}},
 		{"someone new", signin(oidc.Facts{}), oidc.Decision{Action: oidc.Join, LinkIdentity: true}},
+		// Accepting an invite: the token is the proof, whatever email the provider sends.
+		{"accept in password mode", &oidc.Facts{Purpose: oidc.PurposeAcceptInvite, Mode: oidc.ModePassword, Claims: verified("ivy@example.com"), InviteUser: userB}, oidc.Decision{Reason: oidc.ReasonPasswordMode}},
+		{"accept with an unverified email", accept(oidc.Facts{Claims: unverified, InviteUser: userB}), oidc.Decision{Reason: oidc.ReasonNotAllowed}},
+		{"accept with a domain not allowed", accept(oidc.Facts{AllowedDomains: []string{"example.org"}, InviteUser: userB}), oidc.Decision{Reason: oidc.ReasonNotAllowed}},
+		{"accept an unknown token", accept(oidc.Facts{InviteRefusal: "invite_not_found"}), oidc.Decision{Reason: "invite_not_found"}},
+		{"accept an expired invite", accept(oidc.Facts{InviteRefusal: "invite_expired", InviteUser: userB}), oidc.Decision{Reason: "invite_expired"}},
+		{"accept as an existing user", accept(oidc.Facts{InviteUser: userB, EmailUser: userA, EmailUserMember: true}), oidc.Decision{Action: oidc.AcceptInvite, User: userB, LinkIdentity: true}},
+		{"accept as someone new", accept(oidc.Facts{}), oidc.Decision{Action: oidc.AcceptInvite, LinkIdentity: true}},
+		{"accept while blocked", accept(oidc.Facts{InviteUser: userB, Blocked: true}), oidc.Decision{Action: oidc.AcceptInvite, User: userB, LinkIdentity: true}},
+		{"accept with the invitee's identity", accept(oidc.Facts{InviteUser: userB, IdentityUser: userB}), oidc.Decision{Action: oidc.AcceptInvite, User: userB}},
+		{"accept with another user's identity", accept(oidc.Facts{InviteUser: userB, IdentityUser: userA, IdentityUserMember: true}), oidc.Decision{Reason: oidc.ReasonIdentityTaken}},
+		{"accept for someone new with a known identity", accept(oidc.Facts{IdentityUser: userA}), oidc.Decision{Reason: oidc.ReasonIdentityTaken}},
+		{"accept as a user linked elsewhere", accept(oidc.Facts{InviteUser: userB, InviteUserLinked: true}), oidc.Decision{Reason: oidc.ReasonAlreadyLinked}},
+		{"accept as a member", accept(oidc.Facts{InviteUser: userB, InviteUserMember: true}), oidc.Decision{Reason: "already_member"}},
 		{"link without a session", link(oidc.Facts{}), oidc.Decision{Reason: oidc.ReasonFailed}},
 		{"link in password mode", link(oidc.Facts{SignedIn: userA, EmailUser: userB}), oidc.Decision{Action: oidc.Link, User: userA, LinkIdentity: true}},
 		{"link in oidc mode", link(oidc.Facts{Mode: oidc.ModeOIDC, SignedIn: userA}), oidc.Decision{Action: oidc.Link, User: userA, LinkIdentity: true}},
@@ -100,7 +121,7 @@ func facts(t *rapid.T) *oidc.Facts {
 	user := rapid.SampledFrom([]uuid.UUID{uuid.Nil, userA, userB})
 	allowed := rapid.SliceOfDistinct(rapid.SampledFrom([]string{"one.test", "two.test", "xn--bcher-kva.example"}), rapid.ID).Draw(t, "allowed")
 	return &oidc.Facts{
-		Purpose: rapid.SampledFrom([]string{oidc.PurposeSignIn, oidc.PurposeLink, "other"}).Draw(t, "purpose"),
+		Purpose: rapid.SampledFrom([]string{oidc.PurposeSignIn, oidc.PurposeLink, oidc.PurposeAcceptInvite, "other"}).Draw(t, "purpose"),
 		Mode:    rapid.SampledFrom([]string{oidc.ModePassword, oidc.ModeOIDC}).Draw(t, "mode"),
 		Claims: oidc.Claims{
 			Subject:       rapid.StringMatching(`[a-z0-9-]{1,10}`).Draw(t, "subject"),
@@ -114,7 +135,10 @@ func facts(t *rapid.T) *oidc.Facts {
 		EmailUser:          user.Draw(t, "email user"),
 		EmailUserMember:    rapid.Bool().Draw(t, "email user member"),
 		EmailUserLinked:    rapid.Bool().Draw(t, "email user linked"),
-		Invited:            rapid.Bool().Draw(t, "invited"),
+		InviteRefusal:      rapid.SampledFrom([]string{"", "", "invite_not_found", "invite_accepted", "invite_revoked", "invite_expired"}).Draw(t, "invite refusal"),
+		InviteUser:         user.Draw(t, "invite user"),
+		InviteUserMember:   rapid.Bool().Draw(t, "invite user member"),
+		InviteUserLinked:   rapid.Bool().Draw(t, "invite user linked"),
 		SignedIn:           user.Draw(t, "signed in"),
 		SignedInLinked:     rapid.Bool().Draw(t, "signed in linked"),
 	}
@@ -147,25 +171,28 @@ func domainOf(email string) string {
 }
 
 // R-4.5.27, properties: an unverified email never links or joins, nor signs in; a disallowed domain
-// is refused whatever else holds (as oidc_not_allowed unless the purpose or mode refuses it first); a blocked person never gets in; only a sign-in in oidc mode leads to
-// a session (SignIn or Join), and a refusal names no user, links nothing and says why. A user found by
-// email who is no member joins only with an open invite (docs/assumptions/auth.md#a19).
+// is refused whatever else holds (as oidc_not_allowed unless the purpose or mode refuses it first); a
+// blocked person never gets in by a sign-in (accepting an invite lifts the block); only a sign-in or an
+// invite accepted in oidc mode leads to a session, and a refusal names no user, links nothing and says
+// why. An existing user who is no member is never linked or joined by email: only a valid invite token
+// links them, whatever email the provider sends, and only to the invited user
+// (docs/decisions/2026-12-22-an-existing-user-of-another-workspace-is-linked-by-a-provide.md).
 func TestDecideProperties(t *testing.T) {
 	rapid.Check(t, func(rt *rapid.T) {
 		f := facts(rt)
 		d := oidc.Decide(f)
-		session := d.Action == oidc.SignIn || d.Action == oidc.Join
+		session := d.Action == oidc.SignIn || d.Action == oidc.Join || d.Action == oidc.AcceptInvite
 		// The purpose and mode are checked first: a sign-in in password mode is refused as that.
-		modeFits := f.Purpose == oidc.PurposeLink || (f.Purpose == oidc.PurposeSignIn && f.Mode == oidc.ModeOIDC)
+		modeFits := f.Purpose == oidc.PurposeLink || ((f.Purpose == oidc.PurposeSignIn || f.Purpose == oidc.PurposeAcceptInvite) && f.Mode == oidc.ModeOIDC)
 		switch {
 		case !f.Claims.EmailVerified && d.Action != oidc.Refuse:
 			rt.Fatalf("an unverified email: %+v", d)
 		case !allowedDomain(f) && d.Action != oidc.Refuse,
 			!allowedDomain(f) && modeFits && d.Reason != oidc.ReasonNotAllowed:
 			rt.Fatalf("a domain not allowed (%s, %v): %+v", f.Claims.Email, f.AllowedDomains, d)
-		case f.Blocked && d.Action != oidc.Refuse:
+		case f.Blocked && f.Purpose == oidc.PurposeSignIn && d.Action != oidc.Refuse:
 			rt.Fatalf("blocked: %+v", d)
-		case session && (f.Purpose != oidc.PurposeSignIn || f.Mode != oidc.ModeOIDC):
+		case session && (f.Purpose == oidc.PurposeLink || f.Mode != oidc.ModeOIDC):
 			rt.Fatalf("a session for purpose %s in mode %s: %+v", f.Purpose, f.Mode, d)
 		case d.Action == oidc.Link && (f.Purpose != oidc.PurposeLink || d.User != f.SignedIn || d.User == uuid.Nil):
 			rt.Fatalf("a link of someone other than the signed-in person: %+v", d)
@@ -175,8 +202,49 @@ func TestDecideProperties(t *testing.T) {
 			rt.Fatalf("links an identity that is linked already: %+v", d)
 		case d.Action == oidc.SignIn && f.IdentityUser != uuid.Nil && d.User != f.IdentityUser:
 			rt.Fatalf("a known identity signs in someone else: %+v", d)
-		case d.Action == oidc.Join && d.User != uuid.Nil && d.User != f.IdentityUser && !f.Invited:
-			rt.Fatalf("an existing user joins by email without an invite: %+v", d)
+		case d.Action == oidc.Join && d.User != uuid.Nil && d.User != f.IdentityUser:
+			rt.Fatalf("an existing user joins by email: %+v", d)
+		case d.Action == oidc.SignIn && d.User != f.IdentityUser && (d.User != f.EmailUser || !f.EmailUserMember):
+			rt.Fatalf("someone who is no member is signed in by email: %+v", d)
+		case (d.Action == oidc.AcceptInvite) != (f.Purpose == oidc.PurposeAcceptInvite && session):
+			rt.Fatalf("an invite accepted without purpose accept_invite: %+v", d)
+		case d.Action == oidc.AcceptInvite && (f.InviteRefusal != "" || d.User != f.InviteUser):
+			rt.Fatalf("an invite accepted without a valid token, or for someone other than the invitee: %+v", d)
+		case f.Purpose == oidc.PurposeAcceptInvite && f.InviteRefusal != "" && modeFits && allowedDomain(f) && f.Claims.EmailVerified && d.Reason != f.InviteRefusal:
+			rt.Fatalf("an invalid token refused as %q, want %q", d.Reason, f.InviteRefusal)
+		}
+	})
+}
+
+// R-4.5.27: the outcomes the decision leaves unchanged for people the CRM does not hold by email alone:
+// a newcomer whose email has no user joins, a member signs in, a linked identity signs its user in or
+// has them join; and every other existing user found by email who is no member is told to use their
+// invite's link, whatever an invite here says.
+func TestDecideKeepsNewcomersAndMembers(t *testing.T) {
+	rapid.Check(t, func(rt *rapid.T) {
+		f := facts(rt)
+		f.Purpose, f.Mode, f.Blocked = oidc.PurposeSignIn, oidc.ModeOIDC, false
+		f.Claims.EmailVerified, f.AllowedDomains = true, nil
+		d := oidc.Decide(f)
+		var want oidc.Decision
+		switch {
+		case f.IdentityUser != uuid.Nil:
+			want = oidc.Decision{Action: oidc.Join, User: f.IdentityUser}
+			if f.IdentityUserMember {
+				want.Action = oidc.SignIn
+			}
+		case f.EmailUser == uuid.Nil:
+			want = oidc.Decision{Action: oidc.Join, LinkIdentity: true}
+		case f.EmailUserLinked:
+			want = oidc.Decision{Reason: oidc.ReasonNotAllowed}
+		case f.EmailUserMember:
+			want = oidc.Decision{Action: oidc.SignIn, User: f.EmailUser, LinkIdentity: true}
+		default:
+			want = oidc.Decision{Reason: oidc.ReasonInviteLinkNeeded}
+		}
+		d.Why = ""
+		if d != want {
+			rt.Fatalf("%+v: %+v, want %+v", f, d, want)
 		}
 	})
 }

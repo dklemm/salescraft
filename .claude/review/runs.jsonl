@@ -185,3 +185,9 @@
 {"agents": 8, "finished": 1797951940555, "flakes": [], "loop": "build", "repairs": 0, "run": "build-2026-12-22T13:51:21.044Z", "started": 1797947481044, "tasks": ["auth/04"]}
 {"agents": 12, "finished": 1797952781984, "flakes": [], "loop": "review", "repairs": 0, "run": "review-2026-12-22T15:07:13.409Z", "started": 1797952033409, "units": ["web-crm", "web-inbound", "web-agents", "web-reports", "cli", "api-contract"]}
 {"kind": "gate", "passed": true, "scope": "full", "seconds": 526.6, "started": 1797952830941, "step": "commit", "tasks": ["auth/04"], "tree": "02b0a0a2b718b052fec663d4bad28eb5a3aeae24"}
+{"kind": "gate", "passed": false, "scope": "full", "seconds": 584.3, "started": 1797954991268, "step": "verify", "tasks": ["auth/07"], "tree": "92b840b0718422a0d3d8bdb7fcbaca4d7b254474"}
+{"kind": "gate", "passed": true, "scope": "full", "seconds": 513.9, "started": 1797955829602, "step": "verify", "tasks": ["auth/07"], "tree": "3ff561d9016497120ed10cf5ce1730d7814ae598"}
+{"agents": 17, "finished": 1797957568790, "flakes": [], "loop": "review", "repairs": 0, "run": "review-2026-12-22T16:20:46.091Z", "started": 1797956446091, "units": ["server-store", "server-auth", "server-agents", "server-inbound", "server-core", "server-crm", "web", "web-ui"]}
+{"agents": 11, "finished": 1797957639128, "flakes": [], "loop": "build", "repairs": 1, "run": "build-2026-12-22T15:33:31.770Z", "started": 1797953611770, "tasks": ["auth/07"]}
+{"agents": 12, "finished": 1797958627693, "flakes": [], "loop": "review", "repairs": 0, "run": "review-2026-12-22T16:45:03.559Z", "started": 1797957903559, "units": ["web-crm", "web-inbound", "web-agents", "web-reports", "cli", "api-contract"]}
+{"kind": "gate", "passed": true, "scope": "full", "seconds": 594.5, "started": 1797958691685, "step": "commit", "tasks": ["auth/07"], "tree": "24d22ceabaa010349322ec83de74fd80be4c756f"}

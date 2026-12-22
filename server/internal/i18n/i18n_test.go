@@ -14,7 +14,7 @@ import (
 // empty message (the translation parity check of the localisation rules).
 func TestCataloguesAgree(t *testing.T) {
 	keys := i18n.Keys(i18n.DefaultLocale)
-	for _, key := range []string{i18n.InviteSubject, i18n.InviteBody, i18n.InviteBodyAccount, i18n.InviteBodyOIDC, i18n.ResetSubject, i18n.ResetBody} {
+	for _, key := range []string{i18n.InviteSubject, i18n.InviteBody, i18n.InviteBodyAccount, i18n.InviteBodyOIDC, i18n.InviteBodyOIDCAccount, i18n.ResetSubject, i18n.ResetBody} {
 		if !slices.Contains(keys, key) {
 			t.Errorf("the default catalogue has no %s", key)
 		}
@@ -104,6 +104,37 @@ func TestOIDCInviteInEveryLocale(t *testing.T) {
 		}
 		if !strings.Contains(body, "\nhttps://acme.crm.test\n") {
 			t.Errorf("%s: the address is not on a line of its own: %q", locale, body)
+		}
+	}
+}
+
+// R-4.5.27, R-4.5.35 (docs/decisions/2026-12-22-an-existing-user-of-another-workspace-is-linked-by-a-provide.md):
+// in every locale the invite of a workspace that signs in with its provider, to someone who has an
+// account, names the inviter, the workspace and the provider and carries the one-time accept link on a
+// line of its own, the only way that account joins with the provider.
+func TestOIDCInviteToAnAccountInEveryLocale(t *testing.T) {
+	want := []string{"inviter", "link", "provider", "workspace"}
+	link := "https://acme.crm.test/accept-invite#token=T0KEN"
+	vars := map[string]string{"inviter": "Olive", "workspace": "Acme", "provider": "Acme SSO", "link": link}
+	for _, locale := range i18n.Locales {
+		msg, _ := i18n.Message(locale, i18n.InviteBodyOIDCAccount)
+		if got := i18n.Placeholders(msg); !slices.Equal(got, want) {
+			t.Errorf("%s: placeholders %v, want %v", locale, got, want)
+		}
+		body, err := i18n.Render(locale, i18n.InviteBodyOIDCAccount, vars)
+		if err != nil {
+			t.Fatalf("%s: %v", locale, err)
+		}
+		for _, v := range vars {
+			if !strings.Contains(body, v) {
+				t.Errorf("%s: %q is not in %q", locale, v, body)
+			}
+		}
+		if !strings.Contains(body, "\n"+link+"\n") {
+			t.Errorf("%s: the link is not on a line of its own: %q", locale, body)
+		}
+		if plain, _ := i18n.Message(locale, i18n.InviteBodyOIDC); plain == msg {
+			t.Errorf("%s: the invite to an account is the one without a link", locale)
 		}
 	}
 }

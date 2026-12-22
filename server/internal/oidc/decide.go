@@ -17,7 +17,15 @@ const (
 	// PurposeLink links the signed-in person to their identity at the provider (how an owner gets
 	// ready to switch the workspace to the provider).
 	PurposeLink = "link"
+	// PurposeAcceptInvite accepts an invite with the token of its one-time link (oidc mode only): the
+	// identity is linked to the invited user, who joins with the invite's role and access.
+	PurposeAcceptInvite = "accept_invite"
 )
+
+// knownPurpose reports whether p is one of the purposes.
+func knownPurpose(p string) bool {
+	return p == PurposeSignIn || p == PurposeLink || p == PurposeAcceptInvite
+}
 
 // Why a sign-in or a link is refused: the error the callback sends the browser to the app with
 // (docs/SPEC.md R-4.5.28).
@@ -29,9 +37,13 @@ const (
 	ReasonNotAllowed = "oidc_not_allowed"
 	// ReasonBlocked: the person was removed from the workspace and not let back in (R-4.5.34).
 	ReasonBlocked = "oidc_blocked"
-	// ReasonIdentityTaken: purpose link, and the identity is someone else's.
+	// ReasonInviteLinkNeeded: the email's user has an account but is no member and has no identity at
+	// this provider: they join only through the one-time link in their invite email.
+	ReasonInviteLinkNeeded = "oidc_invite_link_needed"
+	// ReasonIdentityTaken: purpose link or accept_invite, and the identity is someone else's.
 	ReasonIdentityTaken = "identity_taken"
-	// ReasonAlreadyLinked: purpose link, and the signed-in person has another identity at this provider.
+	// ReasonAlreadyLinked: purpose link or accept_invite, and the person linking (the signed-in one,
+	// the invited one) has another identity at this provider.
 	ReasonAlreadyLinked = "identity_already_linked"
 	// ReasonFailed: the flow itself failed: a state that does not match, a refusal by the provider, an
 	// invalid ID token.
@@ -51,7 +63,7 @@ type Claims struct {
 
 // Facts are what the CRM knows about the person a provider vouched for, read for one decision.
 type Facts struct {
-	// Purpose is PurposeSignIn or PurposeLink; Mode the workspace's sign-in mode.
+	// Purpose is PurposeSignIn, PurposeLink or PurposeAcceptInvite; Mode the workspace's sign-in mode.
 	Purpose string
 	Mode    string
 	Claims  Claims
@@ -69,9 +81,15 @@ type Facts struct {
 	EmailUser       uuid.UUID
 	EmailUserMember bool
 	EmailUserLinked bool
-	// Invited: an open invite to the workspace is for the claims' email (read only for an EmailUser
-	// who is no member).
-	Invited bool
+	// InviteRefusal is, for purpose accept_invite, why the token is no open invite of the workspace
+	// (R-4.5.11's code: invite_not_found, invite_accepted, invite_revoked, invite_expired); "" when it is.
+	InviteRefusal string
+	// InviteUser is the user with the invite's email (purpose accept_invite); uuid.Nil when there is
+	// none yet. InviteUserMember: they are a member of the workspace; InviteUserLinked: they are linked
+	// to another identity at this issuer.
+	InviteUser       uuid.UUID
+	InviteUserMember bool
+	InviteUserLinked bool
 	// SignedIn is the person whose session started a link (purpose link); SignedInLinked: they are
 	// linked to another identity at this issuer.
 	SignedIn       uuid.UUID
@@ -92,6 +110,9 @@ const (
 	Join
 	// Link links the identity to the signed-in User (purpose link); no session is made.
 	Link
+	// AcceptInvite accepts the invite for User (invite.accept with the provider; a new user with the
+	// invite's email when uuid.Nil), linking the identity to them, and signs them in.
+	AcceptInvite
 )
 
 // Decision is the outcome of a provider's sign-in.
@@ -108,26 +129,30 @@ type Decision struct {
 
 func refuse(reason, why string) Decision { return Decision{Action: Refuse, Reason: reason, Why: why} }
 
-// Decide is who gets in (docs/SPEC.md R-4.5.27; docs/proposals/auth.md §3.3 items 3 and 4), from the
-// facts alone. Purpose signin works only in oidc mode. The email must be verified, and its domain one
-// of the allowed ones when there are any, whatever else holds. A blocked person is refused (R-4.5.34). A known
+// Decide is who gets in (docs/SPEC.md R-4.5.27; docs/proposals/auth.md §3.3 items 3 and 4;
+// docs/decisions/2026-12-22-an-existing-user-of-another-workspace-is-linked-by-a-provide.md), from the
+// facts alone. Purposes signin and accept_invite work only in oidc mode. The email must be verified,
+// and its domain one of the allowed ones when there are any, whatever else holds. Accepting an invite
+// is decided by its token (decideAcceptInvite). A blocked person is refused (R-4.5.34). A known
 // identity signs in its user (who joins first if they are no member); otherwise the member with the
-// verified email gets the identity linked; a user with it who is no member joins (and is linked) only
-// with an open invite here: a user of other workspaces joins by email only when this workspace invited
-// that email. The invite comes from the admins who set up the provider and need not be accepted, so it
-// is no proof of the mailbox; membership.join checks it again in its own transaction (assumed
-// 2026-12-22, not confirmed; docs/assumptions/auth.md#a19). Someone new joins.
-// Purpose link, in either mode, links the identity to the signed-in person unless it is someone
-// else's, or they have another one at this provider.
+// verified email gets the identity linked. A user with that email who is no member is refused: users
+// are global and each workspace's admins choose its provider, so one workspace's provider vouching for
+// an email proves nothing to the others; such a user joins only through the one-time link in their
+// invite email (purpose accept_invite). Someone new joins. Purpose link, in either mode, links the
+// identity to the signed-in person unless it is someone else's, or they have another one at this
+// provider.
 func Decide(f *Facts) Decision {
-	if f.Purpose != PurposeSignIn && f.Purpose != PurposeLink {
+	if !knownPurpose(f.Purpose) {
 		return refuse(ReasonFailed, "an unknown purpose")
 	}
-	if f.Purpose == PurposeSignIn && f.Mode != ModeOIDC {
+	if f.Purpose != PurposeLink && f.Mode != ModeOIDC {
 		return refuse(ReasonPasswordMode, "the workspace signs in with passwords")
 	}
 	if why := emailRefusal(&f.Claims, f.AllowedDomains); why != "" {
 		return refuse(ReasonNotAllowed, why)
+	}
+	if f.Purpose == PurposeAcceptInvite {
+		return decideAcceptInvite(f)
 	}
 	if f.Blocked {
 		return refuse(ReasonBlocked, "the person was removed from the workspace")
@@ -144,12 +169,29 @@ func Decide(f *Facts) Decision {
 		return refuse(ReasonNotAllowed, "the email's user is linked to another identity at this provider")
 	case f.EmailUser != uuid.Nil && f.EmailUserMember:
 		return Decision{Action: SignIn, User: f.EmailUser, LinkIdentity: true}
-	case f.EmailUser != uuid.Nil && !f.Invited:
-		return refuse(ReasonNotAllowed, "the email's user is no member here and has no open invite")
 	case f.EmailUser != uuid.Nil:
-		return Decision{Action: Join, User: f.EmailUser, LinkIdentity: true}
+		return refuse(ReasonInviteLinkNeeded, "the email's user is no member here: they join only through their invite's link")
 	}
 	return Decision{Action: Join, LinkIdentity: true}
+}
+
+// decideAcceptInvite is purpose accept_invite: the token of an open invite here is the proof, so the
+// provider's email need not be the invite's. The identity is linked to the invited user (made when
+// the invite's email has no user yet) unless it is someone else's, or they have another one at this
+// provider; a member already is refused as invite.accept refuses one (already_member). A block is no
+// refusal: accepting an invite lifts it (R-4.5.35).
+func decideAcceptInvite(f *Facts) Decision {
+	switch {
+	case f.InviteRefusal != "":
+		return refuse(f.InviteRefusal, "the token is no open invite of the workspace")
+	case f.IdentityUser != uuid.Nil && f.IdentityUser != f.InviteUser:
+		return refuse(ReasonIdentityTaken, "the identity is linked to someone other than the invited user")
+	case f.InviteUserLinked:
+		return refuse(ReasonAlreadyLinked, "the invited user is linked to another identity at this provider")
+	case f.InviteUserMember:
+		return refuse(workspace.ErrAlreadyMember.Code, "the invited user is a member already")
+	}
+	return Decision{Action: AcceptInvite, User: f.InviteUser, LinkIdentity: f.IdentityUser == uuid.Nil}
 }
 
 func decideLink(f *Facts) Decision {

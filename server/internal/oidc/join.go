@@ -14,23 +14,15 @@ import (
 )
 
 // joinInput is the input of membership.join: the person the workspace's provider vouched for, who is
-// no member yet. NewUser: no user has their email, so one is made with UserID, Email and Name.
-// ByEmail: the existing user was found by the provider's email, not by an identity linked to them, so
-// they join only with an open invite here (R-4.5.27), checked again in the join's own transaction. The
-// event records only who joined and whether they are new, as invite.accept's does.
+// no member yet. NewUser: no user has their email, so one is made with UserID, Email and Name. An
+// existing user joins this way only by an identity linked to them (R-4.5.27): one found only by email
+// joins through their invite's link (invite.accept with the provider). The event records only who
+// joined and whether they are new, as invite.accept's does.
 type joinInput struct {
 	UserID  uuid.UUID `json:"userId"`
 	NewUser bool      `json:"newUser"`
-	ByEmail bool      `json:"byEmail"`
 	Email   string    `json:"email"`
 	Name    string    `json:"name"`
-}
-
-// ErrJoinNotInvited is the refusal of a join by email whose open invite here is gone: it was
-// revoked or expired after the sign-in's decision.
-var ErrJoinNotInvited = &command.Error{
-	Kind: command.KindForbidden, Code: "oidc_join_not_invited",
-	Detail: "a user of other workspaces joins this one by email only with an open invite here",
 }
 
 // ErrJoinBlocked is the refusal of a join whose user was blocked in the workspace after the sign-in's
@@ -60,9 +52,8 @@ type JoinOutput struct {
 // (docs/SPEC.md R-4.5.27). In one transaction it makes their user if there is none (their verified
 // email, their name from the ID token, the workspace's locale) and their membership: with the role and
 // line access of the newest open invite for their email, which it marks accepted, otherwise as a member
-// with the provider's newcomer access. An existing user found by email (ByEmail) with no open invite is
-// refused (ErrJoinNotInvited) rather than given the newcomer access, unless they are a member already
-// (workspace.ErrAlreadyMember: they joined meanwhile).
+// with the provider's newcomer access. Someone who is a member already (they joined meanwhile, in a
+// second tab) is workspace.ErrAlreadyMember.
 func (s *Service) joinCommand() command.Command {
 	return command.Define(command.Info{
 		Name: "membership.join", Permission: command.PermOperator,
@@ -105,17 +96,6 @@ func (s *Service) join(ctx context.Context, tx command.Tx, ws uuid.UUID, in *joi
 			return JoinOutput{}, nil, fmt.Errorf("read the invite's lines: %w", lerr)
 		}
 		role, access = command.Role(inv.Role), workspace.Access{AllLines: inv.AllLines, BusinessLines: lines}
-	case errors.Is(err, pgx.ErrNoRows) && in.ByEmail && !in.NewUser:
-		// The invite may be gone because they joined with it meanwhile (a second tab): then they are a
-		// member, and simply sign in.
-		_, merr := tx.Q.GetMembershipByUser(ctx, db.GetMembershipByUserParams{WorkspaceID: ws, UserID: in.UserID})
-		if merr == nil {
-			return JoinOutput{}, nil, workspace.ErrAlreadyMember
-		}
-		if !errors.Is(merr, pgx.ErrNoRows) {
-			return JoinOutput{}, nil, fmt.Errorf("read the membership: %w", merr)
-		}
-		return JoinOutput{}, nil, ErrJoinNotInvited
 	case errors.Is(err, pgx.ErrNoRows):
 		p, perr := tx.Q.GetOIDCProvider(ctx, ws)
 		if errors.Is(perr, pgx.ErrNoRows) {

@@ -98,14 +98,16 @@ func (o UnblockOutput) EventResult() any {
 	return o
 }
 
-// Unblock lets a blocked person back in (members permission: owners and admins): they rejoin on their
-// next sign-in with the provider as a newcomer, with the newcomers' access, or with the access of an
-// open invite for their email (docs/SPEC.md R-4.5.34). Someone not blocked is ErrMemberNotBlocked.
+// Unblock lets a blocked person back in (members permission: owners and admins). Someone whose identity
+// at the provider is linked rejoins on their next sign-in, as a newcomer or with the role and access of
+// an open invite for their email; someone never linked joins only through an invite's one-time link
+// (docs/SPEC.md R-4.5.34). Someone not blocked is ErrMemberNotBlocked.
 var Unblock = command.Define(command.Info{
 	Name: "membership.unblock", Permission: command.PermMembers,
 	Summary: "Let a removed person back in",
-	Description: "Lifts the block membership.remove set in a workspace that signs in with its provider: on their next sign-in the person joins again as a newcomer " +
-		"(or with an open invite for their email). 404 member_not_blocked when they are not blocked.",
+	Description: "Lifts the block membership.remove set in a workspace that signs in with its provider. " +
+		"Someone whose identity at the provider is linked rejoins on their next sign-in, as a newcomer or with an open invite's role and access. " +
+		"Someone never linked joins only through an invite's one-time link (invite.create sends it). 404 member_not_blocked when they are not blocked.",
 }, unblock)
 
 func unblock(ctx context.Context, tx command.Tx, actor *command.Actor, in UnblockInput) (UnblockOutput, []command.EntityRef, error) {

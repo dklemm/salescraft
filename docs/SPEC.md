@@ -2573,8 +2573,9 @@ every feature is part of it, later ones such as SSO and audit export included (d
   single-use, stored hashed, and expires after 7 days. A mail server that refuses the email fails the
   command and stores nothing (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a37).
   `POST /v1/auth/invites/accept` (`token`, `password`, optional `name`) creates the membership with
-  exactly the invite's role and access. In a workspace in `oidc` mode the email is another one, with no
-  token (R-4.5.35).
+  exactly the invite's role and access. In a workspace in `oidc` mode the email names the provider: to
+  an email that has an account it carries this link, accepted with the provider (R-4.5.27); to one
+  without, no token (R-4.5.35).
 - **R-4.5.11** An invite that was accepted is `409 invite_accepted`, revoked `409 invite_revoked`,
   expired `409 invite_expired`, and an unknown token `404 invite_not_found` (assumed 2026-12-14, not
   confirmed; docs/assumptions/foundation.md#a34). An existing member cannot be invited again (`409
@@ -2660,16 +2661,22 @@ tests in `server/internal/oidc/*_test.go`, `server/internal/publicfetch/fetch_te
   needs no session, answers how the request's workspace signs in: `{mode, oidc: {displayName}}`, `oidc`
   absent when the workspace has no provider, in either mode (assumed 2026-12-22, not confirmed;
   docs/assumptions/auth.md#a8).
-- **R-4.5.24** `POST /v1/auth/oidc/start` (`purpose`: `signin` or `link`; needs no session for
-  `signin`, the session and its CSRF token for `link`, else `401 unauthenticated` or `403
+- **R-4.5.24** `POST /v1/auth/oidc/start` (`purpose`: `signin`, `link` or `accept_invite`, the last
+  with `inviteToken`, the token of the invite's link, in the body, never in a URL: only
+  `accept_invite` takes it and it needs it, else `422 invalid_input`; needs no session for `signin`
+  and `accept_invite`, the session and its CSRF token for `link`, else `401 unauthenticated` or `403
   csrf_token_invalid`) answers `{url}`, the provider's authorization endpoint with the client id, the redirect
   URI (R-4.5.23), scopes `openid email profile`, a random state and nonce (256 bits each) and a PKCE
   S256 challenge, and sets the state cookie `__Host-crm_oidc` (`crm_oidc` over `http`, as R-4.5.3):
   10 minutes, `HttpOnly`, `SameSite=Lax`, `Path=/`, sealed as the client secret is (R-4.5.21) under
   the HKDF info `salescraft/oidc-state/v1` with the workspace id as additional data, holding the state,
-  the nonce, the PKCE verifier, the purpose, the issuer and, for `link`, the signed-in user. A
-  workspace without a provider is `404 oidc_not_configured`; `signin` in `password` mode is `403
-  password_mode` at the start already (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a9); a provider that cannot be read, or whose document gives an authorization, token or keys endpoint that
+  the nonce, the PKCE verifier, the purpose, the issuer and, for `link`, the signed-in user, for
+  `accept_invite` the invite's token. A
+  workspace without a provider is `404 oidc_not_configured`; `signin` or `accept_invite` in `password` mode is `403
+  password_mode` at the start already (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a9);
+  `accept_invite` with a token that is no open invite here is refused at the start already as R-4.5.11
+  has it (`404 invite_not_found`, `409 invite_accepted`, `invite_revoked` or `invite_expired`), and
+  again at the callback (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a33); a provider that cannot be read, or whose document gives an authorization, token or keys endpoint that
   is not an https URL (or none), is `503 oidc_unavailable` (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a21).
 - **R-4.5.25** `GET /v1/auth/oidc/callback` (the provider's redirect; needs no session) clears the
   state cookie and continues only when the cookie opens, is less than 10 minutes old and its state is
@@ -2692,34 +2699,49 @@ tests in `server/internal/oidc/*_test.go`, `server/internal/publicfetch/fetch_te
   lists, and that go-jose supports, are accepted (assumed 2026-12-22, not confirmed;
   docs/assumptions/auth.md#a12).
 - **R-4.5.27** Who the verified token makes signed in is one pure decision (package
-  `server/internal/oidc`, `Decide`), in this order: a `signin` in `password` mode is `password_mode`;
+  `server/internal/oidc`, `Decide`), in this order: a `signin` or `accept_invite` in `password` mode is `password_mode`;
   an email the provider did not verify, or not one of the allowed domains when the list is not empty
   (exactly, after the normalisation of R-4.5.19; no subdomains (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a13)), is `oidc_not_allowed`, whatever else
   holds; a known identity (issuer, subject; table `user_identities`, one per user and issuer) signs its
   user in, or has them join when they are no member; else a user with that email signs in, or joins,
   and the identity is linked to them, unless they are linked to another subject at that issuer
   (`oidc_not_allowed`) (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a14), where a user
-  who is no member is linked and joins only through an invite's one-time link: in oidc mode an invite
-  to an email that already has an account carries its token (`/accept-invite#token=…`, single use, 7
-  days, R-4.5.10), the accept-invite page starts the flow with purpose `accept_invite` and the token,
-  and only that flow links the identity to the invited user and makes the membership with the invite's
-  role and access; a sign-in by such an email without the token is refused, and the person is told to
-  use the link in their invite email
-  (docs/decisions/2026-12-22-an-existing-user-of-another-workspace-is-linked-by-a-provide.md); else a
+  who is no member (and has no identity at this issuer) is never linked or joined by email: the
+  sign-in is refused, `oidc_invite_link_needed`, and the sign-in page tells them to open the link in
+  their invite email, the only way they join (purpose `accept_invite`, below;
+  docs/decisions/2026-12-22-an-existing-user-of-another-workspace-is-linked-by-a-provide.md); else a
   new user joins and is linked. Joining is
   `membership.join`, run by crmd itself (actor `system`) in one transaction with one event (the user's
   id and whether they are new): it creates the user when missing (the email, the name from `name` or
   else `given_name` and `family_name`, the workspace's locale), fills a blank name of an existing user
   (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a15), and makes the membership from the newest open invite for the email, which is
-  marked accepted (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a16), else as a member with the newcomers' access (R-4.5.19). Purpose
+  marked accepted (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a16), else as a member with the newcomers' access (R-4.5.19); an
+  existing user joins this way only by an identity linked to them. Purpose `accept_invite` (`oidc`
+  mode only; the email checks hold (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a36), a block does not: accepting lifts it, R-4.5.35)
+  is `invite.accept` with the provider. In `oidc` mode an invite to an email that has an account
+  carries its token (`/accept-invite#token=…`, single use, 7 days, R-4.5.10), and the accept-invite
+  page starts the flow with purpose `accept_invite` and the token. The token must be an open invite of
+  the workspace, else R-4.5.11's code (`invite_not_found`, `invite_accepted`, `invite_revoked`,
+  `invite_expired`); the provider's email need not be the invite's, since the token is the proof. The
+  invited user is the user with the invite's email, made (that email, the name from the ID token, the
+  workspace's locale) when there is none, as for an invite sent in `password` mode before a switch
+  (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a34). The identity is linked to them unless it is another user's (`identity_taken`) or
+  they have another identity at this issuer (`identity_already_linked`); one who is a member already
+  is `already_member` (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a35). In one transaction, the workspace's mode share-locked first as
+  R-4.5.32 has it (`password_mode` once it is `password`), it links the identity, fills a blank name,
+  makes the membership with exactly the invite's role and access, marks the invite accepted, lifts a
+  block (R-4.5.34) and makes a provider's session (R-4.5.29); its event records the invite, the user,
+  whether they are new, the method and the identity (issuer, subject), never an email. Purpose
   `link` (either mode) links the identity to the signed-in user (`user_identity.link`, permission
   `account`; its event records the issuer and the subject): already theirs changes nothing, another
   user's is `identity_taken`, a second identity at the same issuer `identity_already_linked`
   (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a17). A blocked person (R-4.5.34) is refused before any of this, after the email checks: `oidc_blocked`.
 - **R-4.5.28** The callback answers `303` to the app: a sign-in to `/` with the session cookie and the
   CSRF cookie set (`session.create`, method `oidc`, R-4.5.29), a refusal to
-  `/login?error=<code>` (`oidc_not_allowed`, `oidc_blocked`, `oidc_failed`, `oidc_unavailable`,
-  `password_mode`, `too_many_attempts`), a link to `/settings/sign-in?linked=1` or `/settings/sign-in?error=<code>`
+  `/login?error=<code>` (`oidc_not_allowed`, `oidc_blocked`, `oidc_invite_link_needed`, `oidc_failed`,
+  `oidc_unavailable`, `password_mode`, `too_many_attempts`; for `accept_invite` also `invite_not_found`,
+  `invite_accepted`, `invite_revoked`, `invite_expired`, `already_member`, `identity_taken` and
+  `identity_already_linked`), a link to `/settings/sign-in?linked=1` or `/settings/sign-in?error=<code>`
   (`identity_taken`, `identity_already_linked` too) (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a18). A refused person never gets a
   session. Answers are `Cache-Control: no-store` and `Referrer-Policy: no-referrer`.
 - **R-4.5.29** A session made through the provider (`sessions.method` `oidc`) ends 24 hours after
@@ -2731,8 +2753,8 @@ tests in `server/internal/oidc/*_test.go`, `server/internal/publicfetch/fetch_te
   `429 too_many_attempts` at the start). A refusal is logged once at info (purpose, reason, why); a
   provider that cannot be reached once at error. Discovery, the key read, the exchange and the
   verification each have a span (`oidc.discovery`, `oidc.keys`, `oidc.exchange`, `oidc.verify`), and
-  `crm_oidc_signin_total{result}` counts the callbacks by result: `signed_in`, `joined`, `linked` or
-  the refusal's code.
+  `crm_oidc_signin_total{result}` counts the callbacks by result: `signed_in`, `joined` (an invite
+  accepted too), `linked` or the refusal's code.
 - **R-4.5.31** `workspace.set_sign_in_mode` (`mode`: `password` or `oidc`; If-Match on the workspace's
   version; permission `members`, then owners only: admins, members and agents are `403 forbidden`)
   switches the mode and answers it, the workspace's new version and how many password sessions it
@@ -2755,8 +2777,9 @@ tests in `server/internal/oidc/*_test.go`, `server/internal/publicfetch/fetch_te
   so a switch to `oidc` either waits for it and then ends the session it made, or refuses it. Passwords
   are not deleted: users are global, and the same password still works in a workspace in `password`
   mode, as do that workspace's reset links. Switched back to `password`, every route works again,
-  links issued before the switch too while they last; an invite sent in `oidc` mode carried no link and
-  cannot be accepted then (R-4.5.35) (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a32).
+  links issued before the switch too while they last (an invite sent in `oidc` mode to an account
+  carried its link, which then takes the password as R-4.5.13 has it); an invite sent in `oidc` mode
+  to an email with no account carried no link and cannot be accepted then (R-4.5.35) (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a32).
 - **R-4.5.33** `crmd admin sign-in-mode --workspace <slug> password|oidc` runs
   `workspace.set_sign_in_mode` as crmd itself (actor `system`, one event, no If-Match): to `oidc` it
   needs the provider (`oidc_not_configured`, status 1) but no owner's identity, and ends every password
@@ -2786,15 +2809,22 @@ tests in `server/internal/oidc/*_test.go`, `server/internal/publicfetch/fetch_te
   blockedAt, reason}]}`, the latest block first; `blockedBy` is absent when crmd itself removed them,
   `reason` when none was given (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a30).
 - **R-4.5.35** Invites in `oidc` mode set a newcomer's role and access in advance: `invite.create`
-  stores the invite as always (the token stays unused: accepting with a password is refused, R-4.5.32)
+  stores the invite as always (its token is used only to accept with the provider: accepting with a
+  password is refused, R-4.5.32)
   and lifts a block of the invitee's email in the workspace, in either mode (revoking the invite later
   does not block them again) (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a27,
-  docs/assumptions/auth.md#a28). Its email (`invite.body.oidc` in `server/internal/i18n`, in the
-  invitee's locale as R-4.5.10) carries no token: it names the inviter, the workspace and the provider's
+  docs/assumptions/auth.md#a28). To an email that has an account (a user, of any workspace) its email
+  (`invite.body.oidc.account` in `server/internal/i18n`, in the invitee's locale as R-4.5.10) carries
+  the accept link of R-4.5.10: it names the inviter, the workspace and the provider's display name,
+  and says to open the link and sign in with the provider, that no password is needed, and that the
+  link expires in 7 days and works once (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a37); only that link joins them (R-4.5.27). To an
+  email with no account its email (`invite.body.oidc`) carries no token: it names the inviter, the workspace and the provider's
   display name, and says to sign in with the provider at the workspace's address (its origin,
   R-4.5.14), that no password is needed, and that the invitation expires in 7 days (assumed 2026-12-22,
   not confirmed; docs/assumptions/auth.md#a29). The invitee joins on their sign-in through
-  `membership.join` with the invite's role and access while it is open (R-4.5.27). Such an invite
+  `membership.join` with the invite's role and access while it is open (R-4.5.27); if their email gets
+  an account elsewhere before that, their sign-in is refused (`oidc_invite_link_needed`) and admins
+  invite them again, which sends the link (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a38). Such an invite
   sent no link, so after a switch back to `password` it stays open but cannot be accepted (R-4.5.32's
   "links issued before the switch" are only links that were sent): admins revoke it and invite again,
   which sends an accept link (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a32).

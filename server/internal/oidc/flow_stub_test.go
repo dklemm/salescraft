@@ -121,8 +121,9 @@ func TestThrottledLinkGoesBackToTheLinkPage(t *testing.T) {
 
 // R-4.5.28: a sign-in is sent back only with the codes the sign-in page knows: a link that raced
 // another one (session.create's identity_taken or identity_already_linked) is oidc_failed or
-// oidc_not_allowed for a sign-in, and keeps its own code for a link; an invite lost between the
-// decision and the join is oidc_not_allowed, a block set between them oidc_blocked.
+// oidc_not_allowed for a sign-in, and keeps its own code for a link; a block set between the decision
+// and the join is oidc_blocked. An invite accepted with the provider keeps invite.accept's codes (an
+// invite gone, an identity or a membership made meanwhile); its other refusals are oidc_failed.
 func TestCommandFailedReasons(t *testing.T) {
 	for _, tc := range []struct {
 		purpose string
@@ -133,7 +134,16 @@ func TestCommandFailedReasons(t *testing.T) {
 		{oidc.PurposeSignIn, auth.ErrAlreadyLinked, oidc.ReasonNotAllowed},
 		{oidc.PurposeLink, auth.ErrIdentityTaken, oidc.ReasonIdentityTaken},
 		{oidc.PurposeLink, auth.ErrAlreadyLinked, oidc.ReasonAlreadyLinked},
-		{oidc.PurposeSignIn, oidc.ErrJoinNotInvited, oidc.ReasonNotAllowed},
+		{oidc.PurposeAcceptInvite, auth.ErrIdentityTaken, oidc.ReasonIdentityTaken},
+		{oidc.PurposeAcceptInvite, auth.ErrAlreadyLinked, oidc.ReasonAlreadyLinked},
+		{oidc.PurposeAcceptInvite, auth.ErrInviteAccepted, "invite_accepted"},
+		{oidc.PurposeAcceptInvite, auth.ErrInviteRevoked, "invite_revoked"},
+		{oidc.PurposeAcceptInvite, auth.ErrInviteExpired, "invite_expired"},
+		{oidc.PurposeAcceptInvite, auth.ErrInviteNotFound, "invite_not_found"},
+		{oidc.PurposeAcceptInvite, workspace.ErrAlreadyMember, "already_member"},
+		{oidc.PurposeAcceptInvite, auth.ErrPasswordMode, oidc.ReasonPasswordMode},
+		{oidc.PurposeAcceptInvite, command.ErrConflict, oidc.ReasonFailed},
+		{oidc.PurposeSignIn, auth.ErrInviteAccepted, oidc.ReasonFailed},
 		{oidc.PurposeSignIn, oidc.ErrJoinBlocked, oidc.ReasonBlocked},
 		{oidc.PurposeSignIn, errors.New("a bug"), oidc.ReasonFailed},
 	} {
@@ -143,37 +153,22 @@ func TestCommandFailedReasons(t *testing.T) {
 	}
 }
 
-// R-4.5.27 (docs/assumptions/auth.md#a19): membership.join itself enforces that a user of other
-// workspaces found by email joins only with an open invite here. An invite revoked after the sign-in's
-// decision (which read it in its own transaction) refuses the join: no membership, no newcomer access,
-// no event. With an open invite the same join takes it.
-func TestJoinByEmailNeedsTheInviteInItsOwnTransaction(t *testing.T) {
+// R-4.5.27: membership.join of an existing user (one whose identity at the provider is linked) takes
+// an open invite for their email, else the newcomers' access.
+// Regression: a second tab's join, decided while they were no member, ran after the first one made
+// them a member. It is already_member, which the flow signs in.
+func TestJoinOfAnExistingUserAndASecondTab(t *testing.T) {
 	t.Parallel()
 	e := newStubFlowEnv(t)
 	other, _ := e.newWorkspace(t)
-	s, _ := e.newStubSite(t) // a provider with newcomer access, which the join must not fall back to
+	s, _ := e.newStubSite(t)
 	here, owner := s.out, s.owner
 	email := newEmail()
 	alice := e.addMemberWithEmail(t, other.Workspace.ID, email, command.RoleMember)
 	system := &command.Actor{Kind: command.ActorSystem, Workspace: here.Workspace.ID}
-	join := oidc.JoinInput{UserID: alice, ByEmail: true, Email: email}
 	flow := command.NewLayer(e.store, command.MustRegistry(e.svc.JoinCommand()))
 	runJoin := func() (command.Result, error) {
-		return flow.Run(t.Context(), system, "membership.join", join, command.Options{})
-	}
-
-	inv := e.invite(t, owner, email)
-	if _, err := e.run(owner, "invite.revoke", auth.InviteRevokeInput{InviteID: inv.ID}); err != nil {
-		t.Fatal(err)
-	}
-	if _, err := runJoin(); !errors.Is(err, oidc.ErrJoinNotInvited) {
-		t.Fatalf("a join by email after the invite was revoked: %v", err)
-	}
-	if e.isMember(t, here.Workspace.ID, alice) {
-		t.Fatal("joined without an open invite")
-	}
-	if joins := e.arguments(t, here.Workspace.ID, "membership.join"); len(joins) != 0 {
-		t.Errorf("membership.join events %v", joins)
+		return flow.Run(t.Context(), system, "membership.join", oidc.JoinInput{UserID: alice, Email: email}, command.Options{})
 	}
 
 	open := e.invite(t, owner, email)
@@ -187,12 +182,8 @@ func TestJoinByEmailNeedsTheInviteInItsOwnTransaction(t *testing.T) {
 	if !e.isMember(t, here.Workspace.ID, alice) {
 		t.Error("no membership with an open invite")
 	}
-
-	// Regression: a second tab's join, decided while the invite was still open, ran after the first
-	// one took it. It was refused (oidc_join_not_invited, sent to the sign-in page as oidc_not_allowed)
-	// though she is a member now; it is already_member, which the flow signs in.
 	if _, err := runJoin(); !errors.Is(err, workspace.ErrAlreadyMember) {
-		t.Errorf("the same join again, after it took the invite: %v", err)
+		t.Errorf("the same join again: %v", err)
 	}
 	if joins := e.arguments(t, here.Workspace.ID, "membership.join"); len(joins) != 1 {
 		t.Errorf("membership.join events %v", joins)
