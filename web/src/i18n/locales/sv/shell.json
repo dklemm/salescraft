@@ -9,7 +9,8 @@
     "button": "{name}, kontomeny",
     "language": "Språk",
     "theme": "Tema",
-    "logout": "Logga ut"
+    "logout": "Logga ut",
+    "link": "Koppla ditt {name}-konto"
   },
   "theme": {
     "system": "Följ systemet",
@@ -71,7 +72,8 @@
       "lostReasons": "Förlustorsaker",
       "integrations": "Integrationer",
       "agents": "Agenter",
-      "outreach": "Regler för kontakt"
+      "outreach": "Regler för kontakt",
+      "signIn": "Inloggning"
     },
     "forbidden": {
       "title": "Inställningarna är till för ägare och administratörer",
@@ -289,6 +291,66 @@
       "archiveText": "Affärer som förlorades av den här orsaken behåller den, men den erbjuds inte längre.",
       "emptyTitle": "Inga förlustorsaker ännu",
       "emptyText": "Lägg till orsakerna ditt team anger när en affär går förlorad."
+    },
+    "signIn": {
+      "title": "Inloggning",
+      "description": "Hur man loggar in på arbetsytan: med e-postadress och lösenord eller via er identitetsleverantör.",
+      "linked": "Ditt konto är nu kopplat till {name}.",
+      "linkedNoName": "Ditt konto är nu kopplat till identitetsleverantören.",
+      "mode": {
+        "title": "Inloggningsmetod",
+        "passwordBadge": "Lösenord",
+        "password": "Alla loggar in med e-postadress och lösenord.",
+        "oidc": "Alla loggar in via {name}. Lösenord fungerar inte på den här arbetsytan.",
+        "ownersOnly": "Bara en ägare kan byta inloggningsmetod.",
+        "needsProvider": "Om du vill byta till en identitetsleverantör konfigurerar du den först nedan.",
+        "toOidc": "Byt till {name}",
+        "toPassword": "Byt till lösenord",
+        "toOidcTitle": "Byta inloggning till {name}?",
+        "toPasswordTitle": "Byta tillbaka till inloggning med lösenord?",
+        "toOidcText": "Lösenord slutar fungera. Alla loggar in via {name}. Alla som {name} släpper in med en verifierad e-postadress i {domains} kan gå med. Alla andra som är inloggade med lösenord loggas ut.",
+        "toOidcAnyDomain": "Lösenord slutar fungera. Alla loggar in via {name}. Alla som {name} släpper in med en verifierad e-postadress kan gå med, oavsett domän. Alla andra som är inloggade med lösenord loggas ut.",
+        "toPasswordText": "Alla loggar in med e-postadress och lösenord igen. Den som saknar lösenord skapar ett genom att återställa det från inloggningssidan. Den som är inloggad via {name} förblir inloggad tills sessionen tar slut, inom 24 timmar.",
+        "switchedToOidc": "Inloggningen sker nu via {name}. {count, plural, =0 {Ingen annan loggades ut.} one {# lösenordssession avslutades.} other {# lösenordssessioner avslutades.}}",
+        "switchedToPassword": "Inloggningen sker med lösenord igen."
+      },
+      "provider": {
+        "title": "Identitetsleverantör",
+        "description": "Registrera arbetsytan som en app hos er OpenID Connect-leverantör, till exempel Cognito, Google, Entra ID eller Keycloak, och fyll sedan i uppgifterna du får därifrån.",
+        "redirectUri": "Omdirigerings-URI",
+        "copyRedirectUri": "Kopiera omdirigerings-URI",
+        "displayName": "Namn på knappen",
+        "displayNameHint": "Visas på inloggningsknappen.",
+        "issuer": "Utfärdar-URL (issuer)",
+        "issuerHint": "Exakt som leverantörens discovery-dokument anger den, inklusive ett eventuellt avslutande snedstreck.",
+        "locked": "Byt tillbaka till lösenord först om du vill ändra det här.",
+        "clientId": "Klient-ID",
+        "clientSecret": "Klienthemlighet",
+        "secretNone": "Lämna tomt om leverantören inte gav dig någon hemlighet (en publik klient).",
+        "secretBadge": {
+          "stored": "Sparad",
+          "enterAgain": "Ange igen"
+        },
+        "secretHint": {
+          "stored": "Lämna tomt för att behålla den sparade hemligheten eller ange en ny.",
+          "enterAgain": "Den sparade hemligheten går inte längre att läsa eftersom serverns nyckel har ändrats. Ange den igen."
+        },
+        "domains": "Tillåtna e-postdomäner",
+        "domainsHint": "Separera med kommatecken, till exempel example.com, example.org.",
+        "domainsEmpty": "Utan domäner kan alla som leverantören släpper in gå med, med vilken verifierad e-postadress som helst. Lägg till era domäner om vem som helst kan registrera sig hos leverantören, som hos Google.",
+        "newcomers": "Affärsområden för nya medlemmar",
+        "newcomersHint": "Den som går med vid sin första inloggning blir medlem med de här affärsområdena.",
+        "checkHint": "”Spara och kontrollera” sparar leverantören och låter dig sedan logga in via den en gång. Då kopplas ditt konto, vilket en ägare behöver innan bytet.",
+        "check": "Spara och kontrollera",
+        "saved": "Identitetsleverantören har sparats."
+      },
+      "errors": {
+        "issuerMismatch": "Leverantörens discovery-dokument anger en annan utfärdare. Ange den exakt som där, inklusive ett eventuellt avslutande snedstreck.",
+        "issuerUnreachable": "Vi kunde inte läsa leverantörens discovery-dokument för den här utfärdaren, eller så ligger den på en adress som servern inte får nå.",
+        "modeOidc": "Så länge inloggningen sker via leverantören går det inte att ändra utfärdare eller klient-ID. Byt tillbaka till lösenord först.",
+        "ownerNotLinked": "Kontrollera leverantören först: ”Spara och kontrollera” kopplar ditt konto så att du inte låser ute dig själv.",
+        "notConfigured": "Konfigurera identitetsleverantören först."
+      }
     }
   },
   "contacts": {

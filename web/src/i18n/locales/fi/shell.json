@@ -9,7 +9,8 @@
     "button": "{name}, tilivalikko",
     "language": "Kieli",
     "theme": "Teema",
-    "logout": "Kirjaudu ulos"
+    "logout": "Kirjaudu ulos",
+    "link": "Yhdistä tilisi palveluun {name}"
   },
   "theme": {
     "system": "Järjestelmän mukaan",
@@ -71,7 +72,8 @@
       "lostReasons": "Häviön syyt",
       "integrations": "Integraatiot",
       "agents": "Agentit",
-      "outreach": "Yhteydenottosäännöt"
+      "outreach": "Yhteydenottosäännöt",
+      "signIn": "Kirjautuminen"
     },
     "forbidden": {
       "title": "Asetukset ovat omistajien ja ylläpitäjien käytössä",
@@ -289,6 +291,66 @@
       "archiveText": "Tästä syystä hävityt kaupat säilyttävät sen, mutta sitä ei enää tarjota.",
       "emptyTitle": "Ei vielä häviön syitä",
       "emptyText": "Lisää syyt, joita tiimisi käyttää, kun kauppa menetetään."
+    },
+    "signIn": {
+      "title": "Kirjautuminen",
+      "description": "Miten työtilaan kirjaudutaan: sähköpostiosoitteella ja salasanalla tai organisaatiosi tunnistautumispalvelun kautta.",
+      "linked": "Tilisi on nyt yhdistetty palveluun {name}.",
+      "linkedNoName": "Tilisi on nyt yhdistetty tunnistautumispalveluun.",
+      "mode": {
+        "title": "Kirjautumistapa",
+        "passwordBadge": "Salasanat",
+        "password": "Kaikki kirjautuvat sähköpostiosoitteella ja salasanalla.",
+        "oidc": "Kaikki kirjautuvat palvelun {name} kautta. Salasanat eivät toimi tässä työtilassa.",
+        "ownersOnly": "Vain omistaja voi vaihtaa kirjautumistavan.",
+        "needsProvider": "Jos haluat vaihtaa tunnistautumispalveluun, määritä se ensin alla.",
+        "toOidc": "Vaihda kirjautumispalveluksi {name}",
+        "toPassword": "Vaihda salasanoihin",
+        "toOidcTitle": "Vaihdetaanko kirjautumispalveluksi {name}?",
+        "toPasswordTitle": "Palataanko salasanoilla kirjautumiseen?",
+        "toOidcText": "Salasanat lakkaavat toimimasta. Kaikki kirjautuvat palvelun {name} kautta. Liittyä voi kuka tahansa, jonka {name} päästää sisään vahvistetulla sähköpostiosoitteella, jonka verkkotunnus on {domains}. Kaikki muut salasanalla kirjautuneet kirjataan ulos.",
+        "toOidcAnyDomain": "Salasanat lakkaavat toimimasta. Kaikki kirjautuvat palvelun {name} kautta. Kuka tahansa, jonka {name} päästää sisään vahvistetulla sähköpostiosoitteella, voi liittyä verkkotunnuksesta riippumatta. Kaikki muut salasanalla kirjautuneet kirjataan ulos.",
+        "toPasswordText": "Kaikki kirjautuvat taas sähköpostiosoitteella ja salasanalla. Jos jollakulla ei ole salasanaa, hän luo sen nollaamalla salasanan kirjautumissivulla. Palvelun {name} kautta kirjautuneet pysyvät kirjautuneina istuntonsa loppuun, enintään 24 tuntia.",
+        "switchedToOidc": "Kirjautuminen vaihdettiin palveluun {name}. {count, plural, =0 {Ketään muuta ei kirjattu ulos.} one {# salasanaistunto päätettiin.} other {# salasanaistuntoa päätettiin.}}",
+        "switchedToPassword": "Kirjautuminen vaihdettiin takaisin salasanoihin."
+      },
+      "provider": {
+        "title": "Tunnistautumispalvelu",
+        "description": "Rekisteröi tämä työtila sovellukseksi OpenID Connect -palveluusi, kuten Cognitoon, Googleen, Entra ID:hen tai Keycloakiin, ja syötä sitten sieltä saamasi tiedot.",
+        "redirectUri": "Uudelleenohjaus-URI",
+        "copyRedirectUri": "Kopioi uudelleenohjaus-URI",
+        "displayName": "Nimi painikkeessa",
+        "displayNameHint": "Näkyy kirjautumispainikkeessa.",
+        "issuer": "Myöntäjän URL (issuer)",
+        "issuerHint": "Täsmälleen niin kuin palvelun discovery-dokumentti sen ilmoittaa, myös mahdollinen kauttaviiva lopussa.",
+        "locked": "Jos haluat muuttaa tätä, vaihda ensin takaisin salasanoihin.",
+        "clientId": "Asiakastunnus (client ID)",
+        "clientSecret": "Asiakassalaisuus",
+        "secretNone": "Jätä tyhjäksi, jos palvelu ei antanut salaisuutta (julkinen asiakas).",
+        "secretBadge": {
+          "stored": "Tallennettu",
+          "enterAgain": "Syötä uudelleen"
+        },
+        "secretHint": {
+          "stored": "Jätä tyhjäksi, niin tallennettu salaisuus säilyy, tai syötä uusi.",
+          "enterAgain": "Tallennettua salaisuutta ei voi enää lukea, koska palvelimen avain on vaihtunut. Syötä se uudelleen."
+        },
+        "domains": "Sallitut sähköpostin verkkotunnukset",
+        "domainsHint": "Erottele pilkuilla, esimerkiksi example.com, example.org.",
+        "domainsEmpty": "Ilman verkkotunnuksia kuka tahansa, jonka palvelu päästää sisään, voi liittyä millä tahansa vahvistetulla sähköpostiosoitteella. Jos palveluun voi rekisteröityä kuka tahansa, kuten Googleen, lisää omat verkkotunnuksesi.",
+        "newcomers": "Uusien jäsenten liiketoiminta-alueet",
+        "newcomersHint": "Ensimmäisellä kirjautumisella liittyvät saavat jäsenen roolin ja nämä liiketoiminta-alueet.",
+        "checkHint": "”Tallenna ja tarkista” tallentaa palvelun ja pyytää sinua kirjautumaan sen kautta kerran. Näin tilisi yhdistetään, mitä omistaja tarvitsee ennen vaihtoa.",
+        "check": "Tallenna ja tarkista",
+        "saved": "Tunnistautumispalvelu tallennettu."
+      },
+      "errors": {
+        "issuerMismatch": "Palvelun discovery-dokumentti ilmoittaa eri myöntäjän. Syötä se täsmälleen niin kuin dokumentissa, myös mahdollinen kauttaviiva lopussa.",
+        "issuerUnreachable": "Palvelun discovery-dokumenttia ei voitu lukea tästä myöntäjästä, tai se on osoitteessa, johon tämä palvelin ei saa ottaa yhteyttä.",
+        "modeOidc": "Kun työtilaan kirjaudutaan palvelun kautta, myöntäjää ja asiakastunnusta ei voi muuttaa. Vaihda ensin takaisin salasanoihin.",
+        "ownerNotLinked": "Tarkista palvelu ensin: ”Tallenna ja tarkista” yhdistää tilisi, jotta et lukitse itseäsi ulos.",
+        "notConfigured": "Määritä tunnistautumispalvelu ensin."
+      }
     }
   },
   "contacts": {

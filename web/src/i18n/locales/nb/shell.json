@@ -9,7 +9,8 @@
     "button": "{name}, kontomeny",
     "language": "Språk",
     "theme": "Tema",
-    "logout": "Logg ut"
+    "logout": "Logg ut",
+    "link": "Koble til {name}-kontoen din"
   },
   "theme": {
     "system": "Følg systemet",
@@ -71,7 +72,8 @@
       "lostReasons": "Tapsårsaker",
       "integrations": "Integrasjoner",
       "agents": "Agenter",
-      "outreach": "Regler for kontakt"
+      "outreach": "Regler for kontakt",
+      "signIn": "Innlogging"
     },
     "forbidden": {
       "title": "Innstillingene er for eiere og administratorer",
@@ -289,6 +291,66 @@
       "archiveText": "Salgsmuligheter som ble tapt av denne årsaken, beholder den, men den tilbys ikke lenger.",
       "emptyTitle": "Ingen tapsårsaker ennå",
       "emptyText": "Legg inn årsakene teamet ditt bruker når en salgsmulighet tapes."
+    },
+    "signIn": {
+      "title": "Innlogging",
+      "description": "Slik logger man inn på dette arbeidsområdet: med e-postadresse og passord, eller via identitetsleverandøren deres.",
+      "linked": "Kontoen din er nå koblet til {name}.",
+      "linkedNoName": "Kontoen din er nå koblet til identitetsleverandøren.",
+      "mode": {
+        "title": "Innloggingsmetode",
+        "passwordBadge": "Passord",
+        "password": "Alle logger inn med e-postadresse og passord.",
+        "oidc": "Alle logger inn med {name}. Passord fungerer ikke i dette arbeidsområdet.",
+        "ownersOnly": "Bare en eier kan bytte innloggingsmetode.",
+        "needsProvider": "For å bytte til en identitetsleverandør må du først sette den opp nedenfor.",
+        "toOidc": "Bytt til {name}",
+        "toPassword": "Bytt til passord",
+        "toOidcTitle": "Bytte innlogging til {name}?",
+        "toPasswordTitle": "Bytte tilbake til innlogging med passord?",
+        "toOidcText": "Passord slutter å virke. Alle logger inn med {name}. Alle {name} slipper inn med en bekreftet e-postadresse i {domains}, kan bli med. Alle andre som er logget inn med passord, blir logget ut.",
+        "toOidcAnyDomain": "Passord slutter å virke. Alle logger inn med {name}. Alle {name} slipper inn med en bekreftet e-postadresse, kan bli med, uansett domene. Alle andre som er logget inn med passord, blir logget ut.",
+        "toPasswordText": "Alle logger inn med e-postadresse og passord igjen. De som ikke har passord, lager et ved å tilbakestille det fra innloggingssiden. De som er logget inn med {name}, forblir innlogget til økten utløper, innen 24 timer.",
+        "switchedToOidc": "Innloggingen går nå via {name}. {count, plural, =0 {Ingen andre ble logget ut.} one {# passordøkt ble avsluttet.} other {# passordøkter ble avsluttet.}}",
+        "switchedToPassword": "Innloggingen går med passord igjen."
+      },
+      "provider": {
+        "title": "Identitetsleverandør",
+        "description": "Registrer arbeidsområdet som en app hos OpenID Connect-leverandøren deres, for eksempel Cognito, Google, Entra ID eller Keycloak, og fyll deretter inn opplysningene du får der.",
+        "redirectUri": "Omdirigerings-URI",
+        "copyRedirectUri": "Kopier omdirigerings-URI",
+        "displayName": "Navn på knappen",
+        "displayNameHint": "Vises på innloggingsknappen.",
+        "issuer": "Utsteder-URL (issuer)",
+        "issuerHint": "Nøyaktig slik leverandørens discovery-dokument oppgir den, inkludert eventuell skråstrek til slutt.",
+        "locked": "Bytt tilbake til passord først hvis du vil endre dette.",
+        "clientId": "Klient-ID",
+        "clientSecret": "Klienthemmelighet",
+        "secretNone": "La feltet stå tomt hvis leverandøren ikke ga deg noen hemmelighet (offentlig klient).",
+        "secretBadge": {
+          "stored": "Lagret",
+          "enterAgain": "Skriv inn på nytt"
+        },
+        "secretHint": {
+          "stored": "La feltet stå tomt for å beholde den lagrede hemmeligheten, eller skriv inn en ny.",
+          "enterAgain": "Den lagrede hemmeligheten kan ikke lenger leses fordi nøkkelen på serveren er endret. Skriv den inn på nytt."
+        },
+        "domains": "Tillatte e-postdomener",
+        "domainsHint": "Skill dem med komma, for eksempel example.com, example.org.",
+        "domainsEmpty": "Uten domener kan alle leverandøren slipper inn, bli med med en hvilken som helst bekreftet e-postadresse. Har leverandøren åpen registrering, som Google, bør du legge inn domenene deres.",
+        "newcomers": "Forretningsområder for nye medlemmer",
+        "newcomersHint": "De som blir med ved første innlogging, blir medlemmer med disse forretningsområdene.",
+        "checkHint": "«Lagre og kontroller» lagrer leverandøren og lar deg deretter logge inn med den én gang. Da kobles kontoen din til, noe en eier trenger før byttet.",
+        "check": "Lagre og kontroller",
+        "saved": "Identitetsleverandøren er lagret."
+      },
+      "errors": {
+        "issuerMismatch": "Leverandørens discovery-dokument oppgir en annen utsteder. Skriv den inn nøyaktig slik den står der, inkludert eventuell skråstrek til slutt.",
+        "issuerUnreachable": "Vi fikk ikke lest leverandørens discovery-dokument for denne utstederen, eller den ligger på en adresse denne serveren ikke får nå.",
+        "modeOidc": "Så lenge man logger inn via leverandøren, kan ikke utsteder og klient-ID endres. Bytt tilbake til passord først.",
+        "ownerNotLinked": "Kontroller leverandøren først: «Lagre og kontroller» kobler til kontoen din, så du ikke låser deg selv ute.",
+        "notConfigured": "Sett opp identitetsleverandøren først."
+      }
     }
   },
   "contacts": {

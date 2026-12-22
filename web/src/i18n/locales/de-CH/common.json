@@ -23,7 +23,8 @@
   },
   "access": {
     "allLines": "Alle Geschäftsbereiche",
-    "lineCount": "{count, plural, one {# Geschäftsbereich} other {# Geschäftsbereiche}}"
+    "lineCount": "{count, plural, one {# Geschäftsbereich} other {# Geschäftsbereiche}}",
+    "noLines": "Keine Geschäftsbereiche"
   },
   "ui": {
     "showPassword": "Passwort anzeigen",

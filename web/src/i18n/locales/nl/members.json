@@ -53,6 +53,33 @@
     "lastOwner": "Een werkruimte heeft minstens één eigenaar nodig. Maak eerst iemand anders eigenaar.",
     "lineNotFound": "Een van de gekozen bedrijfsonderdelen bestaat niet meer.",
     "memberGone": "Deze persoon is geen lid meer.",
-    "inviteGone": "Deze uitnodiging staat niet meer open."
+    "inviteGone": "Deze uitnodiging staat niet meer open.",
+    "notBlocked": "Deze persoon is niet meer geblokkeerd."
+  },
+  "remove": {
+    "button": "Uit werkruimte verwijderen",
+    "title": "{name} uit de werkruimte verwijderen?",
+    "text": "Diegene verliest meteen de toegang en wordt uitgelogd. Wat diegene heeft gedaan, blijft bewaard. Je kunt diegene altijd opnieuw uitnodigen.",
+    "textBlocks": "{name} verliest meteen de toegang en wordt uitgelogd. Wat diegene heeft gedaan, blijft bewaard. Omdat je in deze werkruimte inlogt met {provider}, wordt diegene ook geblokkeerd: {provider} laat diegene hier pas weer binnen als je diegene weer toelaat of opnieuw uitnodigt.",
+    "reason": "Reden (optioneel)",
+    "reasonHint": "Wordt bij de blokkering bewaard. Alleen eigenaren en beheerders zien hem.",
+    "action": "Verwijderen",
+    "done": "{name} is uit de werkruimte verwijderd.",
+    "doneBlocked": "{name} is verwijderd en geblokkeerd."
+  },
+  "blocked": {
+    "title": "Geblokkeerd",
+    "description": "Mensen die zijn verwijderd terwijl er via de identiteitsprovider werd ingelogd. Ze komen hier pas weer binnen als je ze weer toelaat.",
+    "empty": "Niemand is geblokkeerd.",
+    "person": "Persoon",
+    "by": "Verwijderd door",
+    "bySystem": "Een beheerder van de server",
+    "when": "Verwijderd op",
+    "reason": "Reden",
+    "letBackIn": "Weer toelaten",
+    "letBackInLabel": "Weer toelaten: {name}",
+    "confirmTitle": "{name} weer toelaten?",
+    "confirmText": "Heeft {name} hier eerder via de identiteitsprovider ingelogd, dan wordt diegene bij de volgende keer inloggen weer lid, met de toegang voor nieuwkomers. Anders nodig je diegene uit: met de link in de uitnodiging kan diegene lid worden.",
+    "done": "{name} kan weer lid worden."
   }
 }

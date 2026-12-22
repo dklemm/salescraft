@@ -2742,8 +2742,8 @@ tests in `server/internal/oidc/*_test.go`, `server/internal/publicfetch/fetch_te
   `oidc_unavailable`, `password_mode`, `too_many_attempts`; for `accept_invite` also `invite_not_found`,
   `invite_accepted`, `invite_revoked`, `invite_expired`, `already_member`, `identity_taken` and
   `identity_already_linked`), a link to `/settings/sign-in?linked=1` or `/settings/sign-in?error=<code>`
-  (`identity_taken`, `identity_already_linked` too) (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a18). A refused person never gets a
-  session. Answers are `Cache-Control: no-store` and `Referrer-Policy: no-referrer`.
+  (`identity_taken`, `identity_already_linked` too) (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a18), where the
+  pages say it (R-5.1.1, R-5.1.28). A refused person never gets a session. Answers are `Cache-Control: no-store` and `Referrer-Policy: no-referrer`.
 - **R-4.5.29** A session made through the provider (`sessions.method` `oidc`) ends 24 hours after
   sign-in whatever its use (`sessions.absolute_expires_at`; sliding as R-4.5.4 but never past it),
   then it is `401 unauthenticated`; password sessions keep R-4.5.4. `session.create`'s event records
@@ -3044,6 +3044,25 @@ Modelled on Pipedrive:
   `/reset-password#token=…` and `/set-password#token=…` (a new password with the link, R-4.5.16,
   R-4.5.17), `/accept-invite#token=…` (a name and a password, or an existing account's password,
   R-4.5.10 to R-4.5.13). The token is read from the fragment and dropped from the address bar.
+  `/login` and `/accept-invite` first read how the workspace signs in (`GET /v1/auth/methods`,
+  R-4.5.23; "Loading…" meanwhile, so one form shows, never one and then another) and show one way in
+  (`web/src/features/auth/`; tests `Login.test.tsx`, `AuthScreens.test.tsx`):
+  - In `oidc` mode `/login` shows only "Sign in with <name>", which starts the sign-in (R-4.5.24,
+    purpose `signin`) and sends the browser to the provider, busy until it leaves; no email, password
+    or "Forgot your password?". `/accept-invite` with a token offers "Accept with <name>" (purpose
+    `accept_invite`, the token from the fragment, R-4.5.27); without one it sends the person to `/login`
+    (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a41). A start that is refused says why (the provider unreachable, too many attempts, an invite no
+    longer open), and the page reads the methods again.
+  - In `password` mode the pages are as above; a provider set up but not switched to is not offered here.
+    A password refused because the workspace switched meanwhile (`password_signin_disabled`) says so and
+    the page turns to the provider's button.
+  - While the methods cannot be read, the password form shows: the server refuses it in `oidc` mode
+    (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a39).
+  - A refusal the provider's callback sends back (`/login?error=<code>`, R-4.5.28) is said above the form
+    or button, in the reader's language, until the next attempt has its own answer, which takes its
+    place, and the query is dropped from the address bar: every code of R-4.5.28 has its message (`oidc_invite_link_needed`: "Open the link in your
+    invitation email to join <workspace>", the workspace named by its address, which the page knows
+    before sign-in (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a40)); a code the app does not know gets a general one.
   Signing in, setting a password and accepting sign the person in and open the workspace; anyone
   not signed in is sent to `/login`. Each page is a centred card under the product's name, built on
   the design system's components: labelled fields with their hints, passwords that can be shown while
@@ -3064,7 +3083,7 @@ Modelled on Pipedrive:
   Reports sits in the sidebar), Members, Settings; the
   list is `web/src/features/shell/nav.ts`; an entry shows only once the app has its page (R-5.1.7), and
   Settings only to owners and admins (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a115); a page is current on its own
-  path and the paths below it, Today only on `/`) and, at its foot, the user menu (their name and email, the language, the theme, sign out).
+  path and the paths below it, Today only on `/`) and, at its foot, the user menu (their name and email, the language, the theme, in `password` mode once the workspace has a provider "Link your <name> account" (purpose `link`, R-4.5.27; the callback comes back to Settings › Sign-in, R-5.1.28, which shows a member too how it went, above "Settings are for owners and admins" (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a48)), sign out).
   Below 48 rem the sidebar gives way to a slim top bar with the workspace's name and a menu button
   that opens the same sidebar as a drawer, closed again when a page is chosen or the palette opened.
   The page sits beside the sidebar; a failed language change or sign-out is said above it, whether the
@@ -3080,8 +3099,19 @@ Modelled on Pipedrive:
   or chosen lines; owners and admins always get all lines), change a member's role and access (sent
   with the version they read when they opened the editor, `If-Match`, as one `membership.change`;
   assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a53), and see and revoke the open invitations. Only owners are
-  offered the owner role and an owner's row or invitation (R-2.2, R-4.5.12). Removing a member is not
-  offered yet (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a48). The page is
+  offered the owner role and an owner's row or invitation (R-2.2, R-4.5.12). A member's lines may be
+  none: "Only selected business lines" with none ticked is sent as such (and offered while the workspace
+  has no lines), and the table says "No business lines" (§2) (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a50). Owners and admins remove a member ("Remove from workspace" in the row's
+  menu; not on their own row) after a confirmation (R-2.4), sent with the version read: in `password`
+  mode it says they lose access at once and are signed out, that what they did stays, and that they can
+  be invited again; in `oidc` mode it says they are also blocked, so the provider no longer lets them in
+  until they are let back in or invited again, and takes an optional reason (up to 500 characters) kept
+  with the block (R-4.5.34) (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a42). The
+  confirmation reads the sign-in mode afresh as it opens, and its action waits until it has, so it states
+  the outcome before OK (§5.1); a mode it cannot read is said as an error, and nothing can be sent. A "Blocked" table (person and email, who removed them or "An
+  operator", when, the reason as plain text) lists the people blocked (`GET /v1/members/blocked`), each
+  with "Let back in" (`membership.unblock`), which asks first and says how they rejoin (R-4.5.34); it is
+  shown in `oidc` mode, and in `password` mode while anyone is still blocked (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a43). The page is
   built on the design system (R-5.1.6): a page header whose "Invite member" button (owners and admins)
   opens the invitation in a dialog; the members in a table (avatar and name, email, role as a badge,
   business lines), each row an owner or admin may change carrying an actions menu whose "Change role
@@ -3141,12 +3171,12 @@ Modelled on Pipedrive:
   part of the built app passes Vite's 500 kB chunk-size warning
   (`web/src/app/bundle.test.ts`).
 - **R-5.1.8** Settings (`/settings`, which opens `/settings/lines`): owners and admins configure the
-  workspace on nine pages, each its own path with a section list beside it (assumed 2026-12-15, not
+  workspace on ten pages, each its own path with a section list beside it (assumed 2026-12-15, not
   confirmed; docs/assumptions/crm-core.md#a114): business lines (`/settings/lines`), pipelines (`/settings/pipelines`), products
   (`/settings/products`), custom fields (`/settings/fields`), activity types
   (`/settings/activity-types`), lost reasons (`/settings/lost-reasons`), integrations
-  (`/settings/integrations`, R-5.1.19), agents (`/settings/agents`, R-5.1.23) and outreach rules
-  (`/settings/outreach`, R-5.1.25). A member sees "Settings are
+  (`/settings/integrations`, R-5.1.19), agents (`/settings/agents`, R-5.1.23), outreach rules
+  (`/settings/outreach`, R-5.1.25) and sign-in (`/settings/sign-in`, R-5.1.28; last (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a44)). A member sees "Settings are
   for owners and admins" instead (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a106); the server refuses their commands
   anyway (R-2.2).
   - Business lines: a table (name, colour as its swatch beside its name, default currency, "Archived"),
@@ -3755,6 +3785,39 @@ Modelled on Pipedrive:
     (including properties that the filters come back the same from the address, that anything in it
     reads as valid filters, and that the presets are whole calendar periods around today) and
     `web/src/i18n/catalogues.test.ts` (`reports.json` in the 12 locales).
+- **R-5.1.28** Settings › Sign-in (`/settings/sign-in`, `web/src/features/settings/SignIn.tsx`; a page of
+  R-5.1.8, so for owners and admins), from `GET /v1/settings/sign-in` (R-4.5.23):
+  - The sign-in method: passwords, or the provider's name, in words. Owners switch it ("Switch to
+    <name>", "Switch to passwords"; `workspace.set_sign_in_mode` with the workspace's version read, R-4.5.31)
+    in a confirmation that states the outcome before OK, and nothing changes until OK (§5.1). To the
+    provider: "Passwords stop working. People sign in with <name>. Everyone <name> lets in with a verified
+    email address in <domains> can join. Everyone else signed in with a password is signed out." (with no
+    domains: "…can join, whatever its domain."); back to passwords: people sign in with their email and
+    password again, anyone without one sets it by resetting it from the sign-in page, and whoever is
+    signed in with the provider stays so until their session ends, within 24 hours (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a49). Switching is
+    confirmed in a toast (to the provider with the number of password sessions ended); a refusal
+    (`owner_not_linked`, `oidc_not_configured`, a version conflict) is said in the confirmation, which
+    stays open. Admins see that only an owner switches; without a provider, owners are told to set one
+    up first.
+  - The provider form: the redirect URI to register, read-only with a copy button; the name on the
+    button; the issuer URL; the client ID; the client secret, write-only: the field starts empty and an
+    empty one keeps what is stored (it is never read back), marked "Stored", or "Enter again" when the
+    stored one no longer opens under the server's key (`secretReadable`), or explained as optional for a
+    public client when there is none; the allowed email domains in one field, separated by commas (or
+    spaces or semicolons), with a warning while it is empty that anyone the provider lets in can join
+    with any verified address (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a46); the newcomers' business lines with the members' access picker
+    (none chosen at first, R-4.5.18). In `oidc` mode the issuer and the client ID are shown but cannot be
+    changed (R-4.5.19). "Save" sends the whole provider (`oidc_provider.set`, If-Match on its version,
+    none for a new one) and nothing when nothing changed; "Save and check" saves what changed, then
+    starts a sign-in with the provider for purpose `link` (R-4.5.24), which links the reader's identity
+    and comes back here (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a45). A refusal (`oidc_issuer_mismatch`, `oidc_issuer_unreachable`, a line
+    gone, a version conflict, the provider unreachable) is said in the form, which keeps what was typed.
+    Removing the provider and clearing a stored secret are not offered yet (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a47).
+  - What the callback sent back after a link (`?linked=1` or `?error=<code>`, R-4.5.28) is said above the
+    page, in the reader's language, once the provider's name is known, and dropped from the address.
+  - Tests: `web/src/features/settings/SignIn.test.tsx`, `web/src/features/settings/signInForm.property.test.ts`
+    (the domains come back the same from the field's text and are split at any separator, never blank; the
+    secret is sent only when typed) and `web/src/i18n/catalogues.test.ts`.
 
 ### 5.2 Languages and formats
 

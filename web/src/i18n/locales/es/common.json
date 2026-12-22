@@ -23,7 +23,8 @@
   },
   "access": {
     "allLines": "Todas las líneas de negocio",
-    "lineCount": "{count, plural, one {# línea de negocio} other {# líneas de negocio}}"
+    "lineCount": "{count, plural, one {# línea de negocio} other {# líneas de negocio}}",
+    "noLines": "Ninguna línea de negocio"
   },
   "ui": {
     "showPassword": "Mostrar contraseña",

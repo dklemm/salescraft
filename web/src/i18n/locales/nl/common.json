@@ -23,7 +23,8 @@
   },
   "access": {
     "allLines": "Alle bedrijfsonderdelen",
-    "lineCount": "{count, plural, one {# bedrijfsonderdeel} other {# bedrijfsonderdelen}}"
+    "lineCount": "{count, plural, one {# bedrijfsonderdeel} other {# bedrijfsonderdelen}}",
+    "noLines": "Geen bedrijfsonderdelen"
   },
   "ui": {
     "showPassword": "Wachtwoord tonen",

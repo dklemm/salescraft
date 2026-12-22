@@ -27,6 +27,11 @@ export type ConfirmProps = OpenStateProps & {
   /** danger (default) for an action that destroys or takes away; primary for any other. */
   tone?: 'danger' | 'primary';
   /**
+   * Holds the action back while the question can't yet state what will happen (what it depends on is
+   * still being read, or could not be read); Cancel still works.
+   */
+  confirmDisabled?: boolean;
+  /**
    * Runs the action. A promise keeps the confirmation open, its button busy, until it settles:
    * fulfilled closes it; rejected leaves it open for the caller to show the error (as `children`) and
    * the person to try again or cancel.
@@ -46,6 +51,7 @@ export function Confirm({
   confirmLabel,
   cancelLabel,
   tone = 'danger',
+  confirmDisabled = false,
   onConfirm,
   ...state
 }: ConfirmProps) {
@@ -102,7 +108,7 @@ export function Confirm({
             <AlertDialog.Cancel asChild>
               <Button disabled={busy}>{cancelLabel ?? t('cancel')}</Button>
             </AlertDialog.Cancel>
-            <Button variant={tone} loading={busy} onClick={confirm}>
+            <Button variant={tone} loading={busy} disabled={confirmDisabled} onClick={confirm}>
               {confirmLabel}
             </Button>
           </div>

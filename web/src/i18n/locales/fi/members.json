@@ -53,6 +53,33 @@
     "lastOwner": "Työtilalla on oltava vähintään yksi omistaja. Tee ensin joku toinen omistajaksi.",
     "lineNotFound": "Jotakin valituista liiketoiminta-alueista ei enää ole.",
     "memberGone": "Henkilö ei ole enää jäsen.",
-    "inviteGone": "Kutsu ei ole enää avoin."
+    "inviteGone": "Kutsu ei ole enää avoin.",
+    "notBlocked": "Henkilö ei ole enää estetty."
+  },
+  "remove": {
+    "button": "Poista työtilasta",
+    "title": "Poistetaanko {name} työtilasta?",
+    "text": "Henkilö menettää käyttöoikeuden heti, ja hänet kirjataan ulos. Hänen tekemänsä työ säilyy. Voit kutsua hänet uudelleen milloin tahansa.",
+    "textBlocks": "{name} menettää käyttöoikeuden heti, ja hänet kirjataan ulos. Hänen tekemänsä työ säilyy. Koska työtilaan kirjaudutaan palvelun {provider} kautta, hänet myös estetään: {provider} ei päästä häntä tänne ennen kuin päästät hänet takaisin tai kutsut hänet uudelleen.",
+    "reason": "Syy (valinnainen)",
+    "reasonHint": "Tallennetaan eston yhteyteen. Vain omistajat ja ylläpitäjät näkevät sen.",
+    "action": "Poista",
+    "done": "{name} poistettiin työtilasta.",
+    "doneBlocked": "{name} poistettiin ja estettiin."
+  },
+  "blocked": {
+    "title": "Estetyt",
+    "description": "Henkilöt, jotka on poistettu, kun työtilaan kirjaudutaan tunnistautumispalvelun kautta. He eivät pääse tänne ennen kuin päästät heidät takaisin.",
+    "empty": "Ketään ei ole estetty.",
+    "person": "Henkilö",
+    "by": "Poistaja",
+    "bySystem": "Palvelun ylläpitäjä",
+    "when": "Poistettu",
+    "reason": "Syy",
+    "letBackIn": "Päästä takaisin",
+    "letBackInLabel": "Päästä takaisin: {name}",
+    "confirmTitle": "Päästetäänkö {name} takaisin?",
+    "confirmText": "Jos {name} on aiemmin kirjautunut tänne tunnistautumispalvelun kautta, hän liittyy uudelleen seuraavalla kirjautumisella uusien jäsenten käyttöoikeuksin. Muuten kutsu hänet: kutsun linkillä hän pääsee liittymään.",
+    "done": "{name} voi taas liittyä."
   }
 }

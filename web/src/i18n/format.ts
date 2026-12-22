@@ -37,9 +37,16 @@ export function formatPercent(locale: Locale, percent: number): string {
   return new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }).format(percent / 100);
 }
 
-/** Names joined as the locale joins a list ("A, B, and C" or "A, B und C"). */
-export function formatList(locale: Locale, items: readonly string[]): string {
-  return new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(items);
+/**
+ * Names joined as the locale joins a list ("A, B, and C" or "A, B und C"); `disjunction` for one of
+ * them ("A, B, or C"), as for the domain an email address is in.
+ */
+export function formatList(
+  locale: Locale,
+  items: readonly string[],
+  type: 'conjunction' | 'disjunction' = 'conjunction',
+): string {
+  return new Intl.ListFormat(locale, { style: 'long', type }).format(items);
 }
 
 /** A locale's name in its own language ("Deutsch (Schweiz)"), so everyone finds theirs. */

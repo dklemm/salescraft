@@ -9,7 +9,8 @@
     "button": "{name}, kontomenu",
     "language": "Sprog",
     "theme": "Tema",
-    "logout": "Log ud"
+    "logout": "Log ud",
+    "link": "Knyt din {name}-konto"
   },
   "theme": {
     "system": "Følg systemet",
@@ -71,7 +72,8 @@
       "lostReasons": "Tabsårsager",
       "integrations": "Integrationer",
       "agents": "Agenter",
-      "outreach": "Regler for kontakt"
+      "outreach": "Regler for kontakt",
+      "signIn": "Login"
     },
     "forbidden": {
       "title": "Indstillingerne er for ejere og administratorer",
@@ -289,6 +291,66 @@
       "archiveText": "Salgsmuligheder, der er tabt af denne årsag, beholder den, men den tilbydes ikke længere.",
       "emptyTitle": "Ingen tabsårsager endnu",
       "emptyText": "Tilføj de årsager, dit team bruger, når en salgsmulighed går tabt."
+    },
+    "signIn": {
+      "title": "Login",
+      "description": "Sådan logger man ind på dette arbejdsområde: med e-mailadresse og adgangskode eller via jeres identitetsudbyder.",
+      "linked": "Din konto er nu knyttet til {name}.",
+      "linkedNoName": "Din konto er nu knyttet til identitetsudbyderen.",
+      "mode": {
+        "title": "Loginmetode",
+        "passwordBadge": "Adgangskoder",
+        "password": "Alle logger ind med e-mailadresse og adgangskode.",
+        "oidc": "Alle logger ind med {name}. Adgangskoder virker ikke i dette arbejdsområde.",
+        "ownersOnly": "Kun en ejer kan skifte loginmetode.",
+        "needsProvider": "Hvis du vil skifte til en identitetsudbyder, skal du først sætte den op nedenfor.",
+        "toOidc": "Skift til {name}",
+        "toPassword": "Skift til adgangskoder",
+        "toOidcTitle": "Skifte login til {name}?",
+        "toPasswordTitle": "Skifte tilbage til login med adgangskode?",
+        "toOidcText": "Adgangskoder holder op med at virke. Alle logger ind med {name}. Alle, som {name} lukker ind med en bekræftet e-mailadresse i {domains}, kan blive en del af arbejdsområdet. Alle andre, der er logget ind med adgangskode, bliver logget ud.",
+        "toOidcAnyDomain": "Adgangskoder holder op med at virke. Alle logger ind med {name}. Alle, som {name} lukker ind med en bekræftet e-mailadresse, kan blive en del af arbejdsområdet, uanset domæne. Alle andre, der er logget ind med adgangskode, bliver logget ud.",
+        "toPasswordText": "Alle logger ind med e-mailadresse og adgangskode igen. Den, der ikke har en adgangskode, opretter en ved at nulstille den fra loginsiden. Den, der er logget ind med {name}, forbliver logget ind, til sessionen udløber, inden for 24 timer.",
+        "switchedToOidc": "Login sker nu med {name}. {count, plural, =0 {Ingen andre blev logget ud.} one {# adgangskodesession blev afsluttet.} other {# adgangskodesessioner blev afsluttet.}}",
+        "switchedToPassword": "Login sker igen med adgangskode."
+      },
+      "provider": {
+        "title": "Identitetsudbyder",
+        "description": "Registrér arbejdsområdet som en app hos jeres OpenID Connect-udbyder, fx Cognito, Google, Entra ID eller Keycloak, og udfyld derefter de oplysninger, du får der.",
+        "redirectUri": "Omdirigerings-URI",
+        "copyRedirectUri": "Kopiér omdirigerings-URI",
+        "displayName": "Navn på knappen",
+        "displayNameHint": "Vises på loginknappen.",
+        "issuer": "Udsteder-URL (issuer)",
+        "issuerHint": "Præcis som udbyderens discovery-dokument angiver den, inklusive en eventuel skråstreg til sidst.",
+        "locked": "Skift først tilbage til adgangskoder, hvis du vil ændre dette.",
+        "clientId": "Klient-id",
+        "clientSecret": "Klienthemmelighed",
+        "secretNone": "Lad feltet stå tomt, hvis udbyderen ikke gav dig en hemmelighed (en offentlig klient).",
+        "secretBadge": {
+          "stored": "Gemt",
+          "enterAgain": "Angiv igen"
+        },
+        "secretHint": {
+          "stored": "Lad feltet stå tomt for at beholde den gemte hemmelighed, eller angiv en ny.",
+          "enterAgain": "Den gemte hemmelighed kan ikke længere læses, fordi serverens nøgle er ændret. Angiv den igen."
+        },
+        "domains": "Tilladte e-maildomæner",
+        "domainsHint": "Adskil dem med komma, fx example.com, example.org.",
+        "domainsEmpty": "Uden domæner kan alle, som udbyderen lukker ind, blive en del af arbejdsområdet med en hvilken som helst bekræftet e-mailadresse. Hvis alle kan oprette sig hos udbyderen, som hos Google, så tilføj jeres domæner.",
+        "newcomers": "Forretningsområder for nye medlemmer",
+        "newcomersHint": "Den, der bliver en del af arbejdsområdet ved sit første login, bliver medlem med disse forretningsområder.",
+        "checkHint": "»Gem og kontrollér« gemmer udbyderen og lader dig derefter logge ind med den én gang. Så bliver din konto knyttet til den, hvilket en ejer skal have, før der skiftes.",
+        "check": "Gem og kontrollér",
+        "saved": "Identitetsudbyderen er gemt."
+      },
+      "errors": {
+        "issuerMismatch": "Udbyderens discovery-dokument angiver en anden udsteder. Angiv den præcis som der, inklusive en eventuel skråstreg til sidst.",
+        "issuerUnreachable": "Vi kunne ikke læse udbyderens discovery-dokument for denne udsteder, eller den ligger på en adresse, som serveren ikke må nå.",
+        "modeOidc": "Så længe man logger ind via udbyderen, kan udsteder og klient-id ikke ændres. Skift først tilbage til adgangskoder.",
+        "ownerNotLinked": "Kontrollér udbyderen først: »Gem og kontrollér« knytter din konto, så du ikke låser dig selv ude.",
+        "notConfigured": "Sæt identitetsudbyderen op først."
+      }
     }
   },
   "contacts": {

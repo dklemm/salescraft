@@ -8,6 +8,7 @@ decisions that concern you with `discipline decisions list --area <area>` (or `-
 
 | Date | Decision | Kind | Decided by | Area | |
 |---|---|---|---|---|---|
+| 2026-12-22 | [Web sign-in by mode: one methods query, a browser seam to leave for the provider, the callback's outcome read once from the address](decisions/2026-12-22-web-sign-in-by-mode-one-methods-query-a-browser-seam-to-leav.md) | technical | agent | auth, web |  |
 | 2026-12-22 | [The public-address fetcher is a package of its own, used by OAuth and OIDC](decisions/2026-12-22-the-public-address-fetcher-is-a-package-of-its-own-used-by-o.md) | technical | agent | auth |  |
 | 2026-12-22 | [Sign-in is per workspace either passwords or one OIDC provider, which decides who gets in](decisions/2026-12-22-sign-in-is-per-workspace-either-passwords-or-one-oidc-provid.md) | product | people (Daniel Klemm) | auth, tenancy |  |
 | 2026-12-22 | [Password commands re-check the sign-in mode under a share lock on the workspace row](decisions/2026-12-22-password-commands-re-check-the-sign-in-mode-under-a-share-lo.md) | technical | agent | auth |  |

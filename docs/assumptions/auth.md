@@ -245,6 +245,84 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Let the open invite still join them by email
   - [ ] Other:
 
+- [ ] **A39. What does the sign-in page show while GET /v1/auth/methods can't be read?** — built (task auth/05 · web/src/features/auth/Login.tsx; docs/SPEC.md R-5.1.1 (#a39))
+  The spec says the page follows the mode but not what happens when the mode is unknown.
+  - [x] The password form (the old behaviour), shown once the query settles _(recommended, built)_
+  - [ ] An error with a retry button and no form
+  - [ ] Other:
+
+- [ ] **A40. How is the workspace named in 'Open the link in your invite email to join <workspace>'?** — built (task auth/05 · web/src/features/auth/outcome.ts; docs/SPEC.md R-5.1.1 (#a40))
+  No unauthenticated endpoint returns the workspace's name.
+  - [x] By the host the page is served from (window.location.host) _(recommended, built)_
+  - [ ] As 'this workspace', with no name
+  - [ ] The server adds the workspace name to /v1/auth/methods
+  - [ ] Other:
+
+- [ ] **A41. Accept-invite in oidc mode when the link has no token, or no provider is set?** — built (task auth/05 · web/src/features/auth/AcceptInvite.tsx; docs/SPEC.md R-5.1.1 (#a41))
+  The brief says it sends the person to sign in; how is open.
+  - [x] Go to /login _(recommended, built)_
+  - [ ] Show an 'incomplete link' message on the invite page
+  - [ ] Other:
+
+- [ ] **A42. Where is Remove offered, and is a reason asked for?** — built (task auth/05 · web/src/features/members/Members.tsx; docs/SPEC.md R-5.1.3 (#a42))
+  The spec had 'Removing a member is not offered yet'; the server takes an optional reason.
+  - [x] In the member row menu, not on your own row; an optional reason only in oidc mode (where it blocks) _(recommended, built)_
+  - [ ] A reason in both modes
+  - [ ] Allow removing yourself
+  - [ ] Other:
+
+- [ ] **A43. When is the Blocked people table shown?** — built (task auth/05 · web/src/features/members/Members.tsx; docs/SPEC.md R-5.1.3 (#a43))
+  Blocks only happen in oidc mode, but they outlive a switch back to passwords.
+  - [x] In oidc mode, or in password mode while anyone is still blocked _(recommended, built)_
+  - [ ] Always
+  - [ ] Only in oidc mode
+  - [ ] Other:
+
+- [ ] **A44. Where does Sign-in sit among the settings sections?** — built (task auth/05 · web/src/features/settings/Settings.tsx; docs/SPEC.md R-5.1.8 (#a44))
+  The brief names 'Settings > Sign-in' without placing it.
+  - [x] Last _(recommended, built)_
+  - [ ] First
+  - [ ] On the members page
+  - [ ] Other:
+
+- [ ] **A45. How does 'Check' treat unsaved changes?** — built (task auth/05 · web/src/features/settings/SignIn.tsx; docs/SPEC.md R-5.1.28 (#a45))
+  The brief says 'save, then the link flow'.
+  - [x] 'Save and check' saves what changed, then starts the link flow _(recommended, built)_
+  - [ ] A separate Check that refuses while there are unsaved changes
+  - [ ] Other:
+
+- [ ] **A46. How are allowed domains entered, and when does the empty warning show?** — built (task auth/05 · web/src/features/settings/SignIn.tsx, signInForm.ts; docs/SPEC.md R-5.1.28 (#a46))
+  The spec doesn't say how the domain list is entered.
+  - [x] One field, separated by commas, spaces or semicolons; the warning updates as you type _(recommended, built)_
+  - [ ] One domain per line
+  - [ ] Warning based on the saved list only
+  - [ ] Other:
+
+- [ ] **A47. Is there UI to remove the provider or clear the stored secret?** — built (task auth/05 · web/src/features/settings/SignIn.tsx; docs/SPEC.md R-5.1.28 (#a47))
+  The brief lists only setting the provider.
+  - [x] Not yet; the secret can only be replaced _(recommended, built)_
+  - [ ] Add 'remove provider' and 'clear secret' actions
+  - [ ] Other:
+
+- [ ] **A48. Where does a member (not an admin) see the outcome of linking their account?** — built (task auth/05 · web/src/features/settings/routes.tsx, Settings.tsx; docs/SPEC.md R-5.1.2 (#a48))
+  The callback always sends a link to /settings/sign-in, which members can't see.
+  - [x] On /settings/sign-in, above the 'only admins' notice _(recommended, built)_
+  - [ ] A toast in the shell on any page
+  - [ ] The server redirects members somewhere else
+  - [ ] Other:
+
+- [ ] **A49. What does the switch-to-passwords dialog say?** — built (task auth/05 · web/src/i18n/locales/*/shell.json settings.signIn.mode.toPasswordText; docs/SPEC.md R-5.1.28 (#a49))
+  §5.1 says the dialog states the outcome; the exact consequences to name are open.
+  - [x] People without a password reset it from the sign-in page; provider sessions stay valid until they expire (up to 24h) _(recommended, built)_
+  - [ ] Only that passwords will be used again
+  - [ ] Other:
+
+- [ ] **A50. How is empty line access offered?** — built (task auth/05 · web/src/features/members/AccessPicker.tsx, labels.ts; docs/SPEC.md R-5.1.3 (#a50))
+  Decision Q1 allows no lines. A hint would shift the layout on a click (ADR 011) and changed the invite-dialog screenshot.
+  - [x] 'Chosen lines' is enabled even with no lines, and an empty set is allowed with no extra hint _(recommended, built)_
+  - [ ] Show a hint when nothing is chosen
+  - [ ] Other:
+
 ## Settled
 
 - A20. One workspace's provider can link an identity to, and join, a user who belongs only to other workspaces → Before linking an existing non-member user, ask them to confirm by a one-time link sent to their email (changed from what was built) (Daniel Klemm, 2026-12-22) → docs/decisions/2026-12-22-an-existing-user-of-another-workspace-is-linked-by-a-provide.md (answer task auth/07)

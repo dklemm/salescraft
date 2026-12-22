@@ -9,7 +9,8 @@
     "button": "{name}, menú de la cuenta",
     "language": "Idioma",
     "theme": "Tema",
-    "logout": "Cerrar sesión"
+    "logout": "Cerrar sesión",
+    "link": "Vincular tu cuenta de {name}"
   },
   "theme": {
     "system": "Sistema",
@@ -71,7 +72,8 @@
       "lostReasons": "Motivos de pérdida",
       "integrations": "Integraciones",
       "agents": "Agentes",
-      "outreach": "Reglas de prospección"
+      "outreach": "Reglas de prospección",
+      "signIn": "Inicio de sesión"
     },
     "forbidden": {
       "title": "La configuración es cosa de propietarios y administradores",
@@ -289,6 +291,66 @@
       "archiveText": "Los tratos perdidos por este motivo lo conservan, pero deja de ofrecerse.",
       "emptyTitle": "Aún no hay motivos de pérdida",
       "emptyText": "Añade los motivos que usa tu equipo cuando se pierde un trato."
+    },
+    "signIn": {
+      "title": "Inicio de sesión",
+      "description": "Cómo se inicia sesión en este espacio de trabajo: con correo y contraseña, o con tu proveedor de identidad.",
+      "linked": "Tu cuenta ya está vinculada a {name}.",
+      "linkedNoName": "Tu cuenta ya está vinculada al proveedor de identidad.",
+      "mode": {
+        "title": "Método de inicio de sesión",
+        "passwordBadge": "Contraseñas",
+        "password": "Todo el mundo inicia sesión con su correo y su contraseña.",
+        "oidc": "Todo el mundo inicia sesión con {name}. Las contraseñas no funcionan en este espacio de trabajo.",
+        "ownersOnly": "Solo un propietario puede cambiar el método de inicio de sesión.",
+        "needsProvider": "Para pasar a un proveedor de identidad, configúralo primero aquí debajo.",
+        "toOidc": "Pasar a {name}",
+        "toPassword": "Volver a las contraseñas",
+        "toOidcTitle": "¿Pasar el inicio de sesión a {name}?",
+        "toPasswordTitle": "¿Volver al inicio de sesión con contraseña?",
+        "toOidcText": "Las contraseñas dejarán de funcionar. Todo el mundo iniciará sesión con {name}. Podrá unirse cualquiera a quien {name} deje entrar con un correo verificado de {domains}. Se cerrará la sesión de todos los demás que hayan entrado con contraseña.",
+        "toOidcAnyDomain": "Las contraseñas dejarán de funcionar. Todo el mundo iniciará sesión con {name}. Podrá unirse cualquiera a quien {name} deje entrar con un correo verificado, sea cual sea su dominio. Se cerrará la sesión de todos los demás que hayan entrado con contraseña.",
+        "toPasswordText": "Todo el mundo volverá a iniciar sesión con su correo y su contraseña. Quien no tenga contraseña podrá crearla restableciéndola desde la página de inicio de sesión. Quien haya entrado con {name} seguirá dentro hasta que termine su sesión, en un máximo de 24 horas.",
+        "switchedToOidc": "Ahora se inicia sesión con {name}. {count, plural, =0 {No se ha cerrado ninguna otra sesión.} one {Se ha cerrado # sesión con contraseña.} other {Se han cerrado # sesiones con contraseña.}}",
+        "switchedToPassword": "Se vuelve a iniciar sesión con contraseña."
+      },
+      "provider": {
+        "title": "Proveedor de identidad",
+        "description": "Registra este espacio de trabajo como aplicación en tu proveedor de OpenID Connect, como Cognito, Google, Entra ID o Keycloak, y luego introduce los datos que te dé.",
+        "redirectUri": "URI de redirección",
+        "copyRedirectUri": "Copiar URI de redirección",
+        "displayName": "Nombre en el botón",
+        "displayNameHint": "Aparece en el botón de inicio de sesión.",
+        "issuer": "URL del emisor (issuer)",
+        "issuerHint": "Tal como aparece en el documento de descubrimiento del proveedor, incluida la barra final si la tiene.",
+        "locked": "Para cambiarlo, vuelve primero al inicio de sesión con contraseña.",
+        "clientId": "ID de cliente",
+        "clientSecret": "Secreto de cliente",
+        "secretNone": "Déjalo vacío si el proveedor no te ha dado ningún secreto (cliente público).",
+        "secretBadge": {
+          "stored": "Guardado",
+          "enterAgain": "Vuelve a introducirlo"
+        },
+        "secretHint": {
+          "stored": "Déjalo vacío para conservar el secreto guardado o introduce uno nuevo.",
+          "enterAgain": "El secreto guardado ya no se puede leer porque ha cambiado la clave del servidor. Vuelve a introducirlo."
+        },
+        "domains": "Dominios de correo permitidos",
+        "domainsHint": "Sepáralos con comas, por ejemplo: example.com, example.org.",
+        "domainsEmpty": "Sin dominios, cualquiera a quien el proveedor deje entrar podrá unirse con cualquier correo verificado. Si en el proveedor puede registrarse cualquiera, como en Google, añade tus dominios.",
+        "newcomers": "Líneas de negocio para quienes se incorporan",
+        "newcomersHint": "Quien se une al iniciar sesión por primera vez pasa a ser miembro con estas líneas de negocio.",
+        "checkHint": "«Guardar y comprobar» guarda el proveedor y luego te pide que inicies sesión con él una vez. Así se vincula tu cuenta, algo que un propietario necesita antes de cambiar de método.",
+        "check": "Guardar y comprobar",
+        "saved": "Proveedor de identidad guardado."
+      },
+      "errors": {
+        "issuerMismatch": "El documento de descubrimiento del proveedor indica otro emisor. Introdúcelo tal como aparece allí, incluida la barra final si la tiene.",
+        "issuerUnreachable": "No hemos podido leer el documento de descubrimiento del proveedor en este emisor, o está en una dirección a la que este servidor no puede acceder.",
+        "modeOidc": "Mientras en el espacio de trabajo se inicie sesión con su proveedor, no se pueden cambiar el emisor ni el ID de cliente. Vuelve primero a las contraseñas.",
+        "ownerNotLinked": "Comprueba primero el proveedor: «Guardar y comprobar» vincula tu cuenta para que no te quedes fuera.",
+        "notConfigured": "Configura primero el proveedor de identidad."
+      }
     }
   },
   "contacts": {

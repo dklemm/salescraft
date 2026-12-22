@@ -53,6 +53,33 @@
     "lastOwner": "En arbetsyta måste ha minst en ägare. Gör någon annan till ägare först.",
     "lineNotFound": "Ett av de valda affärsområdena finns inte längre.",
     "memberGone": "Personen är inte längre medlem.",
-    "inviteGone": "Inbjudan är inte längre öppen."
+    "inviteGone": "Inbjudan är inte längre öppen.",
+    "notBlocked": "Personen är inte längre blockerad."
+  },
+  "remove": {
+    "button": "Ta bort från arbetsytan",
+    "title": "Ta bort {name} från arbetsytan?",
+    "text": "Personen förlorar åtkomsten direkt och loggas ut. Det personen har gjort finns kvar. Du kan bjuda in personen igen när som helst.",
+    "textBlocks": "{name} förlorar åtkomsten direkt och loggas ut. Det personen har gjort finns kvar. Eftersom man loggar in på arbetsytan via {provider} blockeras personen också: {provider} släpper inte in personen här förrän du släpper in den igen eller bjuder in den på nytt.",
+    "reason": "Orsak (valfritt)",
+    "reasonHint": "Sparas med blockeringen. Bara ägare och administratörer ser den.",
+    "action": "Ta bort",
+    "done": "{name} har tagits bort från arbetsytan.",
+    "doneBlocked": "{name} har tagits bort och blockerats."
+  },
+  "blocked": {
+    "title": "Blockerade",
+    "description": "Personer som tagits bort medan inloggningen skedde via identitetsleverantören. De kommer inte in här förrän du släpper in dem igen.",
+    "empty": "Ingen är blockerad.",
+    "person": "Namn",
+    "by": "Borttagen av",
+    "bySystem": "En driftansvarig",
+    "when": "Borttagen den",
+    "reason": "Orsak",
+    "letBackIn": "Släpp in igen",
+    "letBackInLabel": "Släpp in igen: {name}",
+    "confirmTitle": "Släppa in {name} igen?",
+    "confirmText": "Om {name} har loggat in här via identitetsleverantören förut går personen med igen vid nästa inloggning, med åtkomsten för nya medlemmar. Annars bjuder du in personen: länken i inbjudan låter den gå med.",
+    "done": "{name} kan gå med igen."
   }
 }

@@ -1,13 +1,24 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-import { fakeServer, json, me, problem } from '../../test/fakeApi';
+import { fakeServer, json, me, problem, type FakeServer } from '../../test/fakeApi';
 import { renderWith } from '../../test/render';
 import { AcceptInvite } from './AcceptInvite';
+import { browser } from './api';
 import { ForgotPassword } from './ForgotPassword';
 import { SetPassword } from './SetPassword';
 
 const TOKEN = 'tok_abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG';
+
+/**
+ * The accept-invite page of a workspace in password mode, once it has read how the workspace signs in
+ * (R-5.1.1: the page waits for GET /v1/auth/methods before it shows a form).
+ */
+async function showInvite(s: FakeServer, path: string) {
+  s.on('GET /v1/auth/methods', json(200, { mode: 'password' }));
+  renderWith(<AcceptInvite />, s.api, { path });
+  await screen.findByRole('heading', { name: 'Join the workspace' });
+}
 
 // R-5.1.1: the pages before sign-in.
 describe('ForgotPassword', () => {
@@ -130,7 +141,7 @@ describe('SetPassword', () => {
 describe('AcceptInvite', () => {
   it('accepts with a name and a password and signs in', async () => {
     const s = fakeServer({ 'POST /v1/auth/invites/accept': json(200, me('member')) });
-    renderWith(<AcceptInvite />, s.api, { path: `/accept-invite#token=${TOKEN}` });
+    await showInvite(s, `/accept-invite#token=${TOKEN}`);
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Your name'), '  Ivy  ');
     await user.type(screen.getByLabelText('Password'), 'a long enough password');
@@ -147,7 +158,7 @@ describe('AcceptInvite', () => {
 
   it('accepts without a name (an existing account)', async () => {
     const s = fakeServer({ 'POST /v1/auth/invites/accept': json(200, me('member')) });
-    renderWith(<AcceptInvite />, s.api, { path: `/accept-invite#token=${TOKEN}` });
+    await showInvite(s, `/accept-invite#token=${TOKEN}`);
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Password'), 'my existing password');
     await user.click(screen.getByRole('button', { name: 'Accept invitation' }));
@@ -172,7 +183,7 @@ describe('AcceptInvite', () => {
     ['internal', 500, 'Something went wrong.'],
   ])('says what %s means', async (code, status, text) => {
     const s = fakeServer({ 'POST /v1/auth/invites/accept': problem(status, code) });
-    renderWith(<AcceptInvite />, s.api, { path: `/accept-invite#token=${TOKEN}` });
+    await showInvite(s, `/accept-invite#token=${TOKEN}`);
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Password'), 'a long enough password');
     await user.click(screen.getByRole('button', { name: 'Accept invitation' }));
@@ -190,7 +201,7 @@ describe('AcceptInvite', () => {
     ['the token', [{ location: 'body.token', message: 'expected length <= 64' }], 'Check your entries'],
   ])('says invalid_input at %s in its own words', async (_, errors, text) => {
     const s = fakeServer({ 'POST /v1/auth/invites/accept': problem(422, 'invalid_input', { errors }) });
-    renderWith(<AcceptInvite />, s.api, { path: `/accept-invite#token=${TOKEN}` });
+    await showInvite(s, `/accept-invite#token=${TOKEN}`);
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Password'), 'a long enough password');
     await user.click(screen.getByRole('button', { name: 'Accept invitation' }));
@@ -205,7 +216,7 @@ describe('AcceptInvite', () => {
           answer = resolve;
         }),
     });
-    renderWith(<AcceptInvite />, s.api, { path: `/accept-invite#token=${TOKEN}` });
+    await showInvite(s, `/accept-invite#token=${TOKEN}`);
     expect(screen.getByLabelText('Password')).toHaveAccessibleDescription(
       '12 to 128 characters. Already have an account? Enter its password.',
     );
@@ -223,8 +234,8 @@ describe('AcceptInvite', () => {
     expect(button).not.toHaveAttribute('aria-busy');
   });
 
-  it('keeps the name within what the server takes', () => {
-    renderWith(<AcceptInvite />, fakeServer().api, { path: `/accept-invite#token=${TOKEN}` });
+  it('keeps the name within what the server takes', async () => {
+    await showInvite(fakeServer(), `/accept-invite#token=${TOKEN}`);
     expect(screen.getByLabelText('Your name')).toHaveAttribute('maxLength', '200');
   });
 
@@ -232,7 +243,7 @@ describe('AcceptInvite', () => {
     const s = fakeServer({
       'POST /v1/auth/invites/accept': problem(500, 'internal', { traceId: 'trace-123' }),
     });
-    renderWith(<AcceptInvite />, s.api, { path: `/accept-invite#token=${TOKEN}` });
+    await showInvite(s, `/accept-invite#token=${TOKEN}`);
     const user = userEvent.setup();
     await user.type(screen.getByLabelText('Password'), 'a long enough password');
     await user.click(screen.getByRole('button', { name: 'Accept invitation' }));
@@ -241,9 +252,64 @@ describe('AcceptInvite', () => {
     );
   });
 
-  it('says when the link has no token', () => {
-    renderWith(<AcceptInvite />, fakeServer().api, { path: '/accept-invite' });
+  it('says when the link has no token', async () => {
+    await showInvite(fakeServer(), '/accept-invite');
     expect(screen.getByRole('alert')).toHaveTextContent('This link is incomplete.');
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+});
+
+// R-4.5.27, R-5.1.1: in oidc mode an invitation is accepted with the provider, the link's token sent
+// along; without a token the page sends the person to sign in.
+describe('AcceptInvite with the provider', () => {
+  const OIDC = { mode: 'oidc', oidc: { displayName: 'Acme SSO' } };
+
+  it('offers "Accept with <name>" and starts the acceptance with the token', async () => {
+    const open = vi.spyOn(browser, 'open').mockImplementation(() => undefined);
+    const s = fakeServer({
+      'GET /v1/auth/methods': json(200, OIDC),
+      'POST /v1/auth/oidc/start': json(200, { url: 'https://idp.example.com/authorize?state=s' }),
+    });
+    renderWith(<AcceptInvite />, s.api, { path: `/accept-invite#token=${TOKEN}` });
+    const button = await screen.findByRole('button', { name: 'Accept with Acme SSO' });
+    expect(window.location.hash).toBe('');
+    expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
+    expect(
+      screen.getByText("Sign in with Acme SSO to accept the invitation. You don't need a password."),
+    ).toBeInTheDocument();
+    await userEvent.setup().click(button);
+    await waitFor(() => {
+      expect(open).toHaveBeenCalledWith('https://idp.example.com/authorize?state=s');
+    });
+    expect(s.to('POST /v1/auth/oidc/start')[0]?.body).toEqual({
+      purpose: 'accept_invite',
+      inviteToken: TOKEN,
+    });
+  });
+
+  it.each([
+    ['invite_expired', 409, 'This invitation has expired.'],
+    ['invite_revoked', 409, 'This invitation was withdrawn.'],
+    ['invite_accepted', 409, 'already been accepted'],
+    ['invite_not_found', 404, "This invitation link isn't valid here."],
+    ['oidc_unavailable', 503, "We can't reach the identity provider right now."],
+  ])('says what a refused start (%s) means', async (code, status, text) => {
+    const open = vi.spyOn(browser, 'open').mockImplementation(() => undefined);
+    const s = fakeServer({
+      'GET /v1/auth/methods': json(200, OIDC),
+      'POST /v1/auth/oidc/start': problem(status, code),
+    });
+    renderWith(<AcceptInvite />, s.api, { path: `/accept-invite#token=${TOKEN}` });
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Accept with Acme SSO' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent(text);
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it('sends someone without a token to sign in', async () => {
+    const s = fakeServer({ 'GET /v1/auth/methods': json(200, OIDC) });
+    renderWith(<AcceptInvite />, s.api, { path: '/accept-invite' });
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/login');
+    });
   });
 });

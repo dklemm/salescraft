@@ -9,7 +9,8 @@
     "button": "{name}, accountmenu",
     "language": "Taal",
     "theme": "Thema",
-    "logout": "Uitloggen"
+    "logout": "Uitloggen",
+    "link": "Je {name}-account koppelen"
   },
   "theme": {
     "system": "Systeem",
@@ -71,7 +72,8 @@
       "lostReasons": "Redenen van verlies",
       "integrations": "Integraties",
       "agents": "Agents",
-      "outreach": "Regels voor benadering"
+      "outreach": "Regels voor benadering",
+      "signIn": "Inloggen"
     },
     "forbidden": {
       "title": "De instellingen zijn voor eigenaars en beheerders",
@@ -289,6 +291,66 @@
       "archiveText": "Verkoopkansen die om deze reden verloren zijn, houden haar, maar ze wordt niet meer aangeboden.",
       "emptyTitle": "Nog geen redenen van verlies",
       "emptyText": "Voeg de redenen toe die je team gebruikt als een verkoopkans verloren gaat."
+    },
+    "signIn": {
+      "title": "Inloggen",
+      "description": "Hoe je inlogt in deze werkruimte: met e-mailadres en wachtwoord, of via jullie identiteitsprovider.",
+      "linked": "Je account is nu gekoppeld aan {name}.",
+      "linkedNoName": "Je account is nu gekoppeld aan de identiteitsprovider.",
+      "mode": {
+        "title": "Inlogmethode",
+        "passwordBadge": "Wachtwoorden",
+        "password": "Iedereen logt in met e-mailadres en wachtwoord.",
+        "oidc": "Iedereen logt in met {name}. Wachtwoorden werken niet in deze werkruimte.",
+        "ownersOnly": "Alleen een eigenaar kan de inlogmethode wijzigen.",
+        "needsProvider": "Wil je overstappen op een identiteitsprovider? Stel die dan eerst hieronder in.",
+        "toOidc": "Overstappen op {name}",
+        "toPassword": "Terug naar wachtwoorden",
+        "toOidcTitle": "Inloggen omzetten naar {name}?",
+        "toPasswordTitle": "Terug naar inloggen met wachtwoord?",
+        "toOidcText": "Wachtwoorden werken dan niet meer. Iedereen logt in met {name}. Iedereen die {name} toelaat met een geverifieerd e-mailadres in {domains}, kan lid worden. Alle anderen die met een wachtwoord zijn ingelogd, worden uitgelogd.",
+        "toOidcAnyDomain": "Wachtwoorden werken dan niet meer. Iedereen logt in met {name}. Iedereen die {name} toelaat met een geverifieerd e-mailadres, kan lid worden, welk domein het ook is. Alle anderen die met een wachtwoord zijn ingelogd, worden uitgelogd.",
+        "toPasswordText": "Iedereen logt weer in met e-mailadres en wachtwoord. Wie nog geen wachtwoord heeft, stelt er een in door het te resetten via de inlogpagina. Wie met {name} is ingelogd, blijft ingelogd tot de sessie afloopt, binnen 24 uur.",
+        "switchedToOidc": "Inloggen gaat nu via {name}. {count, plural, =0 {Niemand anders is uitgelogd.} one {# wachtwoordsessie is beëindigd.} other {# wachtwoordsessies zijn beëindigd.}}",
+        "switchedToPassword": "Inloggen gaat weer met wachtwoorden."
+      },
+      "provider": {
+        "title": "Identiteitsprovider",
+        "description": "Registreer deze werkruimte als app bij jullie OpenID Connect-provider, zoals Cognito, Google, Entra ID of Keycloak, en vul daarna de gegevens in die je daar krijgt.",
+        "redirectUri": "Redirect-URI",
+        "copyRedirectUri": "Redirect-URI kopiëren",
+        "displayName": "Naam op de knop",
+        "displayNameHint": "Staat op de inlogknop.",
+        "issuer": "Issuer-URL",
+        "issuerHint": "Precies zoals het discovery-document van de provider hem noemt, inclusief een eventuele slash aan het eind.",
+        "locked": "Zet inloggen eerst terug op wachtwoorden om dit te wijzigen.",
+        "clientId": "Client-ID",
+        "clientSecret": "Clientgeheim",
+        "secretNone": "Laat leeg als je van de provider geen geheim hebt gekregen (een openbare client).",
+        "secretBadge": {
+          "stored": "Opgeslagen",
+          "enterAgain": "Opnieuw invullen"
+        },
+        "secretHint": {
+          "stored": "Laat leeg om het opgeslagen geheim te houden, of vul een nieuw in.",
+          "enterAgain": "Het opgeslagen geheim is niet meer leesbaar, omdat de sleutel van de server is gewijzigd. Vul het opnieuw in."
+        },
+        "domains": "Toegestane e-maildomeinen",
+        "domainsHint": "Gescheiden door komma’s, bijvoorbeeld example.com, example.org.",
+        "domainsEmpty": "Zonder domeinen kan iedereen die de provider toelaat lid worden, met elk geverifieerd e-mailadres. Kan iedereen zich bij de provider aanmelden, zoals bij Google, voeg dan jullie domeinen toe.",
+        "newcomers": "Bedrijfsonderdelen voor nieuwkomers",
+        "newcomersHint": "Wie bij de eerste keer inloggen lid wordt, krijgt de rol van lid met deze bedrijfsonderdelen.",
+        "checkHint": "Met ‘Opslaan en controleren’ sla je de provider op en log je er daarna één keer mee in. Zo wordt je account gekoppeld, wat een eigenaar nodig heeft voordat die overstapt.",
+        "check": "Opslaan en controleren",
+        "saved": "Identiteitsprovider opgeslagen."
+      },
+      "errors": {
+        "issuerMismatch": "Het discovery-document van de provider noemt een andere issuer. Vul hem precies zo in als daar, inclusief een eventuele slash aan het eind.",
+        "issuerUnreachable": "We konden het discovery-document van de provider bij deze issuer niet lezen, of hij staat op een adres dat deze server niet mag bereiken.",
+        "modeOidc": "Zolang er via de provider wordt ingelogd, kunnen issuer en client-ID niet veranderen. Zet eerst terug naar wachtwoorden.",
+        "ownerNotLinked": "Controleer eerst de provider: ‘Opslaan en controleren’ koppelt je account, zodat je jezelf niet buitensluit.",
+        "notConfigured": "Stel eerst de identiteitsprovider in."
+      }
     }
   },
   "contacts": {

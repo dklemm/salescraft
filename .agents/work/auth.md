@@ -20,7 +20,7 @@ this file. Budget: 80 lines. -->
 docs/proposals/auth.md accepted with its recommendations (2026-12-22); decision
 docs/decisions/2026-12-22-sign-in-is-per-workspace-either-passwords-or-one-oidc-provid.md; tasks
 docs/tasks/auth/01-06. Committed, not pushed (Daniel pushes): auth/01 472b690, auth/02 8200f51, auth/03 25eb487, auth/04 21a7159.
-auth/07 committed as 20e029a (gate green). Build loop runs auth/05 then auth/06 (maxTasks 2); resume it if it stopped. Their files are the loop's until it commits them.
+auth/07 committed as 20e029a (gate green). auth/05 is built, verified and fully reviewed (loop wf_52f42f49-730); its commit was refused only for the new web/src/ui/messages.module.css a review fix added, now in auth/05's owns. `mise exec -- discipline build commit auth/05 --reviewed` is running the full gate; if it didn't commit, rerun it. Then delete .claude/review/run.json and snapshot.index and run the build loop for auth/06.
 
 A19/A20 settled (Daniel, 2026-12-22): an existing user of another workspace is linked only through
 the invite's one-time link (decision docs/decisions/2026-12-22-an-existing-user-of-another-workspace-

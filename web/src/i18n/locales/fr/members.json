@@ -53,6 +53,33 @@
     "lastOwner": "Un espace de travail doit compter au moins un propriétaire. Désignez d’abord une autre personne comme propriétaire.",
     "lineNotFound": "L’un des pôles d’activité sélectionnés n’existe plus.",
     "memberGone": "Cette personne n’est plus membre.",
-    "inviteGone": "Cette invitation n’est plus en attente."
+    "inviteGone": "Cette invitation n’est plus en attente.",
+    "notBlocked": "Cette personne n’est plus bloquée."
+  },
+  "remove": {
+    "button": "Retirer de l’espace de travail",
+    "title": "Retirer {name} de l’espace de travail ?",
+    "text": "Cette personne perd immédiatement l’accès et sa session est fermée. Ce qu’elle a fait est conservé. Vous pourrez l’inviter à nouveau à tout moment.",
+    "textBlocks": "{name} perd immédiatement l’accès et sa session est fermée. Ce que cette personne a fait est conservé. Comme la connexion à cet espace de travail passe par {provider}, elle est aussi bloquée : {provider} ne la laissera plus entrer ici tant que vous ne l’aurez pas réintégrée ou invitée à nouveau.",
+    "reason": "Motif (facultatif)",
+    "reasonHint": "Conservé avec le blocage. Seuls les propriétaires et les administrateurs le voient.",
+    "action": "Retirer",
+    "done": "Retrait de {name} effectué.",
+    "doneBlocked": "Retrait et blocage de {name} effectués."
+  },
+  "blocked": {
+    "title": "Personnes bloquées",
+    "description": "Les personnes retirées pendant que la connexion passait par le fournisseur d’identité. Elles ne peuvent plus entrer ici tant que vous ne les avez pas réintégrées.",
+    "empty": "Personne n’est bloqué.",
+    "person": "Personne",
+    "by": "Auteur du retrait",
+    "bySystem": "Un opérateur",
+    "when": "Date du retrait",
+    "reason": "Motif",
+    "letBackIn": "Réintégrer",
+    "letBackInLabel": "Réintégrer {name}",
+    "confirmTitle": "Réintégrer {name} ?",
+    "confirmText": "Si {name} a déjà utilisé le fournisseur d’identité pour se connecter ici, cette personne reviendra lors de sa prochaine connexion, avec l’accès des nouveaux venus. Sinon, invitez-la : le lien de l’invitation lui permettra de rejoindre l’espace.",
+    "done": "{name} peut de nouveau rejoindre l’espace."
   }
 }

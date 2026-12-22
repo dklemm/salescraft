@@ -53,6 +53,33 @@
     "lastOwner": "Un espacio de trabajo necesita al menos un propietario. Primero haz propietaria a otra persona.",
     "lineNotFound": "Una de las líneas de negocio seleccionadas ya no existe.",
     "memberGone": "Esta persona ya no es miembro.",
-    "inviteGone": "Esta invitación ya no está pendiente."
+    "inviteGone": "Esta invitación ya no está pendiente.",
+    "notBlocked": "Esta persona ya no está bloqueada."
+  },
+  "remove": {
+    "button": "Quitar del espacio de trabajo",
+    "title": "¿Quitar a {name} del espacio de trabajo?",
+    "text": "Pierde el acceso al momento y se cierra su sesión. Lo que haya hecho se conserva. Puedes volver a invitarle cuando quieras.",
+    "textBlocks": "{name} pierde el acceso al momento y se cierra su sesión. Lo que haya hecho se conserva. Como en este espacio de trabajo se inicia sesión con {provider}, además se bloquea su acceso: {provider} no le dejará entrar aquí hasta que le vuelvas a dar acceso o vuelvas a invitar a esta persona.",
+    "reason": "Motivo (opcional)",
+    "reasonHint": "Se guarda con el bloqueo. Solo lo ven los propietarios y administradores.",
+    "action": "Quitar",
+    "done": "{name} ya no está en el espacio de trabajo.",
+    "doneBlocked": "{name} ya no está en el espacio de trabajo y su acceso queda bloqueado."
+  },
+  "blocked": {
+    "title": "Bloqueados",
+    "description": "Personas a las que se quitó del espacio de trabajo mientras se iniciaba sesión con su proveedor de identidad. No pueden volver a entrar hasta que les des acceso de nuevo.",
+    "empty": "No hay nadie bloqueado.",
+    "person": "Persona",
+    "by": "Quitado por",
+    "bySystem": "Un operador",
+    "when": "Fecha",
+    "reason": "Motivo",
+    "letBackIn": "Volver a dar acceso",
+    "letBackInLabel": "Volver a dar acceso a {name}",
+    "confirmTitle": "¿Volver a dar acceso a {name}?",
+    "confirmText": "Si {name} ya ha iniciado sesión aquí con el proveedor de identidad, volverá a unirse la próxima vez que inicie sesión, con el acceso de quienes se incorporan. Si no, envíale una invitación: el enlace le permitirá unirse.",
+    "done": "{name} puede volver a unirse."
   }
 }

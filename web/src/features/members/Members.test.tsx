@@ -540,4 +540,287 @@ describe('Members', () => {
       expect(screen.queryByRole('heading', { name: "It's just you so far" })).not.toBeInTheDocument();
     });
   });
+
+  // docs/decisions/2026-12-22-sign-in-is-per-workspace-either-passwords-or-one-oidc-provid.md: a member
+  // may have no business lines at all (an empty chosen set).
+  describe('with no business lines', () => {
+    it('invites a member to no lines', async () => {
+      const s = show(me('owner'));
+      const { user, dialog } = await openInvite('nell@example.com');
+      await user.click(within(dialog).getByRole('radio', { name: 'Only selected business lines' }));
+      await user.click(within(dialog).getByRole('button', { name: 'Send invitation' }));
+      await waitFor(() => {
+        expect(s.to('POST /v1/commands/invite.create')).toHaveLength(1);
+      });
+      expect(s.to('POST /v1/commands/invite.create')[0]?.body).toEqual({
+        email: 'nell@example.com',
+        role: 'member',
+        allLines: false,
+        businessLines: [],
+      });
+    });
+
+    it('offers the chosen set even when the workspace has no lines yet', async () => {
+      const s = server();
+      s.on('GET /v1/business-lines', json(200, { businessLines: [] }));
+      show(me('owner'), s);
+      const { user, dialog } = await openInvite('nell@example.com');
+      const chosen = within(dialog).getByRole('radio', { name: 'Only selected business lines' });
+      expect(chosen).toBeEnabled();
+      await user.click(chosen);
+      expect(chosen).toBeChecked();
+      expect(within(dialog).getByText('There are no business lines yet.')).toBeInTheDocument();
+    });
+
+    it('names a member without lines in the list, and takes their last line away in the drawer', async () => {
+      const s = server();
+      const nell = member('Nell', 'member', { allLines: false, businessLines: [] });
+      s.on('GET /v1/members', json(200, { members: [olive, mia, nell] }));
+      s.on('POST /v1/commands/membership.change', json(200, { ...mia, version: 4 }));
+      show(me('owner'), s);
+      const rows = await rowsOf('Team');
+      expect(rows[2]).toHaveTextContent('No business lines');
+      const user = userEvent.setup();
+      await user.click(screen.getByRole('button', { name: 'Actions for Mia' }));
+      await user.click(await screen.findByRole('menuitem', { name: 'Change role and access' }));
+      const editor = await screen.findByRole('dialog', { name: 'Role and access for Mia' });
+      await user.click(within(editor).getByRole('checkbox', { name: 'Consulting' }));
+      await user.click(within(editor).getByRole('button', { name: 'Save' }));
+      await waitFor(() => {
+        expect(s.to('POST /v1/commands/membership.change')).toHaveLength(1);
+      });
+      expect(s.to('POST /v1/commands/membership.change')[0]?.body).toEqual({
+        membershipId: mia.id,
+        role: 'member',
+        allLines: false,
+        businessLines: [],
+      });
+    });
+  });
+
+  // R-2.4, R-4.5.34, R-5.1.3: removing a member, which in oidc mode also blocks them, the people blocked,
+  // and letting them back in.
+  describe('removing and blocking', () => {
+    const REMOVE = 'POST /v1/commands/membership.remove';
+    const UNBLOCK = 'POST /v1/commands/membership.unblock';
+    const OIDC = { mode: 'oidc', oidc: { displayName: 'Acme SSO' } };
+    const ben = {
+      user: { id: 'user-ben', email: 'ben@example.com', name: 'Ben' },
+      blockedBy: { id: olive.userId, email: olive.email, name: 'Olive' },
+      blockedAt: '2026-12-20T10:00:00Z',
+      reason: 'Left the company',
+    };
+    const cleo = {
+      user: { id: 'user-cleo', email: 'cleo@example.com', name: 'Cleo' },
+      blockedAt: '2026-12-19T10:00:00Z',
+    };
+
+    function blocking(mode: 'oidc' | 'password', blocked: object[] = [ben, cleo]): FakeServer {
+      const s = server();
+      s.on(
+        'GET /v1/auth/methods',
+        json(200, mode === 'oidc' ? OIDC : { mode, oidc: { displayName: 'Acme SSO' } }),
+      );
+      s.on('GET /v1/members/blocked', json(200, { blocked }));
+      return s;
+    }
+
+    async function askToRemove(name: string) {
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole('button', { name: `Actions for ${name}` }));
+      await user.click(await screen.findByRole('menuitem', { name: 'Remove from workspace' }));
+      return {
+        user,
+        confirm: await screen.findByRole('alertdialog', { name: `Remove ${name} from the workspace?` }),
+      };
+    }
+
+    it('says in oidc mode that the person will be blocked, and sends the reason', async () => {
+      const s = blocking('oidc');
+      s.on(REMOVE, json(200, { blocked: true, removed: mia }));
+      show(me('owner', { id: olive.userId }), s);
+      await rowsOf('Blocked');
+      const { user, confirm } = await askToRemove('Mia');
+      expect(confirm).toHaveTextContent(
+        "Mia loses access right away and is signed out. What they did stays. Because this workspace signs in with Acme SSO, they're also blocked: Acme SSO won't let them in here until you let them back in or invite them again.",
+      );
+      // Nothing is sent until the action is confirmed.
+      expect(s.to(REMOVE)).toEqual([]);
+      await user.type(within(confirm).getByLabelText('Reason (optional)'), 'Left the company');
+      await user.click(within(confirm).getByRole('button', { name: 'Remove' }));
+      await waitFor(() => {
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+      });
+      const sent = s.to(REMOVE)[0];
+      expect(sent?.body).toEqual({ membershipId: mia.id, reason: 'Left the company' });
+      expect(sent?.headers.get('If-Match')).toBe('"3"');
+      expect(toasts()).toEqual([expect.stringContaining('Mia was removed and blocked.')]);
+    });
+
+    it('says nothing of blocking with passwords, and asks for no reason', async () => {
+      const s = blocking('password', []);
+      s.on(REMOVE, json(200, { blocked: false, removed: mia }));
+      show(me('owner', { id: olive.userId }), s);
+      const { user, confirm } = await askToRemove('Mia');
+      expect(confirm).toHaveTextContent(
+        'They lose access right away and are signed out. What they did stays. You can invite them again at any time.',
+      );
+      expect(within(confirm).queryByLabelText('Reason (optional)')).not.toBeInTheDocument();
+      await user.click(within(confirm).getByRole('button', { name: 'Remove' }));
+      await waitFor(() => {
+        expect(toasts()).toEqual([expect.stringContaining('Mia was removed from the workspace.')]);
+      });
+      expect(s.to(REMOVE)[0]?.body).toEqual({ membershipId: mia.id });
+      // With passwords and no one blocked, there is no blocked list.
+      expect(screen.queryByRole('region', { name: 'Blocked' })).not.toBeInTheDocument();
+    });
+
+    // R-5.1.3: the outcome is stated before OK, so a question that can't read the mode can't be confirmed.
+    it('holds the removal back when the sign-in methods cannot be read', async () => {
+      const s = blocking('oidc');
+      s.on('GET /v1/auth/methods', problem(500, 'internal'));
+      s.on(REMOVE, json(200, { blocked: true, removed: mia }));
+      show(me('owner', { id: olive.userId }), s);
+      const { user, confirm } = await askToRemove('Mia');
+      expect(await within(confirm).findByRole('alert')).toBeInTheDocument();
+      expect(confirm).not.toHaveTextContent('You can invite them again at any time.');
+      const action = within(confirm).getByRole('button', { name: 'Remove' });
+      expect(action).toBeDisabled();
+      await user.click(action);
+      expect(s.to(REMOVE)).toEqual([]);
+    });
+
+    it('shows the question is still being prepared while the mode is read', async () => {
+      const s = blocking('password', []);
+      show(me('owner', { id: olive.userId }), s);
+      await rowsOf('Team');
+      let answer: (r: Response) => void = () => undefined;
+      s.on(
+        'GET /v1/auth/methods',
+        () =>
+          new Promise<Response>((resolve) => {
+            answer = resolve;
+          }),
+      );
+      const { confirm } = await askToRemove('Mia');
+      expect(confirm).toHaveTextContent('Loading…');
+      expect(confirm.querySelectorAll('[data-skeleton]')).toHaveLength(2);
+      expect(within(confirm).getByRole('button', { name: 'Remove' })).toBeDisabled();
+      answer(json(200, OIDC));
+      await waitFor(() => {
+        expect(confirm).toHaveTextContent("they're also blocked");
+      });
+      expect(confirm).not.toHaveTextContent('Loading…');
+      expect(confirm.querySelector('[data-skeleton]')).toBeNull();
+      expect(within(confirm).getByRole('button', { name: 'Remove' })).toBeEnabled();
+    });
+
+    it('reads the mode again as the question opens, so a switch made elsewhere is stated', async () => {
+      const s = blocking('password', []);
+      show(me('owner', { id: olive.userId }), s);
+      await rowsOf('Team');
+      await waitFor(() => {
+        expect(s.to('GET /v1/auth/methods')).toHaveLength(1);
+      });
+      // Another owner switches to the provider; the page still holds passwords in its cache.
+      s.on('GET /v1/auth/methods', json(200, OIDC));
+      const { confirm } = await askToRemove('Mia');
+      await waitFor(() => {
+        expect(confirm).toHaveTextContent("they're also blocked");
+      });
+      expect(confirm).not.toHaveTextContent('You can invite them again at any time.');
+      expect(within(confirm).getByLabelText('Reason (optional)')).toBeInTheDocument();
+    });
+
+    it('keeps the question open with the reason when a removal is refused', async () => {
+      const s = blocking('oidc');
+      s.on(REMOVE, problem(409, 'last_owner'));
+      const owners = [olive, member('Otto', 'owner')];
+      s.on('GET /v1/members', json(200, { members: owners }));
+      show(me('owner', { id: olive.userId }), s);
+      const { user, confirm } = await askToRemove('Otto');
+      await user.click(within(confirm).getByRole('button', { name: 'Remove' }));
+      expect(await within(confirm).findByRole('alert')).toHaveTextContent(
+        'A workspace needs at least one owner.',
+      );
+      expect(toasts()).toEqual([]);
+    });
+
+    it('does not offer removing oneself', async () => {
+      show(me('owner', { id: olive.userId }), blocking('oidc'));
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole('button', { name: 'Actions for Olive' }));
+      expect(await screen.findByRole('menuitem', { name: 'Change role and access' })).toBeInTheDocument();
+      expect(screen.queryByRole('menuitem', { name: 'Remove from workspace' })).not.toBeInTheDocument();
+    });
+
+    it('lists the people blocked, with who removed them, when and why', async () => {
+      show(me('admin'), blocking('oidc'));
+      const rows = await rowsOf('Blocked');
+      expect(rows).toHaveLength(2);
+      expect(rows[0]).toHaveTextContent('Ben');
+      expect(rows[0]).toHaveTextContent('ben@example.com');
+      expect(rows[0]).toHaveTextContent('Olive');
+      expect(rows[0]).toHaveTextContent('Dec 20, 2026');
+      expect(rows[0]).toHaveTextContent('Left the company');
+      // Removed by crmd itself (an operator's command): no remover, no reason.
+      expect(rows[1]).toHaveTextContent('An operator');
+    });
+
+    it('lets a blocked person back in after asking', async () => {
+      const s = blocking('oidc');
+      s.on(UNBLOCK, json(200, { unblocked: ben }));
+      show(me('admin'), s);
+      const [row] = await rowsOf('Blocked');
+      s.on('GET /v1/members/blocked', json(200, { blocked: [cleo] }));
+      const user = userEvent.setup();
+      // Named by a name that begins with the text it shows (docs/SPEC.md §5.1, WCAG 2.5.3 Label in Name).
+      await user.click(within(row ?? document.body).getByRole('button', { name: 'Let back in: Ben' }));
+      const confirm = await screen.findByRole('alertdialog', { name: 'Let Ben back in?' });
+      expect(confirm).toHaveTextContent(
+        'If Ben has signed in here with the identity provider before, they rejoin',
+      );
+      expect(s.to(UNBLOCK)).toEqual([]);
+      await user.click(within(confirm).getByRole('button', { name: 'Let back in' }));
+      await waitFor(() => {
+        expect(toasts()).toEqual([expect.stringContaining('Ben can join again.')]);
+      });
+      expect(s.to(UNBLOCK).map((r) => r.body)).toEqual([{ userId: 'user-ben' }]);
+      await waitFor(async () => {
+        expect(await rowsOf('Blocked')).toHaveLength(1);
+      });
+    });
+
+    it('keeps the question open when the person is no longer blocked', async () => {
+      const s = blocking('oidc');
+      s.on(UNBLOCK, problem(404, 'member_not_blocked'));
+      show(me('admin'), s);
+      const user = userEvent.setup();
+      await user.click(await screen.findByRole('button', { name: 'Let back in: Ben' }));
+      const confirm = await screen.findByRole('alertdialog');
+      await user.click(within(confirm).getByRole('button', { name: 'Let back in' }));
+      expect(await within(confirm).findByRole('alert')).toHaveTextContent(
+        'This person is no longer blocked.',
+      );
+    });
+
+    it('still lists people blocked before a switch back to passwords', async () => {
+      show(me('admin'), blocking('password', [ben]));
+      expect(await rowsOf('Blocked')).toHaveLength(1);
+    });
+
+    it('says when no one is blocked in oidc mode', async () => {
+      show(me('admin'), blocking('oidc', []));
+      const region = await screen.findByRole('region', { name: 'Blocked' });
+      expect(await within(region).findByText('No one is blocked.')).toBeInTheDocument();
+    });
+
+    it("doesn't show members the blocked people, nor ask for them", async () => {
+      const s = blocking('oidc');
+      show(me('member', { id: mia.userId, name: 'Mia', email: 'mia@example.com' }), s);
+      await rowsOf('Team');
+      expect(screen.queryByRole('region', { name: 'Blocked' })).not.toBeInTheDocument();
+      expect(s.to('GET /v1/members/blocked')).toEqual([]);
+    });
+  });
 });

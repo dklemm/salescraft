@@ -23,7 +23,8 @@
   },
   "access": {
     "allLines": "Alle forretningsområder",
-    "lineCount": "{count, plural, one {# forretningsområde} other {# forretningsområder}}"
+    "lineCount": "{count, plural, one {# forretningsområde} other {# forretningsområder}}",
+    "noLines": "Ingen forretningsområder"
   },
   "ui": {
     "showPassword": "Vis adgangskode",

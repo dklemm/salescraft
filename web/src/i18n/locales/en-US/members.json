@@ -53,6 +53,33 @@
     "lastOwner": "A workspace needs at least one owner. Make someone else an owner first.",
     "lineNotFound": "One of the selected business lines no longer exists.",
     "memberGone": "This person is no longer a member.",
-    "inviteGone": "This invitation is no longer open."
+    "inviteGone": "This invitation is no longer open.",
+    "notBlocked": "This person is no longer blocked."
+  },
+  "remove": {
+    "button": "Remove from workspace",
+    "title": "Remove {name} from the workspace?",
+    "text": "They lose access right away and are signed out. What they did stays. You can invite them again at any time.",
+    "textBlocks": "{name} loses access right away and is signed out. What they did stays. Because this workspace signs in with {provider}, they're also blocked: {provider} won't let them in here until you let them back in or invite them again.",
+    "reason": "Reason (optional)",
+    "reasonHint": "Kept with the block. Only owners and admins see it.",
+    "action": "Remove",
+    "done": "{name} was removed from the workspace.",
+    "doneBlocked": "{name} was removed and blocked."
+  },
+  "blocked": {
+    "title": "Blocked",
+    "description": "People removed while the workspace signs in with its identity provider. It won't let them in here until you let them back in.",
+    "empty": "No one is blocked.",
+    "person": "Person",
+    "by": "Removed by",
+    "bySystem": "An operator",
+    "when": "Removed on",
+    "reason": "Reason",
+    "letBackIn": "Let back in",
+    "letBackInLabel": "Let back in: {name}",
+    "confirmTitle": "Let {name} back in?",
+    "confirmText": "If {name} has signed in here with the identity provider before, they rejoin the next time they sign in, with the access newcomers get. Otherwise, invite them: the link in the invitation lets them join.",
+    "done": "{name} can join again."
   }
 }

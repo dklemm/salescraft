@@ -53,6 +53,33 @@
     "lastOwner": "Et arbejdsområde skal have mindst én ejer. Gør først en anden til ejer.",
     "lineNotFound": "Et af de valgte forretningsområder findes ikke længere.",
     "memberGone": "Personen er ikke længere medlem.",
-    "inviteGone": "Invitationen er ikke længere åben."
+    "inviteGone": "Invitationen er ikke længere åben.",
+    "notBlocked": "Personen er ikke længere blokeret."
+  },
+  "remove": {
+    "button": "Fjern fra arbejdsområdet",
+    "title": "Fjerne {name} fra arbejdsområdet?",
+    "text": "Personen mister adgangen med det samme og bliver logget ud. Det, personen har lavet, bliver bevaret. Du kan invitere personen igen når som helst.",
+    "textBlocks": "{name} mister adgangen med det samme og bliver logget ud. Det, personen har lavet, bliver bevaret. Da man logger ind i dette arbejdsområde med {provider}, bliver personen også blokeret: {provider} lukker ikke personen ind her, før du lukker den ind igen eller inviterer den på ny.",
+    "reason": "Årsag (valgfri)",
+    "reasonHint": "Gemmes sammen med blokeringen. Kun ejere og administratorer kan se den.",
+    "action": "Fjern",
+    "done": "{name} er fjernet fra arbejdsområdet.",
+    "doneBlocked": "{name} er fjernet og blokeret."
+  },
+  "blocked": {
+    "title": "Blokerede",
+    "description": "Personer, der er fjernet, mens man loggede ind via identitetsudbyderen. De kommer ikke ind her, før du lukker dem ind igen.",
+    "empty": "Ingen er blokeret.",
+    "person": "Navn",
+    "by": "Fjernet af",
+    "bySystem": "En driftsansvarlig",
+    "when": "Fjernet den",
+    "reason": "Årsag",
+    "letBackIn": "Luk ind igen",
+    "letBackInLabel": "Luk ind igen: {name}",
+    "confirmTitle": "Lukke {name} ind igen?",
+    "confirmText": "Hvis {name} har logget ind her via identitetsudbyderen før, bliver personen en del af arbejdsområdet igen ved næste login, med adgangen for nye medlemmer. Ellers inviterer du personen: Linket i invitationen giver adgang.",
+    "done": "{name} kan blive en del af arbejdsområdet igen."
   }
 }

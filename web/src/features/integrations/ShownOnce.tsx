@@ -3,8 +3,8 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { Button, Icon } from '../../ui/base';
-import { ErrorMessage, type Messages } from '../../ui/messages';
+import { Button } from '../../ui/base';
+import { Caution, ErrorMessage, type Messages } from '../../ui/messages';
 import { Confirm, Dialog, DialogClose, useToast } from '../../ui/overlay';
 import styles from './Integrations.module.css';
 
@@ -48,10 +48,7 @@ export function ShownOnce({
     >
       {replayed === undefined ? (
         <div className={styles['shown']}>
-          <p className={styles['warning']}>
-            <Icon.CircleAlert size={16} />
-            <span>{warning}</span>
-          </p>
+          <Caution>{warning}</Caution>
           {children}
         </div>
       ) : null}

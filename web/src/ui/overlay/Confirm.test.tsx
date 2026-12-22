@@ -70,6 +70,28 @@ describe('Confirm', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
+  it('holds the action back while it is disabled, and still lets the person cancel', async () => {
+    const onConfirm = vi.fn();
+    const onOpenChange = vi.fn();
+    const user = userEvent.setup();
+    renderUi(
+      <Confirm
+        open
+        onOpenChange={onOpenChange}
+        title="Revoke the invitation to ana@example.com?"
+        confirmLabel="Revoke invitation"
+        confirmDisabled
+        onConfirm={onConfirm}
+      />,
+    );
+    const action = screen.getByRole('button', { name: 'Revoke invitation' });
+    expect(action).toBeDisabled();
+    await user.click(action);
+    expect(onConfirm).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
   it('does not close on a click outside, only on Esc or Cancel', async () => {
     renderUi(<Revoke onConfirm={vi.fn()} />);
     const user = await open();

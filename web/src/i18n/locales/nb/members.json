@@ -53,6 +53,33 @@
     "lastOwner": "Et arbeidsområde må ha minst én eier. Gjør noen andre til eier først.",
     "lineNotFound": "Et av de valgte forretningsområdene finnes ikke lenger.",
     "memberGone": "Denne personen er ikke lenger medlem.",
-    "inviteGone": "Invitasjonen er ikke lenger åpen."
+    "inviteGone": "Invitasjonen er ikke lenger åpen.",
+    "notBlocked": "Denne personen er ikke lenger blokkert."
+  },
+  "remove": {
+    "button": "Fjern fra arbeidsområdet",
+    "title": "Fjerne {name} fra arbeidsområdet?",
+    "text": "Personen mister tilgangen med en gang og blir logget ut. Det personen har gjort, blir værende. Du kan invitere personen igjen når som helst.",
+    "textBlocks": "{name} mister tilgangen med en gang og blir logget ut. Det personen har gjort, blir værende. Siden man logger inn i dette arbeidsområdet med {provider}, blir personen også blokkert: {provider} slipper ikke personen inn her før du slipper den inn igjen eller inviterer den på nytt.",
+    "reason": "Årsak (valgfritt)",
+    "reasonHint": "Lagres sammen med blokkeringen. Bare eiere og administratorer ser den.",
+    "action": "Fjern",
+    "done": "{name} er fjernet fra arbeidsområdet.",
+    "doneBlocked": "{name} er fjernet og blokkert."
+  },
+  "blocked": {
+    "title": "Blokkert",
+    "description": "Personer som er fjernet mens man logget inn via identitetsleverandøren. De kommer ikke inn her før du slipper dem inn igjen.",
+    "empty": "Ingen er blokkert.",
+    "person": "Navn",
+    "by": "Fjernet av",
+    "bySystem": "En driftsansvarlig",
+    "when": "Fjernet",
+    "reason": "Årsak",
+    "letBackIn": "Slipp inn igjen",
+    "letBackInLabel": "Slipp inn igjen: {name}",
+    "confirmTitle": "Slippe inn {name} igjen?",
+    "confirmText": "Har {name} logget inn her via identitetsleverandøren før, blir personen med igjen ved neste innlogging, med tilgangen for nye medlemmer. Ellers inviterer du personen: lenken i invitasjonen lar den bli med.",
+    "done": "{name} kan bli med igjen."
   }
 }

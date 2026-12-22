@@ -23,7 +23,8 @@
   },
   "access": {
     "allLines": "Kaikki liiketoiminta-alueet",
-    "lineCount": "{count, plural, one {# liiketoiminta-alue} other {# liiketoiminta-aluetta}}"
+    "lineCount": "{count, plural, one {# liiketoiminta-alue} other {# liiketoiminta-aluetta}}",
+    "noLines": "Ei liiketoiminta-alueita"
   },
   "ui": {
     "showPassword": "Näytä salasana",
