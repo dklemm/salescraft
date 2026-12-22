@@ -2692,6 +2692,10 @@ tests in `server/internal/oidc/*_test.go`, `server/internal/publicfetch/fetch_te
   opens (R-4.5.21), is `oidc_unavailable`, as is a provider whose document gives an authorization,
   token or keys endpoint that is not an https URL (or none) (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a21).
   An `email_verified` of `true` or the string `"true"` counts as verified (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a11).
+  A token with no `email_verified` claim counts its email as verified when its `xms_edov` (Microsoft
+  Entra ID's "email domain owner verified") is `true` or `"true"`; an `email_verified` that is present
+  and not true means unverified whatever `xms_edov` says. The rule reads the claims, not the issuer
+  (docs/decisions/2026-12-22-an-id-token-without-email-verified-counts-its-email-as-verif.md).
 - **R-4.5.26** The provider's keys (its `jwks_uri`, read with the fetcher of R-4.5.22) are kept in
   memory per key set for an hour; a token whose key id the kept keys do not hold reads them again, at
   most once a minute per key set, so a provider that rotated its keys is followed and a flood of

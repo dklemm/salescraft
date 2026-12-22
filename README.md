@@ -59,8 +59,8 @@ Norwegian and Finnish.
 OpenID Connect provider, and then the provider decides who gets in: people join on their first sign-in
 with a verified email address, optionally only from your domains, and get the business lines you choose
 for newcomers (none by default) until an admin gives them more. Removing someone in the CRM keeps them
-out even while the provider still lets them in. Tested with Keycloak; Microsoft Entra ID doesn't work
-yet, because it sends no `email_verified`: [deploy/README.md](deploy/README.md), "Sign in with an OIDC
+out even while the provider still lets them in. Tested with Keycloak; Microsoft Entra ID works through its
+`xms_edov` claim but is not yet tried: [deploy/README.md](deploy/README.md), "Sign in with an OIDC
 provider".
 
 **One server, several teams.** One instance can serve one workspace at your own address, or many

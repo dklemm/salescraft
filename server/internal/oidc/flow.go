@@ -3,6 +3,7 @@ package oidc
 import (
 	"context"
 	"crypto/subtle"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -393,12 +394,35 @@ func (f *Flow) tokens(ctx context.Context, cfg *oauth2.Config, st *flowState, co
 
 // tokenClaims are the claims read from a verified ID token besides go-oidc's.
 type tokenClaims struct {
-	Email         string `json:"email"`
-	EmailVerified any    `json:"email_verified"`
-	Name          string `json:"name"`
-	GivenName     string `json:"given_name"`
-	FamilyName    string `json:"family_name"`
-	AZP           string `json:"azp"`
+	Email string `json:"email"`
+	// EmailVerified and EmailDomainOwnerVerified (Microsoft Entra ID's xms_edov) stay raw, so an absent
+	// claim (nil) is told apart from any value it holds, null included.
+	EmailVerified            json.RawMessage `json:"email_verified"`
+	EmailDomainOwnerVerified json.RawMessage `json:"xms_edov"`
+	Name                     string          `json:"name"`
+	GivenName                string          `json:"given_name"`
+	FamilyName               string          `json:"family_name"`
+	AZP                      string          `json:"azp"`
+}
+
+// emailVerified is whether the token vouches for its email (R-4.5.25): email_verified is true, or the
+// token has no email_verified and Entra ID's xms_edov is true
+// (docs/decisions/2026-12-22-an-id-token-without-email-verified-counts-its-email-as-verif.md). An
+// email_verified that is there and not true wins over xms_edov.
+func (tc *tokenClaims) emailVerified() bool {
+	if tc.EmailVerified != nil {
+		return claimTrue(tc.EmailVerified)
+	}
+	return claimTrue(tc.EmailDomainOwnerVerified)
+}
+
+// claimTrue is whether a boolean claim is true or the string "true" (docs/assumptions/auth.md#a11).
+func claimTrue(raw json.RawMessage) bool {
+	var v any
+	if raw == nil || json.Unmarshal(raw, &v) != nil {
+		return false
+	}
+	return v == true || v == "true"
 }
 
 // verify checks the ID token (a span, oidc.verify) and answers its claims.
@@ -460,7 +484,7 @@ func checkToken(tok *gooidc.IDToken, clientID, nonce string, now time.Time) (Cla
 	}
 	return Claims{
 		Subject: tok.Subject, Email: strings.ToLower(strings.TrimSpace(tc.Email)),
-		EmailVerified: tc.EmailVerified == true || tc.EmailVerified == "true", Name: personName(&tc),
+		EmailVerified: tc.emailVerified(), Name: personName(&tc),
 	}, nil
 }
 

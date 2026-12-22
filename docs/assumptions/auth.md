@@ -335,6 +335,12 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] No: leave them out until the manual check confirms them
   - [ ] Other:
 
+- [ ] **A53. Does an `email_verified` claim of JSON null count as absent, so `xms_edov` decides, or as present and not true, so the email is unverified?** — built (task auth/09 · server/internal/oidc/flow.go (tokenClaims.emailVerified); pinned by the "email_verified null, xms_edov true" case in checktoken_test.go)
+  The brief and the decision speak only of a token with no email_verified claim. Treating null as present is the stricter reading: a token that names the claim without vouching for the email is not trusted.
+  - [x] Present and not true: unverified whatever xms_edov says _(recommended, built)_
+  - [ ] Absent: xms_edov decides
+  - [ ] Other:
+
 ## Settled
 
 - A20. One workspace's provider can link an identity to, and join, a user who belongs only to other workspaces → Before linking an existing non-member user, ask them to confirm by a one-time link sent to their email (changed from what was built) (Daniel Klemm, 2026-12-22) → docs/decisions/2026-12-22-an-existing-user-of-another-workspace-is-linked-by-a-provide.md (answer task auth/07)

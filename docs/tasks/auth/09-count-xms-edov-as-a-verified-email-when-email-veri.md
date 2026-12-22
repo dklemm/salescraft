@@ -1,13 +1,19 @@
 ---
 title: Count xms_edov as a verified email when email_verified is absent (Microsoft Entra ID)
 proposal: docs/proposals/auth.md
-status: ready                # draft | ready | building | built | blocked | dropped
+status: built                # draft | ready | building | built | blocked | dropped
 owns: [server/internal/oidc/, deploy/README.md, README.md] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [auth/06]        # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 spec: [docs/SPEC.md §4.5]    # the docs/SPEC.md section(s)
 acceptance: [server/internal/oidc/checktoken_test.go] # the tests or spec rules that show it works
 tracker:                     # the issue in the team's tracker, if any (e.g. LIN-412)
+started: '2026-12-22T22:17:08.736Z'
+base: 2d9a091082d414622852cd62c71b063aa1aa1401
+built: '2026-12-22T22:33:00.470Z'
+built-tree: ada2ac3d24eca76d65ed859db88d94f515161970
+units: [infra, public-docs, server-core]
+blocked-by:
 ---
 
 ## Brief
@@ -51,3 +57,8 @@ value) asserting the rule in the Brief, if the file's existing style makes that 
 
 <!-- Filled in while building: conventions taken without asking, and each assumption made where the
 spec was silent (its item in docs/assumptions/), so they can be confirmed or changed. -->
+
+- `email_verified` and `xms_edov` are read as raw JSON, so an absent claim is told apart from one that
+  is there; an `email_verified: null` counts as present and not true, so unverified whatever
+  `xms_edov` says (reported as an assumption: the brief names only "no `email_verified` claim").
+- The deploy README's step 3 ("Their email address must be verified") also names `xms_edov` now.

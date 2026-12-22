@@ -206,7 +206,8 @@ Owners and admins set it up in the app, under **Settings → Sign-in**; only own
 3. **Choose who may join.** Anyone the provider lets in can join on their first sign-in, as a member
    with the business lines you choose for newcomers (none by default, so they see only shared people
    and organisations until an admin gives them lines). Their email address must be verified: the ID
-   token's `email_verified` is `true`; without it the sign-in is refused. **Allowed email domains**
+   token's `email_verified` is `true` (or, for Microsoft Entra ID, which sends no `email_verified`,
+   its `xms_edov` is `true`); without it the sign-in is refused. **Allowed email domains**
    limit joining to addresses in those domains (exactly, no subdomains). Leave them empty only for a
    provider that admits your people alone; for one that admits anyone, such as Google, add your
    domains. An invite still sets someone's role and lines in advance.
@@ -257,9 +258,18 @@ and point `SSL_CERT_DIR` at its directory (`deploy/compose.e2e.yml` does this fo
   redirect URIs; its client ID and secret are at the top of its page. The issuer is
   `https://accounts.google.com`. It
   admits every Google account in the world, so set **Allowed email domains** to your domains.
-- **Microsoft Entra ID** does not work yet: its ID tokens carry no `email_verified` claim (its
-  discovery document lists none), so every sign-in is refused. Its optional claim `xms_edov`, which
-  says whether the email's domain is verified, is not read by the CRM.
+- **Microsoft Entra ID** (from Microsoft's documentation, checked 2026-12-22; not yet tried): an app
+  registration under *Microsoft Entra admin center → App registrations*, with the redirect URI as a
+  *Web* platform redirect URI, and a client secret under *Certificates & secrets*. The issuer is
+  `https://login.microsoftonline.com/<tenant id>/v2.0`; only a single tenant's issuer works, not
+  `common` or `organizations`. Under *Token configuration*, add the optional ID-token claims `email`
+  and `xms_edov`: Entra ID sends no `email_verified`, so the CRM counts the email as verified when
+  `xms_edov` (the email's domain is verified by its owner) is `true`, and without it every sign-in is
+  refused. By default every user of the tenant can sign in, guests included, and Entra ID sends
+  `xms_edov` `true` for a guest who signs in with a Microsoft or Google account or a one-time
+  passcode, so a contractor's gmail address invited to a Teams chat could join. Either set
+  *Assignment required?* to *Yes* under *Enterprise applications → (the app) → Properties* and assign
+  the users or groups who may use the CRM, or set **Allowed email domains** to your domains.
 
 ## 3. Backups
 
