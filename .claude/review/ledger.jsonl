@@ -2787,3 +2787,9 @@
 {"at": 1797693474044, "hash": "acfdca6db525f2cf", "lens": "localisation", "unit": "web-crm"}
 {"at": 1797693474044, "hash": "bc4a04704f06dd78", "lens": "behaviour", "unit": "public-docs"}
 {"at": 1797693474044, "hash": "bc4a04704f06dd78", "lens": "security", "unit": "public-docs"}
+{"at": 1797898490455, "hash": "4ab2b6ff3797ee76", "lens": "security", "unit": "infra"}
+{"at": 1797898490455, "hash": "4ab2b6ff3797ee76", "lens": "architecture", "unit": "infra"}
+{"at": 1797898490455, "hash": "4ab2b6ff3797ee76", "lens": "duplication", "unit": "infra"}
+{"at": 1797898490455, "hash": "4ab2b6ff3797ee76", "lens": "supply-chain", "unit": "infra"}
+{"at": 1797898490455, "hash": "a7a33a6c575b2d4d", "lens": "behaviour", "unit": "public-docs"}
+{"at": 1797898490455, "hash": "a7a33a6c575b2d4d", "lens": "security", "unit": "public-docs"}

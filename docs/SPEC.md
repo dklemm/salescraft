@@ -1548,6 +1548,12 @@ changed (`409 business_line_archived`).
   these is logged; the SQL and its parameters reach no log line, span or metric label (span `analysis
   query` and `crm_analysis_query_duration_seconds{outcome}`: `ok`, `invalid`, `timeout`, `busy`,
   `error`).
+  With `CRM_QUERY_TOOL=off` (§4.6) the server runs without the query tool, for a Postgres without a
+  superuser to make the query role safe (§4.4; docs/decisions/2026-12-20-the-query-tool-can-be-switched-off-for-a-postgres-without-a-.md):
+  `GET /v1/analysis/query` is `404` and MCP has no tool `query` (assumed 2026-12-20, not confirmed;
+  docs/assumptions/managed-postgres.md#a1). The other analysis tools stay, `analysis_schema` too
+  (assumed 2026-12-20, not confirmed; docs/assumptions/managed-postgres.md#a2). The OpenAPI document
+  describes the API with the tool on.
   `GET /v1/analysis/schema` (`analysis_schema`) answers `{views: [{name, description, columns: [{name,
   type, description}]}]}`, read from the database's catalog. The views (each a security barrier, so a
   condition of the caller's never sees a row the view leaves out) show the caller's workspace only, and
@@ -2255,6 +2261,15 @@ every feature is part of it, later ones such as SSO and audit export included (d
   connection is reset (session authorization, settings, advisory locks) before it returns to the pool
   (assumed 2026-12-16, not confirmed; docs/assumptions/agents.md#a59;
   docs/decisions/2026-12-16-the-query-tool-s-session-functions-are-revoked-by-the-deploy.md).
+  A Postgres without a superuser (a managed one) cannot do that. With `CRM_QUERY_TOOL=off` crmd
+  migrates with the session setting `crm.query_tool` set to `off`, and migration 28 then does not
+  fail on the session functions the query role may still call; it still fails on a missing or
+  misconfigured role, which an administrator without superuser rights can fix (assumed 2026-12-22,
+  not confirmed; docs/assumptions/managed-postgres.md#a3). The server runs without the query tool
+  (R-3.13.10). The views, the role's
+  grants and `app_query_role_problem()` exist either way, and the query tool's own check stays: a
+  server later started with the tool on, on a database nobody prepared, answers its 500 and reads
+  nothing (docs/decisions/2026-12-20-the-query-tool-can-be-switched-off-for-a-postgres-without-a-.md).
 - **Tenant tables:** `workspace_id uuid not null`; `ENABLE` and `FORCE ROW LEVEL SECURITY` (so the owner
   is held to it too) and the one policy `tenant_isolation` with `USING` and `WITH CHECK` `(workspace_id =
   app_current_workspace())`, all applied by `CALL app_enable_tenant_rls('<table>')`. `app_current_workspace()`
@@ -2730,6 +2745,7 @@ in URLs, the session key) never appear in logs, error messages or the configurat
 | `CRM_SMTP_URL` | no | `smtp://` or `smtps://` URL of the mail server; unset: emails are written to stdout instead (below) |
 | `CRM_SESSION_KEY` | yes | at least 32 random bytes, base64 (standard or URL alphabet) |
 | `CRM_INGEST_KEY` | no | at least 32 random bytes, base64 (standard or URL alphabet), not the session key; the products' ingest keys are derived from it (R-3.10.2); unset: product ingest is off (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a22). with it set, `crmd serve` enables `ingest_key.create` and derives the keys' secrets from it, and `POST /ingest/v1/events` records events (`ingest.record`, R-3.10.6); unset, that endpoint answers `503 ingest_unavailable`; changing it invalidates every ingest key |
+| `CRM_QUERY_TOOL` | no | `on` or `off`; unset: `on`. `off` runs the server without the query tool (R-3.13.10), for a Postgres without a superuser (§4.4); `crmd admin migrate` reads it too. Any other value is a configuration error |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | no | base URL of an OTLP/HTTP collector; unset: nothing is exported |
 
 **Email without SMTP.** When `CRM_SMTP_URL` is unset, crmd warns once at start that email is not

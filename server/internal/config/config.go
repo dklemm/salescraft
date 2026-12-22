@@ -27,6 +27,7 @@ const (
 	EnvSMTPURL         = "CRM_SMTP_URL"
 	EnvSessionKey      = "CRM_SESSION_KEY"
 	EnvIngestKey       = "CRM_INGEST_KEY"
+	EnvQueryTool       = "CRM_QUERY_TOOL"
 	EnvOTLPEndpoint    = "OTEL_EXPORTER_OTLP_ENDPOINT"
 )
 
@@ -66,6 +67,10 @@ type Config struct {
 	// §3.10). Unset (IsSet false), product ingest is off: no ingest key can be created and the ingest
 	// endpoint answers 503 (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a22).
 	IngestKey SecretKey
+	// QueryToolOff is CRM_QUERY_TOOL=off: the server runs without the query tool (docs/SPEC.md
+	// R-3.13.10), for a Postgres without a superuser to make the query role safe (§4.4). Unset or `on`,
+	// the tool is on.
+	QueryToolOff bool
 	// OTLPEndpoint is the OpenTelemetry collector's base URL; unset means telemetry is not exported.
 	OTLPEndpoint SecretURL
 }
@@ -117,6 +122,9 @@ func Load(getenv func(string) string) (Config, error) {
 	if cfg.IngestKey, reason = parseIngestKey(getenv(EnvIngestKey), cfg.SessionKey); reason != "" {
 		fail(EnvIngestKey, reason)
 	}
+	if cfg.QueryToolOff, reason = parseQueryTool(getenv(EnvQueryTool)); reason != "" {
+		fail(EnvQueryTool, reason)
+	}
 
 	if cfg.OTLPEndpoint, reason = parseURL(getenv(EnvOTLPEndpoint), false, "http", "https"); reason != "" {
 		fail(EnvOTLPEndpoint, reason)
@@ -129,7 +137,7 @@ func Load(getenv func(string) string) (Config, error) {
 }
 
 // LoadDatabaseOwnerURL reads only CRM_DATABASE_OWNER_URL, for `crmd admin migrate`, which needs
-// nothing else.
+// nothing else but CRM_QUERY_TOOL (LoadQueryToolOff).
 func LoadDatabaseOwnerURL(getenv func(string) string) (SecretURL, error) {
 	return loadDatabaseURL(getenv, EnvDatabaseOwner)
 }
@@ -138,6 +146,28 @@ func LoadDatabaseOwnerURL(getenv func(string) string) (SecretURL, error) {
 // (`crmd admin create-workspace`).
 func LoadDatabaseURL(getenv func(string) string) (SecretURL, error) {
 	return loadDatabaseURL(getenv, EnvDatabaseURL)
+}
+
+// LoadQueryToolOff reads only CRM_QUERY_TOOL, for `crmd admin migrate`: whether the database is
+// migrated for a server without the query tool.
+func LoadQueryToolOff(getenv func(string) string) (bool, error) {
+	off, reason := parseQueryTool(getenv(EnvQueryTool))
+	if reason != "" {
+		return false, fmt.Errorf("invalid configuration: %w", &FieldError{Var: EnvQueryTool, Reason: reason})
+	}
+	return off, nil
+}
+
+// parseQueryTool reads CRM_QUERY_TOOL: `on` (or unset) or `off`.
+func parseQueryTool(raw string) (off bool, reason string) {
+	switch raw {
+	case "", "on":
+		return false, ""
+	case "off":
+		return true, ""
+	default:
+		return false, "must be on or off"
+	}
 }
 
 func loadDatabaseURL(getenv func(string) string, name string) (SecretURL, error) {
@@ -290,6 +320,7 @@ func (c *Config) fields() []slog.Attr {
 		slog.String("smtp_url", c.SMTPURL.String()),
 		slog.String("session_key", c.SessionKey.String()),
 		slog.String("ingest_key", c.IngestKey.String()),
+		slog.Bool("query_tool_off", c.QueryToolOff),
 		slog.String("otlp_endpoint", c.OTLPEndpoint.String()),
 	}
 }

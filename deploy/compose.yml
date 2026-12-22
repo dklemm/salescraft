@@ -112,6 +112,7 @@ services:
       CRM_SMTP_URL: ${CRM_SMTP_URL:-}
       CRM_SESSION_KEY: ${CRM_SESSION_KEY:?set CRM_SESSION_KEY in deploy/.env}
       CRM_INGEST_KEY: ${CRM_INGEST_KEY:-}
+      CRM_QUERY_TOOL: ${CRM_QUERY_TOOL:-on}
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     # crmd exits within 9.5 s of SIGTERM (graceful stop, then the telemetry flush).
     stop_grace_period: 10s

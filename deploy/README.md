@@ -122,6 +122,9 @@ docker compose -f deploy/compose.yml up -d
   the database keeps none of them, so a database backup cannot sign events. Changing the key invalidates
   every ingest key already created (create new ones and deploy them to the products' backends).
   Without it, ingest is off: no ingest keys can be created and the endpoint answers 503.
+- `CRM_QUERY_TOOL` (optional, `on` or `off`; `on` when unset): the agents' read-only SQL tool
+  (`query`). Leave it on here. `off` is for a Postgres without a superuser: see "On a managed
+  Postgres" below.
 - `CRM_SMTP_URL`: the mail server for invitations and password resets. Without it crmd writes those
   emails, links included, to its stdout (`docker compose logs crmd`): for trying it out only.
 
@@ -146,6 +149,44 @@ only. They set their password there, sign in, and invite the rest of the team fr
 
 **Update**: set the new `CRM_IMAGE` in `deploy/.env`, then `docker compose -f deploy/compose.yml up -d`;
 crmd migrates on start (forward only).
+
+### On a managed Postgres
+
+The CRM can use a Postgres you already have (Supabase, RDS, Cloud SQL, Neon) instead of the one in
+`deploy/compose.yml`, in a database of its own. Such a service gives you an administrator that is not a
+superuser, and only a superuser can make the query role safe (docs/SPEC.md §4.4). So the CRM runs
+there without the agents' SQL tool: no `GET /v1/analysis/query` and no MCP tool `query`. Everything
+else works, the other analysis tools included.
+
+1. As your provider's administrator, create the roles and the database (what db-init does, without
+   the parts only a superuser may run):
+
+   ```sql
+   CREATE ROLE crm_owner LOGIN PASSWORD '<owner password>';
+   CREATE ROLE crm_app LOGIN PASSWORD '<app password>';
+   CREATE ROLE crm_query NOLOGIN;
+   GRANT crm_query TO crm_app WITH INHERIT FALSE, SET TRUE;
+   GRANT crm_owner TO CURRENT_USER WITH SET TRUE;
+   CREATE DATABASE crm OWNER crm_owner;
+   ```
+
+2. Run crmd with `CRM_QUERY_TOOL=off`, and with `CRM_DATABASE_URL` (as `crm_app`) and
+   `CRM_DATABASE_OWNER_URL` (as `crm_owner`) pointing at that database, with `sslmode=verify-full`
+   and the provider's CA: `sslrootcert=system` where its certificate chains to a public root, or else
+   `sslrootcert=<path>` to the CA file, mounted into the container. `sslmode=require` encrypts but does
+   not check who answers, so anyone on the way to the provider could read and change every workspace's
+   data. `deploy/compose.yml` sets both URLs for its own Postgres, so start crmd from its image with
+   your own environment, or from a copy of the file without the `postgres` and `db-init` services.
+3. Connect directly or through a pooler in session mode: a migration holds a lock on its session,
+   which a pooler in transaction mode breaks.
+
+Keep `CRM_QUERY_TOOL=off` there. With it `on` (or unset), the first start refuses to migrate such a
+database, naming the function a superuser has to revoke. But once the database is migrated with the
+tool off, that check never runs again: crmd starts with the tool on, and every query answers 500
+until a superuser revokes those functions. With the tool off, the first start still refuses a
+`crm_query` role that is missing or set up otherwise than above, and says what to change. Large CSV imports take many locks: `deploy/compose.yml` raises
+`max_locks_per_transaction` to 1024 for them, which a managed Postgres may not let you change.
+Backups (below) are your provider's there.
 
 ## 3. Backups
 

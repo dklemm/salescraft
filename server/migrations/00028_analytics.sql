@@ -13,7 +13,11 @@
 -- attribute that steps around row-level security or creates roles, be a member of no role, be a role
 -- crm_app may SET ROLE to, and be unable to execute the functions that change a session's state
 -- (store.SessionFunctionsSQL takes them from PUBLIC; only a superuser can). Migration 28 refuses a
--- database where it answers a reason, and the query tool checks it before every query.
+-- database where it answers a reason, and the query tool checks it before every query. With the query
+-- tool off (the session setting crm.query_tool is 'off': CRM_QUERY_TOOL=off, for a Postgres without a
+-- superuser), the migration takes a role that may still execute those functions, the one reason only
+-- a superuser can fix (assumed 2026-12-22, not confirmed; docs/assumptions/managed-postgres.md#a3);
+-- it checks them last, so that reason means every other check passed.
 -- +goose StatementBegin
 CREATE FUNCTION app_query_role_problem() RETURNS text
     LANGUAGE plpgsql STABLE
@@ -60,7 +64,8 @@ DO $$
 DECLARE
     problem text := app_query_role_problem();
 BEGIN
-    IF problem IS NOT NULL THEN
+    IF problem IS NOT NULL
+       AND NOT (current_setting('crm.query_tool', true) IS NOT DISTINCT FROM 'off' AND problem LIKE 'role crm_query may execute %') THEN
         RAISE EXCEPTION '%', problem;
     END IF;
 END

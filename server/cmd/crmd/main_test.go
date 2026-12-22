@@ -8,11 +8,15 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"io/fs"
 	"log/slog"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -405,6 +409,131 @@ func TestAdminMigrate(t *testing.T) {
 	if code := run(t.Context(), []string{"admin", "migrate"}, getenv(env), &stdout, &stderr); code != 1 || strings.Contains(stderr.String(), "hidden-pw") {
 		t.Errorf("unreachable database: exit code %d, stderr %q", code, stderr.String())
 	}
+}
+
+// crmd admin migrate with CRM_QUERY_TOOL=off migrates a database no superuser prepared (docs/SPEC.md
+// §4.4; docs/decisions/2026-12-20-the-query-tool-can-be-switched-off-for-a-postgres-without-a-.md); without
+// it, or with a value that is neither on nor off, it refuses.
+func TestAdminMigrateWithoutTheQueryTool(t *testing.T) {
+	d := testutil.NewEmptyDB(t)
+	if _, err := d.Superuser(t).Exec(t.Context(), "GRANT EXECUTE ON FUNCTION set_config(text,text,boolean) TO PUBLIC"); err != nil {
+		t.Fatal(err)
+	}
+	env := map[string]string{config.EnvDatabaseOwner: d.OwnerURL}
+	var stdout, stderr bytes.Buffer
+	if code := run(t.Context(), []string{"admin", "migrate"}, getenv(env), &stdout, &stderr); code != 1 || !strings.Contains(stderr.String(), "may execute set_config") {
+		t.Fatalf("with the query tool on: exit code %d, stderr %q; want a refusal naming set_config", code, stderr.String())
+	}
+	env[config.EnvQueryTool] = "no"
+	stderr.Reset()
+	if code := run(t.Context(), []string{"admin", "migrate"}, getenv(env), &stdout, &stderr); code != 1 || !strings.Contains(stderr.String(), "CRM_QUERY_TOOL: must be on or off") {
+		t.Errorf("CRM_QUERY_TOOL=no: exit code %d, stderr %q", code, stderr.String())
+	}
+	env[config.EnvQueryTool] = "off"
+	stdout.Reset()
+	stderr.Reset()
+	if code := run(t.Context(), []string{"admin", "migrate"}, getenv(env), &stdout, &stderr); code != 0 || !strings.HasPrefix(stdout.String(), "applied ") {
+		t.Errorf("CRM_QUERY_TOOL=off: exit code %d, stdout %q, stderr %q", code, stdout.String(), stderr.String())
+	}
+}
+
+// crmd serve with CRM_QUERY_TOOL=off (docs/SPEC.md §4.4, R-3.13.10) starts on a database no superuser
+// prepared, as a managed Postgres is, and serves every analysis tool but the query tool. With the tool
+// on, it refuses to start there.
+func TestServeWithoutTheQueryTool(t *testing.T) {
+	d := testutil.NewEmptyDB(t)
+	if _, err := d.Superuser(t).Exec(t.Context(), "GRANT EXECUTE ON FUNCTION set_config(text,text,boolean) TO PUBLIC"); err != nil {
+		t.Fatal(err)
+	}
+	env := testutil.TestEnv()
+	env[config.EnvDatabaseURL] = d.AppURL
+	env[config.EnvDatabaseOwner] = d.OwnerURL
+	var stdout, stderr bytes.Buffer
+	if code := run(t.Context(), []string{"serve"}, getenv(env), &stdout, &stderr); code != 1 || !strings.Contains(stdout.String(), "may execute set_config") {
+		t.Fatalf("serve with the query tool on: exit code %d, stdout %s; want a refusal naming set_config", code, stdout.String())
+	}
+
+	env[config.EnvQueryTool] = "off"
+	s := startServe(t, env)
+	if code, stdout, stderr := createWorkspaceCmd(t, env, workspace.NoSetPasswordLinks{}, "--slug", "acme", "--name", "Acme", "--owner-email", "olive@example.com"); code != 0 {
+		t.Fatalf("create-workspace: exit %d; stdout %s stderr %s", code, stdout, stderr)
+	}
+	status := func(path string) int {
+		t.Helper()
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://"+s.addr+path, http.NoBody)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Host = "acme.crm.test"
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = resp.Body.Close()
+		return resp.StatusCode
+	}
+	if got := status("/v1/analysis/query"); got != http.StatusNotFound {
+		t.Errorf("GET /v1/analysis/query = %d, want 404: no query tool", got)
+	}
+	if got := status("/v1/analysis/schema"); got == http.StatusNotFound {
+		t.Error("GET /v1/analysis/schema = 404, want it served")
+	}
+	s.stop()
+	if code := <-s.done; code != 0 {
+		t.Errorf("exit code %d; stderr %s", code, s.stderr.String())
+	}
+	for _, l := range lines(t, s.stdout.String()) {
+		if l.Level == "ERROR" {
+			t.Errorf("unexpected error log: %+v", l)
+		}
+	}
+}
+
+// crmd help names every configuration variable.
+func TestHelpNamesEveryVariable(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	if code := run(t.Context(), []string{"help"}, getenv(nil), &stdout, &stderr); code != 0 {
+		t.Fatalf("help: exit code %d", code)
+	}
+	for _, name := range configVariables(t) {
+		if !strings.Contains(stdout.String(), name) {
+			t.Errorf("crmd help does not name %s", name)
+		}
+	}
+}
+
+// configVariables are the values of config's Env constants, read from its source, so that a new one
+// is checked without being listed here.
+func configVariables(t *testing.T) []string {
+	t.Helper()
+	f, err := parser.ParseFile(token.NewFileSet(), "../../internal/config/config.go", nil, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	ast.Inspect(f, func(n ast.Node) bool {
+		spec, ok := n.(*ast.ValueSpec)
+		if !ok {
+			return true
+		}
+		for i, id := range spec.Names {
+			if !strings.HasPrefix(id.Name, "Env") || i >= len(spec.Values) {
+				continue
+			}
+			if lit, ok := spec.Values[i].(*ast.BasicLit); ok && lit.Kind == token.STRING {
+				name, err := strconv.Unquote(lit.Value)
+				if err != nil {
+					t.Fatal(err)
+				}
+				names = append(names, name)
+			}
+		}
+		return true
+	})
+	if len(names) < 11 {
+		t.Fatalf("found %d configuration variables in config.go, want at least the 11 it had", len(names))
+	}
+	return names
 }
 
 // Shutdown and the telemetry flush fit in Docker's 10 s before SIGKILL, with time left to flush.

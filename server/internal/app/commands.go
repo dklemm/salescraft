@@ -46,6 +46,14 @@ type options struct {
 	ingestSecrets *ingest.Secrets
 	now           func() time.Time
 	fetcher       *oauth.Fetcher
+	queryToolOff  bool
+}
+
+// WithoutQueryTool leaves the query tool out (CRM_QUERY_TOOL=off; docs/SPEC.md R-3.13.10): MountCRM
+// serves no GET /v1/analysis/query and MCP has no tool query. For a database whose query role no
+// superuser made safe (§4.4).
+func WithoutQueryTool() Option {
+	return func(o *options) { o.queryToolOff = true }
 }
 
 // WithIngest turns product ingest on (docs/SPEC.md §3.10): ingest_key.create derives the keys'
@@ -134,7 +142,11 @@ func withOutreach(mp metric.MeterProvider) command.LayerOption {
 // it: an agent's token is never served by a layer without the policy (docs/SPEC.md R-3.13.2, R-3.12.4).
 func (a *App) MountCRM(st *store.Store, svc *auth.Service, opts ...Option) *command.Layer {
 	layer := NewLayer(st, Commands(svc, opts...), command.WithTracerProvider(a.tel.TracerProvider), withOutreach(a.tel.MeterProvider))
-	a.MountAPI(layer, svc, Queries(st, svc, WithAnalysis(analysis.WithTelemetry(a.tel.TracerProvider, a.tel.MeterProvider))), opts...)
+	queries := Queries(st, svc, WithAnalysis(analysis.WithTelemetry(a.tel.TracerProvider, a.tel.MeterProvider)))
+	if optionsOf(opts).queryToolOff {
+		queries = slices.DeleteFunc(queries, func(q httpapi.Query) bool { return q.ID == queryToolID })
+	}
+	a.MountAPI(layer, svc, queries, opts...)
 	return layer
 }
 

@@ -20,6 +20,7 @@ import (
 
 	"github.com/chaordic-io/crm/server/internal/store"
 	"github.com/chaordic-io/crm/server/internal/testutil"
+	"github.com/chaordic-io/crm/server/migrations"
 )
 
 const (
@@ -510,4 +511,84 @@ func TestOpenSizesThePool(t *testing.T) {
 	if got := none.MaxConns(); got != 0 {
 		t.Errorf("MaxConns of no store = %d, want 0", got)
 	}
+}
+
+// With the query tool off (docs/SPEC.md §4.4; docs/decisions/2026-12-20-the-query-tool-can-be-switched-off-for-a-postgres-without-a-.md),
+// migration 28 takes a database no superuser prepared, as a managed Postgres is: every migration
+// applies. The query role there is still unsafe, and ReadAnalytics still refuses to read as it, so
+// switching the tool on later opens nothing.
+func TestMigrationWithoutTheQueryToolTakesAnUnpreparedDatabase(t *testing.T) {
+	d := testutil.NewEmptyDB(t)
+	if _, err := d.Superuser(t).Exec(t.Context(), "GRANT EXECUTE ON FUNCTION set_config(text,text,boolean) TO PUBLIC"); err != nil {
+		t.Fatal(err)
+	}
+	applied, err := store.Migrate(t.Context(), d.OwnerURL, store.WithoutQueryTool())
+	if err != nil || !slices.Contains(applied, 28) {
+		t.Fatalf("Migrate without the query tool = %v, %v; want every migration applied", applied, err)
+	}
+	s, err := store.Open(t.Context(), d.AppURL, noop.NewTracerProvider())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(s.Close)
+	err = s.ReadAnalytics(t.Context(), &store.AnalyticsScope{Workspace: newWorkspace(t, s), AllLines: true, Timeout: time.Second},
+		func(context.Context, *pgconn.PgConn) error {
+			t.Error("the query ran on an unsafe database")
+			return nil
+		})
+	if !errors.Is(err, store.ErrQueryRoleUnsafe) {
+		t.Errorf("ReadAnalytics = %v, want ErrQueryRoleUnsafe", err)
+	}
+}
+
+// With the query tool off, migration 28 still refuses a query role that is missing or misconfigured,
+// with its instruction: those an administrator without superuser rights can fix (assumed 2026-12-22,
+// not confirmed; docs/assumptions/managed-postgres.md#a3). Roles belong to the cluster the test run
+// shares, so each case breaks crm_query in a superuser transaction that is rolled back, and runs
+// migration 28's refusal there, as written in the migration.
+func TestMigrationWithoutTheQueryToolStillRefusesABrokenQueryRole(t *testing.T) {
+	refusal := migration28Refusal(t)
+	d := testutil.NewDB(t)
+	su := d.Superuser(t)
+	for _, tc := range []struct{ name, breakIt, want string }{
+		{"missing", "ALTER ROLE crm_query RENAME TO crm_query_gone", "create it (NOLOGIN)"},
+		{"login", "ALTER ROLE crm_query LOGIN", "must not log in"},
+		{"bypassing row-level security", "ALTER ROLE crm_query BYPASSRLS", "NOBYPASSRLS"},
+		{"session functions only", "GRANT EXECUTE ON FUNCTION set_config(text,text,boolean) TO PUBLIC", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tx, err := su.Begin(t.Context())
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = tx.Rollback(t.Context()) }() // undoes the break for the other tests
+			for _, q := range []string{"SET LOCAL " + store.QueryToolSetting + " = 'off'", tc.breakIt} {
+				if _, qerr := tx.Exec(t.Context(), q); qerr != nil {
+					t.Fatalf("%s: %v", q, qerr)
+				}
+			}
+			_, err = tx.Exec(t.Context(), refusal)
+			if tc.want == "" && err != nil {
+				t.Errorf("refusal with the tool off = %v, want none", err)
+			}
+			if tc.want != "" && (err == nil || !strings.Contains(err.Error(), tc.want)) {
+				t.Errorf("refusal with the tool off = %v, want one naming %q", err, tc.want)
+			}
+		})
+	}
+}
+
+// migration28Refusal is migration 28's DO block, the refusal of an unsafe query role.
+func migration28Refusal(t *testing.T) string {
+	t.Helper()
+	src, err := migrations.FS.ReadFile("00028_analytics.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, block, found := strings.Cut(string(src), "\nDO $$\n")
+	block, _, ended := strings.Cut(block, "-- +goose StatementEnd")
+	if !found || !ended {
+		t.Fatal("migration 28 has no DO block")
+	}
+	return "DO $$\n" + block
 }

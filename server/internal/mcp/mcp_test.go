@@ -345,3 +345,39 @@ func TestRateBucket(t *testing.T) {
 		t.Errorf("a REST query after MCP's bucket ran out: %d", rest.StatusCode)
 	}
 }
+
+// Without the query tool (CRM_QUERY_TOOL=off; docs/SPEC.md R-3.13.10;
+// docs/decisions/2026-12-20-the-query-tool-can-be-switched-off-for-a-postgres-without-a-.md): no tool
+// query and no route for it, while the other analysis tools stay.
+func TestWithoutTheQueryTool(t *testing.T) {
+	e := newEnv(t, app.WithoutQueryTool())
+	tools := listTools(t, e.client(t, e.host, e.write))
+	if tools["query"] != nil {
+		t.Error("query is listed")
+	}
+	for _, name := range []string{"analysis_schema", "history", "stale_records", "deals_list"} {
+		if tools[name] == nil {
+			t.Errorf("%s is not listed", name)
+		}
+	}
+	get := func(path string) int {
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, e.url+path, http.NoBody)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Host = e.host
+		req.Header.Set("Authorization", "Bearer "+e.write)
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = res.Body.Close()
+		return res.StatusCode
+	}
+	if code := get("/v1/analysis/query?sql=SELECT+1"); code != http.StatusNotFound {
+		t.Errorf("GET /v1/analysis/query = %d, want 404", code)
+	}
+	if code := get("/v1/analysis/schema"); code != http.StatusOK {
+		t.Errorf("GET /v1/analysis/schema = %d, want 200", code)
+	}
+}

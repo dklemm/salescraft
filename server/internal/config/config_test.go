@@ -198,7 +198,7 @@ func TestRedactedForms(t *testing.T) {
 	want := "config{http_addr=:8080 database_url=postgres://crm_app:xxxxx@db:5432/crm?[REDACTED] " +
 		"database_owner_url=postgres://crm_owner:xxxxx@db:5432/crm " +
 		"base_domain=crm.example.com single_workspace= public_url= smtp_url=smtp://mailer:xxxxx@mail.example.com:587 " +
-		"session_key=[REDACTED] ingest_key= otlp_endpoint=}" // ingest_key: docs/SPEC.md §4.6 adds CRM_INGEST_KEY (task inbound/06)
+		"session_key=[REDACTED] ingest_key= query_tool_off=false otlp_endpoint=}" // ingest_key: docs/SPEC.md §4.6 adds CRM_INGEST_KEY (task inbound/06); query_tool_off: §4.6 adds CRM_QUERY_TOOL (task managed-postgres/01)
 	if got := cfg.String(); got != want {
 		t.Errorf("String() =\n%s\nwant\n%s", got, want)
 	}
@@ -578,4 +578,39 @@ func TestLoadIngestKey(t *testing.T) {
 			t.Errorf("printed form %q does not redact the ingest key", cfg.String())
 		}
 	}
+}
+
+// CRM_QUERY_TOOL (docs/SPEC.md §4.6; docs/decisions/2026-12-20-the-query-tool-can-be-switched-off-for-a-postgres-without-a-.md):
+// unset or on, the query tool is on; off switches it off; anything else is refused, for the server and
+// for crmd admin migrate alike.
+func TestLoadQueryTool(t *testing.T) {
+	for _, tc := range []struct {
+		raw     string
+		off, ok bool
+	}{{"", false, true}, {"on", false, true}, {"off", true, true}, {"OFF", false, false}, {"false", false, false}, {"0", false, false}} {
+		env := validEnv()
+		env[config.EnvQueryTool] = tc.raw
+		cfg, err := config.Load(getenv(env))
+		off, lerr := config.LoadQueryToolOff(getenv(env))
+		if (err == nil) != tc.ok || (lerr == nil) != tc.ok || cfg.QueryToolOff != tc.off || off != tc.off {
+			t.Errorf("%q: Load = off %v, %v; LoadQueryToolOff = %v, %v; want off %v, ok %v", tc.raw, cfg.QueryToolOff, err, off, lerr, tc.off, tc.ok)
+		}
+		var fe *config.FieldError
+		if !tc.ok && (!errors.As(err, &fe) || fe.Var != config.EnvQueryTool || !errors.As(lerr, &fe) || fe.Var != config.EnvQueryTool) {
+			t.Errorf("%q: errors %v and %v, want CRM_QUERY_TOOL's", tc.raw, err, lerr)
+		}
+	}
+}
+
+// Whatever CRM_QUERY_TOOL holds, it is accepted exactly when it is empty, on or off, and the tool is
+// off exactly for off.
+func TestQueryToolProperty(t *testing.T) {
+	rapid.Check(t, func(t *rapid.T) {
+		raw := rapid.OneOf(rapid.SampledFrom([]string{"", "on", "off"}), rapid.String()).Draw(t, "raw")
+		off, err := config.LoadQueryToolOff(getenv(map[string]string{config.EnvQueryTool: raw}))
+		valid := raw == "" || raw == "on" || raw == "off"
+		if (err == nil) != valid || off != (raw == "off") {
+			t.Fatalf("%q: off %v, err %v", raw, off, err)
+		}
+	})
 }
