@@ -110,9 +110,10 @@ func analysisQueries(st *store.Store, opts ...analysis.Option) []httpapi.Query {
 			return r.Query(ctx, actor, &in)
 		}),
 		httpapi.DefineQuery(&httpapi.QueryInfo{
-			ID: "analysis_schema", Path: "analysis/schema", Tag: "analysis", Summary: "Describe the views the query reads",
-			Description: "The views query reads (the schema analytics), each with what it shows and its columns, " +
-				"in order, with their types: read from the database, so always as they are.",
+			ID: "analysis_schema", Path: "analysis/schema", Tag: "analysis", Summary: "Describe the analytics views",
+			// One text for both settings of CRM_QUERY_TOOL: where it is off, there is no tool query to name.
+			Description: "The analytics views (the schema analytics), which the query tool reads where it is on, " +
+				"each with what it shows and its columns, in order, with their types: read from the database, so always as they are.",
 			Unavailable: analysisTimeout,
 		}, func(ctx context.Context, actor *command.Actor, _ httpapi.NoInput) (analysis.ViewCatalog, error) {
 			return r.Schema(ctx, actor)

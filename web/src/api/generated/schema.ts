@@ -192,8 +192,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Describe the views the query reads
-         * @description The views query reads (the schema analytics), each with what it shows and its columns, in order, with their types: read from the database, so always as they are.
+         * Describe the analytics views
+         * @description The analytics views (the schema analytics), which the query tool reads where it is on, each with what it shows and its columns, in order, with their types: read from the database, so always as they are.
          */
         get: operations["analysis_schema"];
         put?: never;

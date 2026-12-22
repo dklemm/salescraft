@@ -19,8 +19,13 @@ this file. Budget: 80 lines. -->
 <!-- The next concrete step, precise enough that a fresh session can start on it without asking. -->
 docs/proposals/auth.md accepted by Daniel with its recommendations (2026-12-22); decision
 docs/decisions/2026-12-22-sign-in-is-per-workspace-either-passwords-or-one-oidc-provid.md; six tasks
-in docs/tasks/auth/ (01 to 06, a chain, all ready). Next: /discipline:build-loop on auth (standing
-permission, up to 8 tasks). auth/06 needs Daniel for the manual Cognito and Google check: build the rest
+in docs/tasks/auth/ (01 to 06, a chain, all ready). Build loop wf_661e191a-cfc (2026-12-22) built
+nothing: it first reviewed managed-postgres/01 (all lenses covered on server-store, server-agents,
+server-core; 3 low findings fixed, delta clean) but did not record the 26 pairs, so its commit was
+refused; and managed-postgres's work file `owns` overlaps auth/01. Unblocking: the 26 pairs are marked
+(managed-postgres/01 done) and managed-postgres's `owns` is released (b78502e on that branch). The 3
+fixes are committed after a green gate. Next: restart the build loop (maxTasks 6) on auth. A `discipline review plan` call writes the untracked lock
+.claude/review/run.json: a leftover one makes the build plan say "the review loop is working on" units. auth/06 needs Daniel for the manual Cognito and Google check: build the rest
 and leave that open. docs/ is not in the tasks' `owns` (main's work file owns it), as for
 managed-postgres/01: change the spec anyway and note it.
 

@@ -11598,7 +11598,7 @@ paths:
         - analysis
   /v1/analysis/schema:
     get:
-      description: "The views query reads (the schema analytics), each with what it shows and its columns, in order, with their types: read from the database, so always as they are."
+      description: "The analytics views (the schema analytics), which the query tool reads where it is on, each with what it shows and its columns, in order, with their types: read from the database, so always as they are."
       operationId: analysis_schema
       responses:
         "200":
@@ -11652,7 +11652,7 @@ paths:
       security:
         - session: []
         - bearer: []
-      summary: Describe the views the query reads
+      summary: Describe the analytics views
       tags:
         - analysis
   /v1/analysis/stage-durations:

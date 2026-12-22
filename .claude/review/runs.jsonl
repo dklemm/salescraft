@@ -156,3 +156,6 @@
 {"agents": 11, "finished": 1797693473894, "flakes": [], "loop": "review", "repairs": 0, "run": "review-2026-12-19T15:14:32.749Z", "started": 1797693272749, "units": ["web", "web-i18n", "web-crm", "public-docs"]}
 {"agents": 15, "finished": 1797898489818, "flakes": [], "loop": "review", "repairs": 1, "run": "review-2026-12-21T23:48:45.183Z", "started": 1797896925183, "units": ["server-store", "server-agents", "server-core", "infra", "public-docs"]}
 {"kind": "gate", "passed": true, "scope": "full", "seconds": 536.6, "started": 1797900278976, "step": "commit", "tasks": ["managed-postgres/01"], "tree": "acc92fec06a7c81fe64cfa1c705ab5745444a6f3"}
+{"agents": 10, "finished": 1797903580847, "flakes": [], "loop": "review", "repairs": 0, "run": "review-2026-12-22T01:31:57.364Z", "started": 1797903117364, "units": ["server-store", "server-agents", "server-core"]}
+{"agents": 3, "finished": 1797903617076, "flakes": [], "loop": "build", "repairs": 0, "run": "build-2026-12-22T01:31:22.577Z", "started": 1797903082577, "tasks": []}
+{"kind": "gate", "passed": true, "scope": "full", "seconds": 448.0, "started": 1797908733949, "step": "", "tasks": [], "tree": "c6122eab3bc0207a85789826aa2735c36250a98b"}

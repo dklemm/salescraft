@@ -452,6 +452,7 @@ func TestServeWithoutTheQueryTool(t *testing.T) {
 	if code := run(t.Context(), []string{"serve"}, getenv(env), &stdout, &stderr); code != 1 || !strings.Contains(stdout.String(), "may execute set_config") {
 		t.Fatalf("serve with the query tool on: exit code %d, stdout %s; want a refusal naming set_config", code, stdout.String())
 	}
+	lastLine(t, stdout.String(), "database not ready")
 
 	env[config.EnvQueryTool] = "off"
 	s := startServe(t, env)
