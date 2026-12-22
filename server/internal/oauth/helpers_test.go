@@ -26,6 +26,7 @@ import (
 	"github.com/chaordic-io/crm/server/internal/command"
 	"github.com/chaordic-io/crm/server/internal/config"
 	"github.com/chaordic-io/crm/server/internal/oauth"
+	"github.com/chaordic-io/crm/server/internal/publicfetch"
 	"github.com/chaordic-io/crm/server/internal/store"
 	"github.com/chaordic-io/crm/server/internal/telemetry"
 	"github.com/chaordic-io/crm/server/internal/testutil"
@@ -111,10 +112,10 @@ func (d *documents) count(path string) int {
 func (d *documents) fetcher(opts ...oauth.FetcherOption) *oauth.Fetcher {
 	pool := x509.NewCertPool()
 	pool.AddCert(d.srv.Certificate())
-	return oauth.NewFetcher(append([]oauth.FetcherOption{
-		oauth.WithTLSConfig(&tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}),
-		oauth.WithAddressCheck(func(a netip.Addr) bool { return a.IsLoopback() }),
-	}, opts...)...)
+	return oauth.NewFetcher(append([]oauth.FetcherOption{oauth.WithClientOptions(
+		publicfetch.WithTLSConfig(&tls.Config{RootCAs: pool, MinVersion: tls.VersionTLS12}),
+		publicfetch.WithAddressCheck(func(a netip.Addr) bool { return a.IsLoopback() }),
+	)}, opts...)...)
 }
 
 // env is crmd as it serves (app.MountCRM), with the OAuth server's documents on the loopback address.

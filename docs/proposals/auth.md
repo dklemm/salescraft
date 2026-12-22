@@ -1,6 +1,6 @@
 ---
 title: Sign in with an OpenID Connect provider instead of passwords
-status: accepted             # proposal | accepted | building | built | dropped
+status: building             # proposal | accepted | building | built | dropped
 date: 2026-12-22
 accepted-by: [Daniel Klemm]
 accepted: 2026-12-22

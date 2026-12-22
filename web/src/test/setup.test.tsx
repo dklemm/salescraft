@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { getConfig, render, screen } from '@testing-library/react';
 import { useEffect, useState } from 'react';
 
 // A component that, like Radix's toast announcer (useNextFrame), updates its state in an animation
@@ -23,5 +23,17 @@ describe('the test setup', () => {
     render(<UpdatesInAFrame />);
     await new Promise((resolve) => setTimeout(resolve, 100)); // outside act, past the frame
     expect(screen.getByText('after the frame')).toBeInTheDocument();
+  });
+
+  // Regression: with the default 1 s, a findBy after a debounced search timed out under the gate's
+  // load (PersonDetail.test.tsx "adds a person who works there", 2026-12-22).
+  it('gives findBy and waitFor 5 s', () => {
+    expect(getConfig().asyncUtilTimeout).toBe(5000);
+  });
+
+  // Regression: with Vitest's default 5 s test limit, as long as the wait, a slow findBy was cut off
+  // by the bare test timeout, without Testing Library's message and DOM dump.
+  it('lets a test run at least twice as long as one findBy or waitFor waits', ({ task }) => {
+    expect(task.timeout).toBeGreaterThanOrEqual(2 * getConfig().asyncUtilTimeout);
   });
 });

@@ -521,11 +521,14 @@ func TestMigrationBackfillsSizeAndSummary(t *testing.T) {
 	d := testutil.NewEmptyDB(t)
 	before := migrationsUpTo(t, d.OwnerURL, 29)
 	owner := store.New(d.Owner)
-	ws := testutil.NewWorkspace(t, owner)
-	agent, id := uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7())
+	ws, agent, id := uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7())
 	input := `{"text": "` + strings.Repeat("ö", 300) + `", "tags": [` + strings.Repeat(`"t", `, 30) + `"last"]}`
 	now := time.Now().Truncate(time.Microsecond)
-	err := owner.WithTenant(t.Context(), ws, func(q *db.Queries, _ pgx.Tx) error {
+	err := owner.WithTenant(t.Context(), ws, func(q *db.Queries, tx pgx.Tx) error {
+		// A raw insert of migration 29's columns: the generated queries read and write today's.
+		if _, err := tx.Exec(t.Context(), `INSERT INTO workspaces (id, slug, name) VALUES ($1, $2, 'Workspace')`, ws, testutil.WorkspaceSlug()); err != nil {
+			return err
+		}
 		if _, err := q.CreateAgent(t.Context(), db.CreateAgentParams{WorkspaceID: ws, ID: agent, Name: "Old", AllLines: true, CreatedByKind: "system"}); err != nil {
 			return err
 		}

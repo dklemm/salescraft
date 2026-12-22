@@ -14,7 +14,7 @@ import (
 const createWorkspace = `-- name: CreateWorkspace :one
 INSERT INTO workspaces (id, slug, name, default_locale)
 VALUES ($1, $2, $3, $4)
-RETURNING id, slug, name, default_locale, created_at, version
+RETURNING id, slug, name, default_locale, created_at, version, sign_in_mode
 `
 
 type CreateWorkspaceParams struct {
@@ -39,12 +39,13 @@ func (q *Queries) CreateWorkspace(ctx context.Context, arg CreateWorkspaceParams
 		&i.DefaultLocale,
 		&i.CreatedAt,
 		&i.Version,
+		&i.SignInMode,
 	)
 	return i, err
 }
 
 const getWorkspace = `-- name: GetWorkspace :one
-SELECT id, slug, name, default_locale, created_at, version FROM workspaces
+SELECT id, slug, name, default_locale, created_at, version, sign_in_mode FROM workspaces
 WHERE id = $1
 `
 
@@ -58,12 +59,13 @@ func (q *Queries) GetWorkspace(ctx context.Context, id uuid.UUID) (Workspace, er
 		&i.DefaultLocale,
 		&i.CreatedAt,
 		&i.Version,
+		&i.SignInMode,
 	)
 	return i, err
 }
 
 const lockWorkspace = `-- name: LockWorkspace :one
-SELECT id, slug, name, default_locale, created_at, version FROM workspaces
+SELECT id, slug, name, default_locale, created_at, version, sign_in_mode FROM workspaces
 WHERE id = $1
 FOR NO KEY UPDATE
 `
@@ -81,6 +83,7 @@ func (q *Queries) LockWorkspace(ctx context.Context, id uuid.UUID) (Workspace, e
 		&i.DefaultLocale,
 		&i.CreatedAt,
 		&i.Version,
+		&i.SignInMode,
 	)
 	return i, err
 }
@@ -88,7 +91,7 @@ func (q *Queries) LockWorkspace(ctx context.Context, id uuid.UUID) (Workspace, e
 const renameWorkspace = `-- name: RenameWorkspace :one
 UPDATE workspaces SET name = $1, version = version + 1
 WHERE id = $2
-RETURNING id, slug, name, default_locale, created_at, version
+RETURNING id, slug, name, default_locale, created_at, version, sign_in_mode
 `
 
 type RenameWorkspaceParams struct {
@@ -106,6 +109,7 @@ func (q *Queries) RenameWorkspace(ctx context.Context, arg RenameWorkspaceParams
 		&i.DefaultLocale,
 		&i.CreatedAt,
 		&i.Version,
+		&i.SignInMode,
 	)
 	return i, err
 }

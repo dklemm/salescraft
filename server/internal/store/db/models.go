@@ -786,6 +786,19 @@ type OauthToken struct {
 	RevokedAt   *time.Time
 }
 
+type OidcProvider struct {
+	WorkspaceID        uuid.UUID
+	DisplayName        string
+	Issuer             string
+	ClientID           string
+	ClientSecretSealed []byte
+	AllowedDomains     []string
+	NewcomerAllLines   bool
+	NewcomerLines      []uuid.UUID
+	Version            int64
+	CreatedAt          time.Time
+}
+
 type Organisation struct {
 	WorkspaceID   uuid.UUID
 	ID            uuid.UUID
@@ -1109,6 +1122,7 @@ type Workspace struct {
 	DefaultLocale string
 	CreatedAt     time.Time
 	Version       int64
+	SignInMode    string
 }
 
 type WorkspaceSlug struct {

@@ -92,6 +92,7 @@ func TestCommandsHoldTheWorkspaceCommands(t *testing.T) {
 		"membership.change", "membership.change_access", "membership.change_role", "membership.remove",
 		"note.create", "note.delete", "note.pin", "note.restore", "note.update",
 		"oauth.authorize", "oauth.deny", "oauth_grant.revoke",
+		"oidc_provider.remove", "oidc_provider.set", // docs/SPEC.md §4.5, task auth/01
 		"organisation.create", "organisation.delete", "organisation.merge", "organisation.restore", "organisation.update",
 		"outreach.add_rule", "outreach.remove_rule", "outreach.unverify_country", "outreach.verify_country",
 		"outreach_draft.create", "outreach_draft.discard", "outreach_draft.mark_sent",
@@ -197,7 +198,11 @@ func newSessionClient(t *testing.T, setup ...func(*fixture)) sessionClient {
 	for _, s := range setup {
 		s(&f)
 	}
-	f.app.MountAPI(command.NewLayer(st, Commands(svc)), svc, Queries(st, svc, WithReports(f.reports...), WithAnalysis(f.analysis...)))
+	if f.crm {
+		f.app.MountCRM(st, svc, WithStore(st))
+	} else {
+		f.app.MountAPI(command.NewLayer(st, Commands(svc)), svc, Queries(st, svc, WithReports(f.reports...), WithAnalysis(f.analysis...)))
+	}
 	srv := f.server(t)
 	host := out.Workspace.Slug + ".crm.test"
 	send := func(method, path string, payload []byte, key string) (int, map[string]any) {
@@ -261,6 +266,11 @@ func TestQueriesOverREST(t *testing.T) {
 	}
 	if istatus, ibody := query("/v1/invites"); istatus != http.StatusOK || ibody["invites"] == nil {
 		t.Errorf("invites: %d %v", istatus, ibody)
+	}
+	// R-4.5.23: the sign-in settings, for owners and admins.
+	if sstatus, sbody := query("/v1/settings/sign-in"); sstatus != http.StatusOK || sbody["mode"] != "password" || sbody["provider"] != nil ||
+		sbody["redirectUri"] != "https://"+out.Workspace.Slug+".crm.test/v1/auth/oidc/callback" {
+		t.Errorf("sign-in settings: %d %v", sstatus, sbody)
 	}
 	status, body = query("/v1/currencies")
 	currencies, _ := body["currencies"].([]any)

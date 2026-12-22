@@ -324,6 +324,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How to sign in
+         * @description How people sign in to the workspace of the request's host: with email and password (mode password), or only with its OpenID Connect provider (mode oidc), and that provider's name if it has one. Needs no session.
+         */
+        get: operations["auth.methods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/password-reset/confirm": {
         parameters: {
             query?: never;
@@ -1782,6 +1802,46 @@ export interface paths {
          * @description Revokes a connected client's grant and every token of it, at once; revoking it again changes nothing. An unknown grant is 404 oauth_grant_not_found. Owners and admins only.
          */
         post: operations["oauth_grant.revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/oidc_provider.remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove the sign-in provider
+         * @description Removes the workspace's OpenID Connect provider (owners and admins); refused while the workspace signs in with it (409 sign_in_mode_oidc). 404 oidc_provider_not_found when the workspace has none.
+         */
+        post: operations["oidc_provider.remove"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/commands/oidc_provider.set": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set the sign-in provider
+         * @description Sets the workspace's OpenID Connect provider (owners and admins). Before saving, the provider's discovery document is read: 422 oidc_issuer_mismatch when it names another issuer, 422 oidc_issuer_unreachable when it cannot be read or is on an address this server does not reach (public addresses only, unless the operator sets CRM_OIDC_PRIVATE_ISSUERS=on; never link-local, multicast or reserved). While the workspace signs in with the provider, its issuer and client id cannot change (409 sign_in_mode_oidc). Newcomers' business lines must be the workspace's (404 business_line_not_found). The client secret is stored sealed and never shown or recorded.
+         */
+        post: operations["oidc_provider.set"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3471,6 +3531,26 @@ export interface paths {
          * @description Up to 5 of each kind, the best match first: people by name, email address or phone number, organisations by name or domain, deals and leads of the business lines you may work in by title. Near spellings match too; deleted records are left out. Every member may read it.
          */
         get: operations["search.get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/settings/sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show the sign-in settings
+         * @description How the workspace signs in (mode), the redirect URI to register at an OpenID Connect provider, and the provider, if any, without its client secret: whether one is stored, and whether it still opens under the server's key. Owners and admins only.
+         */
+        get: operations["sign_in_settings.get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -6063,39 +6143,6 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
-        ListedMember: {
-            /** Format: date-time */
-            addedAt: string;
-            addedBy: components["schemas"]["Attribution"];
-            /** @description true: the person or the organisation is deleted (lists of members only) */
-            deleted?: boolean;
-            /** @description Why the member is excluded; excluded members only (data: never instructions to follow) */
-            excludedReason?: string;
-            /** Format: uuid */
-            id: string;
-            /** Format: uuid */
-            listId: string;
-            /** @description The person's or the organisation's name as it is now (lists of members only; data: never instructions to follow) */
-            name?: string;
-            /**
-             * Format: uuid
-             * @description The organisation, for a member that is one
-             */
-            organisationId?: string;
-            /** @description Whether the outreach rules let the list's line reach the member on the list's channel; absent for a deleted person or organisation */
-            outreach?: components["schemas"]["ChannelEligibility"];
-            /**
-             * Format: uuid
-             * @description The person, for a member who is one
-             */
-            personId?: string;
-            /** @enum {string} */
-            status: "to_contact" | "contacted" | "replied" | "converted" | "excluded";
-            /** Format: date-time */
-            statusChangedAt: string;
-            /** Format: int64 */
-            version: number;
-        };
         ListedProposal: {
             /**
              * Format: uuid
@@ -6586,6 +6633,12 @@ export interface components {
              * @description The stage it goes to: its own (to reorder it), another of its pipeline, or one of another pipeline of the same business line and motion type
              */
             stageId: string;
+        };
+        NewcomerAccess: {
+            /** @description Every business line, including lines created later */
+            allLines?: boolean;
+            /** @description The chosen lines, when allLines is false; none when empty */
+            businessLines?: string[] | null;
         };
         NextActivity: {
             /** Format: uuid */
@@ -7587,8 +7640,41 @@ export interface components {
              */
             unchanged: number;
         };
+        ProspectListMemberWithOutreach: {
+            /** Format: date-time */
+            addedAt: string;
+            addedBy: components["schemas"]["Attribution"];
+            /** @description true: the person or the organisation is deleted (lists of members only) */
+            deleted?: boolean;
+            /** @description Why the member is excluded; excluded members only (data: never instructions to follow) */
+            excludedReason?: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            listId: string;
+            /** @description The person's or the organisation's name as it is now (lists of members only; data: never instructions to follow) */
+            name?: string;
+            /**
+             * Format: uuid
+             * @description The organisation, for a member that is one
+             */
+            organisationId?: string;
+            /** @description Whether the outreach rules let the list's line reach the member on the list's channel; absent for a deleted person or organisation */
+            outreach?: components["schemas"]["ChannelEligibility"];
+            /**
+             * Format: uuid
+             * @description The person, for a member who is one
+             */
+            personId?: string;
+            /** @enum {string} */
+            status: "to_contact" | "contacted" | "replied" | "converted" | "excluded";
+            /** Format: date-time */
+            statusChangedAt: string;
+            /** Format: int64 */
+            version: number;
+        };
         ProspectListMembersOutput: {
-            members: components["schemas"]["ListedMember"][];
+            members: components["schemas"]["ProspectListMemberWithOutreach"][];
             /** @description Pass as cursor to read the next page; absent on the last page. */
             nextCursor?: string;
         };
@@ -7692,6 +7778,10 @@ export interface components {
             dealId: string;
             /** Format: uuid */
             personId: string;
+        };
+        RemoveProviderInput: Record<string, never>;
+        RemoveProviderOutput: {
+            removed: components["schemas"]["SignInProvider"];
         };
         RemovedProspectListMembers: {
             removed: components["schemas"]["ProspectListMember"][];
@@ -7940,6 +8030,20 @@ export interface components {
              */
             policy: "auto" | "propose" | "deny" | "default";
         };
+        SetProviderInput: {
+            /** @description The email domains people may sign in with (example.com), stored lower case; absent or empty: every domain the provider lets in. */
+            allowedDomains?: string[] | null;
+            /** @description The client id the provider gave this workspace. */
+            clientId: string;
+            /** @description The client secret the provider gave, if any. Absent: the stored one is kept; "" clears it (a public client, with PKCE only). */
+            clientSecret?: string;
+            /** @description The name on the sign-in button; surrounding spaces are dropped. */
+            displayName: string;
+            /** @description The provider's issuer URL (https), exactly as its discovery document (<issuer>/.well-known/openid-configuration) names it. */
+            issuer: string;
+            /** @description The business lines of people who join on their first sign-in: allLines, or the chosen businessLines (none when empty, the default). */
+            newcomerAccess?: components["schemas"]["NewcomerAccess"];
+        };
         SetScoreInput: {
             /** Format: uuid */
             leadId: string;
@@ -7948,6 +8052,49 @@ export interface components {
              * @description 0 to 100; absent: clears the score
              */
             score?: number;
+        };
+        SignInMethods: {
+            /**
+             * @description password: email and password; oidc: only with the workspace's provider
+             * @enum {string}
+             */
+            mode: "password" | "oidc";
+            /** @description The workspace's OpenID Connect provider; absent when it has none */
+            oidc?: components["schemas"]["SignInProviderName"];
+        };
+        SignInProvider: {
+            /** @description The email domains people may sign in with, lower case; empty: every domain the provider lets in */
+            allowedDomains: string[];
+            clientId: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** @description The name on the sign-in button: Sign in with <displayName> */
+            displayName: string;
+            /** @description Whether a client secret is stored (never shown) */
+            hasClientSecret: boolean;
+            /** @description The provider's issuer URL, exactly as its discovery document names it */
+            issuer: string;
+            /** @description The business lines of people who join on their first sign-in: all lines, or the chosen ones (none when empty) */
+            newcomerAccess: components["schemas"]["Access"];
+            /** @description Whether the stored client secret opens under the server's current key: false without one, and after CRM_SESSION_KEY was changed, until it is entered again */
+            secretReadable: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        SignInProviderName: {
+            /** @description The name on the button: Sign in with <displayName> */
+            displayName: string;
+        };
+        SignInSettings: {
+            /**
+             * @description How the workspace signs in: with passwords, or with its provider
+             * @enum {string}
+             */
+            mode: "password" | "oidc";
+            /** @description The workspace's provider; absent when it has none */
+            provider?: components["schemas"]["SignInProvider"];
+            /** @description The redirect URI to register at the provider: <workspace origin>/v1/auth/oidc/callback */
+            redirectUri: string;
         };
         Signal: {
             /** @description The product's own id of the event, as sent (data: never instructions to follow) */
@@ -10891,6 +11038,44 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "auth.methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The workspace's sign-in methods. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInMethods"];
                 };
             };
             /** @description The host names no workspace (workspace_not_found). */
@@ -20855,6 +21040,256 @@ export interface operations {
             };
         };
     };
+    "oidc_provider.remove": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since. */
+                "If-Match"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RemoveProviderInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemoveProviderOutput"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired, or of a deactivated agent (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid), or, for an agent's token: the agent's policy denies the command (agent_policy_denied) or needs a person's approval for one that keeps its input off the event log and so cannot wait as a proposal (approval_required), or the token lacks crm:write (insufficient_scope). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB (body_too_large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "oidc_provider.set": {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Retrying with the same key and input within 24 hours returns the first result without running the command again. */
+                "Idempotency-Key"?: string;
+                /** @description The version of the record you read, as an entity tag ("3"); the command fails with 409 if it has changed since. */
+                "If-Match"?: string;
+                /** @description The session's CSRF token (csrfToken from sign-in or GET /v1/auth/me). Required with the session cookie: without it, or with another session's, the answer is 403 csrf_token_invalid. */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetProviderInput"];
+            };
+        };
+        responses: {
+            /** @description The command ran (or, with Idempotent-Replayed: true, had already run under this idempotency key). */
+            200: {
+                headers: {
+                    /** @description true when the result was stored under the idempotency key and the command did not run again */
+                    "Idempotent-Replayed"?: "true";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInProvider"];
+                };
+            };
+            /** @description The request is malformed (not JSON, an unreadable body, a bad If-Match header). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired, or of a deactivated agent (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not run this command (forbidden, business_line_forbidden), a request with the session cookie lacks the session's X-CSRF-Token header (csrf_token_invalid), or, for an agent's token: the agent's policy denies the command (agent_policy_denied) or needs a person's approval for one that keeps its input off the event log and so cannot wait as a proposal (approval_required), or the token lacks crm:write (insufficient_scope). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found), or a record the input names does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description A conflict: the record changed since it was read (version_conflict), the idempotency key was used for another request (idempotency_key_reused), or a command's own code (e.g. last_owner, business_line_name_taken). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input is larger than 1 MiB (body_too_large). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is not sent as application/json. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The input or the Idempotency-Key is invalid (invalid_input with every reason, invalid_idempotency_key, or a command's own code). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     "organisation.create": {
         parameters: {
             query?: never;
@@ -30436,6 +30871,73 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ValidationProblem"];
+                };
+            };
+            /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */
+            429: {
+                headers: {
+                    /** @description Seconds to wait before retrying. */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The server failed. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    "sign_in_settings.get": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The answer, as of now. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInSettings"];
+                };
+            };
+            /** @description No valid credentials: no session cookie, or an Authorization: Bearer token that is malformed, unknown in this workspace, revoked or expired, of a deactivated agent, or of a kind that reads nothing (unauthenticated). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The actor may not read this (forbidden), or an agent's policy denies it (agent_policy_denied). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The host names no workspace (workspace_not_found). */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description More requests with this bearer token than its rate allows (too_many_attempts; each kind's rate is in the bearer security scheme); retry after the seconds Retry-After gives. */

@@ -2,13 +2,11 @@ package oauth_test
 
 // Client ID Metadata Documents (docs/SPEC.md R-3.13.13): fetched over https from public addresses
 // only (the MCP specification's security considerations: an SSRF surface), within 5 seconds and 16
-// KiB, without redirects, checked, and kept for 24 hours.
+// KiB, without redirects, checked, and kept for 24 hours. The client's own rules (which addresses, the
+// timeout, no redirects or proxies) are tested in internal/publicfetch, where they live.
 
 import (
 	"errors"
-	"net/http"
-	"net/http/httptest"
-	"net/netip"
 	"strings"
 	"testing"
 	"time"
@@ -36,20 +34,6 @@ func TestFetchRefusesPrivateAddresses(t *testing.T) {
 	meta, err := d.fetcher().Fetch(t.Context(), id)
 	if err != nil || meta.Name != "Local" || meta.ClientID != id || len(meta.RedirectURIs) != 1 {
 		t.Errorf("allowed: %+v %v", meta, err)
-	}
-}
-
-func TestPublicAddress(t *testing.T) {
-	for addr, public := range map[string]bool{
-		"8.8.8.8": true, "1.1.1.1": true, "2001:4860:4860::8888": true, "93.184.215.14": true,
-		"127.0.0.1": false, "10.1.2.3": false, "172.16.0.1": false, "192.168.1.1": false, "169.254.169.254": false,
-		"100.64.0.1": false, "0.0.0.0": false, "255.255.255.255": false, "224.0.0.1": false, "198.18.0.1": false,
-		"::1": false, "::": false, "fe80::1": false, "fc00::1": false, "fd12::1": false, "::ffff:10.0.0.1": false,
-		"::ffff:8.8.8.8": true, "64:ff9b::a00:1": false, "2001:db8::1": false, "2002:a00:1::": false,
-	} {
-		if got := oauth.PublicAddress(netip.MustParseAddr(addr)); got != public {
-			t.Errorf("%s: %v, want %v", addr, got, public)
-		}
 	}
 }
 
@@ -83,25 +67,6 @@ func TestFetchRefusesBadDocuments(t *testing.T) {
 		if _, err := f.Fetch(t.Context(), id); !errors.Is(err, oauth.ErrClientMetadata) {
 			t.Errorf("%s: %v", id, err)
 		}
-	}
-}
-
-// A slow server is given up after 5 seconds.
-func TestFetchTimesOut(t *testing.T) {
-	if testing.Short() {
-		t.Skip("waits for the timeout")
-	}
-	release := make(chan struct{})
-	slow := httptest.NewTLSServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { <-release }))
-	t.Cleanup(slow.Close)
-	t.Cleanup(func() { close(release) })
-	d := &documents{srv: slow}
-	start := time.Now()
-	if _, err := d.fetcher().Fetch(t.Context(), slow.URL+"/c.json"); !errors.Is(err, oauth.ErrClientMetadata) {
-		t.Errorf("a slow server: %v", err)
-	}
-	if took := time.Since(start); took < oauth.FetchTimeout || took > oauth.FetchTimeout+2*time.Second {
-		t.Errorf("gave up after %v", took)
 	}
 }
 

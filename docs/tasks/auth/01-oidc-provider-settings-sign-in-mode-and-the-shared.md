@@ -1,14 +1,20 @@
 ---
 title: 'OIDC provider settings, sign-in mode and the shared public-address fetcher'
 proposal: docs/proposals/auth.md
-status: ready                # draft | ready | building | built | blocked | dropped
-owns: [server/internal/publicfetch/, server/internal/oauth/, server/internal/oidc/, server/internal/auth/, server/internal/workspace/, server/internal/command/permission.go, server/internal/config/, server/internal/httpapi/, server/internal/app/, server/migrations/, server/internal/store/, server/go.mod, server/go.sum, api/, web/src/api/generated/] # the paths this task changes; nobody else edits them meanwhile
+status: built                # draft | ready | building | built | blocked | dropped
+owns: [server/internal/publicfetch/, server/internal/oauth/, server/internal/oidc/, server/internal/auth/, server/internal/workspace/, server/internal/command/permission.go, server/internal/config/, server/internal/httpapi/, server/internal/app/, server/migrations/, server/internal/store/, server/go.mod, server/go.sum, api/, web/src/api/generated/, server/cmd/crmd/main.go, server/internal/mcp/catalogue.go, server/internal/command/policy.go, web/src/test/] # the paths this task changes; nobody else edits them meanwhile
 depends-on: []               # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 alone: yes                   # yes: committed in a batch of its own (migrations, shared configuration, the gate)
 spec: [docs/SPEC.md §2, docs/SPEC.md §4.5, docs/SPEC.md §4.6] # the docs/SPEC.md section(s)
 acceptance: [server/internal/oidc/provider_test.go, server/internal/oidc/seal_test.go, server/internal/publicfetch/fetch_test.go, server/internal/config/config_test.go] # the tests or spec rules that show it works
 tracker:                     # the issue in the team's tracker, if any (e.g. LIN-412)
+started: '2026-12-22T04:03:30.830Z'
+base: 30e1f2228a02259e4a652a44e12832083927307d
+built: '2026-12-22T08:15:07.563Z'
+built-tree: 728bf3bf5cde4339830f3bc2c96651f5243d43f2
+units: [api-contract, cli, dependencies, server-agents, server-auth, server-core, server-crm, server-inbound, server-store, web, web-agents, web-crm, web-inbound, web-reports, web-ui]
+blocked-by:
 ---
 
 ## Brief
@@ -69,3 +75,31 @@ Done: the tests below pass, and the gate.
 
 <!-- Filled in while building: conventions taken without asking, and each assumption made where the
 spec was silent (its item in docs/assumptions/), so they can be confirmed or changed. -->
+
+- **Outside `owns`:** docs/SPEC.md (§2 table, §4.5 R-4.5.18 to R-4.5.23, §4.6 the variable, §5.3 the
+  sign-in routes), this file and the decision
+  docs/decisions/2026-12-22-the-public-address-fetcher-is-a-package-of-its-own-used-by-o.md, as the
+  brief allows (main's work file owns docs/). Three code files outside `owns` need one line each before
+  the gate passes, not changed here: `server/cmd/crmd/main.go` (the help names every variable:
+  `CRM_OIDC_PRIVATE_ISSUERS`, `TestHelpNamesEveryVariable`), `server/internal/mcp/catalogue.go`
+  (`auth.methods` excluded from MCP as the other sign-in routes are, `TestParityWithTheContract`) and
+  `server/internal/command/policy.go` (the query `sign_in_settings.get` in the category read,
+  `TestPolicyTableCoversTheServer`).
+- **Conventions:** the schemas are named `SignInProvider`, `SignInSettings`, `SignInMethods`,
+  `SetProviderInput`, `NewcomerAccess` (an input type of its own, so the shared `Access` output schema
+  stays open); the query is `sign_in_settings.get` (tag `oidc_provider`); event entity
+  `oidc_provider` with the workspace id. `CreateWorkspace` names the columns it returns (those of
+  migration 4), and the store tests that migrate to an early version create their workspaces with the
+  columns of migration 1 (`newEarlyWorkspace`): tests in other packages (internal/proposal) migrate to an
+  earlier schema and then create workspaces through the generated query, which `sign_in_mode` would
+  otherwise break.
+- **Assumptions** (docs/assumptions/auth.md, listed by the workflow): a1 which addresses
+  `CRM_OIDC_PRIVATE_ISSUERS=on` opens; a2 `oidc_provider.set` replaces the whole provider; a3 how
+  allowed domains are normalised; a4 the limits; a5 what still changes in `oidc` mode; a6
+  `secretReadable` without a secret; a7 the event's `clientSecret`; a8 `GET /v1/auth/methods`'s `oidc`
+  absent rather than null, and shown in either mode.
+- Outside the brief, for the gate: `server/cmd/crmd/main.go`, `server/internal/mcp/catalogue.go` and
+  `server/internal/command/policy.go` each needed one line for the new setting and queries (added to
+  `owns` after the build). `web/src/test/setup.ts` gives findBy and waitFor 5 s instead of 1 s:
+  PersonDetail.test.tsx timed out under the gate's load after a debounced search (regression test in
+  web/src/test/setup.test.tsx); the same cause likely explains STATUS's People.test.tsx flake.

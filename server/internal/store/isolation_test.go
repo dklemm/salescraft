@@ -206,6 +206,13 @@ var fixtures = map[string]fixture{
 			return err
 		},
 	},
+	"oidc_providers": {parents: noParents, insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, _ parents) error {
+		_, err := q.InsertOIDCProvider(ctx, db.InsertOIDCProviderParams{
+			WorkspaceID: workspace, DisplayName: "Acme SSO", Issuer: "https://idp.example/realms/acme", ClientID: "crm",
+			ClientSecretSealed: []byte("sealed"), AllowedDomains: []string{"acme.example"}, NewcomerLines: []uuid.UUID{},
+		})
+		return err
+	}},
 	"oauth_clients": {parents: noParents, insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, _ parents) error {
 		_, err := q.CreateOAuthClient(ctx, db.CreateOAuthClientParams{
 			WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), ClientName: "Client", RedirectUris: []string{"https://client.example/cb"},

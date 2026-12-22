@@ -159,3 +159,10 @@
 {"agents": 10, "finished": 1797903580847, "flakes": [], "loop": "review", "repairs": 0, "run": "review-2026-12-22T01:31:57.364Z", "started": 1797903117364, "units": ["server-store", "server-agents", "server-core"]}
 {"agents": 3, "finished": 1797903617076, "flakes": [], "loop": "build", "repairs": 0, "run": "build-2026-12-22T01:31:22.577Z", "started": 1797903082577, "tasks": []}
 {"kind": "gate", "passed": true, "scope": "full", "seconds": 448.0, "started": 1797908733949, "step": "", "tasks": [], "tree": "c6122eab3bc0207a85789826aa2735c36250a98b"}
+{"agents": 9, "finished": 1797914782826, "flakes": [], "loop": "build", "repairs": 1, "run": "build-2026-12-22T04:02:57.240Z", "started": 1797912177240, "tasks": ["auth/01"]}
+{"kind": "gate", "passed": false, "scope": "full", "seconds": 364.6, "started": 1797914831059, "step": "verify", "tasks": ["auth/01"], "tree": "a00e0e9907bf1b75dcc4bd31f1ec820b23d59862"}
+{"kind": "gate", "passed": true, "scope": "full", "seconds": 473.6, "started": 1797922583204, "step": "verify", "tasks": ["auth/01"], "tree": "728bf3bf5cde4339830f3bc2c96651f5243d43f2"}
+{"agents": 20, "finished": 1797930072989, "flakes": [], "loop": "review", "repairs": 1, "run": "review-2026-12-22T08:18:13.482Z", "started": 1797927493482, "units": ["cli", "server-store", "server-auth", "server-agents", "server-inbound", "server-core", "server-crm", "web"]}
+{"agents": 3, "finished": 1797930302768, "flakes": [], "loop": "build", "repairs": 0, "run": "build-2026-12-22T08:16:45.900Z", "started": 1797927405900, "tasks": []}
+{"agents": 15, "finished": 1797931017923, "flakes": [], "loop": "review", "repairs": 0, "run": "review-2026-12-22T09:06:39.255Z", "started": 1797930399255, "units": ["server-inbound", "web-ui", "web-crm", "web-inbound", "web-agents", "web-reports", "api-contract", "dependencies"]}
+{"kind": "gate", "passed": true, "scope": "full", "seconds": 516.1, "started": 1797931113871, "step": "commit", "tasks": ["auth/01"], "tree": "abb91c40255bd46efd1d9271228553b79a243e27"}

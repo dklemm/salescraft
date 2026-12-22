@@ -64,7 +64,7 @@ a test, as the proposal that builds an area writes them down; until then section
 | Action | owner | admin | member | agent |
 |---|---|---|---|---|
 | Billing, delete the workspace | ✓ | | | never |
-| Users, memberships, roles, line access | ✓ | ✓ | | never |
+| Users, memberships, roles, line access; the sign-in provider (`oidc_provider.set`, `oidc_provider.remove`, `GET /v1/settings/sign-in`, R-4.5.19 to R-4.5.23) | ✓ | ✓ | | never |
 | Agents, their credentials and policies; connect an MCP client over OAuth and disconnect it (`oauth.authorize`, `oauth.deny`, `oauth_grant.revoke`, R-3.13.14) | ✓ | ✓ | | never |
 | Workspace settings, business lines, products, ingest keys, capture tokens, PQL rules, pipelines, stages, custom fields | ✓ | ✓ | | never |
 | Outreach rules, mark a country verified | ✓ | ✓ | | never |
@@ -2489,7 +2489,11 @@ every feature is part of it, later ones such as SSO and audit export included (d
 
 ### 4.5 Security
 
-- Passwords hashed with argon2id; invites by link; sessions in HTTP-only cookies. OIDC/SSO later.
+- Passwords hashed with argon2id; invites by link; sessions in HTTP-only cookies. Each workspace signs
+  in either with its passwords or with one OpenID Connect provider, never both
+  (docs/decisions/2026-12-22-sign-in-is-per-workspace-either-passwords-or-one-oidc-provid.md; R-4.5.18
+  to R-4.5.23; signing in with the provider, switching modes and blocking removed members are
+  docs/proposals/auth.md steps 2 to 6, not built yet).
   Sign-in is package `server/internal/auth`, its REST routes `/v1/auth/...` (§5.3); every sign-in,
   sign-out, invite acceptance, reset request and password change is a command with its event
   (`session.create`, `session.revoke`, `invite.accept`, `password_reset.request`, `password.set`, run by
@@ -2586,6 +2590,61 @@ every feature is part of it, later ones such as SSO and audit export included (d
   ends every other session of the user, in every workspace (assumed 2026-12-14, not confirmed;
   docs/assumptions/foundation.md#a40).
 - **R-4.5.17** The same route takes the set-password link of `crmd admin create-workspace` (R-3.1.1).
+
+**OpenID Connect provider** (package `server/internal/oidc`, the fetcher `server/internal/publicfetch`;
+tests in `server/internal/oidc/*_test.go`, `server/internal/publicfetch/fetch_test.go`; docs/proposals/auth.md
+§3.1, §3.2):
+
+- **R-4.5.18** A workspace's sign-in mode is `password` (email and password, R-4.5.6; every workspace
+  has it until an owner switches) or `oidc` (only with the workspace's provider). A workspace has at most
+  one provider: a display name, an issuer, a client id, an optional client secret, the allowed email
+  domains (lower case; none: every domain the provider lets in) and the newcomers' line access (people
+  who join on their first sign-in: all lines, or a chosen set, none when empty, the default).
+- **R-4.5.19** `oidc_provider.set` (`displayName`, `issuer`, `clientId`, optional `clientSecret`,
+  `allowedDomains`, `newcomerAccess`; If-Match on the provider's version; permission `members`, owners
+  and admins) sets the whole provider: an omitted `allowedDomains` or `newcomerAccess` is none (assumed
+  2026-12-22, not confirmed; docs/assumptions/auth.md#a2). Before it stores anything it reads the
+  issuer's discovery document (`<issuer>/.well-known/openid-configuration`, OpenID Connect Discovery
+  1.0, through go-oidc): one whose `issuer` is not exactly the one given, a trailing slash included, is
+  `422 oidc_issuer_mismatch` naming the document's; one that cannot be read, or is on an address crmd
+  may not reach (R-4.5.22), is `422 oidc_issuer_unreachable`. The document is read on every set, from
+  the cache when it was read within the hour (R-4.5.22). An omitted `clientSecret` keeps the stored one
+  and `""` clears it. Allowed domains are stored as organisation domains are (R-3.3.3: lower case, an
+  internationalised one as its A-label, a leading `www.` dropped), sorted, without duplicates; an
+  address or a URL is `422 invalid_input` (assumed 2026-12-22, not confirmed;
+  docs/assumptions/auth.md#a3). The newcomers' lines must be the workspace's (`404
+  business_line_not_found`), never both all lines and a chosen set (`422 invalid_input`). Limits: a
+  display name of 1 to 60 characters (surrounding spaces dropped), an `https` issuer without user,
+  query or fragment of up to 2048 characters, a client id of up to 255 characters, a client secret of up
+  to 512 without control characters, up to 50 domains and 100 lines (assumed 2026-12-22, not confirmed;
+  docs/assumptions/auth.md#a4). In `oidc` mode a change to `issuer` or `clientId` is `409
+  sign_in_mode_oidc` (switch to `password` first); the name, the secret (also clearing it), the domains
+  and the newcomers' lines still change (assumed 2026-12-22, not confirmed;
+  docs/assumptions/auth.md#a5).
+- **R-4.5.20** `oidc_provider.remove` (If-Match; permission `members`) removes the provider: `409
+  sign_in_mode_oidc` in `oidc` mode, `404 oidc_provider_not_found` when there is none.
+- **R-4.5.21** The client secret is stored sealed: AES-256-GCM under a key HKDF-SHA256 derives from
+  `CRM_SESSION_KEY` (info `salescraft/oidc-client-secret/v1`), the workspace id as additional data, so a
+  sealed secret never opens in another workspace. No answer shows it: the provider says
+  `hasClientSecret`, and `secretReadable`, false without a secret and when it no longer opens under the
+  current key (after `CRM_SESSION_KEY` changed: enter it again) (assumed 2026-12-22, not confirmed;
+  docs/assumptions/auth.md#a6). No event holds it, sealed or not: `oidc_provider.set`'s event records
+  `clientSecret` as `kept`, `set` or `cleared` (assumed 2026-12-22, not confirmed;
+  docs/assumptions/auth.md#a7).
+- **R-4.5.22** Providers are read with the public-address fetcher shared with Client ID Metadata
+  Documents (R-3.13.13; docs/decisions/2026-12-22-the-public-address-fetcher-is-a-package-of-its-own-used-by-o.md):
+  the address is checked as it is connected to (a name that resolves to a private address is refused
+  too), no redirects, no proxy, 5 seconds, documents up to 64 KiB. A provider read is kept in memory for
+  an hour; a failed read is not kept. Only public addresses are reached unless the operator sets
+  `CRM_OIDC_PRIVATE_ISSUERS=on` (§4.6), which adds private networks, the shared address space and
+  loopback, never link-local addresses (the cloud's metadata service) (assumed 2026-12-22, not
+  confirmed; docs/assumptions/auth.md#a1).
+- **R-4.5.23** `GET /v1/settings/sign-in` (owners and admins; others `403 forbidden`) answers the mode,
+  the redirect URI to register at the provider (`<workspace origin>/v1/auth/oidc/callback`, the origin as
+  links have it, R-4.5.14) and the provider, absent when there is none. `GET /v1/auth/methods`, which
+  needs no session, answers how the request's workspace signs in: `{mode, oidc: {displayName}}`, `oidc`
+  absent when the workspace has no provider, in either mode (assumed 2026-12-22, not confirmed;
+  docs/assumptions/auth.md#a8).
 
 ### 4.6 Operations and deployment
 
@@ -2746,6 +2805,7 @@ in URLs, the session key) never appear in logs, error messages or the configurat
 | `CRM_SESSION_KEY` | yes | at least 32 random bytes, base64 (standard or URL alphabet) |
 | `CRM_INGEST_KEY` | no | at least 32 random bytes, base64 (standard or URL alphabet), not the session key; the products' ingest keys are derived from it (R-3.10.2); unset: product ingest is off (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a22). with it set, `crmd serve` enables `ingest_key.create` and derives the keys' secrets from it, and `POST /ingest/v1/events` records events (`ingest.record`, R-3.10.6); unset, that endpoint answers `503 ingest_unavailable`; changing it invalidates every ingest key |
 | `CRM_QUERY_TOOL` | no | `on` or `off`; unset: `on`. `off` runs the server without the query tool (R-3.13.10), for a Postgres without a superuser (§4.4); `crmd admin migrate` reads it too. Any other value is a configuration error |
+| `CRM_OIDC_PRIVATE_ISSUERS` | no | `on` or `off`; unset: `off`. `on` lets workspaces' OpenID Connect providers be on private addresses (a Keycloak on the office network, R-4.5.22); `off`, crmd reaches providers on public addresses only, so no workspace admin can make it reach internal ones. Any other value is a configuration error |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | no | base URL of an OTLP/HTTP collector; unset: nothing is exported |
 
 **Email without SMTP.** When `CRM_SMTP_URL` is unset, crmd warns once at start that email is not
@@ -3559,7 +3619,7 @@ Modelled on Pipedrive:
   `nextCursor` of the page before; absent for the first page); the answer is `{<items>, nextCursor}`,
   `nextCursor` absent on the last page. A cursor is opaque: clients pass back what they were given, and
   one the list did not give is `422 invalid_input` at `query.cursor`
-  (docs/decisions/2026-12-14-query-inputs-httpapi-decodes-path-and-query-parameters-itsel.md). Sign-in lives under `/v1/auth/` (R-4.5.6 to R-4.5.17). The web app reports its own failures (a page that fails to render, an error nothing caught, an answer that is no answer of the API, something the Content Security Policy blocked) to `POST /v1/client-errors`, which needs no session, is limited per client address and logs each report once at error level (CLAUDE.md "Observable, with quiet logs"). A page load reports each failure once (by kind, name and message) and at most 20 in all; a CSP violation (kind `csp`) names the directive that blocked it and what was blocked: a URL's origin (never its path or query), the scheme of a URL without one (`data:`), or the browser's keyword (`inline`, `eval`). A violation from outside the app's own code is not reported: one whose source file's scheme is not `http` or `https`, or that blocked a browser extension's URL (`chrome-extension:`, `moz-extension:`, …) (assumed 2026-12-14, not confirmed; docs/assumptions/design-system.md#a18). The OpenAPI document (`api/openapi.yaml`, OpenAPI 3.1) is generated from the
+  (docs/decisions/2026-12-14-query-inputs-httpapi-decodes-path-and-query-parameters-itsel.md). Sign-in lives under `/v1/auth/` (R-4.5.6 to R-4.5.17, R-4.5.23). The web app reports its own failures (a page that fails to render, an error nothing caught, an answer that is no answer of the API, something the Content Security Policy blocked) to `POST /v1/client-errors`, which needs no session, is limited per client address and logs each report once at error level (CLAUDE.md "Observable, with quiet logs"). A page load reports each failure once (by kind, name and message) and at most 20 in all; a CSP violation (kind `csp`) names the directive that blocked it and what was blocked: a URL's origin (never its path or query), the scheme of a URL without one (`data:`), or the browser's keyword (`inline`, `eval`). A violation from outside the app's own code is not reported: one whose source file's scheme is not `http` or `https`, or that blocked a browser extension's URL (`chrome-extension:`, `moz-extension:`, …) (assumed 2026-12-14, not confirmed; docs/assumptions/design-system.md#a18). The OpenAPI document (`api/openapi.yaml`, OpenAPI 3.1) is generated from the
   command registry and the queries; an operation that needs a permission names it in `x-permission`,
   and one every member may call (the members and business-line lists) has none. Each operation is
   tagged with its resource as the command names give it (`membership`, `business_line`, `invite`,

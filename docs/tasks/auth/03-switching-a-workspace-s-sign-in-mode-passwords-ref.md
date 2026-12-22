@@ -2,7 +2,7 @@
 title: 'Switching a workspace''s sign-in mode, passwords refused in oidc mode, operator switch back'
 proposal: docs/proposals/auth.md
 status: ready                # draft | ready | building | built | blocked | dropped
-owns: [server/internal/oidc/, server/internal/auth/, server/internal/workspace/, server/internal/httpapi/, server/internal/app/, server/internal/store/, server/cmd/crmd/, api/, web/src/api/generated/] # the paths this task changes; nobody else edits them meanwhile
+owns: [server/internal/oidc/, server/internal/auth/, server/internal/workspace/, server/internal/httpapi/, server/internal/app/, server/internal/store/, server/cmd/crmd/, api/, web/src/api/generated/, server/internal/mcp/catalogue.go, server/internal/command/policy.go] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [auth/02]        # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 spec: [docs/SPEC.md §4.5, docs/SPEC.md §2, docs/SPEC.md R-3.1.1] # the docs/SPEC.md section(s)

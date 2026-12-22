@@ -130,7 +130,7 @@ func TestBusinessLineBackfill(t *testing.T) {
 		t.Fatalf("migrate to 4: %v", err)
 	}
 	s := store.New(d.App)
-	ws := newWorkspace(t, s)
+	ws, _ := newEarlyWorkspace(t, s)
 	line := newID(t)
 	if err := execIn(t, s, ws, `INSERT INTO business_lines (workspace_id, id, name) VALUES ($1, $2, 'Advisory')`, ws, line); err != nil {
 		t.Fatalf("a line under migration 4: %v", err)

@@ -47,6 +47,18 @@ var (
 	newWorkspace    = testutil.NewWorkspace
 )
 
+// newEarlyWorkspace creates a workspace in a database migrated to an early version, with the columns
+// workspaces had in migration 1 only, and answers its id and slug: the generated queries read and write
+// today's columns, which such a database does not have yet.
+func newEarlyWorkspace(t *testing.T, s *store.Store) (id uuid.UUID, slug string) {
+	t.Helper()
+	id, slug = newID(t), randomSlug()
+	if err := execIn(t, s, id, `INSERT INTO workspaces (id, slug, name) VALUES ($1, $2, 'Workspace')`, id, slug); err != nil {
+		t.Fatalf("create workspace: %v", err)
+	}
+	return id, slug
+}
+
 // getWorkspace reads workspace id through a transaction scoped to it.
 func getWorkspace(t *testing.T, s *store.Store, id uuid.UUID) (db.Workspace, error) {
 	t.Helper()

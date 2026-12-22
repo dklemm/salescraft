@@ -2,7 +2,7 @@
 title: 'OIDC sign-in: start, callback, ID token verification, identities and joining'
 proposal: docs/proposals/auth.md
 status: ready                # draft | ready | building | built | blocked | dropped
-owns: [server/internal/oidc/, server/internal/auth/, server/internal/workspace/, server/internal/httpapi/, server/internal/app/, server/internal/testutil/, server/migrations/, server/internal/store/, server/internal/telemetry/, server/go.mod, server/go.sum, api/, web/src/api/generated/] # the paths this task changes; nobody else edits them meanwhile
+owns: [server/internal/oidc/, server/internal/auth/, server/internal/workspace/, server/internal/httpapi/, server/internal/app/, server/internal/testutil/, server/migrations/, server/internal/store/, server/internal/telemetry/, server/go.mod, server/go.sum, api/, web/src/api/generated/, server/cmd/crmd/main.go, server/internal/mcp/catalogue.go, server/internal/command/policy.go] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [auth/01]        # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 alone: yes                   # yes: committed in a batch of its own (migrations, shared configuration, the gate)
@@ -48,6 +48,13 @@ Build step 2 of docs/proposals/auth.md (§3.1 `user_identities`, `sessions`; §3
 - **Keycloak** for tests: a container started by `server/internal/testutil` (shared per package run, as
   Postgres), with an imported realm: users with and without a verified email in two domains, a
   confidential and a public client, and a second realm as another issuer. Pin the image by digest.
+- **Newcomers with no lines.** R-2.3 and `workspace.Join` require a chosen set of one or more lines, but
+  the accepted decision (Q1) gives newcomers "no lines" by default. Allow an empty chosen set for the
+  member role (the membership, invites, `membership.change_access`, the newcomer access), update R-2.3
+  citing docs/decisions/2026-12-22-sign-in-is-per-workspace-either-passwords-or-one-oidc-provid.md, and
+  test that such a member sees shared people and organisations and no deal, lead or relationship.
+  Found by auth/01's builder.
+- **Discovery spans** (proposal §3.3 item 7) were left by auth/01 for this task.
 - Run `make gen`.
 
 Rests on docs/proposals/auth.md (accepted 2026-12-22 with its recommendations) and

@@ -2,7 +2,7 @@
 title: 'Blocking removed members in oidc mode, letting them back in, invites as advance settings'
 proposal: docs/proposals/auth.md
 status: ready                # draft | ready | building | built | blocked | dropped
-owns: [server/internal/oidc/, server/internal/auth/, server/internal/workspace/, server/internal/i18n/, server/internal/httpapi/, server/internal/app/, server/migrations/, server/internal/store/, api/, web/src/api/generated/] # the paths this task changes; nobody else edits them meanwhile
+owns: [server/internal/oidc/, server/internal/auth/, server/internal/workspace/, server/internal/i18n/, server/internal/httpapi/, server/internal/app/, server/migrations/, server/internal/store/, api/, web/src/api/generated/, server/cmd/crmd/main.go, server/internal/mcp/catalogue.go, server/internal/command/policy.go] # the paths this task changes; nobody else edits them meanwhile
 depends-on: [auth/03]        # task ids (<proposal>/<NN>) that must be done first
 exclusive: no                # yes: runs alone (renames across the code, dependency upgrades)
 alone: yes                   # yes: committed in a batch of its own (migrations, shared configuration, the gate)

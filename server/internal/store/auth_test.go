@@ -228,12 +228,8 @@ func TestWorkspaceDirectoryBackfill(t *testing.T) {
 	}
 	var want []entry
 	for range 2 {
-		id := newWorkspace(t, s)
-		w, err := getWorkspace(t, s, id)
-		if err != nil {
-			t.Fatal(err)
-		}
-		want = append(want, entry{w.Slug, id})
+		id, slug := newEarlyWorkspace(t, s)
+		want = append(want, entry{slug, id})
 	}
 	if _, err := store.Migrate(t.Context(), d.OwnerURL); err != nil {
 		t.Fatalf("migrate up: %v", err)

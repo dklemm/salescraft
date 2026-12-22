@@ -198,7 +198,7 @@ func TestRedactedForms(t *testing.T) {
 	want := "config{http_addr=:8080 database_url=postgres://crm_app:xxxxx@db:5432/crm?[REDACTED] " +
 		"database_owner_url=postgres://crm_owner:xxxxx@db:5432/crm " +
 		"base_domain=crm.example.com single_workspace= public_url= smtp_url=smtp://mailer:xxxxx@mail.example.com:587 " +
-		"session_key=[REDACTED] ingest_key= query_tool_off=false otlp_endpoint=}" // ingest_key: docs/SPEC.md §4.6 adds CRM_INGEST_KEY (task inbound/06); query_tool_off: §4.6 adds CRM_QUERY_TOOL (task managed-postgres/01)
+		"session_key=[REDACTED] ingest_key= query_tool_off=false oidc_private_issuers=false otlp_endpoint=}" // ingest_key: docs/SPEC.md §4.6 adds CRM_INGEST_KEY (task inbound/06); query_tool_off: §4.6 adds CRM_QUERY_TOOL (task managed-postgres/01); oidc_private_issuers: §4.6 adds CRM_OIDC_PRIVATE_ISSUERS (task auth/01)
 	if got := cfg.String(); got != want {
 		t.Errorf("String() =\n%s\nwant\n%s", got, want)
 	}
@@ -611,6 +611,52 @@ func TestQueryToolProperty(t *testing.T) {
 		valid := raw == "" || raw == "on" || raw == "off"
 		if (err == nil) != valid || off != (raw == "off") {
 			t.Fatalf("%q: off %v, err %v", raw, off, err)
+		}
+	})
+}
+
+// CRM_OIDC_PRIVATE_ISSUERS (docs/SPEC.md §4.6; docs/proposals/auth.md Q9): unset or off, OpenID
+// Connect providers are reached on public addresses only; on allows private ones; anything else is a
+// start error naming the variable, reported with the other problems.
+func TestLoadOIDCPrivateIssuers(t *testing.T) {
+	for _, tc := range []struct {
+		raw    string
+		on, ok bool
+	}{{"", false, true}, {"off", false, true}, {"on", true, true}, {"ON", false, false}, {"true", false, false}, {"1", false, false}, {" on", false, false}} {
+		env := validEnv()
+		env[config.EnvOIDCPrivate] = tc.raw
+		cfg, err := config.Load(getenv(env))
+		if (err == nil) != tc.ok || cfg.OIDCPrivateIssuers != tc.on {
+			t.Errorf("%q: on %v, %v; want on %v, ok %v", tc.raw, cfg.OIDCPrivateIssuers, err, tc.on, tc.ok)
+		}
+		var fe *config.FieldError
+		if !tc.ok && (!errors.As(err, &fe) || fe.Var != config.EnvOIDCPrivate || !strings.Contains(err.Error(), config.EnvOIDCPrivate)) {
+			t.Errorf("%q: %v, want an error naming %s", tc.raw, err, config.EnvOIDCPrivate)
+		}
+	}
+	env := validEnv()
+	env[config.EnvOIDCPrivate], env[config.EnvQueryTool] = "yes", "no"
+	_, err := config.Load(getenv(env))
+	if err == nil || !strings.Contains(err.Error(), config.EnvOIDCPrivate) || !strings.Contains(err.Error(), config.EnvQueryTool) {
+		t.Errorf("two bad switches: %v, want both named", err)
+	}
+	env[config.EnvOIDCPrivate], env[config.EnvQueryTool] = "on", ""
+	if cfg, err := config.Load(getenv(env)); err != nil || !strings.Contains(cfg.String(), "oidc_private_issuers=true") {
+		t.Errorf("on: %v, printed %s", err, cfg.String())
+	}
+}
+
+// Whatever CRM_OIDC_PRIVATE_ISSUERS holds, it is accepted exactly when it is empty, on or off, and
+// private issuers are allowed exactly for on.
+func TestOIDCPrivateIssuersProperty(t *testing.T) {
+	rapid.Check(t, func(t *rapid.T) {
+		raw := rapid.OneOf(rapid.SampledFrom([]string{"", "on", "off"}), rapid.String()).Draw(t, "raw")
+		env := validEnv()
+		env[config.EnvOIDCPrivate] = raw
+		cfg, err := config.Load(getenv(env))
+		valid := raw == "" || raw == "on" || raw == "off"
+		if (err == nil) != valid || cfg.OIDCPrivateIssuers != (raw == "on") {
+			t.Fatalf("%q: on %v, err %v", raw, cfg.OIDCPrivateIssuers, err)
 		}
 	})
 }

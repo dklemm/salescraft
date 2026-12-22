@@ -217,6 +217,16 @@ func authRoutes(api huma.API) []authRoute {
 			handle: (*authAPI).me,
 		},
 		{
+			op: op("auth.methods", http.MethodGet, "methods", "How to sign in",
+				"How people sign in to the workspace of the request's host: with email and password (mode password), or only with its OpenID Connect provider (mode oidc), and that provider's name if it has one. Needs no session.", nil,
+				common(map[string]*huma.Response{
+					"200": {Description: "The workspace's sign-in methods.", Content: map[string]*huma.MediaType{
+						"application/json": {Schema: reg.Schema(reflect.TypeFor[auth.SignInMethods](), true, "")},
+					}},
+				})),
+			handle: (*authAPI).methods,
+		},
+		{
 			op: op("auth.accept_invite", http.MethodPost, "invites/accept", "Accept an invite",
 				"Accepts the invite of the link's token and signs in: creates the user if new with the password chosen (or checks the password of an existing account), and the membership with exactly the invite's role and business-line access. The token works once, for 7 days.",
 				reflect.TypeFor[AcceptInviteInput](), withBody(map[string]*huma.Response{
@@ -366,6 +376,20 @@ func (a *authAPI) me(w http.ResponseWriter, r *http.Request, _ any) error {
 	}
 	token, _ := a.svc.Cookies().SessionToken(r) // authenticate found it
 	a.signIn(w, token, sess.ExpiresAt, &me)
+	return nil
+}
+
+func (a *authAPI) methods(w http.ResponseWriter, r *http.Request, _ any) error {
+	ws, err := workspaceOf(r)
+	if err != nil {
+		return err
+	}
+	m, err := a.svc.Methods(r.Context(), ws)
+	if err != nil {
+		return err //nolint:wrapcheck // an expected outcome, or wrapped by the service
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, m)
 	return nil
 }
 
