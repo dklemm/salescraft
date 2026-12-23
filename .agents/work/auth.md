@@ -22,8 +22,11 @@ docs/decisions/2026-12-22-sign-in-is-per-workspace-either-passwords-or-one-oidc-
 docs/tasks/auth/01-06. Committed, not pushed (Daniel pushes): auth/01 472b690, auth/02 8200f51, auth/03 25eb487, auth/04 21a7159.
 All tasks are committed: auth/07 20e029a, auth/05 ed8d63c, auth/06 c5ca29e, auth/09 e89fd8b (xms_edov for Entra ID), and the e2e realm test a review fix added, on its own. Nothing is pushed: Daniel pushes. The proposal stays unbuilt until the manual check below is recorded in docs/proposals/auth.md.
 
+Bug found 2026-12-23, to fix with a regression test: scripts/try.sh, run with no deploy/try.env while the volume crm-try_pgdata exists (here from 2026-12-20; what deleted the env file is unknown, no agent transcript shows it), writes new passwords and db-init fails with "password authentication failed for user postgres". `try.sh down` without the env file skips `compose down --volumes`, so it can't clean that up either. Fix: refuse to start when the volume exists without the env file, and make `down` remove the volume and network either way.
+
 Open with Daniel:
-- The manual check of auth/06 against a Cognito user pool and Google (with an allowed domain) needs his credentials. docs/proposals/auth.md stays unbuilt until both are recorded there with dates.
+- docs/proposals/oidc-setup.md (2026-12-23): sign-in set up from the environment in self-hosting mode (Fargate), owner-only provider settings, links need the same email, every owner linked before the switch. Waiting on his answers to its Q1-Q4.
+- The manual check: Daniel tests Cognito only (Google skipped, his call, 2026-12-23), against the staff pool's app client `salescraft-local` (7dovlhk81qm01nrgetp9m7po8k, made by CLI, open item in the workspace repo 2b0f7ea), users e2e@example.com (owner link) and e2e-2@example.com (newcomer). Record his results and the Google skip in docs/proposals/auth.md "Built", then mark it built.
 - Whether to update the discipline plugin (marketplace copy 0.8.1, dated 2026-12-17) and run /discipline:retro.
 
 A19/A20 settled (Daniel, 2026-12-22): an existing user of another workspace is linked only through
