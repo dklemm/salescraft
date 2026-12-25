@@ -1,6 +1,6 @@
 ---
 title: Sign in with an OpenID Connect provider instead of passwords
-status: building             # proposal | accepted | building | built | dropped
+status: built                # proposal | accepted | building | built | dropped
 date: 2026-12-22
 accepted-by: [Daniel Klemm]
 accepted: 2026-12-22
@@ -417,9 +417,18 @@ several providers per workspace are enterprise needs, so they stay out (Q4, Q6).
     secret. Confirmed.
   - Entra ID: `xms_edov` is an optional claim, a boolean saying whether the email's domain owner is
     verified, sent only with `email` (Microsoft, "Optional claims reference"). Entra's discovery
-    document lists no `email_verified`. **As built, every Entra ID sign-in is refused**
-    (`oidc_not_allowed`): crmd reads only `email_verified`. Whether `xms_edov` should count as a
-    verified email is open (deploy/README.md says Entra ID doesn't work yet).
-- **Manual check against a Cognito user pool and Google with an allowed domain:** not done yet. It
-  needs Daniel (credentials at the providers); the proposal stays `building` until both are recorded
-  here with their dates.
+    document lists no `email_verified`. Daniel decided on 2026-12-22 that `xms_edov` counts as a
+    verified email when `email_verified` is absent (docs/decisions/2026-12-22-an-id-token-without-email-verified-counts-its-email-as-verif.md);
+    task auth/09 built it.
+- **Manual check against Cognito, 2026-12-23,** by Daniel, with crmd from this branch (`scripts/try.sh`)
+  and an app client in the staff user pool (`eu-west-1_VVPQl3CpK`, client `salescraft-local`):
+  - set up the provider, linked the owner with the test sign-in, switched to `oidc`: worked;
+  - a newcomer (a Cognito user federated from Google) joined on their first sign-in: worked;
+  - refused as they should be: a Cognito user whose email the pool had not verified, and one outside the
+    allowed domains.
+  - Not repeated by hand: blocking, letting back in and switching back, which the browser journeys
+    cover.
+  - **Google directly was not checked:** Daniel's decision, 2026-12-23, Cognito only.
+  - What it showed, kept as a proposal (docs/proposals/oidc-setup.md): a link accepts a login with
+    another email (the demo owner was linked to `e2e@example.com`), admins can change the client secret
+    in `oidc` mode, and setting up a single self-hosted workspace in the app is laborious.
