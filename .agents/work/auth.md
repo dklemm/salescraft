@@ -19,9 +19,9 @@ this file. Budget: 80 lines. -->
 <!-- The next concrete step, precise enough that a fresh session can start on it without asking. -->
 docs/proposals/auth.md is built (2026-12-25): every task committed (auth/01-07, auth/09), the Cognito
 check recorded in its "Built" section (Google not checked, Daniel's call), and the branch pushed to
-origin/auth. Next: the try.sh bug below, then a pull request for `auth` when Daniel asks.
+origin/auth. Next: a pull request for `auth` when Daniel asks.
 
-Bug found 2026-12-23, to fix with a regression test: scripts/try.sh, run with no deploy/try.env while the volume crm-try_pgdata exists (here from 2026-12-20; what deleted the env file is unknown, no agent transcript shows it), writes new passwords and db-init fails with "password authentication failed for user postgres". `try.sh down` without the env file skips `compose down --volumes`, so it can't clean that up either. Fix: refuse to start when the volume exists without the env file, and make `down` remove the volume and network either way.
+The try.sh bug of 2026-12-23 is fixed (2026-12-25): it refuses to start when the demo database exists without deploy/try.env, and `down` removes the project's containers, volume and network without it; scripts/try_test.sh (in make test-deploy) pins both with a fake docker. Committed after the shell lint and test-deploy only, at Daniel's request; the next full gate covers it.
 
 Open with Daniel:
 - docs/proposals/oidc-setup.md (2026-12-23): sign-in set up from the environment in self-hosting mode (Fargate), owner-only provider settings, links need the same email, every owner linked before the switch. Daniel, 2026-12-25: leave it as a proposal for now; don't build it.

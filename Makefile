@@ -137,10 +137,12 @@ lint-scripts:
 		sh -ec 'mkdir /src && cd /src && tar -x && shellcheck --external-sources --severity=style $(SHELL_SCRIPTS)'
 
 # The deployment files' rules (scripts/deploy_test.sh): pinned images, non-root, no published ports,
-# .env.example matching compose.yml, the Caddy site block. Fast and needs no Docker; `make smoke` runs
+# .env.example matching compose.yml, the Caddy site block, and try.sh's handling of a database without
+# its secrets (scripts/try_test.sh, with a fake docker). Fast and needs no Docker; `make smoke` runs
 # the deployment itself.
 test-deploy:
 	scripts/deploy_test.sh
+	scripts/try_test.sh
 
 # The image crmd ships in (Dockerfile): the web app, crmd with it embedded, on distroless.
 image:
