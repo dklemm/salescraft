@@ -60,7 +60,10 @@ else
 fi
 node_version=$(awk -F'"' '/^node *=/ { print $2 }' "$root/mise.toml")
 # The context is a tar of what the runner needs, so web/node_modules and earlier results stay out.
-tar -C "$root/web" --exclude=e2e/results -c package.json package-lock.json .npmrc tsconfig.json e2e src |
+# COPYFILE_DISABLE and --no-xattrs: macOS's tar otherwise adds a `._name` file beside every file with
+# extended attributes, which Playwright reads as a spec, or (with the variable alone) starts the
+# archive with a pax header, which docker build does not take for a tar. Other tars ignore the variable.
+COPYFILE_DISABLE=1 tar -C "$root/web" --no-xattrs --exclude=e2e/results -c package.json package-lock.json .npmrc tsconfig.json e2e src |
 	docker build --quiet --build-arg "NODE_VERSION=$node_version" -f e2e/Dockerfile -t "$runner_image" - >/dev/null ||
 	fail "building the runner (web/e2e/Dockerfile) failed"
 

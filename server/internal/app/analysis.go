@@ -23,6 +23,9 @@ type HistoryOutput struct {
 	httpapi.NextPage
 }
 
+// queryToolID is the id of the query tool (docs/SPEC.md R-3.13.10).
+const queryToolID = "query"
+
 // analysisTimeout is the 503 of the analysis queries.
 const analysisTimeout = "analysis_timeout: the query ran past its time limit (a failure of the server); try again, or narrow it."
 
@@ -86,7 +89,7 @@ func analysisQueries(st *store.Store, opts ...analysis.Option) []httpapi.Query {
 			return r.StageDurations(ctx, actor, &in)
 		}),
 		httpapi.DefineQuery(&httpapi.QueryInfo{
-			ID: "query", Path: "analysis/query", Tag: "analysis", Summary: "Run a read-only SQL query",
+			ID: queryToolID, Path: "analysis/query", Tag: "analysis", Summary: "Run a read-only SQL query",
 			Description: fmt.Sprintf("Runs sql, one SELECT (or WITH … SELECT, VALUES) over the views analysis_schema describes, "+
 				"with its parameters $1, $2, … (param, each as text, typed by Postgres), and answers the columns and rows. "+
 				"It reads as a database role that sees only those views, only this workspace's rows and only the business lines "+

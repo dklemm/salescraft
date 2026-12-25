@@ -8,6 +8,8 @@ decisions that concern you with `discipline decisions list --area <area>` (or `-
 
 | Date | Decision | Kind | Decided by | Area | |
 |---|---|---|---|---|---|
+| 2026-12-20 | [The query tool can be switched off, for a Postgres without a superuser](decisions/2026-12-20-the-query-tool-can-be-switched-off-for-a-postgres-without-a-.md) | product | people (Daniel Klemm) | operations, agents/analysis |  |
+| 2026-12-20 | [Migration 28 is edited in place to read the query-tool setting; the setting reaches it as a session setting](decisions/2026-12-20-migration-28-is-edited-in-place-to-read-the-query-tool-setti.md) | technical | agent | operations, agents/analysis |  |
 | 2026-12-19 | [The product is called SalesCraft](decisions/2026-12-19-the-product-is-called-salescraft.md) | product | people (Wille Faler) | product |  |
 | 2026-12-18 | [Releases publish a multi-arch image to GHCR from a version tag after the gate; scripts/try.sh runs a local demo](decisions/2026-12-18-releases-publish-a-multi-arch-image-to-ghcr-from-a-version-t.md) | technical | together (Wille Faler) | operations |  |
 | 2026-12-18 | [Fully open source under the MIT licence; no hosted paid service planned](decisions/2026-12-18-fully-open-source-under-the-mit-licence-no-hosted-paid-servi.md) | product | people (Wille Faler) | product |  |

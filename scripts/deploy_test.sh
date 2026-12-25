@@ -455,7 +455,9 @@ expect pass "e2e runner starts with IPv6 off" check_runner_no_ipv6 "$e2e_script"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-sed -E '0,/^FROM node:/s/^(FROM node:[^@ ]*)@sha256:[0-9a-f]+/\1/' "$dockerfile" >"$tmp/Dockerfile.unpinned"
+# awk, not sed's `0,/re/` address: that is GNU sed's alone, and BSD sed (macOS) writes an empty file,
+# which every rule accepts.
+awk '!done && /^FROM node:/ { sub(/@sha256:[0-9a-f]+/, ""); done = 1 } { print }' "$dockerfile" >"$tmp/Dockerfile.unpinned"
 expect fail "Dockerfile base images pinned" check_dockerfile_pinned "$tmp/Dockerfile.unpinned"
 sed -E '/^USER /d' "$dockerfile" >"$tmp/Dockerfile.nouser"
 expect fail "Dockerfile runs as non-root" check_dockerfile_nonroot "$tmp/Dockerfile.nouser"
@@ -463,7 +465,7 @@ sed -E 's/^USER .*/USER 0:0/' "$dockerfile" >"$tmp/Dockerfile.root"
 expect fail "Dockerfile runs as non-root" check_dockerfile_nonroot "$tmp/Dockerfile.root"
 sed -E 's/^(go = )"[^"]*"/\1"0.0.1"/' "$mise" >"$tmp/mise.toml"
 expect fail "Dockerfile versions follow mise.toml" check_dockerfile_versions "$dockerfile" "$tmp/mise.toml"
-sed -E '0,/^    image: postgres:/s/@sha256:[0-9a-f]+//' "$compose" >"$tmp/compose.unpinned.yml"
+awk '!done && /^    image: postgres:/ { sub(/@sha256:[0-9a-f]+/, ""); done = 1 } { print }' "$compose" >"$tmp/compose.unpinned.yml"
 expect fail "compose images pinned" check_compose_pinned "$tmp/compose.unpinned.yml"
 sed -E 's/^(    stop_grace_period:.*)$/\1\n    ports: ["8080:8080"]/' "$compose" >"$tmp/compose.ports.yml"
 expect fail "crmd: no ports, on edge" check_crmd_network "$tmp/compose.ports.yml"

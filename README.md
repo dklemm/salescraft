@@ -118,6 +118,10 @@ It is for trying SalesCraft out only: throwaway secrets, plain HTTP and no backu
 There is no sign-up page: workspaces are created only by whoever runs the server, with the command in
 step 4.
 
+Already have a managed Postgres (Supabase, RDS and the like)? SalesCraft can use a database on it instead
+of its own Postgres, without the agents' SQL tool: [deploy/README.md](deploy/README.md), "On a managed
+Postgres".
+
 ## Connect an agent
 
 In the app, open **Settings › Agents**, create an agent and choose its business lines and policy.

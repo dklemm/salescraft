@@ -49,14 +49,15 @@ Commands:
   help    show this help
 
 Configuration comes from environment variables only: CRM_HTTP_ADDR, CRM_DATABASE_URL,
-CRM_DATABASE_OWNER_URL, CRM_BASE_DOMAIN, CRM_SINGLE_WORKSPACE, CRM_PUBLIC_URL, CRM_SMTP_URL, CRM_SESSION_KEY,
-OTEL_EXPORTER_OTLP_ENDPOINT.
+CRM_DATABASE_OWNER_URL, CRM_BASE_DOMAIN, CRM_SINGLE_WORKSPACE, CRM_PUBLIC_URL, CRM_SMTP_URL,
+CRM_SESSION_KEY, CRM_INGEST_KEY, CRM_QUERY_TOOL, OTEL_EXPORTER_OTLP_ENDPOINT.
 `
 
 const adminUsage = `usage: crmd admin <command>
 
 Commands:
-  migrate   apply the pending database migrations (needs only CRM_DATABASE_OWNER_URL)
+  migrate   apply the pending database migrations (needs only CRM_DATABASE_OWNER_URL; with
+            CRM_QUERY_TOOL=off, for a server without the query tool)
   create-workspace --slug <slug> --name <name> --owner-email <email> [--owner-name <name>]
             create a workspace and its first owner, and print the owner's one-time link to set
             their password (needs CRM_DATABASE_URL, and CRM_BASE_DOMAIN or CRM_SINGLE_WORKSPACE
@@ -148,7 +149,11 @@ func serve(ctx context.Context, getenv func(string) string, stdout, stderr io.Wr
 		ingestSecrets = ingest.NewSecrets(cfg.IngestKey.Bytes())
 	}
 	withIngest := app.WithIngest(st, ingestSecrets)
-	server.MountCRM(st, authSvc, withIngest)
+	crmOpts := []app.Option{withIngest}
+	if cfg.QueryToolOff {
+		crmOpts = append(crmOpts, app.WithoutQueryTool())
+	}
+	server.MountCRM(st, authSvc, crmOpts...)
 	web := webui.Embedded(http.HandlerFunc(app.NotFound))
 	warnWebUI(ctx, logger, web)
 	server.MountWebUI(web)
@@ -231,7 +236,7 @@ func flush(ctx context.Context, logger *slog.Logger, tel *telemetry.Telemetry, s
 
 // startStore migrates the database as its owner (forward only) and connects as the app role.
 func startStore(ctx context.Context, cfg *config.Config, logger *slog.Logger, tel *telemetry.Telemetry) (*store.Store, error) {
-	applied, err := store.Migrate(ctx, cfg.DatabaseOwnerURL.Reveal())
+	applied, err := store.Migrate(ctx, cfg.DatabaseOwnerURL.Reveal(), migrateOptions(cfg.QueryToolOff)...)
 	if err != nil {
 		return nil, fmt.Errorf("migrate: %w", err)
 	}
@@ -241,6 +246,15 @@ func startStore(ctx context.Context, cfg *config.Config, logger *slog.Logger, te
 		return nil, fmt.Errorf("connect: %w", err)
 	}
 	return st, nil
+}
+
+// migrateOptions are Migrate's options for the configuration: without the query tool
+// (CRM_QUERY_TOOL=off), a database whose query role is not safe is migrated all the same.
+func migrateOptions(queryToolOff bool) []store.MigrateOption {
+	if queryToolOff {
+		return []store.MigrateOption{store.WithoutQueryTool()}
+	}
+	return nil
 }
 
 // admin runs an operator command. links issues the new owner's set-password link (create-workspace);
@@ -261,7 +275,12 @@ func admin(ctx context.Context, args []string, getenv func(string) string, stdou
 			_, _ = fmt.Fprintf(stderr, "crmd: %v\n", err)
 			return 1
 		}
-		applied, err := store.Migrate(ctx, ownerURL.Reveal())
+		queryToolOff, err := config.LoadQueryToolOff(getenv)
+		if err != nil {
+			_, _ = fmt.Fprintf(stderr, "crmd: %v\n", err)
+			return 1
+		}
+		applied, err := store.Migrate(ctx, ownerURL.Reveal(), migrateOptions(queryToolOff)...)
 		if err != nil {
 			_, _ = fmt.Fprintf(stderr, "crmd: %v\n", err)
 			return 1
