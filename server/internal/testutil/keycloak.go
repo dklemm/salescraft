@@ -116,6 +116,13 @@ const (
 	keycloakImport = "/opt/keycloak/data/import/"
 )
 
+// waitForKeycloak gives Keycloak four minutes to start: it takes over a minute on a busy CI runner. Both
+// limits are needed: WithWaitStrategy would end any wait after 60 seconds, whatever the strategy allows.
+func waitForKeycloak() testcontainers.CustomizeRequestOption {
+	const limit = 4 * time.Minute
+	return testcontainers.WithWaitStrategyAndDeadline(limit, wait.ForLog("Listening on:").WithStartupTimeout(limit))
+}
+
 func startKeycloak(ctx context.Context) (*Keycloak, error) {
 	if err := pinReaper(ctx, os.Getenv, testcontainers.ReadConfig().Config.HubImageNamePrefix); err != nil {
 		return nil, err
@@ -152,7 +159,7 @@ func startKeycloak(ctx context.Context) (*Keycloak, error) {
 			// process reaches the container at.
 			testcontainers.WithCmd("start-dev", "--import-realm", "--https-port=8443",
 				"--https-certificate-file="+keycloakCerts+"test-cert.pem", "--https-certificate-key-file="+keycloakCerts+"test-key.pem"),
-			testcontainers.WithWaitStrategy(wait.ForLog("Listening on:").WithStartupTimeout(4*time.Minute)),
+			waitForKeycloak(),
 			testcontainers.WithReuseByName(reuseName("keycloak-"+hex.EncodeToString(digest.Sum(nil))[:8], KeycloakImage, os.Getenv)),
 		)
 	}, nil) // shared by name: never removed between attempts

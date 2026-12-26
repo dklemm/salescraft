@@ -3,10 +3,18 @@ package testutil_test
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/url"
 	"slices"
+	"strings"
 	"testing"
+	"testing/synctest"
+	"time"
+
+	"github.com/moby/moby/api/types/container"
+	"github.com/testcontainers/testcontainers-go"
+	"github.com/testcontainers/testcontainers-go/wait"
 
 	"github.com/chaordic-io/crm/server/internal/testutil"
 )
@@ -84,5 +92,50 @@ func get(t *testing.T, client *http.Client, target string, into any) {
 	}
 	if err := json.NewDecoder(resp.Body).Decode(into); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// slowContainer is a running container that logs that it listens only from listensAt on.
+type slowContainer struct {
+	wait.StrategyTarget
+	listensAt time.Time
+}
+
+func (c slowContainer) State(context.Context) (*container.State, error) {
+	return &container.State{Running: true, Status: container.StateRunning}, nil
+}
+
+func (c slowContainer) Logs(context.Context) (io.ReadCloser, error) {
+	if time.Now().Before(c.listensAt) {
+		return io.NopCloser(strings.NewReader("starting")), nil
+	}
+	return io.NopCloser(strings.NewReader("Listening on: https://0.0.0.0:8443")), nil
+}
+
+// A Keycloak that takes three minutes to start, as on a busy CI runner, is waited for; one that never
+// does fails after four. The clock is synctest's.
+func TestWaitForKeycloak(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name   string
+		starts time.Duration
+		ok     bool
+	}{
+		{"slow", 3 * time.Minute, true},
+		{"too slow", 5 * time.Minute, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			synctest.Test(t, func(t *testing.T) {
+				var req testcontainers.GenericContainerRequest
+				if err := testutil.WaitForKeycloak()(&req); err != nil {
+					t.Fatal(err)
+				}
+				err := req.WaitingFor.WaitUntilReady(t.Context(), slowContainer{listensAt: time.Now().Add(tc.starts)})
+				if (err == nil) != tc.ok {
+					t.Fatalf("a start of %s: %v, want ok %t", tc.starts, err, tc.ok)
+				}
+			})
+		})
 	}
 }

@@ -18,6 +18,7 @@ var (
 	RealmDefinition  = realmDefinition
 	ReaperRefs       = reaperRefs
 	TemplateKeyOf    = templateKey
+	WaitForKeycloak  = waitForKeycloak
 )
 
 // BuildTemplate builds a migrated template under a name of its own and returns a database cloned from
