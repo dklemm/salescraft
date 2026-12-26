@@ -2,26 +2,24 @@ package oauth
 
 import (
 	"context"
-	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
-	"net"
 	"net/http"
-	"net/netip"
 	"net/url"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 	"unicode/utf8"
+
+	"github.com/chaordic-io/crm/server/internal/publicfetch"
 )
 
 // The limits of reading a Client ID Metadata Document (docs/SPEC.md R-3.13.13): the documents are
 // fetched from addresses a client names, so the server bounds what each fetch may cost it.
 const (
-	FetchTimeout   = 5 * time.Second
+	FetchTimeout   = publicfetch.Timeout
 	MaxDocument    = 16 << 10
 	DocumentMaxAge = 24 * time.Hour
 	// maxCached is how many documents the cache holds; past it, it starts afresh.
@@ -65,10 +63,10 @@ func CheckMetadataURL(clientID string) string {
 	return ""
 }
 
-// Fetcher reads Client ID Metadata Documents: over https only, from public addresses only (checked
-// on the address it connects to, so a name that resolves to a private one is refused too), without
-// redirects or proxies, within FetchTimeout and MaxDocument, and keeps each document it read for
-// DocumentMaxAge.
+// Fetcher reads Client ID Metadata Documents: over https only, with the public-address client
+// (publicfetch: public addresses only, checked on the address it connects to, so a name that resolves
+// to a private one is refused too; without redirects or proxies), within FetchTimeout and MaxDocument,
+// and keeps each document it read for DocumentMaxAge.
 type Fetcher struct {
 	client *http.Client
 	now    func() time.Time
@@ -86,19 +84,15 @@ type cached struct {
 type FetcherOption func(*fetcherConfig)
 
 type fetcherConfig struct {
-	allow func(netip.Addr) bool
-	tls   *tls.Config
-	now   func() time.Time
+	client []publicfetch.Option
+	now    func() time.Time
 }
 
-// WithAddressCheck replaces the check of the address a fetch connects to (PublicAddress): tests that
-// serve documents on the loopback address allow it.
-func WithAddressCheck(allow func(netip.Addr) bool) FetcherOption {
-	return func(c *fetcherConfig) { c.allow = allow }
+// WithClientOptions configures the client the documents are fetched with (publicfetch): tests that
+// serve documents on the loopback address allow it and trust their own server's certificate.
+func WithClientOptions(opts ...publicfetch.Option) FetcherOption {
+	return func(c *fetcherConfig) { c.client = append(c.client, opts...) }
 }
-
-// WithTLSConfig sets the TLS configuration of the fetches: tests trust their own server's certificate.
-func WithTLSConfig(cfg *tls.Config) FetcherOption { return func(c *fetcherConfig) { c.tls = cfg } }
 
 // WithFetchClock sets the clock the cache expires by (nil: time.Now).
 func WithFetchClock(now func() time.Time) FetcherOption {
@@ -107,68 +101,14 @@ func WithFetchClock(now func() time.Time) FetcherOption {
 
 // NewFetcher is a Fetcher that connects to public addresses only, unless an option says otherwise.
 func NewFetcher(opts ...FetcherOption) *Fetcher {
-	cfg := fetcherConfig{allow: PublicAddress, now: time.Now}
+	cfg := fetcherConfig{now: time.Now}
 	for _, o := range opts {
 		o(&cfg)
 	}
 	if cfg.now == nil {
 		cfg.now = time.Now
 	}
-	dialer := &net.Dialer{
-		Timeout: FetchTimeout,
-		// The address is checked as it is connected to: after the name was resolved, so no answer of
-		// the name's DNS reaches a private address.
-		Control: func(_, address string, _ syscall.RawConn) error {
-			ap, err := netip.ParseAddrPort(address)
-			if err != nil || !cfg.allow(ap.Addr().Unmap()) {
-				return errPrivateAddress
-			}
-			return nil
-		},
-	}
-	transport := &http.Transport{
-		Proxy: nil, DialContext: dialer.DialContext, TLSClientConfig: cfg.tls, ForceAttemptHTTP2: true,
-		TLSHandshakeTimeout: FetchTimeout, ResponseHeaderTimeout: FetchTimeout, MaxIdleConns: 10, IdleConnTimeout: time.Minute,
-	}
-	return &Fetcher{
-		client: &http.Client{
-			Transport: transport, Timeout: FetchTimeout,
-			CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-		},
-		now: cfg.now, cache: map[string]cached{},
-	}
-}
-
-var errPrivateAddress = errors.New("the address is not public")
-
-// specialPrefixes are the address blocks that are not public besides those netip names (private,
-// loopback, link-local, multicast, unspecified): shared address space, benchmarking, documentation,
-// the IETF's protocol assignments, 6to4 relays, NAT64 and discard prefixes, and the reserved range.
-var specialPrefixes = func() []netip.Prefix {
-	var out []netip.Prefix
-	for _, p := range []string{
-		"0.0.0.0/8", "100.64.0.0/10", "192.0.0.0/24", "192.0.2.0/24", "192.88.99.0/24", "198.18.0.0/15",
-		"198.51.100.0/24", "203.0.113.0/24", "240.0.0.0/4", "255.255.255.255/32",
-		"64:ff9b::/96", "64:ff9b:1::/48", "100::/64", "2001::/23", "2001:db8::/32", "2002::/16", "fc00::/7",
-	} {
-		out = append(out, netip.MustParsePrefix(p))
-	}
-	return out
-}()
-
-// PublicAddress reports whether an address is a public unicast one: not private, loopback,
-// link-local, multicast, unspecified, nor in a special-purpose block.
-func PublicAddress(a netip.Addr) bool {
-	a = a.Unmap()
-	if !a.IsValid() || !a.IsGlobalUnicast() || a.IsPrivate() || a.IsLoopback() || a.IsLinkLocalUnicast() || a.IsMulticast() {
-		return false
-	}
-	for _, p := range specialPrefixes {
-		if p.Contains(a) {
-			return false
-		}
-	}
-	return true
+	return &Fetcher{client: publicfetch.NewClient(MaxDocument, cfg.client...), now: cfg.now, cache: map[string]cached{}}
 }
 
 // document is the part of a Client ID Metadata Document crmd reads.
@@ -221,12 +161,9 @@ func (f *Fetcher) fetch(ctx context.Context, clientID string) (ClientMetadata, e
 	if resp.StatusCode != http.StatusOK {
 		return ClientMetadata{}, fmt.Errorf("%w: answered %d", ErrClientMetadata, resp.StatusCode)
 	}
-	body, err := io.ReadAll(io.LimitReader(resp.Body, MaxDocument+1))
+	body, err := io.ReadAll(resp.Body) // at most MaxDocument bytes: the client fails a longer one
 	if err != nil {
 		return ClientMetadata{}, fmt.Errorf("%w: read: %w", ErrClientMetadata, err)
-	}
-	if len(body) > MaxDocument {
-		return ClientMetadata{}, fmt.Errorf("%w: larger than %d bytes", ErrClientMetadata, MaxDocument)
 	}
 	return ParseDocument(clientID, body)
 }

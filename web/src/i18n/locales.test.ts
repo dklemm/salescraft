@@ -91,6 +91,8 @@ describe('formats', () => {
     expect(formatDate('de-DE', '2026-12-21T10:00:00Z')).toBe('21.12.2026');
     expect(formatList('en-US', ['A', 'B', 'C'])).toBe('A, B, and C');
     expect(formatList('de-DE', ['A', 'B', 'C'])).toBe('A, B und C');
+    expect(formatList('en-US', ['A', 'B'], 'disjunction')).toBe('A or B');
+    expect(formatList('fi', ['A', 'B'], 'disjunction')).toBe('A tai B');
     expect(languageName('de-CH')).toBe('Deutsch (Schweiz)');
     expect(languageName('fi')).toBe('suomi');
   });

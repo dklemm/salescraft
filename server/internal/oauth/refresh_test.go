@@ -19,6 +19,7 @@ import (
 	"github.com/chaordic-io/crm/server/internal/oauth"
 	"github.com/chaordic-io/crm/server/internal/secret"
 	"github.com/chaordic-io/crm/server/internal/store/db"
+	"github.com/chaordic-io/crm/server/internal/testutil"
 )
 
 // count is the result of a count(*) query in the first workspace.
@@ -203,7 +204,7 @@ func TestRefreshWaitsForRevoke(t *testing.T) {
 			status, body, err := postRaw(t.Context(), e, oauth.TokenPath, refreshForm(c, str(issued, "refresh_token")))
 			done <- result{status, body, err}
 		}()
-		if err := e.waitBlocked(t.Context(), pid); err != nil {
+		if err := testutil.WaitBlocked(t.Context(), e.pool, pid, 1); err != nil {
 			return err
 		}
 		return q.RevokeOAuthGrant(t.Context(), db.RevokeOAuthGrantParams{WorkspaceID: e.ws, ID: grant, Now: e.clock.now()})
@@ -215,22 +216,6 @@ func TestRefreshWaitsForRevoke(t *testing.T) {
 	if r.err != nil || r.status != http.StatusBadRequest || str(r.body, "error") != "invalid_grant" {
 		t.Errorf("the refresh that waited: %d %v %v", r.status, r.body, r.err)
 	}
-}
-
-// waitBlocked waits until a session waits for a lock the backend pid holds.
-func (e *env) waitBlocked(ctx context.Context, pid int) error {
-	deadline := time.Now().Add(10 * time.Second)
-	for time.Now().Before(deadline) {
-		var n int
-		err := e.st.WithTenant(ctx, e.ws, func(_ *db.Queries, tx pgx.Tx) error {
-			return tx.QueryRow(ctx, "SELECT count(*) FROM pg_stat_activity WHERE $1 = ANY(pg_blocking_pids(pid))", pid).Scan(&n)
-		})
-		if err != nil || n > 0 {
-			return err
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-	return context.DeadlineExceeded
 }
 
 // postRaw posts the form to the first workspace's host, without the test's helpers (for goroutines).

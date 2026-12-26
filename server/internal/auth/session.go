@@ -61,8 +61,24 @@ func (s *Service) CheckCSRF(sess *Session, sent string) error {
 	return nil
 }
 
-// sessionCreateInput is the input of session.create: nothing; the actor is who signs in.
-type sessionCreateInput struct{}
+// The ways a session is made (sessions.method).
+const (
+	// MethodPassword: email and password, an invite or a password link.
+	MethodPassword = "password"
+	// MethodOIDC: the workspace's OpenID Connect provider.
+	MethodOIDC = "oidc"
+)
+
+// sessionCreateInput is the input of session.create: how the actor, who signs in, did. With a
+// provider (method oidc), the identity they signed in as, and whether it is linked to them in the same
+// transaction (their first sign-in with it). The event records these and nothing else: never a token,
+// nor a claim other than the subject.
+type sessionCreateInput struct {
+	Method  string `json:"method"`
+	Issuer  string `json:"issuer,omitempty"`
+	Subject string `json:"subject,omitempty"`
+	Link    bool   `json:"linked,omitempty"`
+}
 
 // sessionOutput is a session a command created. The token is unexported, so it never reaches the event
 // log or an idempotency key.
@@ -78,11 +94,22 @@ func (o *sessionOutput) session(actor *command.Actor) Session {
 	return Session{ID: o.SessionID, UserID: actor.ID, Workspace: actor.Workspace, ExpiresAt: o.ExpiresAt, hash: o.hash}
 }
 
-// sessionCreate signs the actor in: a new session in their workspace.
+// sessionCreate signs the actor in: a new session in their workspace, made with a password or, with
+// the identity linked first when asked, with the workspace's provider.
 func (s *Service) sessionCreate() command.Command {
 	return command.Define(command.Info{Name: "session.create", Permission: command.PermAccount, Summary: "Sign in"},
-		func(ctx context.Context, tx command.Tx, actor *command.Actor, _ sessionCreateInput) (sessionOutput, []command.EntityRef, error) {
-			out, err := s.newSession(ctx, tx.Q, actor.ID, actor.Workspace)
+		func(ctx context.Context, tx command.Tx, actor *command.Actor, in sessionCreateInput) (sessionOutput, []command.EntityRef, error) {
+			if in.Method == MethodPassword {
+				if err := passwordsAllowedTx(ctx, tx.Q, actor.Workspace); err != nil {
+					return sessionOutput{}, nil, err
+				}
+			}
+			if in.Method == MethodOIDC && in.Link {
+				if err := s.insertIdentity(ctx, tx.Q, actor.ID, in.Issuer, in.Subject); err != nil {
+					return sessionOutput{}, nil, err
+				}
+			}
+			out, err := s.newSession(ctx, tx.Q, actor.ID, actor.Workspace, in.Method)
 			if err != nil {
 				return sessionOutput{}, nil, err
 			}
@@ -90,8 +117,10 @@ func (s *Service) sessionCreate() command.Command {
 		})
 }
 
-// newSession stores a new session of the user in the workspace, dropping the user's expired ones.
-func (s *Service) newSession(ctx context.Context, q *db.Queries, userID, ws uuid.UUID) (sessionOutput, error) {
+// newSession stores a new session of the user in the workspace, made by the method, dropping the
+// user's expired ones. A provider's session ends ProviderSessionLifetime after it is made, however it
+// is used (R-4.5.29); a password session only slides.
+func (s *Service) newSession(ctx context.Context, q *db.Queries, userID, ws uuid.UUID, method string) (sessionOutput, error) {
 	now := s.now()
 	if err := q.DeleteExpiredSessions(ctx, db.DeleteExpiredSessionsParams{UserID: userID, Now: now}); err != nil {
 		return sessionOutput{}, fmt.Errorf("drop expired sessions: %w", err)
@@ -102,7 +131,14 @@ func (s *Service) newSession(ctx context.Context, q *db.Queries, userID, ws uuid
 		return sessionOutput{}, fmt.Errorf("session id: %w", err)
 	}
 	out := sessionOutput{SessionID: id, ExpiresAt: now.Add(SessionLifetime), token: token, hash: hash}
-	err = q.InsertSession(ctx, db.InsertSessionParams{ID: id, TokenHash: hash, UserID: userID, WorkspaceID: ws, Now: now, ExpiresAt: out.ExpiresAt})
+	var end *time.Time
+	if method == MethodOIDC {
+		out.ExpiresAt = now.Add(ProviderSessionLifetime)
+		end = &out.ExpiresAt
+	}
+	err = q.InsertSession(ctx, db.InsertSessionParams{
+		ID: id, TokenHash: hash, UserID: userID, WorkspaceID: ws, Now: now, ExpiresAt: out.ExpiresAt, Method: method, AbsoluteExpiresAt: end,
+	})
 	if err != nil {
 		return sessionOutput{}, fmt.Errorf("store the session: %w", err)
 	}
@@ -133,7 +169,8 @@ func (*Service) sessionRevoke() command.Command {
 // at most), so anything longer is wrong without hashing it.
 const maxPasswordBytes = 4 * MaxPasswordLength
 
-// Login signs a person in to the workspace with their email and password. A wrong email, a wrong
+// Login signs a person in to the workspace with their email and password; in a workspace in oidc mode
+// it is ErrPasswordSignInDisabled, whatever the email and password. A wrong email, a wrong
 // password and a user who is no member of the workspace all answer ErrInvalidCredentials, after the
 // same work. Attempts are limited per client address (all of them) and per email (the failed ones):
 // beyond the limits it answers ErrTooManyAttempts without checking anything. The per-email attempt is
@@ -157,6 +194,9 @@ func (s *Service) Login(ctx context.Context, ws uuid.UUID, email, password, clie
 }
 
 func (s *Service) login(ctx context.Context, ws uuid.UUID, email, password string) (SignedIn, error) {
+	if err := s.passwordsAllowed(ctx, ws); err != nil {
+		return SignedIn{}, err
+	}
 	u, found, err := s.userByEmail(ctx, email)
 	if err != nil {
 		return SignedIn{}, err
@@ -186,7 +226,7 @@ func (s *Service) login(ctx context.Context, ws uuid.UUID, email, password strin
 	if !member {
 		return SignedIn{}, ErrInvalidCredentials
 	}
-	out, err := run[sessionOutput](ctx, s, actor, "session.create", sessionCreateInput{})
+	out, err := run[sessionOutput](ctx, s, actor, "session.create", sessionCreateInput{Method: MethodPassword})
 	if err != nil {
 		return SignedIn{}, err
 	}
@@ -206,8 +246,9 @@ func (s *Service) signedIn(ctx context.Context, actor *command.Actor, out *sessi
 // Authenticate returns the live session of the token in the workspace and the actor it signs in: the
 // user with their role and line access as their membership says now. A session of another workspace,
 // an expired one, a revoked one and one whose user is no longer a member are all
-// command.ErrUnauthenticated. A session of a member seen after touchInterval slides its expiry to
-// SessionLifetime from now; one whose user is no member never slides.
+// command.ErrUnauthenticated, as is a provider's session past its fixed end (R-4.5.29). A session of a
+// member seen after touchInterval slides its expiry to SessionLifetime from now, never past a fixed
+// end; one whose user is no member never slides.
 func (s *Service) Authenticate(ctx context.Context, ws uuid.UUID, token string) (Session, *command.Actor, error) {
 	hash, ok := ParseToken(token)
 	if !ok {
@@ -245,13 +286,24 @@ func (s *Service) Authenticate(ctx context.Context, ws uuid.UUID, token string) 
 		return Session{}, nil, command.ErrUnauthenticated
 	}
 	if now.Sub(row.LastSeen) >= touchInterval {
-		row.LastSeen, row.ExpiresAt = now, now.Add(SessionLifetime)
+		expires := now.Add(SessionLifetime)
+		if row.AbsoluteExpiresAt != nil && row.AbsoluteExpiresAt.Before(expires) {
+			expires = *row.AbsoluteExpiresAt
+		}
+		var touched int64
 		err = s.cfg.Store.WithGlobal(ctx, func(q *db.Queries, _ pgx.Tx) error {
-			return q.TouchSession(ctx, db.TouchSessionParams{ID: row.ID, Now: now, ExpiresAt: row.ExpiresAt})
+			var terr error
+			touched, terr = q.TouchSession(ctx, db.TouchSessionParams{ID: row.ID, Now: now, ExpiresAt: expires})
+			return terr //nolint:wrapcheck // wrapped below
 		})
 		if err != nil {
 			return Session{}, nil, fmt.Errorf("auth: touch the session: %w", err)
 		}
+		// Ended since it was read (signed out in another tab, a password reset, the member removed).
+		if touched == 0 {
+			return Session{}, nil, command.ErrUnauthenticated
+		}
+		row.LastSeen, row.ExpiresAt = now, expires
 	}
 	return Session{ID: row.ID, UserID: row.UserID, Workspace: ws, ExpiresAt: row.ExpiresAt, hash: hash}, actor, nil
 }

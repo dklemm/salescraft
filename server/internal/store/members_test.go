@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/chaordic-io/crm/server/internal/store"
 	"github.com/chaordic-io/crm/server/internal/store/db"
@@ -143,6 +144,45 @@ func TestLockWorkspaceLetsOtherWritesGoOn(t *testing.T) {
 	})
 	if err != nil {
 		t.Errorf("a business line insert while the workspace is locked: %v", err)
+	}
+}
+
+// R-4.5.32: the sign-in mode a password command reads is share-locked until it commits, so a switch
+// of the mode (LockWorkspace) waits for it, while another password command and other writes in the
+// workspace go on. FOR KEY SHARE, or no lock, would let the switch through (the decision of
+// 2026-12-22 on password commands re-checking the sign-in mode turns it down for that).
+func TestShareWorkspaceSignInModeHoldsUpASwitch(t *testing.T) {
+	s, _ := newStore(t)
+	ws := newWorkspace(t, s)
+	err := s.WithTenant(t.Context(), ws, func(q *db.Queries, _ pgx.Tx) error {
+		if _, err := q.ShareWorkspaceSignInMode(t.Context(), ws); err != nil {
+			return err
+		}
+		ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+		defer cancel()
+		err := s.WithTenant(ctx, ws, func(q2 *db.Queries, _ pgx.Tx) error {
+			if _, err := q2.ShareWorkspaceSignInMode(ctx, ws); err != nil {
+				return err
+			}
+			_, err := insertBusinessLine(ctx, q2, ws)
+			return err
+		})
+		if err != nil {
+			t.Errorf("another password command while the mode is share-locked: %v", err)
+		}
+		short, cancelShort := context.WithTimeout(t.Context(), 300*time.Millisecond)
+		defer cancelShort()
+		err = s.WithTenant(short, ws, func(q2 *db.Queries, _ pgx.Tx) error {
+			_, lerr := q2.LockWorkspace(short, ws)
+			return lerr
+		})
+		if !pgconn.Timeout(err) {
+			t.Errorf("a switch while the mode is share-locked: %v, want it to wait", err)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }
 

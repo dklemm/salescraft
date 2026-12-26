@@ -15,6 +15,7 @@ var (
 	FirstDialable    = firstDialable
 	LockSettingError = lockSettingError
 	PinReaper        = pinReaper
+	RealmDefinition  = realmDefinition
 	ReaperRefs       = reaperRefs
 	TemplateKeyOf    = templateKey
 )

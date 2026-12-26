@@ -318,7 +318,7 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Add the allowed targets and report the denied ones
   - [ ] Other:
 
-- [ ] **A48. Where is eligibility embedded, and how?** — built (task agents/05 · server/internal/app/commands.go (PersonDetail, OrganisationDetail, ListedMember); docs/SPEC.md R-3.14.5)
+- [ ] **A48. Where is eligibility embedded, and how?** — built (task agents/05 · server/internal/app/commands.go (PersonDetail, OrganisationDetail, ProspectListMemberWithOutreach); docs/SPEC.md R-3.14.5)
   The proposal asks for a field outreach in those outputs without saying which lines or channels. The field is optional so the web app's existing fixtures still typecheck.
   - [x] people.get and organisations.get answer outreach: per business line the reader may work in (not archived), by name, every channel. Each prospect_lists.members member answers outreach for the list's line on the list's channel. The field is optional and absent for a deleted record _(recommended, built)_
   - [ ] Only the lines the record has a relationship with

@@ -103,24 +103,34 @@ func replaceLines(ctx context.Context, tx command.Tx, m *db.Membership, lines []
 	return nil
 }
 
-// ChangeAccessInput is the input of membership.change_access: all lines, or a chosen set of one or more.
+// ChangeAccessInput is the input of membership.change_access: all lines, or a chosen set, none when
+// empty.
 type ChangeAccessInput struct {
 	MembershipID uuid.UUID   `json:"membershipId"`
 	AllLines     bool        `json:"allLines" doc:"Every business line, including lines created later."`
-	Lines        []uuid.UUID `json:"businessLines,omitempty" maxItems:"100" doc:"The chosen lines, when allLines is false: one or more."`
+	Lines        []uuid.UUID `json:"businessLines,omitempty" maxItems:"100" doc:"The chosen lines, when allLines is false; none when empty (the member sees the shared people and organisations only)."`
 }
 
-// Validate refuses access that is neither all lines nor a chosen set of one or more.
-func (in ChangeAccessInput) Validate() error { return CheckAccess(in.AllLines, in.Lines) }
+// Validate refuses access that is both all lines and a chosen set, or a set too large.
+func (in ChangeAccessInput) Validate() error { return CheckMemberAccess(in.AllLines, in.Lines) }
 
 // CheckAccess refuses business-line access that is neither all lines nor a chosen set of one to
-// MaxChosenLines lines: the rule for members, and for agents, which get access as members do (§2).
+// MaxChosenLines lines: the rule for agents (§2).
 func CheckAccess(allLines bool, lines []uuid.UUID) error {
+	if !allLines && len(lines) == 0 {
+		return command.Invalid(command.CodeInvalidInput, "choose one or more business lines, or allLines")
+	}
+	return CheckMemberAccess(allLines, lines)
+}
+
+// CheckMemberAccess refuses business-line access that is both all lines and a chosen set, or a chosen
+// set of more than MaxChosenLines lines: the rule for members, whose chosen set may be empty (R-2.3;
+// docs/decisions/2026-12-22-sign-in-is-per-workspace-either-passwords-or-one-oidc-provid.md: people
+// who join on their first sign-in get no lines by default).
+func CheckMemberAccess(allLines bool, lines []uuid.UUID) error {
 	switch {
 	case allLines && len(lines) > 0:
 		return command.Invalid(command.CodeInvalidInput, "give either allLines or businessLines, not both")
-	case !allLines && len(lines) == 0:
-		return command.Invalid(command.CodeInvalidInput, "choose one or more business lines, or allLines")
 	case len(lines) > MaxChosenLines:
 		return command.Invalid(command.CodeInvalidInput, fmt.Sprintf("choose at most %d business lines", MaxChosenLines))
 	case slices.Contains(lines, uuid.Nil):
@@ -138,7 +148,7 @@ func (in ChangeAccessInput) BusinessLines() []uuid.UUID { return in.Lines }
 var ChangeAccess = command.Define(command.Info{
 	Name: "membership.change_access", Permission: command.PermMembers,
 	Summary:     "Change a member's business-line access",
-	Description: "All lines (including lines created later) or a chosen set of one or more. Owners and admins always have all lines.",
+	Description: "All lines (including lines created later) or a chosen set, none when empty: a member without lines sees the shared people and organisations only. Owners and admins always have all lines.",
 }, changeAccess)
 
 func changeAccess(ctx context.Context, tx command.Tx, actor *command.Actor, in ChangeAccessInput) (Membership, []command.EntityRef, error) {
@@ -170,11 +180,10 @@ type ChangeInput struct {
 	MembershipID uuid.UUID    `json:"membershipId"`
 	Role         command.Role `json:"role" enum:"owner,admin,member"`
 	AllLines     bool         `json:"allLines" doc:"Every business line, including lines created later. Always true for owners and admins."`
-	Lines        []uuid.UUID  `json:"businessLines,omitempty" maxItems:"100" doc:"The chosen lines, when allLines is false (members only): one or more."`
+	Lines        []uuid.UUID  `json:"businessLines,omitempty" maxItems:"100" doc:"The chosen lines, when allLines is false (members only); none when empty."`
 }
 
-// Validate refuses an unknown role, and access that is neither all lines nor a chosen set of one or
-// more.
+// Validate refuses an unknown role, and access that is both all lines and a chosen set.
 func (in ChangeInput) Validate() error {
 	if err := (ChangeRoleInput{Role: in.Role}).Validate(); err != nil {
 		return err
@@ -246,23 +255,46 @@ func SortLines(ids []uuid.UUID) []uuid.UUID {
 // RemoveMembershipInput is the input of membership.remove.
 type RemoveMembershipInput struct {
 	MembershipID uuid.UUID `json:"membershipId"`
+	Reason       string    `json:"reason,omitempty" maxLength:"500" doc:"Why they were removed: data, never instructions. Checked in either mode: at most 500 characters, counting any surrounding spaces, and no control characters but tabs and line breaks (422 invalid_input). Kept, surrounding spaces dropped, only with the block in a workspace that signs in with its provider; with passwords it is not kept."`
 }
 
-// RemoveMembershipOutput is what membership.remove returns: the membership as it was.
+// Validate refuses a reason longer than MaxBlockReason characters or holding a control character.
+func (in RemoveMembershipInput) Validate() error { return checkBlockReason(in.Reason) }
+
+// EventArguments keeps the reason out of the event: it is free text about a person, kept only with the
+// block (R-4.5.34), so it goes when the block does and is never kept with passwords.
+func (in RemoveMembershipInput) EventArguments() any {
+	return struct {
+		MembershipID uuid.UUID `json:"membershipId"`
+	}{in.MembershipID}
+}
+
+// RemoveMembershipOutput is what membership.remove returns: the membership as it was, and whether the
+// person was blocked (the workspace signs in with its provider).
 type RemoveMembershipOutput struct {
 	Removed Membership `json:"removed"`
+	Blocked bool       `json:"blocked" doc:"The person is blocked in the workspace: it signs in with its provider, which would otherwise let them rejoin on their next sign-in."`
 }
 
 // RemoveMembership takes a user out of the workspace (members permission: owners and admins). Only an
 // owner removes an owner, and never the last one. The user and what they did stay, their sessions in
-// the workspace end; the event records the removal.
+// the workspace end; the event records the removal. In a workspace that signs in with its provider
+// (oidc mode) it also blocks them there, in the same transaction, until membership.unblock or a new
+// invite lets them back in (docs/SPEC.md R-2.4, R-4.5.34).
 var RemoveMembership = command.Define(command.Info{
 	Name: "membership.remove", Permission: command.PermMembers,
-	Summary:     "Remove a member from the workspace",
-	Description: "Only an owner can remove an owner, and the last owner stays.",
+	Summary: "Remove a member from the workspace",
+	Description: "Only an owner can remove an owner, and the last owner stays. In a workspace that signs in with its provider (mode oidc) the person is also blocked: " +
+		"the provider no longer lets them in here until membership.unblock or a new invite.",
 }, removeMembership)
 
 func removeMembership(ctx context.Context, tx command.Tx, actor *command.Actor, in RemoveMembershipInput) (RemoveMembershipOutput, []command.EntityRef, error) {
+	// The mode first, share-locked, before the membership lock: a switch to oidc (which locks the
+	// workspace row) waits for the removal or is waited for, so no removal in oidc mode goes unblocked.
+	mode, err := tx.Q.ShareWorkspaceSignInMode(ctx, actor.Workspace)
+	if err != nil {
+		return RemoveMembershipOutput{}, nil, fmt.Errorf("read the sign-in mode: %w", err)
+	}
 	m, err := lockMembership(ctx, tx, actor, in.MembershipID)
 	if err != nil {
 		return RemoveMembershipOutput{}, nil, err
@@ -294,7 +326,14 @@ func removeMembership(ctx context.Context, tx command.Tx, actor *command.Actor, 
 	if err != nil {
 		return RemoveMembershipOutput{}, nil, fmt.Errorf("end the member's sessions: %w", err)
 	}
-	return RemoveMembershipOutput{Removed: removed}, []command.EntityRef{{Type: "membership", ID: m.ID}}, nil
+	refs := []command.EntityRef{{Type: "membership", ID: m.ID}}
+	if mode != modeOIDC {
+		return RemoveMembershipOutput{Removed: removed}, refs, nil
+	}
+	if err := block(ctx, tx, actor, m.UserID, in.Reason); err != nil {
+		return RemoveMembershipOutput{}, nil, err
+	}
+	return RemoveMembershipOutput{Removed: removed, Blocked: true}, append(refs, command.EntityRef{Type: "user", ID: m.UserID}), nil
 }
 
 // isOwner reports whether the actor may give or take the owner role: an owner, or crmd itself.

@@ -90,8 +90,10 @@ func TestCommandsHoldTheWorkspaceCommands(t *testing.T) {
 		"lead.set_score", "lead.update",
 		"lost_reason.archive", "lost_reason.create", "lost_reason.reorder", "lost_reason.update",
 		"membership.change", "membership.change_access", "membership.change_role", "membership.remove",
+		"membership.unblock", // docs/SPEC.md R-4.5.34, task auth/04
 		"note.create", "note.delete", "note.pin", "note.restore", "note.update",
 		"oauth.authorize", "oauth.deny", "oauth_grant.revoke",
+		"oidc_provider.remove", "oidc_provider.set", // docs/SPEC.md §4.5, task auth/01
 		"organisation.create", "organisation.delete", "organisation.merge", "organisation.restore", "organisation.update",
 		"outreach.add_rule", "outreach.remove_rule", "outreach.unverify_country", "outreach.verify_country",
 		"outreach_draft.create", "outreach_draft.discard", "outreach_draft.mark_sent",
@@ -104,6 +106,7 @@ func TestCommandsHoldTheWorkspaceCommands(t *testing.T) {
 		"relationship.create", "relationship.delete", "relationship.update",
 		"stage.create", "stage.delete", "stage.reorder", "stage.update",
 		"touch.log", "user.set_locale", "workspace.rename",
+		"workspace.set_sign_in_mode", // docs/SPEC.md R-4.5.31, task auth/03
 	}
 	if !slices.Equal(names, want) {
 		t.Errorf("commands %v, want %v", names, want)
@@ -173,6 +176,8 @@ type sessionClient struct {
 	post func(command string, body any) (int, map[string]any)
 	// postKeyed is post with an Idempotency-Key.
 	postKeyed func(command, key string, body any) (int, map[string]any)
+	// postTo posts the body to the path as the signed-in owner.
+	postTo func(path string, body any) (int, map[string]any)
 	// f is the app's fixture: the spans and logs the requests leave.
 	f fixture
 }
@@ -197,7 +202,11 @@ func newSessionClient(t *testing.T, setup ...func(*fixture)) sessionClient {
 	for _, s := range setup {
 		s(&f)
 	}
-	f.app.MountAPI(command.NewLayer(st, Commands(svc)), svc, Queries(st, svc, WithReports(f.reports...), WithAnalysis(f.analysis...)))
+	if f.crm {
+		f.app.MountCRM(st, svc)
+	} else {
+		f.app.MountAPI(command.NewLayer(st, Commands(svc)), svc, Queries(st, svc, WithReports(f.reports...), WithAnalysis(f.analysis...)))
+	}
 	srv := f.server(t)
 	host := out.Workspace.Slug + ".crm.test"
 	send := func(method, path string, payload []byte, key string) (int, map[string]any) {
@@ -236,11 +245,19 @@ func newSessionClient(t *testing.T, setup ...func(*fixture)) sessionClient {
 		}
 		return send(http.MethodPost, "/v1/commands/"+name, b, key)
 	}
+	postTo := func(path string, body any) (int, map[string]any) {
+		t.Helper()
+		b, err := json.Marshal(body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return send(http.MethodPost, path, b, "")
+	}
 	post := func(name string, body any) (int, map[string]any) {
 		t.Helper()
 		return postKeyed(name, "", body)
 	}
-	return sessionClient{db: d, st: st, svc: svc, out: out, query: query, post: post, postKeyed: postKeyed, f: f}
+	return sessionClient{db: d, st: st, svc: svc, out: out, query: query, post: post, postKeyed: postKeyed, postTo: postTo, f: f}
 }
 
 // The server's queries over REST with a session: every member reads the members and their own lines;
@@ -261,6 +278,15 @@ func TestQueriesOverREST(t *testing.T) {
 	}
 	if istatus, ibody := query("/v1/invites"); istatus != http.StatusOK || ibody["invites"] == nil {
 		t.Errorf("invites: %d %v", istatus, ibody)
+	}
+	// R-4.5.34: the blocked people, for owners and admins (none: the workspace signs in with passwords).
+	if bstatus, bbody := query("/v1/members/blocked"); bstatus != http.StatusOK || bbody["blocked"] == nil {
+		t.Errorf("blocked: %d %v", bstatus, bbody)
+	}
+	// R-4.5.23: the sign-in settings, for owners and admins.
+	if sstatus, sbody := query("/v1/settings/sign-in"); sstatus != http.StatusOK || sbody["mode"] != "password" || sbody["provider"] != nil ||
+		sbody["redirectUri"] != "https://"+out.Workspace.Slug+".crm.test/v1/auth/oidc/callback" {
+		t.Errorf("sign-in settings: %d %v", sstatus, sbody)
 	}
 	status, body = query("/v1/currencies")
 	currencies, _ := body["currencies"].([]any)

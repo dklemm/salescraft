@@ -9,7 +9,8 @@
     "button": "{name}, menu du compte",
     "language": "Langue",
     "theme": "Thème",
-    "logout": "Se déconnecter"
+    "logout": "Se déconnecter",
+    "link": "Associer votre compte {name}"
   },
   "theme": {
     "system": "Système",
@@ -71,7 +72,8 @@
       "lostReasons": "Motifs de perte",
       "integrations": "Intégrations",
       "agents": "Agents",
-      "outreach": "Règles de prospection"
+      "outreach": "Règles de prospection",
+      "signIn": "Connexion"
     },
     "forbidden": {
       "title": "Les paramètres sont réservés aux propriétaires et aux administrateurs",
@@ -289,6 +291,66 @@
       "archiveText": "Les affaires perdues pour ce motif le conservent, mais il n’est plus proposé.",
       "emptyTitle": "Aucun motif de perte pour l’instant",
       "emptyText": "Ajoutez les motifs qu’utilise votre équipe lorsqu’une affaire est perdue."
+    },
+    "signIn": {
+      "title": "Connexion",
+      "description": "Comment se connecter à cet espace de travail : avec une adresse e-mail et un mot de passe, ou via votre fournisseur d’identité.",
+      "linked": "Votre compte est désormais associé à {name}.",
+      "linkedNoName": "Votre compte est désormais associé au fournisseur d’identité.",
+      "mode": {
+        "title": "Mode de connexion",
+        "passwordBadge": "Mots de passe",
+        "password": "Chacun se connecte avec son adresse e-mail et son mot de passe.",
+        "oidc": "Chacun se connecte via {name}. Les mots de passe ne fonctionnent pas dans cet espace de travail.",
+        "ownersOnly": "Seul un propriétaire peut changer de mode de connexion.",
+        "needsProvider": "Pour passer à un fournisseur d’identité, configurez-le d’abord ci-dessous.",
+        "toOidc": "Passer à {name}",
+        "toPassword": "Revenir aux mots de passe",
+        "toOidcTitle": "Passer la connexion à {name} ?",
+        "toPasswordTitle": "Revenir à la connexion par mot de passe ?",
+        "toOidcText": "Les mots de passe ne fonctionneront plus. Chacun se connectera via {name}. Toute personne admise par {name} avec une adresse e-mail vérifiée dans {domains} pourra rejoindre l’espace. Toutes les autres personnes connectées par mot de passe seront déconnectées.",
+        "toOidcAnyDomain": "Les mots de passe ne fonctionneront plus. Chacun se connectera via {name}. Toute personne admise par {name} avec une adresse e-mail vérifiée pourra rejoindre l’espace, quel que soit son domaine. Toutes les autres personnes connectées par mot de passe seront déconnectées.",
+        "toPasswordText": "Chacun se connectera de nouveau avec son adresse e-mail et son mot de passe. Les personnes sans mot de passe en créeront un en le réinitialisant depuis la page de connexion. Les personnes connectées via {name} le resteront jusqu’à la fin de leur session, dans les 24 heures.",
+        "switchedToOidc": "La connexion passe désormais par {name}. {count, plural, =0 {Personne d’autre n’a été déconnecté.} one {# session par mot de passe a été fermée.} other {# sessions par mot de passe ont été fermées.}}",
+        "switchedToPassword": "La connexion se fait de nouveau par mot de passe."
+      },
+      "provider": {
+        "title": "Fournisseur d’identité",
+        "description": "Enregistrez cet espace de travail comme application auprès de votre fournisseur OpenID Connect (Cognito, Google, Entra ID, Keycloak ou un autre), puis saisissez les informations qu’il vous fournit.",
+        "redirectUri": "URI de redirection",
+        "copyRedirectUri": "Copier l’URI de redirection",
+        "displayName": "Nom affiché sur le bouton",
+        "displayNameHint": "Il apparaît sur le bouton de connexion.",
+        "issuer": "URL de l’émetteur (issuer)",
+        "issuerHint": "Exactement comme l’indique le document de découverte du fournisseur, barre oblique finale comprise.",
+        "locked": "Pour modifier ce champ, revenez d’abord à la connexion par mot de passe.",
+        "clientId": "ID client",
+        "clientSecret": "Secret client",
+        "secretNone": "Laissez vide si le fournisseur ne vous a pas donné de secret (client public).",
+        "secretBadge": {
+          "stored": "Enregistré",
+          "enterAgain": "À ressaisir"
+        },
+        "secretHint": {
+          "stored": "Laissez vide pour conserver le secret enregistré, ou saisissez-en un nouveau.",
+          "enterAgain": "Le secret enregistré n’est plus lisible, car la clé du serveur a changé. Saisissez-le de nouveau."
+        },
+        "domains": "Domaines e-mail autorisés",
+        "domainsHint": "Séparez-les par des virgules, par exemple example.com, example.org.",
+        "domainsEmpty": "Sans domaine, toute personne admise par le fournisseur peut rejoindre l’espace avec n’importe quelle adresse e-mail vérifiée. Pour un fournisseur ouvert à tous, comme Google, ajoutez vos domaines.",
+        "newcomers": "Pôles d’activité des nouveaux venus",
+        "newcomersHint": "Les personnes qui rejoignent l’espace lors de leur première connexion deviennent membres avec ces pôles d’activité.",
+        "checkHint": "« Enregistrer et vérifier » enregistre le fournisseur, puis vous fait vous connecter une fois avec lui. Votre compte y est ainsi associé, ce dont un propriétaire a besoin avant de changer de mode.",
+        "check": "Enregistrer et vérifier",
+        "saved": "Fournisseur d’identité enregistré."
+      },
+      "errors": {
+        "issuerMismatch": "Le document de découverte du fournisseur indique un autre émetteur. Saisissez-le exactement comme il y figure, barre oblique finale comprise.",
+        "issuerUnreachable": "Impossible de lire le document de découverte du fournisseur pour cet émetteur, ou celui-ci se trouve à une adresse que ce serveur n’a pas le droit de joindre.",
+        "modeOidc": "Tant que la connexion passe par le fournisseur, l’émetteur et l’ID client ne peuvent pas changer. Revenez d’abord aux mots de passe.",
+        "ownerNotLinked": "Vérifiez d’abord le fournisseur : « Enregistrer et vérifier » associe votre compte, pour que vous ne vous retrouviez pas bloqué dehors.",
+        "notConfigured": "Configurez d’abord le fournisseur d’identité."
+      }
     }
   },
   "contacts": {

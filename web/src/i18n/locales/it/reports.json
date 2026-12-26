@@ -148,6 +148,8 @@
     "noPipeline": "Ancora nessuna pipeline",
     "noPipelineText": "I report contano le trattative delle tue pipeline. Creane una per iniziare.",
     "noPipelineMember": "I report contano le trattative delle tue pipeline. Chiedi a un proprietario o a un amministratore di crearne una.",
+    "noLines": "Ancora nessuna linea di business",
+    "noLinesText": "I report contano le trattative delle linee di business a cui hai accesso. Chiedi a un proprietario o a un amministratore di darti accesso a una.",
     "setUpPipeline": "Crea una pipeline",
     "noDeals": "Ancora nessuna trattativa aperta",
     "noDealsText": "Appena aggiungi delle trattative, qui vedrai il loro valore e le previsioni ponderate.",

@@ -53,6 +53,33 @@
     "lastOwner": "Ein Arbeitsbereich braucht mindestens einen Inhaber. Machen Sie zuerst eine andere Person zum Inhaber.",
     "lineNotFound": "Einer der ausgewählten Geschäftsbereiche existiert nicht mehr.",
     "memberGone": "Diese Person ist kein Mitglied mehr.",
-    "inviteGone": "Diese Einladung ist nicht mehr offen."
+    "inviteGone": "Diese Einladung ist nicht mehr offen.",
+    "notBlocked": "Diese Person ist nicht mehr gesperrt."
+  },
+  "remove": {
+    "button": "Aus dem Arbeitsbereich entfernen",
+    "title": "{name} aus dem Arbeitsbereich entfernen?",
+    "text": "Die Person verliert sofort den Zugriff und wird abgemeldet. Was sie getan hat, bleibt erhalten. Sie können sie jederzeit erneut einladen.",
+    "textBlocks": "{name} verliert sofort den Zugriff und wird abgemeldet. Was die Person getan hat, bleibt erhalten. Da man sich in diesem Arbeitsbereich über {provider} anmeldet, wird sie zudem gesperrt: {provider} lässt sie hier erst wieder hinein, wenn Sie sie wieder zulassen oder erneut einladen.",
+    "reason": "Grund (optional)",
+    "reasonHint": "Wird mit der Sperre gespeichert. Nur Inhaber und Administratoren sehen ihn.",
+    "action": "Entfernen",
+    "done": "{name} wurde aus dem Arbeitsbereich entfernt.",
+    "doneBlocked": "{name} wurde entfernt und gesperrt."
+  },
+  "blocked": {
+    "title": "Gesperrt",
+    "description": "Personen, die entfernt wurden, während man sich hier über den Identitätsanbieter anmeldete. Sie kommen erst wieder hinein, wenn Sie sie wieder zulassen.",
+    "empty": "Niemand ist gesperrt.",
+    "person": "Gesperrte Person",
+    "by": "Entfernt von",
+    "bySystem": "Ein Betreiber",
+    "when": "Entfernt am",
+    "reason": "Grund",
+    "letBackIn": "Wieder zulassen",
+    "letBackInLabel": "Wieder zulassen: {name}",
+    "confirmTitle": "{name} wieder zulassen?",
+    "confirmText": "Hat sich {name} hier schon einmal über den Identitätsanbieter angemeldet, tritt die Person bei der nächsten Anmeldung wieder bei, mit dem Zugriff für neue Mitglieder. Andernfalls laden Sie sie ein: Mit dem Link in der Einladung kann sie beitreten.",
+    "done": "{name} kann wieder beitreten."
   }
 }

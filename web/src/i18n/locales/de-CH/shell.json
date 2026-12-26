@@ -9,7 +9,8 @@
     "button": "{name}, Kontomenü",
     "language": "Sprache",
     "theme": "Erscheinungsbild",
-    "logout": "Abmelden"
+    "logout": "Abmelden",
+    "link": "Konto mit {name} verknüpfen"
   },
   "theme": {
     "system": "Systemeinstellung",
@@ -71,7 +72,8 @@
       "lostReasons": "Verlustgründe",
       "integrations": "Integrationen",
       "agents": "Agenten",
-      "outreach": "Regeln für die Kontaktaufnahme"
+      "outreach": "Regeln für die Kontaktaufnahme",
+      "signIn": "Anmeldung"
     },
     "forbidden": {
       "title": "Die Einstellungen sind Inhabern und Administratoren vorbehalten",
@@ -289,6 +291,66 @@
       "archiveText": "Verkaufschancen, die aus diesem Grund verloren wurden, behalten ihn, aber er wird nicht mehr angeboten.",
       "emptyTitle": "Noch keine Verlustgründe",
       "emptyText": "Erfassen Sie die Gründe, die Ihr Team angibt, wenn eine Verkaufschance verloren geht."
+    },
+    "signIn": {
+      "title": "Anmeldung",
+      "description": "Wie man sich in diesem Arbeitsbereich anmeldet: mit E-Mail-Adresse und Passwort oder über Ihren Identitätsanbieter.",
+      "linked": "Ihr Konto ist jetzt mit {name} verknüpft.",
+      "linkedNoName": "Ihr Konto ist jetzt mit dem Identitätsanbieter verknüpft.",
+      "mode": {
+        "title": "Anmeldeverfahren",
+        "passwordBadge": "Passwörter",
+        "password": "Alle melden sich mit E-Mail-Adresse und Passwort an.",
+        "oidc": "Alle melden sich über {name} an. Passwörter funktionieren in diesem Arbeitsbereich nicht.",
+        "ownersOnly": "Nur ein Inhaber kann das Anmeldeverfahren wechseln.",
+        "needsProvider": "Um zu einem Identitätsanbieter zu wechseln, richten Sie ihn zuerst unten ein.",
+        "toOidc": "Zu {name} wechseln",
+        "toPassword": "Zu Passwörtern wechseln",
+        "toOidcTitle": "Anmeldung auf {name} umstellen?",
+        "toPasswordTitle": "Anmeldung wieder auf Passwörter umstellen?",
+        "toOidcText": "Passwörter funktionieren dann nicht mehr. Alle melden sich über {name} an. Wen {name} mit einer bestätigten E-Mail-Adresse aus {domains} zulässt, kann beitreten. Alle anderen, die mit Passwort angemeldet sind, werden abgemeldet.",
+        "toOidcAnyDomain": "Passwörter funktionieren dann nicht mehr. Alle melden sich über {name} an. Wen {name} mit einer bestätigten E-Mail-Adresse zulässt, kann beitreten, ganz gleich mit welcher Domain. Alle anderen, die mit Passwort angemeldet sind, werden abgemeldet.",
+        "toPasswordText": "Alle melden sich wieder mit E-Mail-Adresse und Passwort an. Wer noch kein Passwort hat, legt eines fest, indem er es auf der Anmeldeseite zurücksetzt. Wer über {name} angemeldet ist, bleibt es, bis die Sitzung endet, spätestens nach 24 Stunden.",
+        "switchedToOidc": "Die Anmeldung läuft jetzt über {name}. {count, plural, =0 {Niemand sonst wurde abgemeldet.} one {# Passwort-Sitzung wurde beendet.} other {# Passwort-Sitzungen wurden beendet.}}",
+        "switchedToPassword": "Die Anmeldung läuft wieder über Passwörter."
+      },
+      "provider": {
+        "title": "Identitätsanbieter",
+        "description": "Registrieren Sie diesen Arbeitsbereich als App bei Ihrem OpenID-Connect-Anbieter, etwa Cognito, Google, Entra ID oder Keycloak, und tragen Sie dann die Angaben ein, die Sie dort erhalten.",
+        "redirectUri": "Weiterleitungs-URI",
+        "copyRedirectUri": "Weiterleitungs-URI kopieren",
+        "displayName": "Name auf der Schaltfläche",
+        "displayNameHint": "Erscheint auf der Schaltfläche zum Anmelden.",
+        "issuer": "Aussteller-URL (Issuer)",
+        "issuerHint": "Genau so, wie sie im Discovery-Dokument des Anbieters steht, samt abschliessendem Schrägstrich.",
+        "locked": "Um das zu ändern, stellen Sie die Anmeldung zuerst wieder auf Passwörter um.",
+        "clientId": "Client-ID",
+        "clientSecret": "Client-Secret",
+        "secretNone": "Leer lassen, wenn Ihnen der Anbieter kein Secret gegeben hat (öffentlicher Client).",
+        "secretBadge": {
+          "stored": "Gespeichert",
+          "enterAgain": "Neu eingeben"
+        },
+        "secretHint": {
+          "stored": "Leer lassen, um das gespeicherte Secret zu behalten, oder ein neues eingeben.",
+          "enterAgain": "Das gespeicherte Secret lässt sich nicht mehr lesen, weil sich der Schlüssel des Servers geändert hat. Geben Sie es erneut ein."
+        },
+        "domains": "Zugelassene E-Mail-Domains",
+        "domainsHint": "Durch Kommas getrennt, zum Beispiel example.com, example.org.",
+        "domainsEmpty": "Ohne Domains kann jeder beitreten, den der Anbieter mit einer bestätigten E-Mail-Adresse zulässt. Bei einem Anbieter, bei dem sich jeder registrieren kann, etwa Google, tragen Sie Ihre Domains ein.",
+        "newcomers": "Geschäftsbereiche für neue Mitglieder",
+        "newcomersHint": "Wer bei der ersten Anmeldung beitritt, wird Mitglied mit diesen Geschäftsbereichen.",
+        "checkHint": "«Speichern und prüfen» speichert den Anbieter und lässt Sie sich dann einmal darüber anmelden. Damit wird Ihr Konto verknüpft, was ein Inhaber vor dem Umstellen braucht.",
+        "check": "Speichern und prüfen",
+        "saved": "Identitätsanbieter gespeichert."
+      },
+      "errors": {
+        "issuerMismatch": "Das Discovery-Dokument des Anbieters nennt einen anderen Aussteller. Geben Sie ihn genau so ein, wie er dort steht, samt abschliessendem Schrägstrich.",
+        "issuerUnreachable": "Das Discovery-Dokument des Anbieters liess sich für diesen Aussteller nicht lesen, oder er liegt unter einer Adresse, die dieser Server nicht erreichen darf.",
+        "modeOidc": "Solange man sich über den Anbieter anmeldet, lassen sich Aussteller und Client-ID nicht ändern. Stellen Sie zuerst wieder auf Passwörter um.",
+        "ownerNotLinked": "Prüfen Sie zuerst den Anbieter: «Speichern und prüfen» verknüpft Ihr Konto, damit Sie sich nicht aussperren.",
+        "notConfigured": "Richten Sie zuerst den Identitätsanbieter ein."
+      }
     }
   },
   "contacts": {

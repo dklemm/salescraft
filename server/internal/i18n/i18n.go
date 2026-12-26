@@ -27,8 +27,15 @@ const (
 	// InviteBodyAccount is the invite for someone who has an account with a password: they accept by
 	// signing in with it (R-4.5.13).
 	InviteBodyAccount = "invite.body.account"
-	ResetSubject      = "reset.subject"
-	ResetBody         = "reset.body"
+	// InviteBodyOIDC is the invite in a workspace that signs in with its provider: it names the
+	// provider and the workspace's address, and carries no token (docs/SPEC.md R-4.5.35).
+	InviteBodyOIDC = "invite.body.oidc"
+	// InviteBodyOIDCAccount is the invite in a workspace that signs in with its provider, for someone
+	// who has an account: it carries the one-time accept link, the only way their identity at the
+	// provider joins them to the workspace (docs/SPEC.md R-4.5.27).
+	InviteBodyOIDCAccount = "invite.body.oidc.account"
+	ResetSubject          = "reset.subject"
+	ResetBody             = "reset.body"
 )
 
 //go:embed locales/*.json

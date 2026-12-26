@@ -18,6 +18,7 @@ import (
 	"github.com/chaordic-io/crm/server/internal/app"
 	"github.com/chaordic-io/crm/server/internal/command"
 	"github.com/chaordic-io/crm/server/internal/httpapi"
+	"github.com/chaordic-io/crm/server/internal/oidc"
 )
 
 // committedSpec is api/openapi.yaml, from the repository root.
@@ -29,6 +30,7 @@ type document struct {
 	Paths   map[string]map[string]struct {
 		OperationID string `yaml:"operationId"`
 		Summary     string `yaml:"summary"`
+		Description string `yaml:"description"`
 		Permission  string `yaml:"x-permission"`
 		Parameters  []struct {
 			Name     string         `yaml:"name"`
@@ -151,7 +153,7 @@ func TestMountedRoutesMatchTheSpec(t *testing.T) {
 	reg := testRegistry()
 	r := chi.NewRouter()
 	httpapi.Mount(r, command.NewLayer(nil, reg), httpapi.Unauthenticated, nil)
-	httpapi.MountAuth(r, nil, nil)
+	httpapi.MountAuth(r, nil, nil, nil)
 	httpapi.MountClientErrors(r, nil, nil)
 	var routes []string
 	err := chi.Walk(r, func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
@@ -231,6 +233,25 @@ func TestAuthRoutesAreInTheSpec(t *testing.T) {
 	}
 }
 
+// R-4.5.27, R-4.5.34: the callback's description lists every code a refused sign-in sends the browser
+// to the sign-in page with, so a client built from the contract has a message for each.
+// Regression: oidc_blocked was missing.
+func TestOIDCCallbackListsEveryRefusal(t *testing.T) {
+	data, err := httpapi.Spec(command.MustRegistry())
+	if err != nil {
+		t.Fatal(err)
+	}
+	op := parseSpec(t, data).Paths[httpapi.AuthPathPrefix+"oidc/callback"]["get"]
+	for _, code := range []string{
+		oidc.ReasonNotAllowed, oidc.ReasonBlocked, oidc.ReasonFailed, oidc.ReasonUnavailable,
+		oidc.ReasonPasswordMode, "too_many_attempts", oidc.ReasonIdentityTaken, oidc.ReasonAlreadyLinked,
+	} {
+		if !strings.Contains(op.Description, code) {
+			t.Errorf("the callback's description leaves out %s: %q", code, op.Description)
+		}
+	}
+}
+
 // childInput's If-Match carries its parent's version; reorderInput's carries none.
 type (
 	childInput   struct{}
@@ -288,6 +309,31 @@ func TestIfMatchParameterFollowsTheCommand(t *testing.T) {
 	}
 	if d, ok := ifMatch("thing.reorder"); ok {
 		t.Errorf("thing.reorder offers If-Match %q", d)
+	}
+}
+
+// R-4.5.34: a block has no version, so membership.unblock offers no If-Match (it would promise a 409 it
+// never sends); membership.remove, which checks the membership's version, does.
+// Regression: membership.unblock offered If-Match.
+func TestUnblockOffersNoIfMatch(t *testing.T) {
+	data, err := app.OpenAPI()
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc := parseSpec(t, data)
+	offers := func(name string) bool {
+		for _, p := range doc.Paths[httpapi.CommandPathPrefix+name]["post"].Parameters {
+			if p.Name == httpapi.HeaderIfMatch {
+				return true
+			}
+		}
+		return false
+	}
+	if offers("membership.unblock") {
+		t.Error("membership.unblock offers If-Match")
+	}
+	if !offers("membership.remove") {
+		t.Error("membership.remove offers no If-Match")
 	}
 }
 

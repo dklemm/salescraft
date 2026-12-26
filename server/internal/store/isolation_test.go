@@ -206,6 +206,23 @@ var fixtures = map[string]fixture{
 			return err
 		},
 	},
+	"oidc_providers": {parents: noParents, insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, _ parents) error {
+		_, err := q.InsertOIDCProvider(ctx, db.InsertOIDCProviderParams{
+			WorkspaceID: workspace, DisplayName: "Acme SSO", Issuer: "https://idp.example/realms/acme", ClientID: "crm",
+			ClientSecretSealed: []byte("sealed"), AllowedDomains: []string{"acme.example"}, NewcomerLines: []uuid.UUID{},
+		})
+		return err
+	}},
+	"blocked_members": {
+		parents: func(ctx context.Context, q *db.Queries, _ uuid.UUID) (parents, error) {
+			user, err := insertUser(ctx, q)
+			return parents{"users": user}, err
+		},
+		insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, p parents) error {
+			reason := "left the team"
+			return q.BlockMember(ctx, db.BlockMemberParams{WorkspaceID: workspace, UserID: p["users"], BlockedAt: time.Now(), Reason: &reason})
+		},
+	},
 	"oauth_clients": {parents: noParents, insert: func(ctx context.Context, q *db.Queries, _ pgx.Tx, workspace uuid.UUID, _ parents) error {
 		_, err := q.CreateOAuthClient(ctx, db.CreateOAuthClientParams{
 			WorkspaceID: workspace, ID: uuid.Must(uuid.NewV7()), ClientName: "Client", RedirectUris: []string{"https://client.example/cb"},
@@ -829,6 +846,8 @@ var globalTables = map[string]string{
 	"users": "a person signs in once and belongs to workspaces through memberships (docs/SPEC.md §1, §4.4)",
 	"sessions": "a session is found by its token before anything else about the request is known; the lookup names the host's workspace too, " +
 		"so a session of A is never valid on B (auth TestSessionOfAnotherWorkspaceIsRejected), and a password reset ends a user's sessions in every workspace",
+	"user_identities": "a provider's (issuer, subject) belongs to a person, like users: the callback finds the user by it before the person is known, " +
+		"and a person linked once signs in to each of their workspaces with it (docs/SPEC.md R-4.5.27); a session still names the host's workspace (oidc TestProviderSessionOfAnotherWorkspace)",
 	"workspace_slugs": "the directory that resolves a request's host to its workspace, read before the workspace is known: slug and id only, " +
 		"written only by the trigger on workspaces (auth TestWorkspaceDirectory)",
 	// Reference data the CRM ships, the same for every workspace: seeded by migration 25, read-only to

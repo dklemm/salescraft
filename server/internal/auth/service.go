@@ -25,6 +25,9 @@ import (
 const (
 	// SessionLifetime is how long a session lives after it was last seen (sliding).
 	SessionLifetime = 30 * 24 * time.Hour
+	// ProviderSessionLifetime is how long a session made with the workspace's provider lives, however
+	// it is used (docs/SPEC.md R-4.5.29): someone removed at the provider loses access within a day.
+	ProviderSessionLifetime = 24 * time.Hour
 	// InviteLifetime is how long an invite can be accepted.
 	InviteLifetime = 7 * 24 * time.Hour
 	// ResetLifetime is how long a password-reset link works.
@@ -136,7 +139,7 @@ func Commands(s *Service) []command.Command {
 
 // ownCommands are the commands only the service runs, each as the person signing in.
 func (s *Service) ownCommands() []command.Command {
-	return []command.Command{s.sessionCreate(), s.sessionRevoke(), s.inviteAccept(), s.resetRequest(), s.passwordSet()}
+	return []command.Command{s.sessionCreate(), s.sessionRevoke(), s.inviteAccept(), s.resetRequest(), s.passwordSet(), s.identityLink()}
 }
 
 // Cookies are the service's cookies: Secure where the workspaces are served over HTTPS.

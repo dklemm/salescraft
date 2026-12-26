@@ -23,7 +23,8 @@
   },
   "access": {
     "allLines": "Tous les pôles d’activité",
-    "lineCount": "{count, plural, one {# pôle d’activité} other {# pôles d’activité}}"
+    "lineCount": "{count, plural, one {# pôle d’activité} other {# pôles d’activité}}",
+    "noLines": "Aucun pôle d’activité"
   },
   "ui": {
     "showPassword": "Afficher le mot de passe",

@@ -502,6 +502,16 @@ describe('Without a pipeline', () => {
     expect(await screen.findByText(/An owner or admin of the workspace can set one up/)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Set up a pipeline' })).toBeNull();
   });
+
+  it('tells a member without lines to ask for access to one, not for a pipeline', async () => {
+    show(none(), { who: { ...me('member'), access: { allLines: false, businessLines: [] } } });
+    expect(await screen.findByRole('heading', { name: 'No business line yet' })).toBeInTheDocument();
+    expect(
+      screen.getByText(/Ask an owner or admin of the workspace to give you access to one/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/can set one up/)).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Set up a pipeline' })).toBeNull();
+  });
 });
 
 describe('Forecast tab', () => {

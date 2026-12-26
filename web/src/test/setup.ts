@@ -1,6 +1,12 @@
 import '@testing-library/jest-dom/vitest';
 
-import { act, cleanup } from '@testing-library/react';
+import { act, cleanup, configure } from '@testing-library/react';
+
+// findBy* and waitFor wait up to 5 s, not Testing Library's 1 s. Under the gate's load (vitest with
+// coverage beside the Go suites) a search's 150 ms debounce, its fetch and the render took longer
+// than 1 s, failing PersonDetail.test.tsx and People.test.tsx at random. They still finish as soon
+// as the element appears.
+configure({ asyncUtilTimeout: 5000 });
 
 // What Radix's menus ask of the browser that jsdom lacks.
 class ResizeObserverStub {

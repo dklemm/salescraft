@@ -208,7 +208,7 @@ func TestChangeRole(t *testing.T) {
 	wantError(t, err, command.ErrConflict)
 }
 
-// R-2.3: access is all lines or a chosen set of one or more, for members only; owners and admins
+// R-2.3: access is all lines or a chosen set, none when empty, for members only; owners and admins
 // always have all lines.
 func TestChangeAccess(t *testing.T) {
 	e := newEnv(t)
@@ -238,6 +238,14 @@ func TestChangeAccess(t *testing.T) {
 	if m, err = access(r.owner, r.membM, true); err != nil || !m.Access.AllLines || len(m.Access.BusinessLines) != 0 {
 		t.Errorf("all lines = %+v, %v", m, err)
 	}
+	// No lines at all: refused (invalid_input) until R-2.3 allowed it for people who join with no
+	// lines (docs/decisions/2026-12-22-sign-in-is-per-workspace-either-passwords-or-one-oidc-provid.md).
+	if m, err = access(r.owner, r.membM, false); err != nil || m.Access.AllLines || len(m.Access.BusinessLines) != 0 {
+		t.Errorf("no lines = %+v, %v", m, err)
+	}
+	if got, _ := e.membership(t, r.owner, r.membM); got.Access.AllLines || len(got.Access.BusinessLines) != 0 {
+		t.Errorf("Members shows %+v for no lines", got.Access)
+	}
 
 	// Owners and admins always have all lines.
 	_, err = access(r.owner, r.adminM, false, a)
@@ -256,7 +264,6 @@ func TestChangeAccess(t *testing.T) {
 	wantError(t, err, workspace.ErrBusinessLineNotFound)
 
 	for _, bad := range []workspace.ChangeAccessInput{
-		{MembershipID: r.membM},
 		{MembershipID: r.membM, AllLines: true, Lines: []uuid.UUID{a}},
 		{MembershipID: r.membM, Lines: []uuid.UUID{uuid.Nil}},
 		{MembershipID: r.membM, Lines: make([]uuid.UUID, workspace.MaxChosenLines+1)},
@@ -334,9 +341,17 @@ func TestChange(t *testing.T) {
 	_, err = change(r.owner, workspace.ChangeInput{MembershipID: uuid.Must(uuid.NewV7()), Role: command.RoleMember, AllLines: true})
 	wantError(t, err, workspace.ErrMembershipNotFound)
 
+	// A member may have no lines (docs/decisions/2026-12-22-sign-in-is-per-workspace-either-passwords-or-one-oidc-provid.md:
+	// newcomers join with none by default), so a change to member with an empty set is no longer invalid.
+	if _, err = change(r.owner, workspace.ChangeInput{MembershipID: r.membM, Role: command.RoleMember}); err != nil {
+		t.Errorf("a member with no lines: %v", err)
+	}
+	if got, _ := e.membership(t, r.owner, r.membM); got.Access.AllLines || len(got.Access.BusinessLines) != 0 {
+		t.Errorf("a member with no lines has %+v", got)
+	}
+
 	for _, bad := range []workspace.ChangeInput{
 		{MembershipID: r.membM, Role: "boss", AllLines: true},
-		{MembershipID: r.membM, Role: command.RoleMember},
 		{MembershipID: r.membM, Role: command.RoleMember, AllLines: true, Lines: []uuid.UUID{a}},
 		{MembershipID: r.membM, Role: command.RoleMember, Lines: []uuid.UUID{uuid.Nil}},
 	} {

@@ -12,7 +12,7 @@ import { timelineKeys } from '../timeline/api';
 
 export type ProspectList = Schemas['ListWithCounts'];
 /** A member as the list's members answer it: with the outreach rules' answer on the list's channel. */
-export type ListMember = Schemas['ListedMember'];
+export type ListMember = Schemas['ProspectListMemberWithOutreach'];
 export type MemberStatus = ListMember['status'];
 export type Channel = ProspectList['channel'];
 export type MemberCounts = Schemas['ProspectListMemberCounts'];

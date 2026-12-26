@@ -9,7 +9,8 @@
     "button": "{name}, account menu",
     "language": "Language",
     "theme": "Theme",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "link": "Link your {name} account"
   },
   "theme": {
     "system": "System",
@@ -71,7 +72,8 @@
       "lostReasons": "Lost reasons",
       "integrations": "Integrations",
       "agents": "Agents",
-      "outreach": "Outreach rules"
+      "outreach": "Outreach rules",
+      "signIn": "Sign-in"
     },
     "forbidden": {
       "title": "Settings are for owners and admins",
@@ -289,6 +291,66 @@
       "archiveText": "Deals lost for this reason keep it, but it's no longer offered.",
       "emptyTitle": "No lost reasons yet",
       "emptyText": "Add the reasons your team uses when a deal is lost."
+    },
+    "signIn": {
+      "title": "Sign-in",
+      "description": "How people sign in to this workspace: with their email address and password, or with your identity provider.",
+      "linked": "Your account is now linked to {name}.",
+      "linkedNoName": "Your account is now linked to the identity provider.",
+      "mode": {
+        "title": "Sign-in method",
+        "passwordBadge": "Passwords",
+        "password": "People sign in with their email address and password.",
+        "oidc": "People sign in with {name}. Passwords don't work in this workspace.",
+        "ownersOnly": "Only an owner can switch the sign-in method.",
+        "needsProvider": "To switch to an identity provider, set it up below first.",
+        "toOidc": "Switch to {name}",
+        "toPassword": "Switch to passwords",
+        "toOidcTitle": "Switch sign-in to {name}?",
+        "toPasswordTitle": "Switch sign-in back to passwords?",
+        "toOidcText": "Passwords stop working. People sign in with {name}. Everyone {name} lets in with a verified email address in {domains} can join. Everyone else signed in with a password is signed out.",
+        "toOidcAnyDomain": "Passwords stop working. People sign in with {name}. Everyone {name} lets in with a verified email address can join, whatever its domain. Everyone else signed in with a password is signed out.",
+        "toPasswordText": "People sign in with their email address and password again. Anyone without a password sets one by resetting it from the sign-in page. Whoever is signed in with {name} stays signed in until their session ends, within 24 hours.",
+        "switchedToOidc": "Sign-in switched to {name}. {count, plural, =0 {No one else was signed out.} one {# password session was ended.} other {# password sessions were ended.}}",
+        "switchedToPassword": "Sign-in switched back to passwords."
+      },
+      "provider": {
+        "title": "Identity provider",
+        "description": "Register this workspace as an app with your OpenID Connect provider, such as Cognito, Google, Entra ID or Keycloak, then enter the details it gives you.",
+        "redirectUri": "Redirect URI",
+        "copyRedirectUri": "Copy redirect URI",
+        "displayName": "Name on the button",
+        "displayNameHint": "People see it on the sign-in button.",
+        "issuer": "Issuer URL",
+        "issuerHint": "Exactly as the provider's discovery document gives it, including any trailing slash.",
+        "locked": "To change this, switch sign-in back to passwords first.",
+        "clientId": "Client ID",
+        "clientSecret": "Client secret",
+        "secretNone": "Leave empty if the provider gave you no secret (a public client).",
+        "secretBadge": {
+          "stored": "Stored",
+          "enterAgain": "Enter again"
+        },
+        "secretHint": {
+          "stored": "Leave empty to keep the stored secret, or enter a new one.",
+          "enterAgain": "The stored secret can no longer be read because the server's key has changed. Enter it again."
+        },
+        "domains": "Allowed email domains",
+        "domainsHint": "Separate them with commas, for example example.com, example.org.",
+        "domainsEmpty": "With no domains, anyone the provider lets in can join with any verified email address. For a provider anyone can sign up with, such as Google, add your domains.",
+        "newcomers": "Business lines for newcomers",
+        "newcomersHint": "People who join on their first sign-in become members with these business lines.",
+        "checkHint": "Save and check saves the provider, then has you sign in with it once. That links your account to it, which an owner needs before switching.",
+        "check": "Save and check",
+        "saved": "Identity provider saved."
+      },
+      "errors": {
+        "issuerMismatch": "The provider's discovery document gives a different issuer. Enter it exactly as the document does, including any trailing slash.",
+        "issuerUnreachable": "We couldn't read the provider's discovery document at this issuer, or it's on an address this server may not reach.",
+        "modeOidc": "While the workspace signs in with its provider, the issuer and client ID can't change. Switch back to passwords first.",
+        "ownerNotLinked": "Check the provider first: Save and check links your account to it, so you can't lock yourself out.",
+        "notConfigured": "Set up the identity provider first."
+      }
     }
   },
   "contacts": {

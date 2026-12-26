@@ -192,7 +192,7 @@ type SecureMailpit struct {
 func NewSecureMailpit(tb testing.TB) *SecureMailpit {
 	tb.Helper()
 	const serverName = "mail.crm.test"
-	certPEM, keyPEM, roots, err := testCertificate(serverName)
+	certPEM, keyPEM, _, roots, err := testCertificate(serverName, 24*time.Hour)
 	if err != nil {
 		tb.Fatalf("secure Mailpit: %v", err)
 	}
@@ -233,46 +233,47 @@ func NewSecureMailpit(tb testing.TB) *SecureMailpit {
 	return s
 }
 
-// testCertificate is a server certificate (PEM) for the name, with its key, and the pool of the
-// one-off CA that signed it.
-func testCertificate(name string) (certPEM, keyPEM []byte, roots *x509.CertPool, err error) {
+// testCertificate is a server certificate (PEM) for the name, valid for the duration, with its key,
+// and the one-off CA that signed it (PEM, and as a pool).
+func testCertificate(name string, valid time.Duration) (certPEM, keyPEM, caPEM []byte, roots *x509.CertPool, err error) {
 	caKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
-		return nil, nil, nil, fmt.Errorf("CA key: %w", err)
+		return nil, nil, nil, nil, fmt.Errorf("CA key: %w", err)
 	}
 	now := time.Now()
 	caTmpl := &x509.Certificate{
 		SerialNumber: big.NewInt(1), Subject: pkix.Name{CommonName: "crm test CA"},
-		NotBefore: now.Add(-time.Hour), NotAfter: now.Add(24 * time.Hour),
+		NotBefore: now.Add(-time.Hour), NotAfter: now.Add(valid),
 		IsCA: true, BasicConstraintsValid: true, KeyUsage: x509.KeyUsageCertSign,
 	}
 	caDER, err := x509.CreateCertificate(rand.Reader, caTmpl, caTmpl, &caKey.PublicKey, caKey)
 	if err != nil {
-		return nil, nil, nil, fmt.Errorf("CA certificate: %w", err)
+		return nil, nil, nil, nil, fmt.Errorf("CA certificate: %w", err)
 	}
 	ca, err := x509.ParseCertificate(caDER)
 	if err != nil {
-		return nil, nil, nil, fmt.Errorf("CA certificate: %w", err)
+		return nil, nil, nil, nil, fmt.Errorf("CA certificate: %w", err)
 	}
 	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
-		return nil, nil, nil, fmt.Errorf("server key: %w", err)
+		return nil, nil, nil, nil, fmt.Errorf("server key: %w", err)
 	}
 	tmpl := &x509.Certificate{
 		SerialNumber: big.NewInt(2), Subject: pkix.Name{CommonName: name}, DNSNames: []string{name},
-		NotBefore: now.Add(-time.Hour), NotAfter: now.Add(24 * time.Hour),
+		NotBefore: now.Add(-time.Hour), NotAfter: now.Add(valid),
 		KeyUsage: x509.KeyUsageDigitalSignature, ExtKeyUsage: []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
 	}
 	der, err := x509.CreateCertificate(rand.Reader, tmpl, ca, &key.PublicKey, caKey)
 	if err != nil {
-		return nil, nil, nil, fmt.Errorf("server certificate: %w", err)
+		return nil, nil, nil, nil, fmt.Errorf("server certificate: %w", err)
 	}
 	keyDER, err := x509.MarshalPKCS8PrivateKey(key)
 	if err != nil {
-		return nil, nil, nil, fmt.Errorf("server key: %w", err)
+		return nil, nil, nil, nil, fmt.Errorf("server key: %w", err)
 	}
 	roots = x509.NewCertPool()
 	roots.AddCert(ca)
 	return pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}),
-		pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: keyDER}), roots, nil
+		pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: keyDER}),
+		pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: caDER}), roots, nil
 }

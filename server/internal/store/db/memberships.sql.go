@@ -7,9 +7,38 @@ package db
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
+
+const blockMember = `-- name: BlockMember :exec
+INSERT INTO blocked_members (workspace_id, user_id, blocked_by, blocked_at, reason)
+VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (workspace_id, user_id) DO UPDATE
+SET blocked_by = excluded.blocked_by, blocked_at = excluded.blocked_at, reason = excluded.reason
+`
+
+type BlockMemberParams struct {
+	WorkspaceID uuid.UUID
+	UserID      uuid.UUID
+	BlockedBy   *uuid.UUID
+	BlockedAt   time.Time
+	Reason      *string
+}
+
+// Blocks the user in the workspace (membership.remove in oidc mode, docs/SPEC.md R-4.5.34); blocking
+// them again records the latest removal.
+func (q *Queries) BlockMember(ctx context.Context, arg BlockMemberParams) error {
+	_, err := q.db.Exec(ctx, blockMember,
+		arg.WorkspaceID,
+		arg.UserID,
+		arg.BlockedBy,
+		arg.BlockedAt,
+		arg.Reason,
+	)
+	return err
+}
 
 const countOwners = `-- name: CountOwners :one
 SELECT count(*) FROM memberships
@@ -131,6 +160,76 @@ func (q *Queries) InsertMembershipLines(ctx context.Context, arg InsertMembershi
 	return err
 }
 
+const isBlocked = `-- name: IsBlocked :one
+SELECT EXISTS (
+    SELECT 1 FROM blocked_members
+    WHERE workspace_id = $1 AND user_id = $2
+)
+`
+
+type IsBlockedParams struct {
+	WorkspaceID uuid.UUID
+	UserID      uuid.UUID
+}
+
+func (q *Queries) IsBlocked(ctx context.Context, arg IsBlockedParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isBlocked, arg.WorkspaceID, arg.UserID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const listBlockedMembers = `-- name: ListBlockedMembers :many
+SELECT b.user_id, u.email, u.name, b.blocked_by, by_user.email AS blocked_by_email, by_user.name AS blocked_by_name,
+       b.blocked_at, b.reason
+FROM blocked_members b
+JOIN users u ON u.id = b.user_id
+LEFT JOIN users by_user ON by_user.id = b.blocked_by
+WHERE b.workspace_id = $1
+ORDER BY b.blocked_at DESC, b.user_id
+`
+
+type ListBlockedMembersRow struct {
+	UserID         uuid.UUID
+	Email          string
+	Name           string
+	BlockedBy      *uuid.UUID
+	BlockedByEmail *string
+	BlockedByName  *string
+	BlockedAt      time.Time
+	Reason         *string
+}
+
+// The workspace's blocked people with their users and who blocked them, the latest block first.
+func (q *Queries) ListBlockedMembers(ctx context.Context, workspaceID uuid.UUID) ([]ListBlockedMembersRow, error) {
+	rows, err := q.db.Query(ctx, listBlockedMembers, workspaceID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListBlockedMembersRow
+	for rows.Next() {
+		var i ListBlockedMembersRow
+		if err := rows.Scan(
+			&i.UserID,
+			&i.Email,
+			&i.Name,
+			&i.BlockedBy,
+			&i.BlockedByEmail,
+			&i.BlockedByName,
+			&i.BlockedAt,
+			&i.Reason,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listMembers = `-- name: ListMembers :many
 SELECT memberships.workspace_id, memberships.id, memberships.user_id, memberships.role, memberships.all_lines, memberships.version, memberships.created_at, users.email, users.name
 FROM memberships JOIN users ON users.id = memberships.user_id
@@ -249,6 +348,65 @@ SELECT pg_advisory_xact_lock(hashtextextended('memberships:' || $1::uuid::text, 
 func (q *Queries) LockMemberships(ctx context.Context, workspaceID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, lockMemberships, workspaceID)
 	return err
+}
+
+const unblockMember = `-- name: UnblockMember :one
+DELETE FROM blocked_members
+WHERE workspace_id = $1 AND user_id = $2
+RETURNING workspace_id, user_id, blocked_by, blocked_at, reason
+`
+
+type UnblockMemberParams struct {
+	WorkspaceID uuid.UUID
+	UserID      uuid.UUID
+}
+
+// Lets the user back in: the block as it was, no row when they were not blocked.
+func (q *Queries) UnblockMember(ctx context.Context, arg UnblockMemberParams) (BlockedMember, error) {
+	row := q.db.QueryRow(ctx, unblockMember, arg.WorkspaceID, arg.UserID)
+	var i BlockedMember
+	err := row.Scan(
+		&i.WorkspaceID,
+		&i.UserID,
+		&i.BlockedBy,
+		&i.BlockedAt,
+		&i.Reason,
+	)
+	return i, err
+}
+
+const unblockMemberByEmail = `-- name: UnblockMemberByEmail :many
+DELETE FROM blocked_members b
+USING users u
+WHERE b.workspace_id = $1 AND b.user_id = u.id AND u.email = lower($2)
+RETURNING b.user_id
+`
+
+type UnblockMemberByEmailParams struct {
+	WorkspaceID uuid.UUID
+	Email       string
+}
+
+// Lets the user with the email back in (invite.create), whether or not they were blocked, and answers
+// the user it let back in (none when they were not blocked).
+func (q *Queries) UnblockMemberByEmail(ctx context.Context, arg UnblockMemberByEmailParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, unblockMemberByEmail, arg.WorkspaceID, arg.Email)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var user_id uuid.UUID
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const updateMembership = `-- name: UpdateMembership :one

@@ -148,6 +148,8 @@
     "noPipeline": "Ingen salgsprosess ennå",
     "noPipelineText": "Rapportene teller salgsmulighetene i salgsprosessene dine. Opprett en for å komme i gang.",
     "noPipelineMember": "Rapportene teller salgsmulighetene i salgsprosessene dine. Be en eier eller administrator om å opprette en.",
+    "noLines": "Ingen forretningsområder ennå",
+    "noLinesText": "Rapportene teller salgsmulighetene i forretningsområdene du har tilgang til. Be en eier eller administrator om tilgang til et.",
     "setUpPipeline": "Opprett en salgsprosess",
     "noDeals": "Ingen åpne salgsmuligheter ennå",
     "noDealsText": "Når du legger til salgsmuligheter, ser du verdien deres og den vektede prognosen her.",

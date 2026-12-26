@@ -148,6 +148,8 @@
     "noPipeline": "Pas encore de pipeline",
     "noPipelineText": "Les rapports portent sur les affaires de vos pipelines. Créez-en un pour commencer.",
     "noPipelineMember": "Les rapports portent sur les affaires de vos pipelines. Demandez à un propriétaire ou à un administrateur d’en créer un.",
+    "noLines": "Aucun pôle d’activité pour l’instant",
+    "noLinesText": "Les rapports portent sur les affaires des pôles d’activité auxquels vous avez accès. Demandez à un propriétaire ou à un administrateur de vous donner accès à l’un d’eux.",
     "setUpPipeline": "Créer un pipeline",
     "noDeals": "Pas encore d’affaire en cours",
     "noDealsText": "Dès que vous ajouterez des affaires, leur valeur et les prévisions pondérées s’afficheront ici.",

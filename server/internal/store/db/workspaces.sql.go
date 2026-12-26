@@ -14,7 +14,7 @@ import (
 const createWorkspace = `-- name: CreateWorkspace :one
 INSERT INTO workspaces (id, slug, name, default_locale)
 VALUES ($1, $2, $3, $4)
-RETURNING id, slug, name, default_locale, created_at, version
+RETURNING id, slug, name, default_locale, created_at, version, sign_in_mode
 `
 
 type CreateWorkspaceParams struct {
@@ -39,12 +39,13 @@ func (q *Queries) CreateWorkspace(ctx context.Context, arg CreateWorkspaceParams
 		&i.DefaultLocale,
 		&i.CreatedAt,
 		&i.Version,
+		&i.SignInMode,
 	)
 	return i, err
 }
 
 const getWorkspace = `-- name: GetWorkspace :one
-SELECT id, slug, name, default_locale, created_at, version FROM workspaces
+SELECT id, slug, name, default_locale, created_at, version, sign_in_mode FROM workspaces
 WHERE id = $1
 `
 
@@ -58,12 +59,13 @@ func (q *Queries) GetWorkspace(ctx context.Context, id uuid.UUID) (Workspace, er
 		&i.DefaultLocale,
 		&i.CreatedAt,
 		&i.Version,
+		&i.SignInMode,
 	)
 	return i, err
 }
 
 const lockWorkspace = `-- name: LockWorkspace :one
-SELECT id, slug, name, default_locale, created_at, version FROM workspaces
+SELECT id, slug, name, default_locale, created_at, version, sign_in_mode FROM workspaces
 WHERE id = $1
 FOR NO KEY UPDATE
 `
@@ -81,6 +83,7 @@ func (q *Queries) LockWorkspace(ctx context.Context, id uuid.UUID) (Workspace, e
 		&i.DefaultLocale,
 		&i.CreatedAt,
 		&i.Version,
+		&i.SignInMode,
 	)
 	return i, err
 }
@@ -88,7 +91,7 @@ func (q *Queries) LockWorkspace(ctx context.Context, id uuid.UUID) (Workspace, e
 const renameWorkspace = `-- name: RenameWorkspace :one
 UPDATE workspaces SET name = $1, version = version + 1
 WHERE id = $2
-RETURNING id, slug, name, default_locale, created_at, version
+RETURNING id, slug, name, default_locale, created_at, version, sign_in_mode
 `
 
 type RenameWorkspaceParams struct {
@@ -106,6 +109,50 @@ func (q *Queries) RenameWorkspace(ctx context.Context, arg RenameWorkspaceParams
 		&i.DefaultLocale,
 		&i.CreatedAt,
 		&i.Version,
+		&i.SignInMode,
 	)
 	return i, err
+}
+
+const setWorkspaceSignInMode = `-- name: SetWorkspaceSignInMode :one
+UPDATE workspaces SET sign_in_mode = $1, version = version + 1
+WHERE id = $2
+RETURNING id, slug, name, default_locale, created_at, version, sign_in_mode
+`
+
+type SetWorkspaceSignInModeParams struct {
+	SignInMode string
+	ID         uuid.UUID
+}
+
+// workspace.set_sign_in_mode (docs/SPEC.md R-4.5.31), after LockWorkspace.
+func (q *Queries) SetWorkspaceSignInMode(ctx context.Context, arg SetWorkspaceSignInModeParams) (Workspace, error) {
+	row := q.db.QueryRow(ctx, setWorkspaceSignInMode, arg.SignInMode, arg.ID)
+	var i Workspace
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.Name,
+		&i.DefaultLocale,
+		&i.CreatedAt,
+		&i.Version,
+		&i.SignInMode,
+	)
+	return i, err
+}
+
+const shareWorkspaceSignInMode = `-- name: ShareWorkspaceSignInMode :one
+SELECT sign_in_mode FROM workspaces
+WHERE id = $1
+FOR SHARE
+`
+
+// The workspace's sign-in mode, share-locked until the transaction ends: a command that signs in or sets
+// a password with one reads it here, so a switch to oidc (LockWorkspace, FOR NO KEY UPDATE) waits for
+// it to commit, and then ends the session it made, or it waits for the switch and sees oidc.
+func (q *Queries) ShareWorkspaceSignInMode(ctx context.Context, id uuid.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, shareWorkspaceSignInMode, id)
+	var sign_in_mode string
+	err := row.Scan(&sign_in_mode)
+	return sign_in_mode, err
 }

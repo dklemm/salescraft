@@ -1,7 +1,9 @@
 // The browser end-to-end suite (make e2e; docs/proposals/design-system.md §3.9), run by scripts/e2e.sh
 // in the runner image (web/e2e/Dockerfile) against the Compose stack. Chromium runs every journey;
 // Firefox and WebKit run the journeys tagged @cross. The owner's first password is set once, by the
-// setup project, before any of them.
+// setup project, before any of them. The sign-in journeys with the identity provider (oidc.spec.ts)
+// run last and alone: they switch the one workspace to its provider, which ends every other password
+// session in it and refuses password sign-in until they switch back (R-4.5.31, R-4.5.32).
 import { defineConfig, devices } from '@playwright/test';
 
 import { env } from './env';
@@ -33,6 +35,9 @@ const origin = new URL(env.baseURL);
 const chromiumSecure = { args: [`--unsafely-treat-insecure-origin-as-secure=${origin.origin}`] };
 const firefoxSecure = { firefoxUserPrefs: { 'dom.securecontext.allowlist': origin.hostname } };
 
+/** The journeys that switch the workspace to its identity provider: the project oidc runs them. */
+const provider = /oidc\.spec\.ts$/;
+
 export default defineConfig({
   testDir: '.',
   outputDir: 'results/test-output',
@@ -61,6 +66,7 @@ export default defineConfig({
     {
       name: 'chromium',
       testMatch: /\.spec\.ts$/,
+      testIgnore: provider,
       dependencies: ['setup'],
       ...(narrowed ? { grep: narrowed } : {}),
       use: { ...devices['Desktop Chrome'], ...common, launchOptions: chromiumSecure },
@@ -68,6 +74,7 @@ export default defineConfig({
     {
       name: 'firefox',
       testMatch: /\.spec\.ts$/,
+      testIgnore: provider,
       dependencies: ['setup'],
       grep: cross,
       use: { ...devices['Desktop Firefox'], ...common, launchOptions: firefoxSecure },
@@ -75,12 +82,27 @@ export default defineConfig({
     {
       name: 'webkit',
       testMatch: /\.spec\.ts$/,
+      testIgnore: provider,
       dependencies: ['setup'],
       grep: cross,
       // No automatic screenshot: in WebKit Playwright takes it by injecting a <style> (to hide the
       // caret), which the app's CSP blocks and the app reports to crmd as a violation (R-4.2.3). The
       // trace of a failure has the page's screenshots.
       use: { ...devices['Desktop Safari'], ...common, screenshot: 'off' },
+    },
+    // After every other journey, in Chromium. Keycloak's certificate is one the stack made for itself
+    // (deploy/compose.e2e.yml), which crmd trusts and the browser is told to accept.
+    {
+      name: 'oidc',
+      testMatch: provider,
+      dependencies: ['chromium', 'firefox', 'webkit'],
+      ...(narrowed ? { grep: narrowed } : {}),
+      use: {
+        ...devices['Desktop Chrome'],
+        ...common,
+        launchOptions: chromiumSecure,
+        ignoreHTTPSErrors: true,
+      },
     },
   ],
 });

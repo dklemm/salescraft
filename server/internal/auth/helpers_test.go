@@ -123,7 +123,7 @@ func newEnv(t *testing.T, opts ...envOption) *env {
 	r.Group(func(r chi.Router) {
 		r.Use(httpapi.ResolveWorkspace(e.svc.ResolveWorkspace, logger))
 		httpapi.Mount(r, e.layer, httpapi.SessionAuthenticator(e.svc), logger)
-		httpapi.MountAuth(r, e.svc, logger)
+		httpapi.MountAuth(r, e.svc, nil, logger)
 	})
 	e.srv = httptest.NewServer(r)
 	t.Cleanup(e.srv.Close)

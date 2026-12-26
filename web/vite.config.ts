@@ -117,6 +117,9 @@ export default defineConfig({
     // The browser suite (e2e/) is Playwright's, run against the Compose stack by make e2e.
     exclude: [...configDefaults.exclude, 'e2e/**'],
     restoreMocks: true,
+    // Well above findBy's and waitFor's 5 s (src/test/setup.ts), so a slow wait fails with Testing
+    // Library's message and DOM, not Vitest's bare timeout, and render and a second wait still fit.
+    testTimeout: 15_000,
     // Stylesheets stay out of the tests, except their raw text, which the token tests read
     // (src/ui/theme/tokens.test.ts, contrast.test.ts); otherwise Vitest hands ?raw an empty string.
     css: { include: [/\.css\?raw$/] },

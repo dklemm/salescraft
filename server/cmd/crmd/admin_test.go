@@ -310,3 +310,122 @@ func TestSeedDemoArguments(t *testing.T) {
 		t.Errorf("%d events written by refused runs", n)
 	}
 }
+
+// signInModeCmd runs crmd admin sign-in-mode with the arguments.
+func signInModeCmd(t *testing.T, env map[string]string, args ...string) (code int, stdout, stderr string) {
+	t.Helper()
+	var out, errOut bytes.Buffer
+	code = run(t.Context(), append([]string{"admin", "sign-in-mode"}, args...), getenv(env), &out, &errOut)
+	return code, out.String(), errOut.String()
+}
+
+// R-4.5.33: crmd admin sign-in-mode switches a workspace both ways as crmd itself, one event each
+// (workspace.set_sign_in_mode, actor system, the mode recorded). To oidc it needs the workspace's
+// provider (status 1, oidc_not_configured, nothing written) but no owner's identity, and ends every
+// password session there; another workspace's sessions stay. Back to password always works.
+func TestSignInMode(t *testing.T) {
+	a := newAdminDB(t)
+	for _, slug := range []string{"acme", "other"} {
+		if code, stdout, stderr := createWorkspaceCmd(t, a.env, workspace.NoSetPasswordLinks{}, "--slug", slug, "--name", slug, "--owner-email", slug+"@crm.example"); code != 0 {
+			t.Fatalf("create %s: exit %d, %s %s", slug, code, stdout, stderr)
+		}
+	}
+	modeOf := func(slug string) string {
+		var mode string
+		if err := a.super.QueryRow(t.Context(), "SELECT sign_in_mode FROM workspaces WHERE slug = $1", slug).Scan(&mode); err != nil {
+			t.Fatal(err)
+		}
+		return mode
+	}
+	modeEvents := func() int {
+		return a.count(t, "SELECT count(*) FROM events WHERE command = 'workspace.set_sign_in_mode'")
+	}
+
+	code, stdout, stderr := signInModeCmd(t, a.env, "--workspace", "acme", "oidc")
+	if code != 1 || stdout != "" || !strings.Contains(stderr, "oidc_not_configured") {
+		t.Errorf("no provider: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+	if modeOf("acme") != "password" || modeEvents() != 0 {
+		t.Error("the refused switch changed something")
+	}
+
+	_, err := a.super.Exec(t.Context(), `INSERT INTO oidc_providers (workspace_id, display_name, issuer, client_id)
+		SELECT id, 'Keycloak', 'https://idp.example/realms/crm', 'crm' FROM workspaces WHERE slug = 'acme'`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = a.super.Exec(t.Context(), `INSERT INTO sessions (id, token_hash, user_id, workspace_id, created_at, last_seen, expires_at)
+		SELECT uuidv7(), sha256(convert_to(w.slug, 'UTF8')), m.user_id, w.id, now(), now(), now() + interval '1 day'
+		FROM workspaces w JOIN memberships m ON m.workspace_id = w.id`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, stdout, stderr = signInModeCmd(t, a.env, "--workspace", "acme", "oidc")
+	if code != 0 || stderr != "" || stdout != "workspace acme signs in with its OpenID Connect provider (oidc) now\npassword sessions ended: 1\n" {
+		t.Errorf("to oidc: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+	if modeOf("acme") != "oidc" || modeOf("other") != "password" {
+		t.Errorf("modes: acme %s, other %s", modeOf("acme"), modeOf("other"))
+	}
+	if n := a.count(t, "SELECT count(*) FROM sessions s JOIN workspaces w ON w.id = s.workspace_id WHERE w.slug = 'acme'"); n != 0 {
+		t.Errorf("%d password sessions left in acme", n)
+	}
+	if n := a.count(t, "SELECT count(*) FROM sessions s JOIN workspaces w ON w.id = s.workspace_id WHERE w.slug = 'other'"); n != 1 {
+		t.Errorf("%d sessions in the other workspace, want 1", n)
+	}
+
+	// R-4.5.33: it prints how many sessions it ended, none included.
+	code, stdout, stderr = signInModeCmd(t, a.env, "--workspace", "acme", "password")
+	if code != 0 || stderr != "" || stdout != "workspace acme signs in with passwords (password) now\npassword sessions ended: 0\n" {
+		t.Errorf("back to password: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+	if modeOf("acme") != "password" {
+		t.Error("not switched back")
+	}
+	if n := a.count(t, `SELECT count(*) FROM events e JOIN workspaces w ON w.id = e.workspace_id
+		WHERE w.slug = 'acme' AND e.command = 'workspace.set_sign_in_mode' AND e.actor_kind = 'system' AND e.actor_id = '00000000-0000-0000-0000-000000000000'
+		AND e.arguments->>'mode' IN ('oidc', 'password')`); n != 2 || modeEvents() != 2 {
+		t.Errorf("%d system events in acme, %d in all; want 2 each", n, modeEvents())
+	}
+
+	// To oidc again, with no password session left: it says it ended none.
+	code, stdout, stderr = signInModeCmd(t, a.env, "--workspace", "acme", "oidc")
+	if code != 0 || stderr != "" || stdout != "workspace acme signs in with its OpenID Connect provider (oidc) now\npassword sessions ended: 0\n" {
+		t.Errorf("to oidc with no password session: exit %d, stdout %q, stderr %q", code, stdout, stderr)
+	}
+}
+
+func TestSignInModeArguments(t *testing.T) {
+	a := newAdminDB(t)
+	tests := []struct {
+		name   string
+		env    map[string]string
+		args   []string
+		code   int
+		stderr string
+	}{
+		{"no arguments", a.env, nil, 2, "--workspace and one mode"},
+		{"no mode", a.env, []string{"--workspace", "acme"}, 2, "--workspace and one mode"},
+		{"no workspace", a.env, []string{"oidc"}, 2, "--workspace and one mode"},
+		{"unknown mode", a.env, []string{"--workspace", "acme", "saml"}, 2, "password or oidc"},
+		{"two modes", a.env, []string{"--workspace", "acme", "oidc", "password"}, 2, "nothing else"},
+		{"unknown flag", a.env, []string{"--slug", "acme", "oidc"}, 2, "flag provided but not defined"},
+		{"unknown workspace", a.env, []string{"--workspace", "nowhere", "password"}, 1, `no workspace has this slug: "nowhere"`},
+		{"no database", nil, []string{"--workspace", "acme", "password"}, 1, "CRM_DATABASE_URL: is required"},
+		{"unreachable database", map[string]string{config.EnvDatabaseURL: "postgres://crm_app:secret-pw@127.0.0.1:1/crm?connect_timeout=1"}, []string{"--workspace", "acme", "password"}, 1, "crmd:"}, //nolint:gosec // G101: a test credential for a port nothing listens on
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			code, stdout, stderr := signInModeCmd(t, tt.env, tt.args...)
+			if code != tt.code || !strings.Contains(stderr, tt.stderr) || stdout != "" {
+				t.Errorf("exit %d, stdout %q, stderr %q; want %d and %q", code, stdout, stderr, tt.code, tt.stderr)
+			}
+			if strings.Contains(stderr, "secret-pw") {
+				t.Errorf("the database password leaked: %q", stderr)
+			}
+		})
+	}
+	if n := a.count(t, "SELECT count(*) FROM events"); n != 0 {
+		t.Errorf("%d events written by refused runs", n)
+	}
+}

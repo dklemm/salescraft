@@ -6,3 +6,4 @@
 .claude/build/
 .agents/USER.local.md
 .claude/report.html
+.claude/review/gate.jsonl

@@ -92,7 +92,11 @@ func TestWorkspaceCommandsOverREST(t *testing.T) {
 		{r.owner, "membership.change_access", map[string]any{"membershipId": r.membM, "allLines": true}, 200, "access"},
 		{r.owner, "membership.change", map[string]any{"membershipId": r.membM, "role": "admin", "allLines": false, "businessLines": []uuid.UUID{uuid.Must(uuid.NewV7())}}, 422, "access_fixed_for_role"},
 		{r.admin, "membership.change", map[string]any{"membershipId": r.membM, "role": "owner", "allLines": true}, 403, "forbidden"},
-		{r.owner, "membership.change", map[string]any{"membershipId": r.membM, "role": "member", "allLines": false}, 422, "invalid_input"},
+		// A member's chosen set may be empty since R-2.3 was relaxed for people who join with no lines
+		// (docs/decisions/2026-12-22-sign-in-is-per-workspace-either-passwords-or-one-oidc-provid.md);
+		// it was 422 invalid_input before. Both all lines and a set is still refused.
+		{r.owner, "membership.change", map[string]any{"membershipId": r.membM, "role": "member", "allLines": false}, 200, "access"},
+		{r.owner, "membership.change", map[string]any{"membershipId": r.membM, "role": "member", "allLines": true, "businessLines": []uuid.UUID{uuid.Must(uuid.NewV7())}}, 422, "invalid_input"},
 		{r.owner, "membership.change", map[string]any{"membershipId": r.membM, "role": "member", "allLines": false, "businessLines": []uuid.UUID{uuid.Must(uuid.NewV7())}}, 404, "business_line_not_found"},
 		{r.owner, "membership.change", map[string]any{"membershipId": r.membM, "role": "admin", "allLines": true}, 200, "role"},
 		{r.admin, "membership.remove", map[string]any{"membershipId": r.ownerM}, 403, "forbidden"},

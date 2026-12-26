@@ -25,7 +25,7 @@ contact must not import outreach (outreach imports contact).
   calling command's transaction) and `prospect.CheckMember` (the list-and-member check a touch naming a
   list makes). `prospect` does not import `outreach`.
 - Eligibility is embedded by `app`: `app.PersonDetail` and `app.OrganisationDetail` wrap contact's
-  outputs, `app.ListedMember` wraps a list member, each with an optional `outreach` field read through
+  outputs, `app.ListedMember` (since renamed `app.ProspectListMemberWithOutreach`) wraps a list member, each with an optional `outreach` field read through
   `outreach.Reader.InLines` / `OnChannel`. Embedded structs flatten in the OpenAPI schema, so the
   contract keeps the field names, and `OrganisationDetail` keeps its schema name.
 - The outreach check (`outreach.Enforcer.Check`) share-locks each target (`deal.LivePerson` /

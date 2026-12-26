@@ -611,6 +611,20 @@ describe('catalogues', () => {
     }
   });
 
+  // The blocked list's "Let back in" button is named by letBackInLabel (docs/SPEC.md: a button's name
+  // contains the text it shows, WCAG 2.5.3).
+  it('names each "Let back in" button by a name that begins with the text it shows, in every locale', () => {
+    for (const locale of LOCALES) {
+      const members = flatten(resources[locale]?.['members']);
+      const label = members.get('blocked.letBackIn');
+      const name = members.get('blocked.letBackInLabel');
+      expect(
+        nameStartsWithLabel(label, name),
+        `${locale}/members: "${String(name)}" / "${String(label)}"`,
+      ).toBe(true);
+    }
+  });
+
   // docs/decisions/2026-12-19-the-product-is-called-salescraft.md: the product is called "SalesCraft", the
   // same in every language, in the app's name, the page title and the name of the system's own changes.
   const productName = english('common').get('appName');

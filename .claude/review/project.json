@@ -2,7 +2,7 @@
   "_comment": "This project's settings for the review-loop workflow; the workflow itself is generic. Every field is optional: a missing one uses the workflow's generic default. A worked example is in /discipline:stack (reference/examples/go-react-postgres.md). `gate` must be a runnable command: `discipline tasks built` runs it. `testGlobs` says which files are tests (fnmatch globs like units.json, such as **/test_* or src/**/*.spec.ts; left out, as here, the generic defaults apply: test_*, *_test.*, *.test.*, *.spec.*, tests/, test/, __tests__/, spec/, specs/). `build` sets the build loop: `concurrency` (tasks built at once; more than 1 builds in parallel worktrees) and `maxTasks` per run. `commits` is the commit policy for tools: `by` (user | agent: whether the build loop commits), `granularity` (task | proposal: per proposal means a branch per proposal, a commit per task on it, squash-merged) and `since` (the date this policy took effect; commits after it carry Task:/Proposal: trailers). `.agents/WORKING.md` says the same in words.",
   "name": "CRM",
   "docs": "CLAUDE.md and docs/SPEC.md",
-  "gate": "make check",
+  "gate": "mise exec -- make check",
   "fixGate": "`make discipline-check`, plus the lint targets of the parts you touched once they exist (`make lint`)",
   "affectedTests": "the Go packages you changed and those importing them (`cd server && go test -race ./internal/<pkg>/...`), and the web test files covering changed web files (`cd web && npx vitest run <paths>`)",
   "targetedChecks": "`cd server && go test ./internal/<pkg>/...`, `cd web && npx vitest run <path>`, the linter for the touched part",

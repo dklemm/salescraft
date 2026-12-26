@@ -32,6 +32,16 @@ func (s *Service) RunInviteAcceptAsExistingUser(ctx context.Context, actor *comm
 	return err
 }
 
+// RunInviteAcceptWithProvider runs invite.accept's provider form directly as a new user with this id,
+// linking the identity, past the flow's decision, as when the workspace was switched to passwords
+// between the callback's decision and the command.
+func (s *Service) RunInviteAcceptWithProvider(ctx context.Context, actor *command.Actor, inviteID, userID uuid.UUID, issuer, subject string) error {
+	_, err := run[sessionOutput](ctx, s, actor, "invite.accept", acceptInput{
+		InviteID: inviteID, UserID: userID, NewUser: true, Name: "Pat Provider", Method: MethodOIDC, Issuer: issuer, Subject: subject,
+	})
+	return err
+}
+
 // HoldHashSlots takes every hashing slot, as a burst of sign-ins would, until release is called.
 func (s *Service) HoldHashSlots() (release func()) {
 	for range cap(s.hashSlots) {
@@ -42,4 +52,17 @@ func (s *Service) HoldHashSlots() (release func()) {
 			<-s.hashSlots
 		}
 	}
+}
+
+// RunPasswordSessionCreate runs session.create with method password directly, past Login's checks, as
+// when the workspace was switched to oidc between them.
+func (s *Service) RunPasswordSessionCreate(ctx context.Context, actor *command.Actor) error {
+	_, err := run[sessionOutput](ctx, s, actor, "session.create", sessionCreateInput{Method: MethodPassword})
+	return err
+}
+
+// RunResetRequest runs password_reset.request directly, past RequestReset's checks.
+func (s *Service) RunResetRequest(ctx context.Context, actor *command.Actor) error {
+	_, err := run[resetRequestOutput](ctx, s, actor, "password_reset.request", resetRequestInput{})
+	return err
 }

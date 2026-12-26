@@ -8,16 +8,20 @@ SELECT workspace_id FROM workspace_slugs
 WHERE slug = @slug;
 
 -- name: InsertSession :exec
-INSERT INTO sessions (id, token_hash, user_id, workspace_id, created_at, last_seen, expires_at)
-VALUES (@id, @token_hash, @user_id, @workspace_id, @now, @now, @expires_at);
+-- absolute_expires_at is set for a provider's session only (method oidc): its fixed end.
+INSERT INTO sessions (id, token_hash, user_id, workspace_id, created_at, last_seen, expires_at, method, absolute_expires_at)
+VALUES (@id, @token_hash, @user_id, @workspace_id, @now, @now, @expires_at, @method, sqlc.narg(absolute_expires_at));
 
 -- name: GetSession :one
--- The live session of this token in this workspace: a session of another workspace is not found.
+-- The live session of this token in this workspace: a session of another workspace is not found, nor
+-- one past its sliding expiry. That covers a provider's fixed end too: sessions_absolute_end keeps
+-- expires_at at or before absolute_expires_at.
 SELECT * FROM sessions
 WHERE token_hash = @token_hash AND workspace_id = @workspace_id AND expires_at > @now;
 
--- name: TouchSession :exec
--- Slides the session's expiry: it is seen now and expires a session lifetime later.
+-- name: TouchSession :execrows
+-- Slides the session's expiry to the one the caller worked out (never past the fixed end). No row: the
+-- session ended meanwhile.
 UPDATE sessions SET last_seen = @now, expires_at = @expires_at
 WHERE id = @id;
 
@@ -34,6 +38,12 @@ WHERE user_id = @user_id;
 -- Every session of the user in one workspace (their membership is removed).
 DELETE FROM sessions
 WHERE user_id = @user_id AND workspace_id = @workspace_id;
+
+-- name: DeleteWorkspacePasswordSessions :execrows
+-- Every password session of the workspace but those of the user who keeps theirs (the owner switching
+-- it to oidc; uuid.Nil keeps none): workspace.set_sign_in_mode, docs/SPEC.md R-4.5.31.
+DELETE FROM sessions
+WHERE workspace_id = @workspace_id AND method = 'password' AND user_id <> @keep_user_id;
 
 -- name: DeleteExpiredSessions :exec
 DELETE FROM sessions
@@ -70,6 +80,15 @@ WHERE workspace_id = @workspace_id AND id = @id;
 -- name: RevokeInvite :exec
 UPDATE invites SET revoked_at = @now
 WHERE workspace_id = @workspace_id AND id = @id;
+
+-- name: GetOpenInviteByEmail :one
+-- The newest invite for this email that can still be accepted: what membership.join gives someone who
+-- joins on their first sign-in with the workspace's provider.
+SELECT * FROM invites
+WHERE workspace_id = @workspace_id AND email = lower(@email)
+  AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > @now
+ORDER BY created_at DESC, id DESC
+LIMIT 1;
 
 -- name: IsMemberByEmail :one
 -- Whether the user with this email is a member of the workspace already.

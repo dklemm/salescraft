@@ -4,7 +4,10 @@ import type { Role, Schemas } from '../../api/client';
 import { formatList } from '../../i18n/format';
 import { useLocale } from '../../i18n/useLocale';
 
-/** A role's name, and an access as words: "All business lines", or the lines' names as a list. */
+/**
+ * A role's name, and an access as words: "All business lines", "No business lines", or the lines' names
+ * as a list.
+ */
 export function useLabels() {
   const { t } = useTranslation('common');
   const { locale } = useLocale();
@@ -12,6 +15,7 @@ export function useLabels() {
     role: (role: Role) => t(`roles.${role}`),
     access: (access: Schemas['Access'], lines: readonly Schemas['BusinessLine'][]) => {
       if (access.allLines) return t('access.allLines');
+      if (access.businessLines.length === 0) return t('access.noLines');
       const names = access.businessLines.map((id) => lines.find((l) => l.id === id)?.name);
       if (names.every((n) => n !== undefined)) return formatList(locale, names);
       // Lines the reader may not see have no name for them.

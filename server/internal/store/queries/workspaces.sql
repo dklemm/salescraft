@@ -19,3 +19,17 @@ FOR NO KEY UPDATE;
 UPDATE workspaces SET name = @name, version = version + 1
 WHERE id = @id
 RETURNING *;
+
+-- name: SetWorkspaceSignInMode :one
+-- workspace.set_sign_in_mode (docs/SPEC.md R-4.5.31), after LockWorkspace.
+UPDATE workspaces SET sign_in_mode = @sign_in_mode, version = version + 1
+WHERE id = @id
+RETURNING *;
+
+-- name: ShareWorkspaceSignInMode :one
+-- The workspace's sign-in mode, share-locked until the transaction ends: a command that signs in or sets
+-- a password with one reads it here, so a switch to oidc (LockWorkspace, FOR NO KEY UPDATE) waits for
+-- it to commit, and then ends the session it made, or it waits for the switch and sees oidc.
+SELECT sign_in_mode FROM workspaces
+WHERE id = @id
+FOR SHARE;

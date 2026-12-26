@@ -27,6 +27,7 @@ import (
 	"github.com/chaordic-io/crm/server/internal/lead"
 	"github.com/chaordic-io/crm/server/internal/money"
 	"github.com/chaordic-io/crm/server/internal/oauth"
+	"github.com/chaordic-io/crm/server/internal/oidc"
 	"github.com/chaordic-io/crm/server/internal/outreach"
 	"github.com/chaordic-io/crm/server/internal/pipeline"
 	"github.com/chaordic-io/crm/server/internal/pql"
@@ -46,7 +47,15 @@ type options struct {
 	ingestSecrets *ingest.Secrets
 	now           func() time.Time
 	fetcher       *oauth.Fetcher
+	oidc          *oidc.Service
 	queryToolOff  bool
+}
+
+// WithOIDC is the service the sign-in provider's commands and settings seal client secrets and
+// discover providers with (docs/SPEC.md §4.5). Without it, MountCRM makes one from the configuration
+// (CRM_SESSION_KEY, CRM_OIDC_PRIVATE_ISSUERS); tests give one that trusts their discovery server.
+func WithOIDC(s *oidc.Service) Option {
+	return func(o *options) { o.oidc = s }
 }
 
 // WithoutQueryTool leaves the query tool out (CRM_QUERY_TOOL=off; docs/SPEC.md R-3.13.10): MountCRM
@@ -109,6 +118,7 @@ func Commands(authSvc *auth.Service, opts ...Option) *command.Registry {
 	cmds = append(cmds, csvimport.Commands()...)
 	cmds = append(cmds, agent.Commands()...)
 	cmds = append(cmds, oauth.Commands(o.now)...)
+	cmds = append(cmds, oidc.Commands(o.oidc)...)
 	cmds = append(cmds, proposal.Commands(o.now)...)
 	cmds = append(cmds, outreach.Commands()...)
 	cmds = append(cmds, outreach.DraftCommands()...)
@@ -141,8 +151,17 @@ func withOutreach(mp metric.MeterProvider) command.LayerOption {
 // sign-in. It answers the layer, so the caller runs commands through the same one. crmd serves through
 // it: an agent's token is never served by a layer without the policy (docs/SPEC.md R-3.13.2, R-3.12.4).
 func (a *App) MountCRM(st *store.Store, svc *auth.Service, opts ...Option) *command.Layer {
+	// The store serves the sign-in flow and agents' tokens whatever else the caller passes.
+	if optionsOf(opts).store == nil {
+		opts = append(opts, WithStore(st))
+	}
+	if optionsOf(opts).oidc == nil {
+		opts = append(opts, WithOIDC(oidc.New(&oidc.Config{
+			SessionKey: a.cfg.SessionKey.Bytes(), PrivateIssuers: a.cfg.OIDCPrivateIssuers, TracerProvider: a.tel.TracerProvider,
+		})))
+	}
 	layer := NewLayer(st, Commands(svc, opts...), command.WithTracerProvider(a.tel.TracerProvider), withOutreach(a.tel.MeterProvider))
-	queries := Queries(st, svc, WithAnalysis(analysis.WithTelemetry(a.tel.TracerProvider, a.tel.MeterProvider)))
+	queries := Queries(st, svc, WithAnalysis(analysis.WithTelemetry(a.tel.TracerProvider, a.tel.MeterProvider)), WithSignIn(optionsOf(opts).oidc))
 	if optionsOf(opts).queryToolOff {
 		queries = slices.DeleteFunc(queries, func(q httpapi.Query) bool { return q.ID == queryToolID })
 	}
@@ -178,6 +197,11 @@ func describeBearers(api huma.API) {
 // MembersOutput is the answer of GET /v1/members.
 type MembersOutput struct {
 	Members []workspace.Member `json:"members" nullable:"false"`
+}
+
+// BlockedMembersOutput is the answer of GET /v1/members/blocked.
+type BlockedMembersOutput struct {
+	Blocked []workspace.BlockedMember `json:"blocked" nullable:"false"`
 }
 
 // BusinessLinesOutput is the answer of GET /v1/business-lines.
@@ -418,13 +442,14 @@ type ProspectListMembersInput struct {
 
 // ProspectListMembersOutput is the answer of GET /v1/prospect-lists/{id}/members.
 type ProspectListMembersOutput struct {
-	Members []ListedMember `json:"members" nullable:"false"`
+	Members []ProspectListMemberWithOutreach `json:"members" nullable:"false"`
 	httpapi.NextPage
 }
 
-// ListedMember is a prospect list's member as its list shows it: with what the outreach rules say
-// about the list's line reaching it on the list's channel (R-3.14.5).
-type ListedMember struct {
+// ProspectListMemberWithOutreach is a prospect list's member as its list shows it: with what the
+// outreach rules say about the list's line reaching it on the list's channel (R-3.14.5). The schema
+// takes the type's name, so it says what it is: not a workspace member (Member).
+type ProspectListMemberWithOutreach struct {
 	prospect.ProspectListMember
 	Outreach *outreach.ChannelEligibility `json:"outreach,omitempty" doc:"Whether the outreach rules let the list's line reach the member on the list's channel; absent for a deleted person or organisation"`
 }
@@ -486,6 +511,12 @@ type ReadOption func(*readOptions)
 type readOptions struct {
 	reports  []report.Option
 	analysis []analysis.Option
+	signIn   *oidc.Service
+}
+
+// WithSignIn is the service the sign-in settings read whether a client secret still opens with.
+func WithSignIn(s *oidc.Service) ReadOption {
+	return func(o *readOptions) { o.signIn = s }
 }
 
 // WithReports sets the options the reports read with.
@@ -518,6 +549,7 @@ func Queries(st *store.Store, svc *auth.Service, opts ...ReadOption) []httpapi.Q
 	lists := prospect.NewReader(st)
 	eligibility := outreach.NewReader(st)
 	leads := lead.NewReader(st)
+	signIn := oidc.NewReader(st, ro.signIn, func(slug string) string { return svc.Origin(slug) })
 	return append([]httpapi.Query{
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "members.list", Path: "members", Tag: "membership", Summary: "List the members",
@@ -525,6 +557,22 @@ func Queries(st *store.Store, svc *auth.Service, opts ...ReadOption) []httpapi.Q
 		}, func(ctx context.Context, actor *command.Actor, _ httpapi.NoInput) (MembersOutput, error) {
 			m, err := reader.Members(ctx, actor)
 			return MembersOutput{Members: m}, err //nolint:wrapcheck // wrapped by the reader
+		}),
+		httpapi.DefineQuery(&httpapi.QueryInfo{
+			ID: "blocked_members.list", Path: "members/blocked", Tag: "membership", Permission: command.PermMembers,
+			Summary: "List the people blocked in the workspace",
+			Description: "The people removed while the workspace signs in with its provider, whom it no longer lets in here until membership.unblock or a new invite, " +
+				"each with who removed them, when and why; the latest first. Owners and admins only.",
+		}, func(ctx context.Context, actor *command.Actor, _ httpapi.NoInput) (BlockedMembersOutput, error) {
+			b, err := reader.Blocked(ctx, actor)
+			return BlockedMembersOutput{Blocked: b}, err //nolint:wrapcheck // wrapped by the reader
+		}),
+		httpapi.DefineQuery(&httpapi.QueryInfo{
+			ID: "sign_in_settings.get", Path: "settings/sign-in", Tag: "oidc_provider", Permission: command.PermMembers,
+			Summary:     "Show the sign-in settings",
+			Description: "How the workspace signs in (mode), the redirect URI to register at an OpenID Connect provider, and the provider, if any, without its client secret: whether one is stored, and whether it still opens under the server's key. Owners and admins only.",
+		}, func(ctx context.Context, actor *command.Actor, _ httpapi.NoInput) (oidc.SignInSettings, error) {
+			return signIn.Settings(ctx, actor)
 		}),
 		httpapi.DefineQuery(&httpapi.QueryInfo{
 			ID: "business_lines.list", Path: "business-lines", Tag: "business_line", Summary: "List the business lines you may work in",
@@ -871,9 +919,9 @@ func prospectListMembers(lists *prospect.Reader, eligibility *outreach.Reader) f
 		if err != nil {
 			return ProspectListMembersOutput{}, err //nolint:wrapcheck // wrapped by the reader
 		}
-		out := make([]ListedMember, len(page))
+		out := make([]ProspectListMemberWithOutreach, len(page))
 		for i := range page {
-			out[i] = ListedMember{ProspectListMember: page[i], Outreach: reach[i]}
+			out[i] = ProspectListMemberWithOutreach{ProspectListMember: page[i], Outreach: reach[i]}
 		}
 		return ProspectListMembersOutput{Members: out, NextPage: next}, nil
 	}
@@ -918,7 +966,8 @@ func cursorOf[K any](cursor string) (*K, error) {
 // agent's API token, `crm_at_…`, run as its agent under its autonomy policy (R-3.13.5); the MCP endpoint,
 // /mcp, serves the same commands and queries to agents as tools (R-3.13.11). The ingest endpoint,
 // POST /ingest/v1/events, is on the workspace's host too: it records events when the server was
-// given WithIngest, and answers 503 otherwise.
+// given WithIngest, and answers 503 otherwise. Given the store and the provider's service (WithOIDC),
+// people sign in with their workspace's provider too (/v1/auth/oidc/..., docs/SPEC.md R-4.5.24).
 func (a *App) MountAPI(run httpapi.Runner, svc *auth.Service, queries []httpapi.Query, opts ...Option) {
 	o := optionsOf(opts)
 	endpoint := ingest.NewEndpoint(&ingest.EndpointConfig{
@@ -947,7 +996,14 @@ func (a *App) MountAPI(run httpapi.Runner, svc *auth.Service, queries []httpapi.
 			authz.Mount(r)
 			a.mountMCP(r, run, queries, commandsAuth, queriesAuth, agentReads, authz, &o)
 		}
-		httpapi.MountAuth(r, svc, a.log)
+		var flow *oidc.Flow
+		if o.store != nil && o.oidc != nil {
+			flow = oidc.NewFlow(&oidc.FlowConfig{
+				Service: o.oidc, Auth: svc, Store: o.store, Logger: a.log,
+				TracerProvider: a.tel.TracerProvider, MeterProvider: a.tel.MeterProvider,
+			})
+		}
+		httpapi.MountAuth(r, svc, flow, a.log)
 		httpapi.MountClientErrors(r, auth.NewLimiter(auth.ClientErrorsPerIP, time.Now), a.log)
 		endpoint.Mount(r)
 	})

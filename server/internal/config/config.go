@@ -28,6 +28,7 @@ const (
 	EnvSessionKey      = "CRM_SESSION_KEY"
 	EnvIngestKey       = "CRM_INGEST_KEY"
 	EnvQueryTool       = "CRM_QUERY_TOOL"
+	EnvOIDCPrivate     = "CRM_OIDC_PRIVATE_ISSUERS"
 	EnvOTLPEndpoint    = "OTEL_EXPORTER_OTLP_ENDPOINT"
 )
 
@@ -71,6 +72,11 @@ type Config struct {
 	// R-3.13.10), for a Postgres without a superuser to make the query role safe (§4.4). Unset or `on`,
 	// the tool is on.
 	QueryToolOff bool
+	// OIDCPrivateIssuers is CRM_OIDC_PRIVATE_ISSUERS=on: a workspace's OpenID Connect provider may be
+	// on a private address (a Keycloak on the office network). Unset or `off`, crmd reaches providers
+	// on public addresses only, so no workspace admin can make it reach internal ones (docs/SPEC.md
+	// §4.6; docs/proposals/auth.md Q9).
+	OIDCPrivateIssuers bool
 	// OTLPEndpoint is the OpenTelemetry collector's base URL; unset means telemetry is not exported.
 	OTLPEndpoint SecretURL
 }
@@ -125,6 +131,9 @@ func Load(getenv func(string) string) (Config, error) {
 	if cfg.QueryToolOff, reason = parseQueryTool(getenv(EnvQueryTool)); reason != "" {
 		fail(EnvQueryTool, reason)
 	}
+	if cfg.OIDCPrivateIssuers, reason = parseOnOff(getenv(EnvOIDCPrivate), false); reason != "" {
+		fail(EnvOIDCPrivate, reason)
+	}
 
 	if cfg.OTLPEndpoint, reason = parseURL(getenv(EnvOTLPEndpoint), false, "http", "https"); reason != "" {
 		fail(EnvOTLPEndpoint, reason)
@@ -160,13 +169,21 @@ func LoadQueryToolOff(getenv func(string) string) (bool, error) {
 
 // parseQueryTool reads CRM_QUERY_TOOL: `on` (or unset) or `off`.
 func parseQueryTool(raw string) (off bool, reason string) {
+	on, reason := parseOnOff(raw, true)
+	return !on, reason
+}
+
+// parseOnOff reads a switch: `on` or `off`, unset is unset.
+func parseOnOff(raw string, unset bool) (on bool, reason string) {
 	switch raw {
-	case "", "on":
-		return false, ""
-	case "off":
+	case "":
+		return unset, ""
+	case "on":
 		return true, ""
+	case "off":
+		return false, ""
 	default:
-		return false, "must be on or off"
+		return unset, "must be on or off"
 	}
 }
 
@@ -321,6 +338,7 @@ func (c *Config) fields() []slog.Attr {
 		slog.String("session_key", c.SessionKey.String()),
 		slog.String("ingest_key", c.IngestKey.String()),
 		slog.Bool("query_tool_off", c.QueryToolOff),
+		slog.Bool("oidc_private_issuers", c.OIDCPrivateIssuers),
 		slog.String("otlp_endpoint", c.OTLPEndpoint.String()),
 	}
 }

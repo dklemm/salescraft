@@ -17,18 +17,22 @@ import {
 } from '../../ui/overlay';
 import { displayName } from '../../ui/people';
 import { parseTheme, THEMES, useTheme } from '../../ui/theme/theme';
+import { useSignInMethods } from '../auth/api';
 import { useAccount } from './account';
 import styles from './Shell.module.css';
 
 /**
  * The user menu at the foot of the sidebar: who is signed in, the language (their own setting), the
- * theme (this browser's, R-5.1.4) and signing out.
+ * theme (this browser's, R-5.1.4), linking their identity at the workspace's provider (in `password`
+ * mode once there is one, R-4.5.27) and signing out.
  */
 export function UserMenu({ me }: { me: Me }) {
   const { t } = useTranslation('shell');
   const { locale } = useLocale();
   const [theme, setTheme] = useTheme();
-  const { changeLanguage, signOut } = useAccount();
+  const { changeLanguage, signOut, linkProvider } = useAccount();
+  const methods = useSignInMethods();
+  const provider = methods.data?.mode === 'password' ? methods.data.oidc?.displayName : undefined;
   const name = displayName(me.user);
   return (
     <Menu
@@ -75,6 +79,9 @@ export function UserMenu({ me }: { me: Me }) {
         </MenuRadioGroup>
       </MenuSub>
       <MenuSeparator />
+      {provider === undefined ? null : (
+        <MenuItem onSelect={linkProvider}>{t('userMenu.link', { name: provider })}</MenuItem>
+      )}
       <MenuItem onSelect={signOut}>{t('userMenu.logout')}</MenuItem>
     </Menu>
   );

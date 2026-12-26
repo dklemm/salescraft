@@ -5,6 +5,7 @@ import { fakeServer, json, LINE_A, LINE_B, me, problem, type FakeServer } from '
 import { renderWith } from '../../test/render';
 import { keys } from '../../api/queries';
 import { listed } from '../approvals/fixtures';
+import { browser } from '../auth/api';
 import { NAV, isCurrent, visibleNav } from './nav';
 import { NotFound } from './NotFound';
 import { useSelectedLine } from './selectedLine';
@@ -354,6 +355,60 @@ describe('Shell', () => {
       expect(window.location.pathname).toBe('/login');
     });
     expect(s.to('POST /v1/auth/logout')).toHaveLength(1);
+  });
+
+  // R-4.5.27: in password mode, once the workspace has a provider, anyone links their identity at it
+  // from the user menu.
+  describe('linking the provider from the user menu', () => {
+    async function openMenu() {
+      const user = userEvent.setup();
+      await user.click(within(sidebar()).getByRole('button', { name: /, account menu$/ }));
+      await screen.findByRole('menuitem', { name: 'Sign out' });
+      return user;
+    }
+
+    it('offers "Link your <name> account" and starts the link', async () => {
+      const open = vi.spyOn(browser, 'open').mockImplementation(() => undefined);
+      const s = server();
+      s.on('GET /v1/auth/methods', json(200, { mode: 'password', oidc: { displayName: 'Acme SSO' } }));
+      s.on('POST /v1/auth/oidc/start', json(200, { url: 'https://idp.example.com/authorize?state=s' }));
+      renderShell(s);
+      await waitFor(() => {
+        expect(s.to('GET /v1/auth/methods')).toHaveLength(1);
+      });
+      const user = await openMenu();
+      await user.click(await screen.findByRole('menuitem', { name: 'Link your Acme SSO account' }));
+      await waitFor(() => {
+        expect(open).toHaveBeenCalledWith('https://idp.example.com/authorize?state=s');
+      });
+      expect(s.to('POST /v1/auth/oidc/start')[0]?.body).toEqual({ purpose: 'link' });
+    });
+
+    it('says when the provider cannot be reached', async () => {
+      const s = server();
+      s.on('GET /v1/auth/methods', json(200, { mode: 'password', oidc: { displayName: 'Acme SSO' } }));
+      s.on('POST /v1/auth/oidc/start', problem(503, 'oidc_unavailable'));
+      renderShell(s);
+      const user = await openMenu();
+      await user.click(await screen.findByRole('menuitem', { name: 'Link your Acme SSO account' }));
+      expect(await within(screen.getByRole('main')).findByRole('alert')).toHaveTextContent(
+        "We can't reach the identity provider right now.",
+      );
+    });
+
+    it.each([
+      ['without a provider', { mode: 'password' }],
+      ['in oidc mode', { mode: 'oidc', oidc: { displayName: 'Acme SSO' } }],
+    ])('is not offered %s', async (_, methods) => {
+      const s = server();
+      s.on('GET /v1/auth/methods', json(200, methods));
+      renderShell(s);
+      await waitFor(() => {
+        expect(s.to('GET /v1/auth/methods')).toHaveLength(1);
+      });
+      await openMenu();
+      expect(screen.queryByRole('menuitem', { name: /^Link your/ })).not.toBeInTheDocument();
+    });
   });
 
   it('goes to the pages with g then their letter, and lists the shortcuts with ?', async () => {

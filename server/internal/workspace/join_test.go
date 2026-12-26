@@ -41,7 +41,7 @@ func (e env) newUser(t *testing.T) uuid.UUID {
 }
 
 // Join (accepting an invite) creates the membership with exactly the role and access given: owners
-// and admins with all lines, members with all lines or exactly their chosen set; a member cannot join
+// and admins with all lines, members with all lines or exactly their chosen set, none when empty; a member cannot join
 // twice, and the lines must be the workspace's.
 func TestJoin(t *testing.T) {
 	e := newEnv(t)
@@ -72,8 +72,11 @@ func TestJoin(t *testing.T) {
 	if _, err := e.join(t, ws, e.newUser(t), command.RoleMember, workspace.Access{BusinessLines: []uuid.UUID{uuid.Must(uuid.NewV7())}}); !errors.Is(err, workspace.ErrBusinessLineNotFound) {
 		t.Errorf("another workspace's line: %v", err)
 	}
-	if _, err := e.join(t, ws, e.newUser(t), command.RoleMember, workspace.Access{}); err == nil {
-		t.Error("a member without lines joined")
+	// A member without lines joins (they see the shared people and organisations only): refused before
+	// R-2.3 allowed it for people who join on their first sign-in with no lines
+	// (docs/decisions/2026-12-22-sign-in-is-per-workspace-either-passwords-or-one-oidc-provid.md).
+	if m, err := e.join(t, ws, e.newUser(t), command.RoleMember, workspace.Access{}); err != nil || m.Access.AllLines || len(m.Access.BusinessLines) != 0 {
+		t.Errorf("a member without lines: %+v, %v", m, err)
 	}
 	if _, err := e.join(t, ws, e.newUser(t), "boss", workspace.Access{AllLines: true}); err == nil {
 		t.Error("an unknown role joined")

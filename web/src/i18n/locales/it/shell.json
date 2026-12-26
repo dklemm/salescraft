@@ -9,7 +9,8 @@
     "button": "{name}, menu dell’account",
     "language": "Lingua",
     "theme": "Tema",
-    "logout": "Esci"
+    "logout": "Esci",
+    "link": "Collega il tuo account {name}"
   },
   "theme": {
     "system": "Sistema",
@@ -71,7 +72,8 @@
       "lostReasons": "Motivi di perdita",
       "integrations": "Integrazioni",
       "agents": "Agenti",
-      "outreach": "Regole di contatto"
+      "outreach": "Regole di contatto",
+      "signIn": "Accesso"
     },
     "forbidden": {
       "title": "Le impostazioni sono riservate a proprietari e amministratori",
@@ -289,6 +291,66 @@
       "archiveText": "Le trattative perse per questo motivo lo mantengono, ma non viene più proposto.",
       "emptyTitle": "Ancora nessun motivo di perdita",
       "emptyText": "Aggiungi i motivi che il tuo team usa quando una trattativa va persa."
+    },
+    "signIn": {
+      "title": "Accesso",
+      "description": "Come si accede a questo spazio di lavoro: con email e password o con il tuo provider di identità.",
+      "linked": "Il tuo account ora è collegato a {name}.",
+      "linkedNoName": "Il tuo account ora è collegato al provider di identità.",
+      "mode": {
+        "title": "Metodo di accesso",
+        "passwordBadge": "Password",
+        "password": "Tutti accedono con indirizzo email e password.",
+        "oidc": "Tutti accedono con {name}. In questo spazio di lavoro le password non funzionano.",
+        "ownersOnly": "Solo un proprietario può cambiare il metodo di accesso.",
+        "needsProvider": "Per passare a un provider di identità, configuralo prima qui sotto.",
+        "toOidc": "Passa a {name}",
+        "toPassword": "Torna alle password",
+        "toOidcTitle": "Passare l’accesso a {name}?",
+        "toPasswordTitle": "Tornare all’accesso con password?",
+        "toOidcText": "Le password smettono di funzionare. Tutti accedono con {name}. Chiunque {name} faccia entrare con un indirizzo email verificato in {domains} può unirsi. Tutti gli altri che hanno effettuato l’accesso con una password vengono disconnessi.",
+        "toOidcAnyDomain": "Le password smettono di funzionare. Tutti accedono con {name}. Chiunque {name} faccia entrare con un indirizzo email verificato può unirsi, qualunque sia il dominio. Tutti gli altri che hanno effettuato l’accesso con una password vengono disconnessi.",
+        "toPasswordText": "Tutti tornano ad accedere con indirizzo email e password. Chi non ha ancora una password la imposta reimpostandola dalla pagina di accesso. Chi ha effettuato l’accesso con {name} resta connesso finché la sessione non scade, entro 24 ore.",
+        "switchedToOidc": "Ora si accede con {name}. {count, plural, =0 {Nessun altro è stato disconnesso.} one {È stata chiusa # sessione con password.} other {Sono state chiuse # sessioni con password.}}",
+        "switchedToPassword": "Ora si accede di nuovo con la password."
+      },
+      "provider": {
+        "title": "Provider di identità",
+        "description": "Registra questo spazio di lavoro come app presso il tuo provider OpenID Connect, ad esempio Cognito, Google, Entra ID o Keycloak, poi inserisci i dati che ti fornisce.",
+        "redirectUri": "URI di reindirizzamento",
+        "copyRedirectUri": "Copia URI di reindirizzamento",
+        "displayName": "Nome sul pulsante",
+        "displayNameHint": "Compare sul pulsante di accesso.",
+        "issuer": "URL dell’emittente (issuer)",
+        "issuerHint": "Esattamente come lo riporta il documento di discovery del provider, compresa l’eventuale barra finale.",
+        "locked": "Per modificarlo, torna prima all’accesso con password.",
+        "clientId": "ID client",
+        "clientSecret": "Secret del client",
+        "secretNone": "Lascia vuoto se il provider non ti ha dato un secret (client pubblico).",
+        "secretBadge": {
+          "stored": "Salvato",
+          "enterAgain": "Da reinserire"
+        },
+        "secretHint": {
+          "stored": "Lascia vuoto per mantenere il secret salvato, oppure inseriscine uno nuovo.",
+          "enterAgain": "Il secret salvato non è più leggibile perché la chiave del server è cambiata. Inseriscilo di nuovo."
+        },
+        "domains": "Domini email consentiti",
+        "domainsHint": "Separali con una virgola, ad esempio example.com, example.org.",
+        "domainsEmpty": "Senza domini, chiunque il provider faccia entrare può unirsi con qualsiasi indirizzo email verificato. Con un provider a cui chiunque può iscriversi, come Google, aggiungi i tuoi domini.",
+        "newcomers": "Linee di business per i nuovi arrivati",
+        "newcomersHint": "Chi si unisce al primo accesso diventa membro con queste linee di business.",
+        "checkHint": "«Salva e verifica» salva il provider e poi ti fa accedere una volta con esso. Così il tuo account viene collegato: a un proprietario serve prima di cambiare metodo.",
+        "check": "Salva e verifica",
+        "saved": "Provider di identità salvato."
+      },
+      "errors": {
+        "issuerMismatch": "Il documento di discovery del provider indica un altro emittente. Inseriscilo esattamente come compare lì, compresa l’eventuale barra finale.",
+        "issuerUnreachable": "Non è stato possibile leggere il documento di discovery del provider per questo emittente, oppure si trova a un indirizzo che questo server non può raggiungere.",
+        "modeOidc": "Finché nello spazio di lavoro si accede con il provider, emittente e ID client non si possono cambiare. Torna prima alle password.",
+        "ownerNotLinked": "Verifica prima il provider: «Salva e verifica» collega il tuo account, così non rischi di restare chiuso fuori.",
+        "notConfigured": "Configura prima il provider di identità."
+      }
     }
   },
   "contacts": {

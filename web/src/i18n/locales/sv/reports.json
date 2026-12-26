@@ -148,6 +148,8 @@
     "noPipeline": "Ingen säljprocess än",
     "noPipelineText": "Rapporterna räknar affärerna i dina säljprocesser. Skapa en för att komma igång.",
     "noPipelineMember": "Rapporterna räknar affärerna i dina säljprocesser. Be en ägare eller administratör att skapa en.",
+    "noLines": "Inget affärsområde än",
+    "noLinesText": "Rapporterna räknar affärerna i de affärsområden du har åtkomst till. Be en ägare eller administratör om åtkomst till ett.",
     "setUpPipeline": "Skapa en säljprocess",
     "noDeals": "Inga öppna affärer än",
     "noDealsText": "När du lägger till affärer ser du deras värde och den viktade prognosen här.",

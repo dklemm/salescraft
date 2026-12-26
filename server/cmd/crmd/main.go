@@ -24,6 +24,7 @@ import (
 	"github.com/chaordic-io/crm/server/internal/command"
 	"github.com/chaordic-io/crm/server/internal/config"
 	"github.com/chaordic-io/crm/server/internal/ingest"
+	"github.com/chaordic-io/crm/server/internal/oidc"
 	"github.com/chaordic-io/crm/server/internal/store"
 	"github.com/chaordic-io/crm/server/internal/telemetry"
 	"github.com/chaordic-io/crm/server/internal/webui"
@@ -50,7 +51,8 @@ Commands:
 
 Configuration comes from environment variables only: CRM_HTTP_ADDR, CRM_DATABASE_URL,
 CRM_DATABASE_OWNER_URL, CRM_BASE_DOMAIN, CRM_SINGLE_WORKSPACE, CRM_PUBLIC_URL, CRM_SMTP_URL,
-CRM_SESSION_KEY, CRM_INGEST_KEY, CRM_QUERY_TOOL, OTEL_EXPORTER_OTLP_ENDPOINT.
+CRM_SESSION_KEY, CRM_INGEST_KEY, CRM_QUERY_TOOL, CRM_OIDC_PRIVATE_ISSUERS,
+OTEL_EXPORTER_OTLP_ENDPOINT.
 `
 
 const adminUsage = `usage: crmd admin <command>
@@ -65,6 +67,9 @@ Commands:
   seed-demo --slug <slug> [--seed <n>]
             fill a workspace without CRM data with fictional demo data, dated over the last 120
             days; the same seed gives the same data (needs CRM_DATABASE_URL)
+  sign-in-mode --workspace <slug> password|oidc
+            switch how a workspace signs in: back to passwords when its provider breaks, or to its
+            provider (which must be set up; ends every password session) (needs CRM_DATABASE_URL)
 `
 
 func main() {
@@ -291,6 +296,8 @@ func admin(ctx context.Context, args []string, getenv func(string) string, stdou
 		return createWorkspace(ctx, args[1:], getenv, stdout, stderr, links)
 	case "seed-demo":
 		return seedDemo(ctx, args[1:], getenv, stdout, stderr)
+	case "sign-in-mode":
+		return signInMode(ctx, args[1:], getenv, stdout, stderr)
 	default:
 		_, _ = fmt.Fprintf(stderr, "crmd admin: unknown command %q\n\n%s", args[0], adminUsage)
 		return 2
@@ -383,4 +390,57 @@ func printCreated(w io.Writer, out *workspace.CreateOutput) {
 	default:
 		_, _ = fmt.Fprintln(w, "no set-password link was issued")
 	}
+}
+
+// signInMode is `crmd admin sign-in-mode`: workspace.set_sign_in_mode run as crmd itself (actor system,
+// one event), the operator's way back to passwords when a workspace's provider breaks (docs/SPEC.md
+// R-4.5.33).
+func signInMode(ctx context.Context, args []string, getenv func(string) string, stdout, stderr io.Writer) int {
+	fs := flag.NewFlagSet("crmd admin sign-in-mode", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	slug := fs.String("workspace", "", "the workspace's slug (required)")
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	if *slug == "" || fs.NArg() != 1 || (fs.Arg(0) != oidc.ModePassword && fs.Arg(0) != oidc.ModeOIDC) {
+		_, _ = fmt.Fprintf(stderr, "crmd admin sign-in-mode: --workspace and one mode, password or oidc, required, and nothing else\n\n%s", adminUsage)
+		return 2
+	}
+	mode := fs.Arg(0)
+	dbURL, err := config.LoadDatabaseURL(getenv)
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "crmd: %v\n", err)
+		return 1
+	}
+	st, err := store.Open(ctx, dbURL.Reveal(), tracenoop.NewTracerProvider())
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "crmd: %v\n", err)
+		return 1
+	}
+	defer st.Close()
+	id, err := workspaceBySlug(ctx, st, *slug)
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "crmd: %v\n", err)
+		return 1
+	}
+	out, err := oidc.SwitchMode(ctx, st, id, mode)
+	if expected, ok := errors.AsType[*command.Error](err); ok {
+		_, _ = fmt.Fprintf(stderr, "crmd: %v\n", expected)
+		return 1
+	}
+	if err != nil {
+		_, _ = fmt.Fprintf(stderr, "crmd: %v\n", err)
+		return 1
+	}
+	_, _ = fmt.Fprintf(stdout, "workspace %s signs in with %s now\n", *slug, describeMode(out.Mode))
+	_, _ = fmt.Fprintf(stdout, "password sessions ended: %d\n", out.EndedSessions) // R-4.5.33: 0 too
+	return 0
+}
+
+// describeMode is the mode as the operator reads it.
+func describeMode(mode string) string {
+	if mode == oidc.ModeOIDC {
+		return "its OpenID Connect provider (oidc)"
+	}
+	return "passwords (password)"
 }

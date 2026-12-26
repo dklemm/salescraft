@@ -23,7 +23,8 @@
   },
   "access": {
     "allLines": "Alla affärsområden",
-    "lineCount": "{count, plural, one {# affärsområde} other {# affärsområden}}"
+    "lineCount": "{count, plural, one {# affärsområde} other {# affärsområden}}",
+    "noLines": "Inga affärsområden"
   },
   "ui": {
     "showPassword": "Visa lösenord",

@@ -8,8 +8,10 @@ import styles from './Members.module.css';
 type Access = Schemas['Access'];
 
 /**
- * A member's business-line access: all lines (including lines created later) or a chosen set
- * (docs/SPEC.md §2). The server checks what is chosen; this only offers the lines there are. lines may
+ * A member's business-line access: all lines (including lines created later) or a chosen set, none
+ * included (docs/SPEC.md §2; a member may have no lines, docs/decisions/2026-12-22-sign-in-is-per-
+ * workspace-either-passwords-or-one-oidc-provid.md). The server checks what is chosen; this only offers
+ * the lines there are. lines may
  * hold archived lines: one the access held when the picker opened is shown, marked archived, so it can
  * be unticked, but an archived line is never offered to grant (assumed 2026-12-14, not confirmed;
  * docs/assumptions/crm-core.md, review finding web#1).
@@ -18,10 +20,16 @@ export function AccessPicker({
   value,
   onChange,
   lines,
+  label,
+  hint,
 }: {
   value: Access;
   onChange: (access: Access) => void;
   lines: readonly Schemas['BusinessLine'][];
+  /** The group's name; "Business lines" unless given (Settings › Sign-in names the newcomers'). */
+  label?: string;
+  /** A line under the name that says whose lines these are. */
+  hint?: string;
 }) {
   const { t } = useTranslation('members');
   const id = useId();
@@ -33,10 +41,14 @@ export function AccessPicker({
     onChange({ allLines: false, businessLines: on ? [...chosen, lineId] : chosen });
   };
   const hintId = `${id}-hint`;
+  const ownHintId = `${id}-own`;
+  const describedBy = [hint === undefined ? null : ownHintId, shown.length === 0 ? hintId : null].filter(
+    (d) => d !== null,
+  );
   return (
     <div className={styles['access']}>
       <RadioGroup
-        label={t('access.legend')}
+        label={label ?? t('access.legend')}
         value={value.allLines ? 'all' : 'chosen'}
         onValueChange={(next) => {
           onChange(
@@ -47,16 +59,21 @@ export function AccessPicker({
         }}
         options={[
           { value: 'all', label: t('access.all') },
-          { value: 'chosen', label: t('access.chosen'), disabled: shown.length === 0 },
+          { value: 'chosen', label: t('access.chosen') },
         ]}
-        {...(shown.length === 0 && { 'aria-describedby': hintId })}
+        {...(describedBy.length > 0 && { 'aria-describedby': describedBy.join(' ') })}
       />
+      {hint === undefined ? null : (
+        <p className={styles['hint']} id={ownHintId}>
+          {hint}
+        </p>
+      )}
       {shown.length === 0 ? (
         <p className={styles['hint']} id={hintId}>
           {t('access.noLines')}
         </p>
       ) : null}
-      {!value.allLines ? (
+      {!value.allLines && shown.length > 0 ? (
         <div role="group" aria-label={t('access.chosen')} className={styles['lines']}>
           {shown.map((l) => (
             <Checkbox

@@ -360,24 +360,12 @@ func TestWithoutTheQueryTool(t *testing.T) {
 			t.Errorf("%s is not listed", name)
 		}
 	}
-	get := func(path string) int {
-		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, e.url+path, http.NoBody)
-		if err != nil {
-			t.Fatal(err)
-		}
-		req.Host = e.host
-		req.Header.Set("Authorization", "Bearer "+e.write)
-		res, err := http.DefaultClient.Do(req)
-		if err != nil {
-			t.Fatal(err)
-		}
-		_ = res.Body.Close()
-		return res.StatusCode
+	status, body := e.restQuery(t, e.write, "analysis/query", map[string]any{"sql": "SELECT 1"})
+	if status != http.StatusNotFound || body["code"] != "not_found" {
+		t.Errorf("GET /v1/analysis/query = %d %v, want 404 not_found: no route", status, body)
 	}
-	if code := get("/v1/analysis/query?sql=SELECT+1"); code != http.StatusNotFound {
-		t.Errorf("GET /v1/analysis/query = %d, want 404", code)
-	}
-	if code := get("/v1/analysis/schema"); code != http.StatusOK {
-		t.Errorf("GET /v1/analysis/schema = %d, want 200", code)
+	status, body = e.restQuery(t, e.write, "analysis/schema", nil)
+	if views, _ := body["views"].([]any); status != http.StatusOK || len(views) == 0 {
+		t.Errorf("GET /v1/analysis/schema = %d %v, want 200 with views", status, body)
 	}
 }

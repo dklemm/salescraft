@@ -55,4 +55,12 @@ Reference: /discipline:working, "Deciding, assuming, asking". -->
   - [ ] Other:
   <!-- review: {"file": "docs/SPEC.md", "lens": "contracts", "title": "Spec R-3.13.10 not updated for the new busy outcome, 429, encoded-size cap and default pool size", "unit": null} -->
 
+- [ ] **A7. R-4.5.27 claims one workspace's provider cannot enrol another workspace's people, but the same workspace's admins can create the invite that lets it** — built (docs/SPEC.md:2691)
+  Review (behaviour): docs/assumptions/auth.md has no A19 entry yet, though SPEC R-4.5.27 and Decide already cite #a19, so the limit could not be added to an existing entry; it is recorded here for the loop to list or merge into A19. A user of other workspaces joins a workspace through its provider by email only when that workspace has an open invite for the email. The invite is created by the same admins who set up the provider, and the person does not have to accept it. So the invite does not prove the person holds the mailbox: B's admins can still enrol A's user by inviting their email and asserting it at B's provider.
+  - [x] An open invite here for the email is enough (the invite need not be accepted); membership.join checks it again in its own transaction _(recommended, built)_
+  - [ ] Require proof of the mailbox: the person accepts the invite by email first, or links the identity from a signed-in session
+  - [ ] Never let a provider enrol an existing user of other workspaces by email; they link from a session only
+  - [ ] Other:
+  <!-- review: {"file": "docs/SPEC.md", "lens": "behaviour", "title": "R-4.5.27 claims one workspace's provider cannot enrol another workspace's people, but the same workspace's admins can create the invite that lets it", "unit": null} -->
+
 ## Settled

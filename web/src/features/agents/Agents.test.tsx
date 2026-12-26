@@ -161,7 +161,8 @@ describe('Settings › Agents', () => {
     expect(await screen.findByRole('link', { name: 'Triage' })).toBeVisible();
   });
 
-  it('lists every settings section, Agents and Outreach rules last', async () => {
+  // docs/SPEC.md R-5.1.8 puts Sign-in (R-5.1.28) last, after Outreach rules (docs/assumptions/auth.md#a44).
+  it('lists every settings section, Agents and Outreach rules before Sign-in', async () => {
     renderWith(
       <ToastProvider>
         <SettingsPage me={me('admin')}>
@@ -186,6 +187,7 @@ describe('Settings › Agents', () => {
       '/settings/integrations',
       '/settings/agents',
       '/settings/outreach',
+      '/settings/sign-in',
     ]);
     expect(within(sections).getByRole('link', { name: 'Outreach rules' })).toBeVisible();
   });

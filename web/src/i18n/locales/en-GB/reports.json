@@ -148,6 +148,8 @@
     "noPipeline": "No pipeline yet",
     "noPipelineText": "Reports count the deals in your pipelines. Set one up to get started.",
     "noPipelineMember": "Reports count the deals in your pipelines. An owner or admin of the workspace can set one up.",
+    "noLines": "No business line yet",
+    "noLinesText": "Reports count the deals in the business lines you have access to. Ask an owner or admin of the workspace to give you access to one.",
     "setUpPipeline": "Set up a pipeline",
     "noDeals": "No open deals yet",
     "noDealsText": "Once you add deals, their value and weighted forecast show up here.",

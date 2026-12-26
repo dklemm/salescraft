@@ -3,7 +3,15 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 
-import { formatDateTime, formatDay, formatInteger, formatPercent, formatRelative, localDay } from './format';
+import {
+  formatDateTime,
+  formatDay,
+  formatInteger,
+  formatList,
+  formatPercent,
+  formatRelative,
+  localDay,
+} from './format';
 import { LOCALES } from './locales';
 
 const days = fc
@@ -108,6 +116,36 @@ describe('formatPercent', () => {
   it('is written for the locale', () => {
     expect(formatPercent('en-US', 40)).toBe('40%');
     expect(formatPercent('de-DE', 40)).toBe('40\u00a0%');
+  });
+});
+
+describe('formatList', () => {
+  const names = fc.uniqueArray(fc.stringMatching(/^[a-z]{1,8}\.(com|org)$/u), { minLength: 1, maxLength: 5 });
+
+  it('keeps every name, in order, joined with "and" or with "or"', () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom(...LOCALES),
+        names,
+        fc.constantFrom('conjunction', 'disjunction'),
+        (locale, items, type) => {
+          const text = formatList(locale, items, type);
+          let from = 0;
+          for (const item of items) {
+            const at = text.indexOf(item, from);
+            expect(at).toBeGreaterThanOrEqual(from);
+            from = at + item.length;
+          }
+          if (items.length === 1) expect(text).toBe(items[0]);
+          else expect(text).toBe(new Intl.ListFormat(locale, { style: 'long', type }).format(items));
+        },
+      ),
+    );
+  });
+
+  it('says "or" for one of several, "and" by default', () => {
+    expect(formatList('en-US', ['a.com', 'b.org'])).toBe('a.com and b.org');
+    expect(formatList('en-US', ['a.com', 'b.org'], 'disjunction')).toBe('a.com or b.org');
   });
 });
 

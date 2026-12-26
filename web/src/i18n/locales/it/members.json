@@ -53,6 +53,33 @@
     "lastOwner": "Uno spazio di lavoro deve avere almeno un proprietario. Prima rendi proprietaria un’altra persona.",
     "lineNotFound": "Una delle linee di business selezionate non esiste più.",
     "memberGone": "Questa persona non è più un membro.",
-    "inviteGone": "Questo invito non è più in sospeso."
+    "inviteGone": "Questo invito non è più in sospeso.",
+    "notBlocked": "Questa persona non è più bloccata."
+  },
+  "remove": {
+    "button": "Rimuovi dallo spazio di lavoro",
+    "title": "Rimuovere {name} dallo spazio di lavoro?",
+    "text": "La persona perde subito l’accesso e viene disconnessa. Ciò che ha fatto resta. Puoi invitarla di nuovo in qualsiasi momento.",
+    "textBlocks": "{name} perde subito l’accesso e la sua sessione viene chiusa. Ciò che ha fatto resta. Dato che in questo spazio di lavoro si accede con {provider}, la persona viene anche bloccata: {provider} non la farà più entrare qui finché non la riammetti o non la inviti di nuovo.",
+    "reason": "Motivo (facoltativo)",
+    "reasonHint": "Viene salvato con il blocco. Lo vedono solo proprietari e amministratori.",
+    "action": "Rimuovi",
+    "done": "{name} non fa più parte dello spazio di lavoro.",
+    "doneBlocked": "Rimozione e blocco di {name} completati."
+  },
+  "blocked": {
+    "title": "Bloccati",
+    "description": "Le persone rimosse mentre nello spazio di lavoro si accede con il provider di identità. Non possono rientrare finché non le riammetti.",
+    "empty": "Nessuno è bloccato.",
+    "person": "Persona",
+    "by": "Rimosso da",
+    "bySystem": "Un operatore",
+    "when": "Data di rimozione",
+    "reason": "Motivo",
+    "letBackIn": "Riammetti",
+    "letBackInLabel": "Riammetti {name}",
+    "confirmTitle": "Riammettere {name}?",
+    "confirmText": "Se {name} ha già usato il provider di identità per entrare qui, rientrerà al prossimo login con l’accesso previsto per i nuovi arrivati. Altrimenti invia un invito: con il link potrà unirsi.",
+    "done": "{name} può unirsi di nuovo."
   }
 }

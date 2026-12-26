@@ -64,19 +64,23 @@ a test, as the proposal that builds an area writes them down; until then section
 | Action | owner | admin | member | agent |
 |---|---|---|---|---|
 | Billing, delete the workspace | ✓ | | | never |
-| Users, memberships, roles, line access | ✓ | ✓ | | never |
+| Users, memberships, roles, line access; blocking and letting back in (`membership.unblock`, `GET /v1/members/blocked`, R-4.5.34); the sign-in provider (`oidc_provider.set`, `oidc_provider.remove`, `GET /v1/settings/sign-in`, R-4.5.19 to R-4.5.23) | ✓ | ✓ | | never |
+| Switch how the workspace signs in (`workspace.set_sign_in_mode`, R-4.5.31: permission `members`, then owners only) | ✓ | | | never |
 | Agents, their credentials and policies; connect an MCP client over OAuth and disconnect it (`oauth.authorize`, `oauth.deny`, `oauth_grant.revoke`, R-3.13.14) | ✓ | ✓ | | never |
 | Workspace settings, business lines, products, ingest keys, capture tokens, PQL rules, pipelines, stages, custom fields | ✓ | ✓ | | never |
 | Outreach rules, mark a country verified | ✓ | ✓ | | never |
 | Work with CRM data (people, organisations, leads, deals, activities, notes, lists) in lines they can access | ✓ | ✓ | ✓ | per policy |
 | Override a denied outreach command, with a reason | ✓ | ✓ | ✓ | never |
 | Approve or reject Proposals, accept or dismiss Insights | ✓ | ✓ | ✓ | never |
-| Their own account: sign in and out, accept an invite, reset or set their password, choose their language (`user.set_locale`; assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a45) (permission `account`; assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a35) | ✓ | ✓ | ✓ | never |
+| Their own account: sign in and out, accept an invite, reset or set their password, link their identity at the workspace's provider (`user_identity.link`, R-4.5.27), choose their language (`user.set_locale`; assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a45) (permission `account`; assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a35) | ✓ | ✓ | ✓ | never |
 | An agent's own credentials: exchange an OAuth authorisation code for its tokens and revoke them (`oauth.token_issue`, `oauth.token_revoke`, R-3.13.15; permission `agent_auth`) | never | never | never | ✓ |
 
 - **Access per business line** for members and agents: either **all business lines** (including ones
-  created later) or a **chosen set** of one or more. Shared people and organisations stay visible, but
-  deals, leads and relationships in other lines are hidden. Owners and admins always have all lines.
+  created later) or a **chosen set**: for an agent one or more, for a member any number, none included
+  (people who join on their first sign-in with the provider get none by default; docs/decisions/2026-12-22-sign-in-is-per-workspace-either-passwords-or-one-oidc-provid.md).
+  Shared people and organisations stay visible, but deals, leads and relationships in other lines are
+  hidden: a member with no lines sees only the shared people and organisations. Owners and admins
+  always have all lines.
 - **Invites carry the access:** an invite names the role and the line access (all, or a chosen set); the
   membership created on acceptance gets exactly that. Admins can change a member's access later; every
   change is an event. Invites are `invite.create` and `invite.revoke` (permission `members`), accepted
@@ -97,7 +101,7 @@ a test, as the proposal that builds an area writes them down; until then section
 
 **Rules** (commands `workspace.rename`, `business_line.create`, `business_line.update`,
 `business_line.archive`, `business_line.restore`, `membership.change_role`,
-`membership.change_access`, `membership.change`, `membership.remove`; package
+`membership.change_access`, `membership.change`, `membership.remove`, `membership.unblock`; package
 `server/internal/workspace`):
 
 - **R-2.1** Workspace settings and business lines (permission `settings`) and users, memberships, roles
@@ -108,7 +112,11 @@ a test, as the proposal that builds an area writes them down; until then section
   member made from an owner or admin keeps all lines until their access is changed (assumed
   2026-12-14, not confirmed; docs/assumptions/foundation.md#a22).
 - **R-2.3** A membership's access is all lines (a flag, so it includes lines created later) or a chosen
-  set of one or more of the workspace's lines (`membership.change_access`). Only a member's access can
+  set of the workspace's lines (`membership.change_access`), never both (`422 invalid_input`). A
+  member's chosen set may be empty: no line, so they see the people and organisations every line
+  shares and no deal, lead or relationship (newcomers' default,
+  docs/decisions/2026-12-22-sign-in-is-per-workspace-either-passwords-or-one-oidc-provid.md); the same holds for invites
+  and the provider's newcomer access. An agent's chosen set has one or more lines (R-3.13.3). Only a member's access can
   be narrowed: for owners and admins it is `422 access_fixed_for_role`; a line that is not the
   workspace's is `404 business_line_not_found`.
   `membership.change` sets role and access together in one transaction, under the rules of both
@@ -116,7 +124,9 @@ a test, as the proposal that builds an area writes them down; until then section
   in between (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a53).
 - **R-2.4** `membership.remove` takes a user out of the workspace: admins remove members and admins,
   only an owner removes an owner. The membership is deleted and the event records it; the user and what
-  they did stay (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a20).
+  they did stay (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a20). In a workspace
+  that signs in with its provider (`oidc` mode) it also blocks them there, in the same transaction, and
+  answers `blocked: true` (R-4.5.34); with passwords nothing is blocked.
 - **R-2.5** A workspace always keeps at least one owner: taking the role from, or removing, the last
   owner is `409 last_owner`, also when two owners demote each other at the same moment (membership
   changes in a workspace run one at a time).
@@ -132,7 +142,8 @@ a test, as the proposal that builds an area writes them down; until then section
   readable by every member and agent of the workspace (assumed 2026-12-14, not confirmed;
   docs/assumptions/foundation.md#a21); the business lines the reader may work in. Their REST routes
   come with sign-in (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a24):
-  `GET /v1/members` (`{members}`), `GET /v1/business-lines` (`{businessLines}`; the lines in use,
+  `GET /v1/members` (`{members}`), `GET /v1/members/blocked` (`{blocked}`, owners and admins only,
+  R-4.5.34), `GET /v1/business-lines` (`{businessLines}`; the lines in use,
   archived ones too with `?archived=true`, R-3.2.1) and `GET /v1/invites`
   (`{invites}`: the invites neither accepted nor revoked, expired ones included, newest first; owners
   and admins only, others `403 forbidden`; assumed 2026-12-14, not
@@ -159,7 +170,8 @@ a test, as the proposal that builds an area writes them down; until then section
   docs/assumptions/foundation.md#a33); without a base domain or public URL the command refuses and
   creates nothing (R-4.5.17). In self-hosting mode `--slug` must be the `CRM_SINGLE_WORKSPACE` slug,
   since every request goes to that workspace (R-4.5.9); another slug is refused (status 1) and nothing
-  is created.
+  is created. The operator also switches a workspace's sign-in mode, the way back to passwords when its
+  provider breaks: `crmd admin sign-in-mode --workspace <slug> password|oidc` (R-4.5.33).
 
 ### 3.2 Business lines, products, pipelines, stages
 
@@ -2230,7 +2242,7 @@ See `docs/decisions/2026-12-14-working-method-set-up-with-discipline-0-6-0.md` f
 ```
 
 The whole repository is open source under the MIT licence (`LICENSE`); there is no open-core split, and
-every feature is part of it, later ones such as SSO and audit export included (docs/decisions/2026-12-18-fully-open-source-under-the-mit-licence-no-hosted-paid-servi.md).
+every feature is part of it, sign-in with an OpenID Connect provider and later ones such as audit export included (docs/decisions/2026-12-18-fully-open-source-under-the-mit-licence-no-hosted-paid-servi.md).
 
 ### 4.4 Data
 
@@ -2489,7 +2501,10 @@ every feature is part of it, later ones such as SSO and audit export included (d
 
 ### 4.5 Security
 
-- Passwords hashed with argon2id; invites by link; sessions in HTTP-only cookies. OIDC/SSO later.
+- Passwords hashed with argon2id; invites by link; sessions in HTTP-only cookies. Each workspace signs
+  in either with its passwords or with one OpenID Connect provider, never both
+  (docs/decisions/2026-12-22-sign-in-is-per-workspace-either-passwords-or-one-oidc-provid.md; R-4.5.18
+  to R-4.5.35).
   Sign-in is package `server/internal/auth`, its REST routes `/v1/auth/...` (§5.3); every sign-in,
   sign-out, invite acceptance, reset request and password change is a command with its event
   (`session.create`, `session.revoke`, `invite.accept`, `password_reset.request`, `password.set`, run by
@@ -2531,7 +2546,8 @@ every feature is part of it, later ones such as SSO and audit export included (d
   the CSRF token); a wrong email or password, or a non-member, is the same `401 invalid_credentials`.
   `GET /v1/auth/me` answers the same for the current session; `POST /v1/auth/logout` deletes the
   session and clears the cookies (`204`). Signing in, accepting an invite and setting a password sign
-  the person in at once (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a36).
+  the person in at once (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a36). In a
+  workspace in `oidc` mode every password route is refused (R-4.5.32).
 - **R-4.5.7** Sign-in attempts are limited per client address and per email (failed attempts), and
   password-reset requests per client address and per email: over a limit, sign-in is `429
   too_many_attempts`. Accepting an invite with an existing account's password (R-4.5.13) is a sign-in
@@ -2557,7 +2573,9 @@ every feature is part of it, later ones such as SSO and audit export included (d
   single-use, stored hashed, and expires after 7 days. A mail server that refuses the email fails the
   command and stores nothing (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a37).
   `POST /v1/auth/invites/accept` (`token`, `password`, optional `name`) creates the membership with
-  exactly the invite's role and access.
+  exactly the invite's role and access. In a workspace in `oidc` mode the email names the provider: to
+  an email that has an account it carries this link, accepted with the provider (R-4.5.27); to one
+  without, no token (R-4.5.35).
 - **R-4.5.11** An invite that was accepted is `409 invite_accepted`, revoked `409 invite_revoked`,
   expired `409 invite_expired`, and an unknown token `404 invite_not_found` (assumed 2026-12-14, not
   confirmed; docs/assumptions/foundation.md#a34). An existing member cannot be invited again (`409
@@ -2586,6 +2604,234 @@ every feature is part of it, later ones such as SSO and audit export included (d
   ends every other session of the user, in every workspace (assumed 2026-12-14, not confirmed;
   docs/assumptions/foundation.md#a40).
 - **R-4.5.17** The same route takes the set-password link of `crmd admin create-workspace` (R-3.1.1).
+
+**OpenID Connect provider** (package `server/internal/oidc`, the fetcher `server/internal/publicfetch`;
+tests in `server/internal/oidc/*_test.go`, `server/internal/publicfetch/fetch_test.go`; docs/proposals/auth.md
+§3.1, §3.2):
+
+- **R-4.5.18** A workspace's sign-in mode is `password` (email and password, R-4.5.6; every workspace
+  has it until an owner switches) or `oidc` (only with the workspace's provider). A workspace has at most
+  one provider: a display name, an issuer, a client id, an optional client secret, the allowed email
+  domains (lower case; none: every domain the provider lets in) and the newcomers' line access (people
+  who join on their first sign-in: all lines, or a chosen set, none when empty, the default).
+- **R-4.5.19** `oidc_provider.set` (`displayName`, `issuer`, `clientId`, optional `clientSecret`,
+  `allowedDomains`, `newcomerAccess`; If-Match on the provider's version; permission `members`, owners
+  and admins) sets the whole provider: an omitted `allowedDomains` or `newcomerAccess` is none (assumed
+  2026-12-22, not confirmed; docs/assumptions/auth.md#a2). Before it stores anything it reads the
+  issuer's discovery document (`<issuer>/.well-known/openid-configuration`, OpenID Connect Discovery
+  1.0, through go-oidc): one whose `issuer` is not exactly the one given, a trailing slash included, is
+  `422 oidc_issuer_mismatch` naming the document's; one that cannot be read, or is on an address crmd
+  may not reach (R-4.5.22), is `422 oidc_issuer_unreachable`; so is one that gives no authorization,
+  token or keys endpoint (`jwks_uri`) or one that is not an https URL, the answer naming the field
+  (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a21). The document is read on every set, from
+  the cache when it was read within the hour (R-4.5.22). An omitted `clientSecret` keeps the stored one
+  and `""` clears it. Allowed domains are stored as organisation domains are (R-3.3.3: lower case, an
+  internationalised one as its A-label, a leading `www.` dropped), sorted, without duplicates; an
+  address or a URL is `422 invalid_input` (assumed 2026-12-22, not confirmed;
+  docs/assumptions/auth.md#a3). The newcomers' lines must be the workspace's (`404
+  business_line_not_found`), never both all lines and a chosen set (`422 invalid_input`). Limits: a
+  display name of 1 to 60 characters (surrounding spaces dropped), an `https` issuer without user,
+  query or fragment of up to 2048 characters, a client id of up to 255 characters, a client secret of up
+  to 512 without control characters, up to 50 domains and 100 lines (assumed 2026-12-22, not confirmed;
+  docs/assumptions/auth.md#a4). In `oidc` mode a change to `issuer` or `clientId` is `409
+  sign_in_mode_oidc` (switch to `password` first); the name, the secret (also clearing it), the domains
+  and the newcomers' lines still change (assumed 2026-12-22, not confirmed;
+  docs/assumptions/auth.md#a5).
+- **R-4.5.20** `oidc_provider.remove` (If-Match; permission `members`) removes the provider: `409
+  sign_in_mode_oidc` in `oidc` mode, `404 oidc_provider_not_found` when there is none.
+- **R-4.5.21** The client secret is stored sealed: AES-256-GCM under a key HKDF-SHA256 derives from
+  `CRM_SESSION_KEY` (info `salescraft/oidc-client-secret/v1`), the workspace id as additional data, so a
+  sealed secret never opens in another workspace. No answer shows it: the provider says
+  `hasClientSecret`, and `secretReadable`, false without a secret and when it no longer opens under the
+  current key (after `CRM_SESSION_KEY` changed: enter it again) (assumed 2026-12-22, not confirmed;
+  docs/assumptions/auth.md#a6). No event holds it, sealed or not: `oidc_provider.set`'s event records
+  `clientSecret` as `kept`, `set` or `cleared` (assumed 2026-12-22, not confirmed;
+  docs/assumptions/auth.md#a7).
+- **R-4.5.22** Providers are read with the public-address fetcher shared with Client ID Metadata
+  Documents (R-3.13.13; docs/decisions/2026-12-22-the-public-address-fetcher-is-a-package-of-its-own-used-by-o.md):
+  the address is checked as it is connected to (a name that resolves to a private address is refused
+  too), no redirects, no proxy, 5 seconds, documents up to 64 KiB. A provider read is kept in memory for
+  an hour; a failed read is not kept. Only public addresses are reached unless the operator sets
+  `CRM_OIDC_PRIVATE_ISSUERS=on` (§4.6), which adds private networks, the shared address space and
+  loopback, never link-local addresses (the cloud's metadata service) (assumed 2026-12-22, not
+  confirmed; docs/assumptions/auth.md#a1).
+- **R-4.5.23** `GET /v1/settings/sign-in` (owners and admins; others `403 forbidden`) answers the mode,
+  the redirect URI to register at the provider (`<workspace origin>/v1/auth/oidc/callback`, the origin as
+  links have it, R-4.5.14) and the provider, absent when there is none. `GET /v1/auth/methods`, which
+  needs no session, answers how the request's workspace signs in: `{mode, oidc: {displayName}}`, `oidc`
+  absent when the workspace has no provider, in either mode (assumed 2026-12-22, not confirmed;
+  docs/assumptions/auth.md#a8).
+- **R-4.5.24** `POST /v1/auth/oidc/start` (`purpose`: `signin`, `link` or `accept_invite`, the last
+  with `inviteToken`, the token of the invite's link, in the body, never in a URL: only
+  `accept_invite` takes it and it needs it, else `422 invalid_input`; needs no session for `signin`
+  and `accept_invite`, the session and its CSRF token for `link`, else `401 unauthenticated` or `403
+  csrf_token_invalid`) answers `{url}`, the provider's authorization endpoint with the client id, the redirect
+  URI (R-4.5.23), scopes `openid email profile`, a random state and nonce (256 bits each) and a PKCE
+  S256 challenge, and sets the state cookie `__Host-crm_oidc` (`crm_oidc` over `http`, as R-4.5.3):
+  10 minutes, `HttpOnly`, `SameSite=Lax`, `Path=/`, sealed as the client secret is (R-4.5.21) under
+  the HKDF info `salescraft/oidc-state/v1` with the workspace id as additional data, holding the state,
+  the nonce, the PKCE verifier, the purpose, the issuer and, for `link`, the signed-in user, for
+  `accept_invite` the invite's token. A
+  workspace without a provider is `404 oidc_not_configured`; `signin` or `accept_invite` in `password` mode is `403
+  password_mode` at the start already (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a9);
+  `accept_invite` with a token that is no open invite here is refused at the start already as R-4.5.11
+  has it (`404 invite_not_found`, `409 invite_accepted`, `invite_revoked` or `invite_expired`), and
+  again at the callback (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a33); a provider that cannot be read, or whose document gives an authorization, token or keys endpoint that
+  is not an https URL (or none), is `503 oidc_unavailable` (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a21).
+- **R-4.5.25** `GET /v1/auth/oidc/callback` (the provider's redirect; needs no session) clears the
+  state cookie and continues only when the cookie opens, is less than 10 minutes old and its state is
+  the query's (compared in constant time); a query that is not one answer of the provider (each
+  parameter at most once, `code` or `error`, up to 8 KiB) fails the same way. The provider must still
+  be the one the sign-in started with, and an `iss` in the answer must be its issuer (RFC 9207). The
+  code is exchanged with the PKCE verifier, the client authenticating with `client_secret_basic` when
+  it has a secret and as a public client (its id only) when not. The ID token is verified with go-oidc:
+  the signature by the provider's keys (R-4.5.26), `iss`, `aud`, `exp`, then the nonce (constant time),
+  `azp` (when present, the client id), `iat` (at most 5 minutes ahead and at most 15 minutes old)
+  (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a10) and a subject of up to 255 characters. Every failure here is `oidc_failed`; a
+  provider that cannot be reached (its token endpoint answering a 5xx too), or a secret that no longer
+  opens (R-4.5.21), is `oidc_unavailable`, as is a provider whose document gives an authorization,
+  token or keys endpoint that is not an https URL (or none) (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a21).
+  An `email_verified` of `true` or the string `"true"` counts as verified (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a11).
+  A token with no `email_verified` claim counts its email as verified when its `xms_edov` (Microsoft
+  Entra ID's "email domain owner verified") is `true` or `"true"`; an `email_verified` that is present
+  and not true means unverified whatever `xms_edov` says. The rule reads the claims, not the issuer
+  (docs/decisions/2026-12-22-an-id-token-without-email-verified-counts-its-email-as-verif.md).
+- **R-4.5.26** The provider's keys (its `jwks_uri`, read with the fetcher of R-4.5.22) are kept in
+  memory per key set for an hour; a token whose key id the kept keys do not hold reads them again, at
+  most once a minute per key set, so a provider that rotated its keys is followed and a flood of
+  unknown key ids reads nothing more. Only signature algorithms the provider's discovery document
+  lists, and that go-jose supports, are accepted (assumed 2026-12-22, not confirmed;
+  docs/assumptions/auth.md#a12).
+- **R-4.5.27** Who the verified token makes signed in is one pure decision (package
+  `server/internal/oidc`, `Decide`), in this order: a `signin` or `accept_invite` in `password` mode is `password_mode`;
+  an email the provider did not verify, or not one of the allowed domains when the list is not empty
+  (exactly, after the normalisation of R-4.5.19; no subdomains (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a13)), is `oidc_not_allowed`, whatever else
+  holds; a known identity (issuer, subject; table `user_identities`, one per user and issuer) signs its
+  user in, or has them join when they are no member; else a user with that email signs in, or joins,
+  and the identity is linked to them, unless they are linked to another subject at that issuer
+  (`oidc_not_allowed`) (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a14), where a user
+  who is no member (and has no identity at this issuer) is never linked or joined by email: the
+  sign-in is refused, `oidc_invite_link_needed`, and the sign-in page tells them to open the link in
+  their invite email, the only way they join (purpose `accept_invite`, below;
+  docs/decisions/2026-12-22-an-existing-user-of-another-workspace-is-linked-by-a-provide.md); else a
+  new user joins and is linked. Joining is
+  `membership.join`, run by crmd itself (actor `system`) in one transaction with one event (the user's
+  id and whether they are new): it creates the user when missing (the email, the name from `name` or
+  else `given_name` and `family_name`, the workspace's locale), fills a blank name of an existing user
+  (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a15), and makes the membership from the newest open invite for the email, which is
+  marked accepted (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a16), else as a member with the newcomers' access (R-4.5.19); an
+  existing user joins this way only by an identity linked to them. Purpose `accept_invite` (`oidc`
+  mode only; the email checks hold (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a36), a block does not: accepting lifts it, R-4.5.35)
+  is `invite.accept` with the provider. In `oidc` mode an invite to an email that has an account
+  carries its token (`/accept-invite#token=…`, single use, 7 days, R-4.5.10), and the accept-invite
+  page starts the flow with purpose `accept_invite` and the token. The token must be an open invite of
+  the workspace, else R-4.5.11's code (`invite_not_found`, `invite_accepted`, `invite_revoked`,
+  `invite_expired`); the provider's email need not be the invite's, since the token is the proof. The
+  invited user is the user with the invite's email, made (that email, the name from the ID token, the
+  workspace's locale) when there is none, as for an invite sent in `password` mode before a switch
+  (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a34). The identity is linked to them unless it is another user's (`identity_taken`) or
+  they have another identity at this issuer (`identity_already_linked`); one who is a member already
+  is `already_member` (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a35). In one transaction, the workspace's mode share-locked first as
+  R-4.5.32 has it (`password_mode` once it is `password`), it links the identity, fills a blank name,
+  makes the membership with exactly the invite's role and access, marks the invite accepted, lifts a
+  block (R-4.5.34) and makes a provider's session (R-4.5.29); its event records the invite, the user,
+  whether they are new, the method and the identity (issuer, subject), never an email. Purpose
+  `link` (either mode) links the identity to the signed-in user (`user_identity.link`, permission
+  `account`; its event records the issuer and the subject): already theirs changes nothing, another
+  user's is `identity_taken`, a second identity at the same issuer `identity_already_linked`
+  (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a17). A blocked person (R-4.5.34) is refused before any of this, after the email checks: `oidc_blocked`.
+- **R-4.5.28** The callback answers `303` to the app: a sign-in to `/` with the session cookie and the
+  CSRF cookie set (`session.create`, method `oidc`, R-4.5.29), a refusal to
+  `/login?error=<code>` (`oidc_not_allowed`, `oidc_blocked`, `oidc_invite_link_needed`, `oidc_failed`,
+  `oidc_unavailable`, `password_mode`, `too_many_attempts`; for `accept_invite` also `invite_not_found`,
+  `invite_accepted`, `invite_revoked`, `invite_expired`, `already_member`, `identity_taken` and
+  `identity_already_linked`), a link to `/settings/sign-in?linked=1` or `/settings/sign-in?error=<code>`
+  (`identity_taken`, `identity_already_linked` too) (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a18), where the
+  pages say it (R-5.1.1, R-5.1.28). A refused person never gets a session. Answers are `Cache-Control: no-store` and `Referrer-Policy: no-referrer`.
+- **R-4.5.29** A session made through the provider (`sessions.method` `oidc`) ends 24 hours after
+  sign-in whatever its use (`sessions.absolute_expires_at`; sliding as R-4.5.4 but never past it),
+  then it is `401 unauthenticated`; password sessions keep R-4.5.4. `session.create`'s event records
+  the method and, for the provider, the issuer, the subject and whether the identity was linked by it;
+  never a token, an email or another claim.
+- **R-4.5.30** The start and the callback count against the sign-in limit per client address (R-4.5.7;
+  `429 too_many_attempts` at the start). A refusal is logged once at info (purpose, reason, why); a
+  provider that cannot be reached once at error. Discovery, the key read, the exchange and the
+  verification each have a span (`oidc.discovery`, `oidc.keys`, `oidc.exchange`, `oidc.verify`), and
+  `crm_oidc_signin_total{result}` counts the callbacks by result: `signed_in`, `joined` (an invite
+  accepted too), `linked` or the refusal's code.
+- **R-4.5.31** `workspace.set_sign_in_mode` (`mode`: `password` or `oidc`; If-Match on the workspace's
+  version; permission `members`, then owners only: admins, members and agents are `403 forbidden`)
+  switches the mode and answers it, the workspace's new version and how many password sessions it
+  ended; its event records the mode. To `oidc`, the workspace needs a provider (`409
+  oidc_not_configured`) and the owner an identity at its issuer (`409 owner_not_linked`; one at another
+  issuer does not count), which the test sign-in of Settings → Sign-in links (purpose `link`,
+  R-4.5.27), so a wrong setting cannot lock everyone out. In the same transaction it ends every password
+  session of the workspace except the switching owner's, all of which go on as password sessions do
+  (R-4.5.4) (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a23); the sessions of the same
+  people in other workspaces go on. To `password` is always allowed, by any owner; sessions made with
+  the provider go on until they end (R-4.5.29). Switching to the mode the workspace has changes
+  nothing: no new version, no session ended, no check (assumed 2026-12-22, not confirmed;
+  docs/assumptions/auth.md#a24).
+- **R-4.5.32** In a workspace in `oidc` mode passwords are refused, `403 password_signin_disabled`:
+  `POST /v1/auth/login` (whatever the email and password), `POST /v1/auth/invites/accept` and `POST
+  /v1/auth/password-reset/confirm` (a reset link or a set-password link); `POST
+  /v1/auth/password-reset/request` still answers `202` (R-4.5.15) but sends nothing. Each of these
+  commands (`session.create` with method `password`, `invite.accept`, `password.set`,
+  `password_reset.request`) checks the mode again in its own transaction, the workspace share-locked,
+  so a switch to `oidc` either waits for it and then ends the session it made, or refuses it. Passwords
+  are not deleted: users are global, and the same password still works in a workspace in `password`
+  mode, as do that workspace's reset links. Switched back to `password`, every route works again,
+  links issued before the switch too while they last (an invite sent in `oidc` mode to an account
+  carried its link, which then takes the password as R-4.5.13 has it); an invite sent in `oidc` mode
+  to an email with no account carried no link and cannot be accepted then (R-4.5.35) (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a32).
+- **R-4.5.33** `crmd admin sign-in-mode --workspace <slug> password|oidc` runs
+  `workspace.set_sign_in_mode` as crmd itself (actor `system`, one event, no If-Match): to `oidc` it
+  needs the provider (`oidc_not_configured`, status 1) but no owner's identity, and ends every password
+  session of the workspace. It prints the mode and how many sessions it ended. Missing or unknown flags,
+  or a mode that is neither, exit with status 2; an unknown slug or a refusal with status 1, naming it.
+- **R-4.5.34** Blocking (table `blocked_members`, a tenant table: the user, who blocked them, when, an
+  optional reason; one per person and workspace). Where the provider decides who gets in, a member
+  removed in the CRM would rejoin on their next sign-in, so `membership.remove` in `oidc` mode blocks
+  them in the workspace (R-2.4), recording the remover (none when crmd itself removed them) and the
+  optional `reason` it takes (up to 500 characters, surrounding spaces dropped; `422 invalid_input`
+  beyond; kept only with a block, so no event keeps it, nor `membership.unblock`'s answer replayed)
+  (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a26).
+  The mode is read share-locked before the membership lock, so a removal racing a switch to `oidc`
+  either blocks or happens before the switch. A blocked person's sign-in with the provider is refused,
+  `oidc_blocked` (R-4.5.27): the person checked is the user of the identity, else the user with the
+  email; a link is never refused as blocked. `membership.unblock` (`userId`; permission `members`,
+  owners and admins, in either mode) lifts the block and answers it as it was (`{unblocked}`); someone
+  not blocked in the workspace is `404 member_not_blocked`. Let back in, they rejoin on their next
+  sign-in as R-4.5.27 has it: a user whose identity at the provider is linked joins as a newcomer, with
+  the newcomers' access (or an open invite's); one never linked is a user found by email, who joins
+  only through an invite's one-time link (R-4.5.27) (assumed 2026-12-22, not confirmed;
+  docs/assumptions/auth.md#a31). A member is never blocked: whatever makes them a member
+  (`membership.join`, `invite.accept`) lifts a block of theirs in that workspace, and `invite.create`
+  lifts the invitee's (R-4.5.35) (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a27).
+  Blocks are the workspace's own: someone blocked in A still joins B. `GET /v1/members/blocked`
+  (owners and admins; others `403 forbidden`) answers `{blocked: [{user: {id, email, name}, blockedBy,
+  blockedAt, reason}]}`, the latest block first; `blockedBy` is absent when crmd itself removed them,
+  `reason` when none was given (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a30).
+- **R-4.5.35** Invites in `oidc` mode set a newcomer's role and access in advance: `invite.create`
+  stores the invite as always (its token is used only to accept with the provider: accepting with a
+  password is refused, R-4.5.32)
+  and lifts a block of the invitee's email in the workspace, in either mode (revoking the invite later
+  does not block them again) (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a27,
+  docs/assumptions/auth.md#a28). To an email that has an account (a user, of any workspace) its email
+  (`invite.body.oidc.account` in `server/internal/i18n`, in the invitee's locale as R-4.5.10) carries
+  the accept link of R-4.5.10: it names the inviter, the workspace and the provider's display name,
+  and says to open the link and sign in with the provider, that no password is needed, and that the
+  link expires in 7 days and works once (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a37); only that link joins them (R-4.5.27). To an
+  email with no account its email (`invite.body.oidc`) carries no token: it names the inviter, the workspace and the provider's
+  display name, and says to sign in with the provider at the workspace's address (its origin,
+  R-4.5.14), that no password is needed, and that the invitation expires in 7 days (assumed 2026-12-22,
+  not confirmed; docs/assumptions/auth.md#a29). The invitee joins on their sign-in through
+  `membership.join` with the invite's role and access while it is open (R-4.5.27); if their email gets
+  an account elsewhere before that, their sign-in is refused (`oidc_invite_link_needed`) and admins
+  invite them again, which sends the link (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a38). Such an invite
+  sent no link, so after a switch back to `password` it stays open but cannot be accepted (R-4.5.32's
+  "links issued before the switch" are only links that were sent): admins revoke it and invite again,
+  which sends an accept link (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a32).
 
 ### 4.6 Operations and deployment
 
@@ -2644,13 +2890,22 @@ every feature is part of it, later ones such as SSO and audit export included (d
   backs up and restores and finds the data again. It stops at the first failed step and names it.
 - **Browser end-to-end suite** (`make e2e`, `scripts/e2e.sh`, tests in `web/e2e/`; part of `make
   check`, see docs/decisions/2026-12-15-the-gate-runs-the-browser-journeys-make-check-includes-make-.md): builds the image, starts Compose with the overlay `deploy/compose.e2e.yml` (crmd as one
-  self-hosted workspace at `http://crm.e2e.test:8080`, a name on the stack's own network) and Mailpit
-  (profile `e2e`), creates the workspace with `crmd admin create-workspace`, and runs Playwright in
+  self-hosted workspace at `http://crm.e2e.test:8080`, a name on the stack's own network), Mailpit
+  (profile `e2e`) and Keycloak (pinned by digest, as the server's tests have it, at
+  `https://keycloak.e2e.test:8443/realms/crm` with the realm of `server/internal/testutil/keycloak.go`;
+  `keycloak-init` makes its certificate, which crmd trusts through `SSL_CERT_DIR`, and the realm, in
+  named volumes; crmd runs with `CRM_OIDC_PRIVATE_ISSUERS=on`), creates the workspace with `crmd admin create-workspace`, and runs Playwright in
   its runner image (`web/e2e/Dockerfile`: Playwright's image pinned by digest, its version the one
   of `@playwright/test`, its Node the one of `mise.toml`) on the stack's network; nothing is published
   or bind-mounted, and results (report, traces and screenshots of failures) are copied to
   `web/e2e/results/`. Chromium runs every test; Firefox and WebKit run those tagged `@cross`. A
-  setup project sets the owner's first password through the printed link before the rest. A test
+  setup project sets the owner's first password through the printed link before the rest. The
+  journeys with the identity provider (`web/e2e/oidc.spec.ts`, project `oidc`, Chromium) run after
+  every other and alone, since they switch the one workspace to its provider: the owner sets up
+  Keycloak, checks it with a test sign-in and switches; a newcomer signs in and sees no line until an
+  admin gives them one; someone outside the allowed domains is refused; a removed member is blocked
+  and, let back in, rejoins as a newcomer; the owner switches back to passwords, which work again
+  (docs/proposals/auth.md §5). A test
   fails on any console error or warning, uncaught page error, CSP violation, failed same-origin
   request or 5xx answer that it did not declare (`web/e2e/guard.ts`); the run fails on any
   error-level line in crmd's log that no test declared, and on a declared one crmd never logged.
@@ -2696,7 +2951,9 @@ owner (R-3.1.1; it needs only `CRM_DATABASE_URL` and the links' origin, `CRM_BAS
 with status 2, a refusal with status 1 and the refusal's code); `seed-demo --slug <slug> [--seed <n>]`
 fills a workspace with demo data (below; it needs only `CRM_DATABASE_URL`, does not migrate; missing
 or unknown flags or a seed that is not an integer exit with status 2; an unknown slug, a workspace
-with CRM data or a failed command with status 1, naming it).
+with CRM data or a failed command with status 1, naming it); `sign-in-mode --workspace <slug>
+password|oidc` switches a workspace's sign-in mode (R-4.5.33; it needs only `CRM_DATABASE_URL`, does
+not migrate).
 `crmd help`.
 
 **Demo data** (`crmd admin seed-demo`, package `server/internal/demo`; docs/assumptions/crm-core.md#a8).
@@ -2746,6 +3003,7 @@ in URLs, the session key) never appear in logs, error messages or the configurat
 | `CRM_SESSION_KEY` | yes | at least 32 random bytes, base64 (standard or URL alphabet) |
 | `CRM_INGEST_KEY` | no | at least 32 random bytes, base64 (standard or URL alphabet), not the session key; the products' ingest keys are derived from it (R-3.10.2); unset: product ingest is off (assumed 2026-12-15, not confirmed; docs/assumptions/inbound.md#a22). with it set, `crmd serve` enables `ingest_key.create` and derives the keys' secrets from it, and `POST /ingest/v1/events` records events (`ingest.record`, R-3.10.6); unset, that endpoint answers `503 ingest_unavailable`; changing it invalidates every ingest key |
 | `CRM_QUERY_TOOL` | no | `on` or `off`; unset: `on`. `off` runs the server without the query tool (R-3.13.10), for a Postgres without a superuser (§4.4); `crmd admin migrate` reads it too. Any other value is a configuration error |
+| `CRM_OIDC_PRIVATE_ISSUERS` | no | `on` or `off`; unset: `off`. `on` lets workspaces' OpenID Connect providers be on private addresses (a Keycloak on the office network, R-4.5.22); `off`, crmd reaches providers on public addresses only, so no workspace admin can make it reach internal ones. Any other value is a configuration error |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | no | base URL of an OTLP/HTTP collector; unset: nothing is exported |
 
 **Email without SMTP.** When `CRM_SMTP_URL` is unset, crmd warns once at start that email is not
@@ -2799,6 +3057,25 @@ Modelled on Pipedrive:
   `/reset-password#token=…` and `/set-password#token=…` (a new password with the link, R-4.5.16,
   R-4.5.17), `/accept-invite#token=…` (a name and a password, or an existing account's password,
   R-4.5.10 to R-4.5.13). The token is read from the fragment and dropped from the address bar.
+  `/login` and `/accept-invite` first read how the workspace signs in (`GET /v1/auth/methods`,
+  R-4.5.23; "Loading…" meanwhile, so one form shows, never one and then another) and show one way in
+  (`web/src/features/auth/`; tests `Login.test.tsx`, `AuthScreens.test.tsx`):
+  - In `oidc` mode `/login` shows only "Sign in with <name>", which starts the sign-in (R-4.5.24,
+    purpose `signin`) and sends the browser to the provider, busy until it leaves; no email, password
+    or "Forgot your password?". `/accept-invite` with a token offers "Accept with <name>" (purpose
+    `accept_invite`, the token from the fragment, R-4.5.27); without one it sends the person to `/login`
+    (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a41). A start that is refused says why (the provider unreachable, too many attempts, an invite no
+    longer open), and the page reads the methods again.
+  - In `password` mode the pages are as above; a provider set up but not switched to is not offered here.
+    A password refused because the workspace switched meanwhile (`password_signin_disabled`) says so and
+    the page turns to the provider's button.
+  - While the methods cannot be read, the password form shows: the server refuses it in `oidc` mode
+    (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a39).
+  - A refusal the provider's callback sends back (`/login?error=<code>`, R-4.5.28) is said above the form
+    or button, in the reader's language, until the next attempt has its own answer, which takes its
+    place, and the query is dropped from the address bar: every code of R-4.5.28 has its message (`oidc_invite_link_needed`: "Open the link in your
+    invitation email to join <workspace>", the workspace named by its address, which the page knows
+    before sign-in (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a40)); a code the app does not know gets a general one.
   Signing in, setting a password and accepting sign the person in and open the workspace; anyone
   not signed in is sent to `/login`. Each page is a centred card under the product's name, built on
   the design system's components: labelled fields with their hints, passwords that can be shown while
@@ -2819,7 +3096,7 @@ Modelled on Pipedrive:
   Reports sits in the sidebar), Members, Settings; the
   list is `web/src/features/shell/nav.ts`; an entry shows only once the app has its page (R-5.1.7), and
   Settings only to owners and admins (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a115); a page is current on its own
-  path and the paths below it, Today only on `/`) and, at its foot, the user menu (their name and email, the language, the theme, sign out).
+  path and the paths below it, Today only on `/`) and, at its foot, the user menu (their name and email, the language, the theme, in `password` mode once the workspace has a provider "Link your <name> account" (purpose `link`, R-4.5.27; the callback comes back to Settings › Sign-in, R-5.1.28, which shows a member too how it went, above "Settings are for owners and admins" (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a48)), sign out).
   Below 48 rem the sidebar gives way to a slim top bar with the workspace's name and a menu button
   that opens the same sidebar as a drawer, closed again when a page is chosen or the palette opened.
   The page sits beside the sidebar; a failed language change or sign-out is said above it, whether the
@@ -2835,8 +3112,19 @@ Modelled on Pipedrive:
   or chosen lines; owners and admins always get all lines), change a member's role and access (sent
   with the version they read when they opened the editor, `If-Match`, as one `membership.change`;
   assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a53), and see and revoke the open invitations. Only owners are
-  offered the owner role and an owner's row or invitation (R-2.2, R-4.5.12). Removing a member is not
-  offered yet (assumed 2026-12-14, not confirmed; docs/assumptions/foundation.md#a48). The page is
+  offered the owner role and an owner's row or invitation (R-2.2, R-4.5.12). A member's lines may be
+  none: "Only selected business lines" with none ticked is sent as such (and offered while the workspace
+  has no lines), and the table says "No business lines" (§2) (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a50). Owners and admins remove a member ("Remove from workspace" in the row's
+  menu; not on their own row) after a confirmation (R-2.4), sent with the version read: in `password`
+  mode it says they lose access at once and are signed out, that what they did stays, and that they can
+  be invited again; in `oidc` mode it says they are also blocked, so the provider no longer lets them in
+  until they are let back in or invited again, and takes an optional reason (up to 500 characters) kept
+  with the block (R-4.5.34) (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a42). The
+  confirmation reads the sign-in mode afresh as it opens, and its action waits until it has, so it states
+  the outcome before OK (§5.1); a mode it cannot read is said as an error, and nothing can be sent. A "Blocked" table (person and email, who removed them or "An
+  operator", when, the reason as plain text) lists the people blocked (`GET /v1/members/blocked`), each
+  with "Let back in" (`membership.unblock`), which asks first and says how they rejoin (R-4.5.34); it is
+  shown in `oidc` mode, and in `password` mode while anyone is still blocked (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a43). The page is
   built on the design system (R-5.1.6): a page header whose "Invite member" button (owners and admins)
   opens the invitation in a dialog; the members in a table (avatar and name, email, role as a badge,
   business lines), each row an owner or admin may change carrying an actions menu whose "Change role
@@ -2896,12 +3184,12 @@ Modelled on Pipedrive:
   part of the built app passes Vite's 500 kB chunk-size warning
   (`web/src/app/bundle.test.ts`).
 - **R-5.1.8** Settings (`/settings`, which opens `/settings/lines`): owners and admins configure the
-  workspace on nine pages, each its own path with a section list beside it (assumed 2026-12-15, not
+  workspace on ten pages, each its own path with a section list beside it (assumed 2026-12-15, not
   confirmed; docs/assumptions/crm-core.md#a114): business lines (`/settings/lines`), pipelines (`/settings/pipelines`), products
   (`/settings/products`), custom fields (`/settings/fields`), activity types
   (`/settings/activity-types`), lost reasons (`/settings/lost-reasons`), integrations
-  (`/settings/integrations`, R-5.1.19), agents (`/settings/agents`, R-5.1.23) and outreach rules
-  (`/settings/outreach`, R-5.1.25). A member sees "Settings are
+  (`/settings/integrations`, R-5.1.19), agents (`/settings/agents`, R-5.1.23), outreach rules
+  (`/settings/outreach`, R-5.1.25) and sign-in (`/settings/sign-in`, R-5.1.28; last (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a44)). A member sees "Settings are
   for owners and admins" instead (assumed 2026-12-15, not confirmed; docs/assumptions/crm-core.md#a106); the server refuses their commands
   anyway (R-2.2).
   - Business lines: a table (name, colour as its swatch beside its name, default currency, "Archived"),
@@ -3510,6 +3798,39 @@ Modelled on Pipedrive:
     (including properties that the filters come back the same from the address, that anything in it
     reads as valid filters, and that the presets are whole calendar periods around today) and
     `web/src/i18n/catalogues.test.ts` (`reports.json` in the 12 locales).
+- **R-5.1.28** Settings › Sign-in (`/settings/sign-in`, `web/src/features/settings/SignIn.tsx`; a page of
+  R-5.1.8, so for owners and admins), from `GET /v1/settings/sign-in` (R-4.5.23):
+  - The sign-in method: passwords, or the provider's name, in words. Owners switch it ("Switch to
+    <name>", "Switch to passwords"; `workspace.set_sign_in_mode` with the workspace's version read, R-4.5.31)
+    in a confirmation that states the outcome before OK, and nothing changes until OK (§5.1). To the
+    provider: "Passwords stop working. People sign in with <name>. Everyone <name> lets in with a verified
+    email address in <domains> can join. Everyone else signed in with a password is signed out." (with no
+    domains: "…can join, whatever its domain."); back to passwords: people sign in with their email and
+    password again, anyone without one sets it by resetting it from the sign-in page, and whoever is
+    signed in with the provider stays so until their session ends, within 24 hours (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a49). Switching is
+    confirmed in a toast (to the provider with the number of password sessions ended); a refusal
+    (`owner_not_linked`, `oidc_not_configured`, a version conflict) is said in the confirmation, which
+    stays open. Admins see that only an owner switches; without a provider, owners are told to set one
+    up first.
+  - The provider form: the redirect URI to register, read-only with a copy button; the name on the
+    button; the issuer URL; the client ID; the client secret, write-only: the field starts empty and an
+    empty one keeps what is stored (it is never read back), marked "Stored", or "Enter again" when the
+    stored one no longer opens under the server's key (`secretReadable`), or explained as optional for a
+    public client when there is none; the allowed email domains in one field, separated by commas (or
+    spaces or semicolons), with a warning while it is empty that anyone the provider lets in can join
+    with any verified address (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a46); the newcomers' business lines with the members' access picker
+    (none chosen at first, R-4.5.18). In `oidc` mode the issuer and the client ID are shown but cannot be
+    changed (R-4.5.19). "Save" sends the whole provider (`oidc_provider.set`, If-Match on its version,
+    none for a new one) and nothing when nothing changed; "Save and check" saves what changed, then
+    starts a sign-in with the provider for purpose `link` (R-4.5.24), which links the reader's identity
+    and comes back here (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a45). A refusal (`oidc_issuer_mismatch`, `oidc_issuer_unreachable`, a line
+    gone, a version conflict, the provider unreachable) is said in the form, which keeps what was typed.
+    Removing the provider and clearing a stored secret are not offered yet (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a47).
+  - What the callback sent back after a link (`?linked=1` or `?error=<code>`, R-4.5.28) is said above the
+    page, in the reader's language, once the provider's name is known, and dropped from the address.
+  - Tests: `web/src/features/settings/SignIn.test.tsx`, `web/src/features/settings/signInForm.property.test.ts`
+    (the domains come back the same from the field's text and are split at any separator, never blank; the
+    secret is sent only when typed) and `web/src/i18n/catalogues.test.ts`.
 
 ### 5.2 Languages and formats
 
@@ -3559,7 +3880,7 @@ Modelled on Pipedrive:
   `nextCursor` of the page before; absent for the first page); the answer is `{<items>, nextCursor}`,
   `nextCursor` absent on the last page. A cursor is opaque: clients pass back what they were given, and
   one the list did not give is `422 invalid_input` at `query.cursor`
-  (docs/decisions/2026-12-14-query-inputs-httpapi-decodes-path-and-query-parameters-itsel.md). Sign-in lives under `/v1/auth/` (R-4.5.6 to R-4.5.17). The web app reports its own failures (a page that fails to render, an error nothing caught, an answer that is no answer of the API, something the Content Security Policy blocked) to `POST /v1/client-errors`, which needs no session, is limited per client address and logs each report once at error level (CLAUDE.md "Observable, with quiet logs"). A page load reports each failure once (by kind, name and message) and at most 20 in all; a CSP violation (kind `csp`) names the directive that blocked it and what was blocked: a URL's origin (never its path or query), the scheme of a URL without one (`data:`), or the browser's keyword (`inline`, `eval`). A violation from outside the app's own code is not reported: one whose source file's scheme is not `http` or `https`, or that blocked a browser extension's URL (`chrome-extension:`, `moz-extension:`, …) (assumed 2026-12-14, not confirmed; docs/assumptions/design-system.md#a18). The OpenAPI document (`api/openapi.yaml`, OpenAPI 3.1) is generated from the
+  (docs/decisions/2026-12-14-query-inputs-httpapi-decodes-path-and-query-parameters-itsel.md). Sign-in lives under `/v1/auth/` (R-4.5.6 to R-4.5.17, R-4.5.23). The web app reports its own failures (a page that fails to render, an error nothing caught, an answer that is no answer of the API, something the Content Security Policy blocked) to `POST /v1/client-errors`, which needs no session, is limited per client address and logs each report once at error level (CLAUDE.md "Observable, with quiet logs"). A page load reports each failure once (by kind, name and message) and at most 20 in all; a CSP violation (kind `csp`) names the directive that blocked it and what was blocked: a URL's origin (never its path or query), the scheme of a URL without one (`data:`), or the browser's keyword (`inline`, `eval`). A violation from outside the app's own code is not reported: one whose source file's scheme is not `http` or `https`, or that blocked a browser extension's URL (`chrome-extension:`, `moz-extension:`, …) (assumed 2026-12-14, not confirmed; docs/assumptions/design-system.md#a18). The OpenAPI document (`api/openapi.yaml`, OpenAPI 3.1) is generated from the
   command registry and the queries; an operation that needs a permission names it in `x-permission`,
   and one every member may call (the members and business-line lists) has none. Each operation is
   tagged with its resource as the command names give it (`membership`, `business_line`, `invite`,
@@ -3620,6 +3941,8 @@ The gate, the slow suites and the review loop (see CLAUDE.md and /discipline:wor
 - Outreach rules by jurisdiction (default: no cold email to DE/AT/CH; unverified countries denied).
 - Basic reports: pipeline value and weighted forecast, stage conversion, won/lost.
 - Self-host with Docker Compose.
+- Sign-in per workspace with passwords or one OpenID Connect provider (§4.5; docs/proposals/auth.md)
+  (assumed 2026-12-22, not confirmed; docs/assumptions/auth.md#a51).
 
 ### v0.2
 
@@ -3632,7 +3955,7 @@ The gate, the slow suites and the review loop (see CLAUDE.md and /discipline:wor
 ### Later
 
 - Sending outbound sequences (after email sync).
-- SSO/OIDC, audit export.
+- Audit export.
 - FX conversion in reports.
 
 ### Open questions

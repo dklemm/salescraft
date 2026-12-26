@@ -37,6 +37,12 @@ if [[ ${1:-} == down ]]; then
 	if [[ -f $env_file ]]; then
 		compose down --volumes --remove-orphans
 		rm -f "$env_file"
+	else
+		# Without the env file Compose can't read its files, so remove what it made by its project label:
+		# a database left from an earlier run would refuse the next run's new passwords.
+		label=com.docker.compose.project=$project
+		docker ps -aq --filter "label=$label" | xargs docker rm -f >/dev/null 2>&1 || true
+		docker volume ls -q --filter "label=$label" | xargs docker volume rm >/dev/null 2>&1 || true
 	fi
 	docker network rm "$network" >/dev/null 2>&1 || true
 	echo "try: stopped; the demo workspace and its data are deleted"
@@ -45,6 +51,16 @@ fi
 if [[ $# -gt 0 ]]; then
 	echo "usage: scripts/try.sh [down]" >&2
 	exit 2
+fi
+
+# The database keeps the passwords of the env file it was created with: new ones would lock crmd out.
+if [[ ! -f $env_file ]] && docker volume inspect "${project}_pgdata" >/dev/null 2>&1; then
+	cat >&2 <<MSG
+try: the demo database from an earlier run exists, but its secrets ($env_file) are gone.
+Delete it and start over with:
+  scripts/try.sh down && scripts/try.sh
+MSG
+	exit 1
 fi
 
 image=${CRM_IMAGE:-crm:try}
@@ -69,6 +85,7 @@ CRM_SMTP_URL=
 CRM_SESSION_KEY=$(openssl rand -base64 32)
 CRM_INGEST_KEY=$(openssl rand -base64 32)
 CRM_QUERY_TOOL=on
+CRM_OIDC_PRIVATE_ISSUERS=off
 OTEL_EXPORTER_OTLP_ENDPOINT=
 CRM_EDGE_NETWORK=$network
 CRM_EDGE_ALIAS=crm-try-crmd

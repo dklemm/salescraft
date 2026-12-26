@@ -10,6 +10,7 @@ import { mayConfigure } from '../../ui/people';
 import { AGENTS_PATH } from '../agents/api';
 import { OUTREACH_PATH } from '../outreach/api';
 import { isCurrent } from '../shell/nav';
+import { SIGN_IN_PATH } from './signInForm';
 import styles from './Settings.module.css';
 
 /**
@@ -27,13 +28,23 @@ export const SECTIONS = [
   { path: '/settings/integrations', label: 'settings.nav.integrations' },
   { path: AGENTS_PATH, label: 'settings.nav.agents' },
   { path: OUTREACH_PATH, label: 'settings.nav.outreach' },
+  { path: SIGN_IN_PATH, label: 'settings.nav.signIn' },
 ] as const;
 
 /**
  * The settings page around one section: its header, the sections as links, and the section. Members
- * are told the settings are for owners and admins (the commands would refuse them anyway).
+ * are told the settings are for owners and admins (the commands would refuse them anyway), after what
+ * the section has for them (`forMembers`: Sign-in's outcome of a link from the user menu).
  */
-export function SettingsPage({ me, children }: { me: Me; children: ReactNode }) {
+export function SettingsPage({
+  me,
+  children,
+  forMembers,
+}: {
+  me: Me;
+  children: ReactNode;
+  forMembers?: ReactNode;
+}) {
   const { t } = useTranslation('shell');
   const { path } = useRouter();
   return (
@@ -62,11 +73,14 @@ export function SettingsPage({ me, children }: { me: Me; children: ReactNode }) 
           </div>
         </div>
       ) : (
-        <EmptyState
-          icon={Icon.CircleAlert}
-          title={t('settings.forbidden.title')}
-          description={t('settings.forbidden.text')}
-        />
+        <>
+          <Suspense fallback={null}>{forMembers}</Suspense>
+          <EmptyState
+            icon={Icon.CircleAlert}
+            title={t('settings.forbidden.title')}
+            description={t('settings.forbidden.text')}
+          />
+        </>
       )}
     </>
   );

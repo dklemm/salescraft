@@ -285,6 +285,27 @@ func TestNonMemberSessionDoesNotSlide(t *testing.T) {
 	}
 }
 
+// Regression: a session that ended between Authenticate's read and its touch (signed out in another
+// tab, a password reset, the member removed) answered 500 with an error log; it is 401 (R-4.5.4), an
+// expected outcome that is not logged as an error.
+func TestSessionEndedDuringTheRequest(t *testing.T) {
+	e := newEnv(t)
+	a := e.newWorkspace(t)
+	email, pw := e.addMember(t, a.Workspace.ID, command.RoleMember, nil)
+	c := e.client(a.host()).login(t, email, pw)
+	// The touch finds no row, as it does when another transaction deleted the session after the read.
+	su := e.db.Superuser(t)
+	if _, err := su.Exec(t.Context(), `
+		CREATE FUNCTION skip_update() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RETURN NULL; END';
+		CREATE TRIGGER session_gone BEFORE UPDATE ON sessions FOR EACH ROW EXECUTE FUNCTION skip_update()`); err != nil {
+		t.Fatal(err)
+	}
+	e.clock.Advance(time.Hour)
+	if r := c.do(t, http.MethodGet, "/v1/auth/me", nil); r.status != http.StatusUnauthorized || r.body["code"] != "unauthenticated" {
+		t.Errorf("a session that ended during the request: %d %s", r.status, r.raw)
+	}
+}
+
 // membershipOf is the membership id of the user with this email in the workspace.
 func membershipOf(t *testing.T, e *env, wsID uuid.UUID, email string) uuid.UUID {
 	t.Helper()

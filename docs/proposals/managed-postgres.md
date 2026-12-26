@@ -1,6 +1,6 @@
 ---
 title: Run on a managed Postgres (the query tool can be switched off)
-status: building             # proposal | accepted | building | built | dropped
+status: built                # proposal | accepted | building | built | dropped
 date: 2026-12-20
 area: [operations, agents/analysis]
 decisions: [docs/decisions/2026-12-20-the-query-tool-can-be-switched-off-for-a-postgres-without-a-.md, docs/decisions/2026-12-20-migration-28-is-edited-in-place-to-read-the-query-tool-setti.md] # the docs/decisions/ files this proposal led to

@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { ApiError } from '../api/client';
+import { Icon } from './base';
+import styles from './messages.module.css';
 
 /** Messages for the problem codes a screen expects, by code (docs/SPEC.md §5.3). */
 export type Messages = Partial<Record<string, string>>;
@@ -62,6 +64,16 @@ export function Notice({ children }: { children: ReactNode }) {
   return (
     <p role="status" className="notice">
       {children}
+    </p>
+  );
+}
+
+/** A caution to read before going on (a secret shown only once, no domain allowed), as a note. */
+export function Caution({ children }: { children: ReactNode }) {
+  return (
+    <p role="note" className={styles['caution']}>
+      <Icon.CircleAlert size={16} aria-hidden="true" />
+      <span>{children}</span>
     </p>
   );
 }

@@ -7,7 +7,8 @@ type Permission string
 const (
 	// PermBilling: billing, delete the workspace.
 	PermBilling Permission = "billing"
-	// PermMembers: users, memberships, roles, line access.
+	// PermMembers: users, memberships, roles, line access; the sign-in provider (oidc_provider.set,
+	// oidc_provider.remove and the sign-in settings, docs/SPEC.md R-4.5.19 to R-4.5.23).
 	PermMembers Permission = "members"
 	// PermAgents: agents, their credentials and policies.
 	PermAgents Permission = "agents"

@@ -38,6 +38,8 @@ type fixture struct {
 	reports []report.Option
 	// analysis are the options the session client's analysis queries read with.
 	analysis []analysis.Option
+	// crm mounts the session client's API as crmd does (MountCRM), from the app's configuration.
+	crm bool
 }
 
 func newFixture(t *testing.T, checks ...ReadinessCheck) fixture {
@@ -57,7 +59,7 @@ func newFixture(t *testing.T, checks ...ReadinessCheck) fixture {
 	return fixture{app: New(&cfg, logger, tel, checks...), logs: logs, spans: spans}
 }
 
-func (f fixture) server(t *testing.T) *httptest.Server {
+func (f *fixture) server(t *testing.T) *httptest.Server {
 	t.Helper()
 	srv := httptest.NewServer(f.app.Handler())
 	t.Cleanup(srv.Close)
@@ -336,7 +338,7 @@ func listen(t *testing.T) net.Listener {
 }
 
 // slowRoute registers a route that signals when it starts and finishes when released.
-func slowRoute(f fixture) (started, release chan struct{}) {
+func slowRoute(f *fixture) (started, release chan struct{}) {
 	started, release = make(chan struct{}), make(chan struct{})
 	f.app.router.Get("/slow", func(w http.ResponseWriter, _ *http.Request) {
 		close(started)
@@ -348,7 +350,7 @@ func slowRoute(f fixture) (started, release chan struct{}) {
 
 func TestGracefulShutdownCompletesInFlightRequests(t *testing.T) {
 	f := newFixture(t)
-	started, release := slowRoute(f)
+	started, release := slowRoute(&f)
 	ln := listen(t)
 	url := "http://" + ln.Addr().String()
 
@@ -395,7 +397,7 @@ func TestGracefulShutdownCompletesInFlightRequests(t *testing.T) {
 func TestShutdownTimeoutIsAnError(t *testing.T) {
 	f := newFixture(t)
 	f.app.ShutdownTimeout = 50 * time.Millisecond
-	started, release := slowRoute(f)
+	started, release := slowRoute(&f)
 	defer close(release)
 	ln := listen(t)
 

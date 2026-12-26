@@ -412,6 +412,14 @@ type AnalyticsStage struct {
 	CreatedAt      time.Time
 }
 
+type BlockedMember struct {
+	WorkspaceID uuid.UUID
+	UserID      uuid.UUID
+	BlockedBy   *uuid.UUID
+	BlockedAt   time.Time
+	Reason      *string
+}
+
 type BusinessLine struct {
 	WorkspaceID     uuid.UUID
 	ID              uuid.UUID
@@ -786,6 +794,19 @@ type OauthToken struct {
 	RevokedAt   *time.Time
 }
 
+type OidcProvider struct {
+	WorkspaceID        uuid.UUID
+	DisplayName        string
+	Issuer             string
+	ClientID           string
+	ClientSecretSealed []byte
+	AllowedDomains     []string
+	NewcomerAllLines   bool
+	NewcomerLines      []uuid.UUID
+	Version            int64
+	CreatedAt          time.Time
+}
+
 type Organisation struct {
 	WorkspaceID   uuid.UUID
 	ID            uuid.UUID
@@ -1057,13 +1078,15 @@ type Relationship struct {
 }
 
 type Session struct {
-	ID          uuid.UUID
-	TokenHash   []byte
-	UserID      uuid.UUID
-	WorkspaceID uuid.UUID
-	CreatedAt   time.Time
-	LastSeen    time.Time
-	ExpiresAt   time.Time
+	ID                uuid.UUID
+	TokenHash         []byte
+	UserID            uuid.UUID
+	WorkspaceID       uuid.UUID
+	CreatedAt         time.Time
+	LastSeen          time.Time
+	ExpiresAt         time.Time
+	Method            string
+	AbsoluteExpiresAt *time.Time
 }
 
 type Signal struct {
@@ -1102,6 +1125,13 @@ type User struct {
 	PasswordVersion int32
 }
 
+type UserIdentity struct {
+	Issuer    string
+	Subject   string
+	UserID    uuid.UUID
+	CreatedAt time.Time
+}
+
 type Workspace struct {
 	ID            uuid.UUID
 	Slug          string
@@ -1109,6 +1139,7 @@ type Workspace struct {
 	DefaultLocale string
 	CreatedAt     time.Time
 	Version       int64
+	SignInMode    string
 }
 
 type WorkspaceSlug struct {
