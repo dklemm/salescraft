@@ -19,7 +19,11 @@ this file. Budget: 80 lines. -->
 <!-- The next concrete step, precise enough that a fresh session can start on it without asking. -->
 docs/proposals/auth.md is built (2026-12-25): every task committed (auth/01-07, auth/09), the Cognito
 check recorded in its "Built" section (Google not checked, Daniel's call), and the branch pushed to
-origin/auth. Next: a pull request for `auth` when Daniel asks.
+origin/auth. Pull request #2 is merged into the fork's main (f76645d, 2026-12-26). Daniel, 2026-12-26: no
+plan to merge upstream; dklemm/salescraft builds and publishes on its own. CI's gate failed on the
+Python entry of mise.lock (fixed; lesson in .agents/WORKING.md). Next: Actions running on the fork, a
+green `check` on main, then a version tag, which publishes ghcr.io/dklemm/salescraft (release.yml).
+(`gh` defaults to chaordic-io here: pass `-R dklemm/salescraft`.)
 
 The try.sh bug of 2026-12-23 is fixed (2026-12-25): it refuses to start when the demo database exists without deploy/try.env, and `down` removes the project's containers, volume and network without it; scripts/try_test.sh (in make test-deploy) pins both with a fake docker. Committed after the shell lint and test-deploy only, at Daniel's request; the next full gate covers it.
 

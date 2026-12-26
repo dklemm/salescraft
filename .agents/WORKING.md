@@ -27,3 +27,7 @@ this project.
 
 <!-- One bullet per lesson: the symptom, the cause, what to do instead. A lesson that would hold in any
 project belongs in the plugin's way of working instead. -->
+- **CI's gate stopped at `python@3.12 is not in the lockfile`** although `mise.lock` had 3.12.16: the entry
+  carried a `[tools.python.options]` block, which locked mode didn't match. Regenerate the entry with the
+  mise version `check.yml` pins (`mise lock python`) and try `MISE_LOCKED=1 mise install --locked` with an
+  empty `MISE_DATA_DIR`: an installed tool hides the failure.

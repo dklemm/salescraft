@@ -16,6 +16,12 @@ this file. Budget: 80 lines. -->
 
 ## Continuation point (start here)
 
+**The fork dklemm/salescraft (Daniel, 2026-12-26):** no plan to merge upstream; it builds and publishes on its
+own. managed-postgres (#1) and auth (#2) are merged (f76645d). The mise.lock fix is committed (full gate
+green, 2026-12-26). Next: Daniel approves the push of main; Actions enabled on the fork (it has never run there); a green
+`check`; then a version tag on main, which publishes ghcr.io/dklemm/salescraft (release.yml).
+The rest of this section is Wille's, from before the fork's merges.
+
 v0.1.0 is built (all 73 tasks committed, last 74e61ba; backup fix 1b41a1c; board drag crash Wille hit fixed 4f686e5; filter-bar alignment d010c30; report tiles 54b90f4; preview runs 54b90f4). Gate green, smoke 21/21,
 preview on 8081 refreshed (crm-local, socat to the crmd container's 10.89.0.x address; ENVIRONMENT.md).
 Licence settled 2026-12-18: MIT, fully open source, copyright Chaordic GmbH (Swiss). Product name settled 2026-12-19: SalesCraft (Wille;
